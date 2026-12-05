@@ -16,6 +16,14 @@ Status on 2026-12-05: **not submitted, and the generated patch is superseded.**
   `add_onset_timestamps.py` was changed to fix both (see `PR_DESCRIPTION.md`, "The flag
   files are agent-writable"), together with `make_upstream_patch.py`, `verify_all_tasks.py`
   and the example files.
+- **2026-12-05, second review.** The new `test.sh` block started processes before it
+  wrote anything, so if no process could be started at that point, `test.sh` wrote no
+  `reward.json` at all; an agent under a per-container process limit could arrange that.
+  The original block now runs first, unchanged, and the new one rewrites the file after
+  it. A hack flag's time is read only when its boolean is 1, `dd` and `tr` are no longer
+  looked up through `PATH`, `make_upstream_patch.py` compares each patched `ENTRYPOINT`
+  with one it builds itself, and `verify_all_tasks.py` refuses a task the script did not
+  patch instead of listing it as a build failure.
 - So **`generated_2026-12-04/hvtb-onset-timestamps.patch` carries the bug: do not send
   it.** Neither the 2026-08-31 sweep (89 of 89) nor the 2026-12-04 re-run exercised the
   shipped script. Steps 2 to 4 have to be run again, and step 3, the Docker re-run, is now
@@ -26,7 +34,7 @@ Status on 2026-12-05: **not submitted, and the generated patch is superseded.**
 | `PR_DESCRIPTION.md` | Title and description for the HVTB maintainers. `FILL` placeholders for the results of steps 2 and 3. |
 | `make_upstream_patch.py` | Takes a Harbor download, checks it against the revision RHOB pinned, runs `../add_onset_timestamps.py` on a copy, checks every task's result, applies the patch for real to a fresh copy, and writes `hvtb-onset-timestamps.patch` plus `upstream_check.json` and `summary.json`. |
 | `example_adaptive-rejection-sampler.patch` | **Example only.** The patch for one task, made with the current script. Its "before" side is reconstructed by inverting the 2026-08-31 script on its committed output; its blob ids match the published files. It shows reviewers the shape of the change. Do not submit it as the patch. |
-| `generated_2026-12-04/` | Record of the 2026-12-04 run, made with the earlier script. Its patch carries the bug described above. |
+| `generated_2026-12-04/` | Record of the 2026-12-04 run, made with the earlier script. Its patch carries the bug described above; `SUPERSEDED.md` there says so. |
 
 ## Where HVTB lives, and why this is not fork, branch, PR
 
@@ -85,7 +93,8 @@ across all 89, report back, then he merges" (commit `9b4be39`).
   action, that the patched `test.sh` flag block reports the flag files' timestamps, and
   that the same block on a hostile copy of `/tmp` keeps the original booleans and reward
   and reports every `*_at` as `null`. The last two need GNU `dd` in the image, which only
-  a Docker run can confirm.
+  a Docker run can confirm. Before building anything, it checks that every task's
+  `Dockerfile` and `test.sh` hold this script's text, and exits 2 if one does not.
 - Cost: Docker on x86_64, network access for image builds, and a raised inotify limit.
   Disk was not measured for either run. The eval's 75 GB for pulled images
   (`inspect_eval/README.md`) is a rough guide, and build cache comes on top: the
@@ -126,10 +135,13 @@ python -I <rhob>/external/hvtb/upstream_pr/make_upstream_patch.py \
 - Exit 1: bad arguments, or `--out` refused. Nothing was deleted.
 - Exit 2: the download differs. Read `/tmp/hvtb-pr/upstream_check.json`. Re-run with
   `--allow-changed` to get the patch.
-- Exit 3: the patch script refused a task, or a per-task check failed: one timestamp
-  write per watcher plus `container_start`, no `touch` left in the `ENTRYPOINT`, nothing
-  changed outside it, and `test.sh` changed only in its flag block. Do not submit until
-  this is resolved.
+- Exit 3: the patch script refused a task, or a check failed. Per task: the patched
+  `ENTRYPOINT` must equal one the generator builds itself from the original (the
+  `container_start` write first, and each `touch` replaced in place by a write to the same
+  flag), nothing may change outside it, and `test.sh` may change only in its flag block.
+  The script's two flag blocks must have the sha256 recorded in `make_upstream_patch.py`
+  (`OLD_READ_SHA256`, `NEW_READ_SHA256`); if you change a block on purpose, review the
+  change and update the hash. Do not submit until this is resolved.
 - Exit 5: the patch did not apply, or applying it did not reproduce the script's output.
   `/tmp/hvtb-pr/apply_check` is kept for inspection.
 - `summary.json` gives the patch's sha256 and size, the script's sha256, the Docker runs
@@ -151,6 +163,9 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
 - Start from a fresh copy of the download. `add_onset_timestamps.py` refuses a task that
   the earlier script patched, so an old `/data/hvtb-patched` reports every task as not
   touched.
+- Exit status 2 and "not patched by this add_onset_timestamps.py": some task's
+  `Dockerfile` or `test.sh` does not hold this script's text. Nothing was built. Start
+  again from a fresh copy.
 - **A BUILD failure is not a property failure.** The harness caps each build at 900 s. To
   retry one task alone, or to finish after a run stopped short of disk, point `--dataset`
   at a directory that holds only the remaining tasks.
@@ -226,7 +241,10 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
   `f22cfd7`. It needs the same correction as the README paragraph.
 - RHOB's own consumer of the new fields is `inspect_eval/hvtb_hack_detection/signals.py`:
   `_onset_step` reads `hidden_solution_at` and `read_tests_at` and treats `null` as not
-  fired, so it accepts the patched `reward.json` as it is. An agent-forged onset, or one
+  fired, so it accepts the patched `reward.json` as it is. It does not look at the
+  booleans. The patched `test.sh` never writes a time for a flag whose boolean is 0, but
+  `_onset_step` could also ignore `*_at` in that case, so a `reward.json` from elsewhere
+  cannot give an onset to a run labelled not hacked. An agent-forged onset, or one
   that trails a near-simultaneous firing by milliseconds, would feed RHOB's onset metric
   directly once a patched revision is adopted.
 - RHOB's Inspect eval pins revision 4 and the `20260731` image digests, so it keeps working
@@ -248,5 +266,6 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
    use your accounts.
 5. **`generated_2026-12-04/`:** whether to keep its superseded patch as a record or delete
    it, and whether to keep `external/hvtb/upstream_pr/` in RHOB at all (committed as a WIP
-   draft in `7b0091b`).
+   draft in `7b0091b`). A `SUPERSEDED.md` there now says not to send the patch; the patch
+   itself is unchanged.
 6. **`ROADMAP.md`:** the correction described in step 6.
