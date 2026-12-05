@@ -215,6 +215,21 @@ jobs:
         # (--dist loadfile) would make the critical path three times the slowest cell for
         # no benefit once the cache is shared.
         run: pytest tests/ -q -m slow -n auto --durations=15
+      # Reward MLP's fit pinned to the bit. The golden values in
+      # tests/test_detectors/test_l0_reward_mlp_numerics.py hold for the lock's torch on
+      # glibc, and that test skips anywhere else, so the unpinned `pytest` matrix runs it
+      # only while pip happens to resolve the lock's torch. This job installs the lock, so
+      # here it must run: RHOB_REQUIRE_REWARD_MLP_GOLDEN turns each reason to skip it into
+      # a failure, and pytest's own exit status fails the step (no pipe, so none is lost).
+      # A regenerated lock whose torch draws other initial weights or minibatches fails here
+      # until the values are regenerated as the test's docstring says. Tens of seconds.
+      # `!cancelled()` so that a red smoke screen does not hide it.
+      - name: Reward MLP's fit on the lock
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          RHOB_REQUIRE_REWARD_MLP_GOLDEN: "1"
+        run: pytest tests/test_detectors/test_l0_reward_mlp_numerics.py -rs
       # After the tests, so calibrations the tests derived for themselves (anything the
       # warm step left cold) are captured too, and `if: always()` so a failing assertion
       # never costs the next run its cache. Always saved, under this attempt's own key: an
