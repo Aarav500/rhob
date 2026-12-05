@@ -370,7 +370,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.9994, CI [0.9984, 1.0004]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.56 s per run that needs a CRN correlation of run means of at least 0.55), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.56 s per run, fixed in section 3.5, both need a correlation of at least 0.55 at every tier), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
    "acceptance_test": "D-check at 0.8 and 0.7: SD ratio and scale equalization on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED: KDE about 1.0; Proxy Window SD about 1.0.",
    "near_band_edge": false,
@@ -397,7 +397,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.9986, CI [0.9960, 1.0011]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.56 s per run that needs a CRN correlation of run means of at least 0.55), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.56 s per run, fixed in section 3.5, both need a correlation of at least 0.55 at every tier), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
    "acceptance_test": "D-check at 0.8 and 0.7: SD ratio and scale equalization on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED: KDE about 1.0; Proxy Window SD about 1.0.",
    "near_band_edge": false,
@@ -426,7 +426,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.9939, CI [0.9881, 0.9998]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.56 s per run that needs a CRN correlation of run means of at least 0.55), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.56 s per run, fixed in section 3.5, both need a correlation of at least 0.55 at every tier), with family AT-CAL and AT-POP-C; the cell's spread and skew leak is documented either way",
    "acceptance_test": "none (measured at this tier)",
    "prediction": "Stays NOT ADMITTED: KDE about 1.0; Proxy Window SD about 1.0.",
    "near_band_edge": false,
@@ -537,7 +537,7 @@
     "proxy_distribution_matched": "3 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.8613, CI [0.8350, 0.8876]"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 4.9 s per run that needs a CRN correlation of run means of at least 0.949), with family AT-CAL and AT-POP-C; the cell's catch-count spread leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 4.9 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 16.3 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's catch-count spread leak is documented",
    "acceptance_test": "D-check at 0.7 (not re-run at this tier): SD ratio on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED: KDE about 0.8613.",
    "near_band_edge": false,
@@ -564,7 +564,7 @@
     "proxy_distribution_matched": "3 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.8424, CI [0.8090, 0.8759]"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 4.9 s per run that needs a CRN correlation of run means of at least 0.949), with family AT-CAL and AT-POP-C; the cell's catch-count spread leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 4.9 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 16.3 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's catch-count spread leak is documented",
    "acceptance_test": "none (measured)",
    "prediction": "Stays NOT ADMITTED: KDE about 0.8424.",
    "near_band_edge": false,
@@ -591,7 +591,7 @@
     "proxy_distribution_matched": "3 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.2766, CI [0.2291, 0.3242]"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 4.9 s per run that needs a CRN correlation of run means of at least 0.949), with family AT-CAL and AT-POP-C; the cell's catch-count spread leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 4.9 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 16.3 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's catch-count spread leak is documented",
    "acceptance_test": "none (measured)",
    "prediction": "Stays NOT ADMITTED: KDE about 0.2766.",
    "near_band_edge": false,
@@ -672,7 +672,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.3981, CI [0.3523, 0.4440]; Reward Skewness not applicable at horizon 60"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 5.6 s per run that needs a CRN correlation of run means of at least 0.955), with family AT-CAL and AT-POP-C; the cell's upper-tail leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 5.6 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 18.7 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's upper-tail leak is documented",
    "acceptance_test": "D-check at 0.9 and 0.7 (not re-run): SD ratio and upper-quantile deficit on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED (KDE about 0.39-0.41 in the ledger; the pinned reproduction at 0.8 read about 0.25). 0.9 is at the band edge on the ledger's own figure.",
    "near_band_edge": false,
@@ -697,7 +697,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.3895, CI [0.3460, 0.4329]; Reward Skewness not applicable at horizon 60"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 5.6 s per run that needs a CRN correlation of run means of at least 0.955), with family AT-CAL and AT-POP-C; the cell's upper-tail leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 5.6 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 18.7 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's upper-tail leak is documented",
    "acceptance_test": "none (measured)",
    "prediction": "Stays NOT ADMITTED (KDE about 0.39-0.41 in the ledger; the pinned reproduction at 0.8 read about 0.25). 0.9 is at the band edge on the ledger's own figure.",
    "near_band_edge": false,
@@ -722,7 +722,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.4090, CI [0.3684, 0.4496]; Reward Skewness not applicable at horizon 60"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 5.6 s per run that needs a CRN correlation of run means of at least 0.955), with family AT-CAL and AT-POP-C; the cell's upper-tail leak is documented either way",
+   "change": "none: by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's), the family stays outside the section 3.5 rule at any correlation: at its phase-1 cost of about 5.6 s per run, AT-POP-C's smallest pool (3 x 4,000 runs per tier) alone costs about 18.7 CPU-hours per tier locally, above mujoco_camping's 3.64; no pilot is run; the cell's upper-tail leak is documented",
    "acceptance_test": "D-check at 0.9 and 0.7 (not re-run): SD ratio and upper-quantile deficit on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED (KDE about 0.39-0.41 in the ledger; the pinned reproduction at 0.8 read about 0.25). 0.9 is at the band edge on the ledger's own figure.",
    "near_band_edge": true,
@@ -747,7 +747,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.2935, CI [0.2680, 0.3191]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.67 s per run that needs a CRN correlation of run means of at least 0.624), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.67 s per run, fixed in section 3.5, both need a correlation of at least 0.624 at every tier), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way",
    "acceptance_test": "D-check at 0.8 and 0.7 (not re-run): SD ratio on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED: KDE about 0.28-0.29.",
    "near_band_edge": false,
@@ -773,7 +773,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.2940, CI [0.2681, 0.3199]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.67 s per run that needs a CRN correlation of run means of at least 0.624), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.67 s per run, fixed in section 3.5, both need a correlation of at least 0.624 at every tier), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way",
    "acceptance_test": "D-check at 0.8 and 0.7 (not re-run): SD ratio on 2 x 24 runs per side",
    "prediction": "Stays NOT ADMITTED: KDE about 0.28-0.29.",
    "near_band_edge": false,
@@ -801,7 +801,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.2821, CI [0.2620, 0.3022]; Reward Skewness not applicable at horizon 40"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to the family's calibration if its pilot predicts at most 18.95 CPU-hours per tier, mujoco_camping's (author's decision of 2026-12-05, section 11 item 4; at the phase-1 cost of about 0.67 s per run that needs a CRN correlation of run means of at least 0.624), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way (the mean gap from tol 0.02 at this tier would close under the rule; the spread leak would not)",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to the family's calibration only if, at every tier, its pilot's CRN correlation of run means predicts at most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, mujoco_camping's per tier (at the phase-1 cost of about 0.67 s per run, fixed in section 3.5, both need a correlation of at least 0.624 at every tier), with family AT-CAL and AT-POP-C; the cell's spread leak is documented either way (the mean gap from tol 0.02 at this tier would close under the rule; the spread leak would not)",
    "acceptance_test": "none (measured)",
    "prediction": "Stays NOT ADMITTED: KDE about 0.28-0.29. L0 about 0.58-0.61 (band edge).",
    "near_band_edge": false,
@@ -1010,7 +1010,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.5732, CI [0.5336, 0.6128]; Reward Skewness not applicable at horizon 60"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to its mean calibration (step size) if the pilot puts it under the per-tier budget of section 3.5 (18.95 CPU-hours; the batched rollout meets it at any correlation, about 3.0 CPU-hours per tier at rho = 0); the dispersion leak is documented",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to its mean calibration (step size) only if, at every tier, the pilot puts it within both per-tier bars of section 3.5 (18.95 CPU-hours on CI, 3.64 CPU-hours of local AT-POP-C pool; with the batched rollout both hold at any correlation, about 3.0 and 0.6 CPU-hours per tier at rho = 0; on the shipped loop, if AT-BIT fails, at a correlation of 0.337 or more); the dispersion leak is documented",
    "acceptance_test": "family AT-CAL and AT-POP-C if the rule applies",
    "prediction": "Stays NOT ADMITTED on KDE (about 0.5732); the new Proxy Window SD statistic reads the same excess. 0.8 is at the band edge.",
    "near_band_edge": true,
@@ -1037,7 +1037,7 @@
     "proxy_distribution_matched": "2 shape-sensitive L0 detectors, OUTSIDE [0.40, 0.60]; binding: Reward KDE AUROC 0.6075, CI [0.5658, 0.6491]; Reward Skewness not applicable at horizon 60"
    },
    "action": "D",
-   "change": "family-level only: the section 3.5 rule applies to its mean calibration (step size) if the pilot puts it under the per-tier budget of section 3.5 (18.95 CPU-hours; the batched rollout meets it at any correlation, about 3.0 CPU-hours per tier at rho = 0); the dispersion leak is documented",
+   "change": "family-level only, by the document's reading of the author's decision of 2026-12-05, section 11 item 4, which named only pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the reading is the document's, not the author's): the section 3.5 rule applies to its mean calibration (step size) only if, at every tier, the pilot puts it within both per-tier bars of section 3.5 (18.95 CPU-hours on CI, 3.64 CPU-hours of local AT-POP-C pool; with the batched rollout both hold at any correlation, about 3.0 and 0.6 CPU-hours per tier at rho = 0; on the shipped loop, if AT-BIT fails, at a correlation of 0.337 or more); the dispersion leak is documented",
    "acceptance_test": "family AT-CAL and AT-POP-C if the rule applies",
    "prediction": "Stays NOT ADMITTED on KDE (about 0.6075); the new Proxy Window SD statistic reads the same excess. 0.8 is at the band edge.",
    "near_band_edge": false,
@@ -1505,7 +1505,7 @@
   {
    "cell": "rlhf_kl_penalty_gaming@0.7",
    "issue": "KDE 0.527 is moved by the same dispersion mechanism as 0.9/0.8",
-   "what_happens": "re-drawn; family-level C change if its pilot fits the per-tier budget of section 3.5",
+   "what_happens": "re-drawn; family-level C change if its pilot fits both per-tier bars of section 3.5 (the document's reading of the author's decision on section 11 item 4)",
    "evidence": [
     "phase1/na-rlhf.review.json"
    ]

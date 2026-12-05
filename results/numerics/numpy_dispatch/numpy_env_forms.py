@@ -47,6 +47,7 @@ FORMS = [
     ("enable an unknown name only", {"NPY_ENABLE_CPU_FEATURES": "FOO"}),
     ("enable AVX2 (a feature, not a dispatch target)", {"NPY_ENABLE_CPU_FEATURES": "AVX2"}),
     ("enable X86_V2 (the build's baseline)", {"NPY_ENABLE_CPU_FEATURES": "X86_V2"}),
+    ("enable x86_v3 (the pin misspelt in lower case)", {"NPY_ENABLE_CPU_FEATURES": "x86_v3"}),
     ("enable the empty string", {"NPY_ENABLE_CPU_FEATURES": ""}),
     ("both variables set", {"NPY_ENABLE_CPU_FEATURES": "X86_V3", "NPY_DISABLE_CPU_FEATURES": "X86_V4"}),
 ]

@@ -49,7 +49,12 @@ From `local_numpy_env_forms.jsonl` (`numpy_env_forms.py`, one fresh process per 
   (disable) CPU features (FOO), since they are not part of the dispatched optimizations"),
   which Python's default filters do not show. A misspelt or renamed target in a disable list
   therefore leaves that target on, silently. `NPY_ENABLE_CPU_FEATURES` with only unknown names
-  enables no dispatch target (the baseline runs).
+  enables no dispatch target (the baseline runs). Names are case-sensitive: the pin misspelt
+  in lower case, `x86_v3`, is such an unknown name, so numpy then runs only its `X86_V2`
+  baseline, with the same hidden warning. On this machine `np.exp` over the grid gives
+  `8e347fd8e974` under the baseline alone, the same hash as under `X86_V3`, so that hash
+  cannot tell a misspelt pin from a correct one; numpy's own report of its enabled targets
+  can.
 - `NPY_ENABLE_CPU_FEATURES` set to the empty string enables every target, as if unset.
 - Both variables set: numpy refuses to import (`ImportError`, "Both NPY_DISABLE_CPU_FEATURES
   and NPY_ENABLE_CPU_FEATURES environment variables cannot be set simultaneously").
@@ -78,13 +83,25 @@ which a disable list would leave on. Hence the seventh pin is
   (SciPy, MuJoCo, PyTorch beyond `ATEN_CPU_CAPABILITY`).
 - The seventh pin on hosted runners. That it makes AVX-512 runners agree with the EPYC 7763
   is measured on the one local machine above, for `rollouts_L0` and `np_exp` only.
+- How calibrations are derived across runner classes. The 16 locked CI jobs restored one
+  calibration tarball, saved by run 46011019246 (each job log: "Cache restored from key:
+  calib-v2-Linux-ubuntu24-py3.12-np33055953e424-...-46011019246-1"), so every job rolled out
+  at the same calibrated parameters and none derived one. The two local rollout dumps of
+  `local_rollouts_digest.jsonl` each started from a copy of the same warm cache, whose entry
+  keys at `60eb3c6` include no numpy variable, so the run with `NPY_ENABLE_CPU_FEATURES=X86_V3`
+  also used calibrations derived without it. Whether a calibration derived on an AVX-512
+  runner equals one derived on an EPYC 7763 under the six or seven pins was therefore not
+  measured.
 
 Two other splits in the same rows are not numpy's and are not acted on here: the current
 float32 Reward MLP (`current`, `140d13802325` on every AMD row, `5d0656f439b8` on every Intel
-row) and Trajectory MLP (`traj`) split by vendor, through MKL's SGEMM path (`gemm_avx2`
-splits the same way, `gemm_compatible` does not). The proposed float64 Reward MLP fit
-(`proposed`, `683d0d6980ac`) took one value on all 17 rows, pinned and unpinned, with the
-same five transfer AUROCs, although its rollouts took two digests.
+row) and Trajectory MLP (`traj`, `00460ec955a8` on the nine pinned AMD rows, `7add3981dbea`
+on the seven Intel rows) split by vendor, through MKL's SGEMM path (`gemm_avx2` splits the
+same way, `gemm_compatible` does not). Trajectory MLP's three AUROCs, as the probe prints
+them (three decimals), were equal on both sides (0.726, 0.699, 0.701); the current Reward
+MLP's five transfer AUROCs were not (third trial 0.483 on AMD, 0.473 on Intel). The proposed
+float64 Reward MLP fit (`proposed`, `683d0d6980ac`) took one value on all 17 rows, pinned and
+unpinned, with the same five transfer AUROCs, although its rollouts took two digests.
 
 ## Files
 
@@ -94,7 +111,7 @@ same five transfer AUROCs, although its rollouts took two digests.
 | `ci_run47503007476_jobs.tsv` | Row number, job id, job name and conclusion of each job |
 | `local_probe_rows.jsonl` | The `DIAG` rows of the same probe run locally at `60eb3c6` (`make_reference_tag.sh`, session file): row 1 under the six pins; row 2 also with `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`, which the row's own `numerics.env` does not list (it lists only the six pin names); its run log's first line reads `X86_V4 on: False AVX512F on: True` |
 | `local_rollouts_digest.jsonl` | `rollouts_L0` from the probe's `dump()` alone, at `60eb3c6`, under the six pins with and without `NPY_ENABLE_CPU_FEATURES=X86_V3`, with numpy's enabled targets |
-| `local_numpy_env_forms.jsonl`, `numpy_env_forms.py` | numpy 2.5.4 under thirteen forms of the two variables, as above |
+| `local_numpy_env_forms.jsonl`, `numpy_env_forms.py` | numpy 2.5.4 under fourteen forms of the two variables, as above (the fourteenth, the pin in lower case, was added on review; the thirteen earlier rows reproduced byte for byte) |
 | `tabulate.py`, `tabulate.txt` | The table and the splits; `--check-logs DIR` re-extracts the rows from the job logs and compares them byte for byte; `--published REPO` writes `published_cpus.txt` |
 
 Commands, from this folder, under the six pins with the CI-lock interpreter:

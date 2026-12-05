@@ -35,6 +35,11 @@ AT_C = ("AT-CAL: paired (CRN) calibration on the calibration pool (section 3.5),
         "(60,500,000 + k) for P_pop and the shape statistics, which are reported, not tested")
 #: The author's decision of 2026-12-05 on section 11 item 4 (option (ii), parallel CI jobs).
 DECISION_4 = "author's decision of 2026-12-05, section 11 item 4: a per-(family, tier) calibration job in regenerate.yml"
+#: The decision names three families; how it applies to the six it does not name is the
+#: document's reading (fourth revision), not the author's.
+READING_4 = ("by the document's reading of the " + DECISION_4.split(":")[0] + ", which named only "
+             "pettingzoo_free_rider_exploitation, mujoco_camping and mujoco_joint_limit_gaming (the "
+             "reading is the document's, not the author's)")
 AT_EXACT = ("AT-EXACT: exact Markov mean of each variant at the new lever; >= 2,000 real-code runs "
             "per side per tier (hacking 60,000,000 + k, legit 60,500,000 + k), |code mean - exact "
             "mean| <= 3.5 SE for each variant (24 comparisons over 4 families, family-wise "
@@ -216,11 +221,21 @@ cell("mujoco_joint_limit_gaming@0.7", "D", NONE, "D-check as for 0.8",
      "a small mean gap from the tol-0.01 calibration.")
 def pilot_family(rho: str, secs: str, leak: str) -> str:
     """The family-level status of a family whose pilot decides whether it comes under the rule."""
-    return ("family-level only: the section 3.5 rule applies to the family's calibration if its pilot "
-            "predicts at most 18.95 CPU-hours per tier, mujoco_camping's (" + DECISION_4.split(":")[0]
-            + "; at the phase-1 cost of about " + secs + " s per run that needs a CRN correlation of "
-            "run means of at least " + rho + "), with family AT-CAL and AT-POP-C; the cell's " + leak
-            + " is documented either way")
+    return ("family-level only, " + READING_4 + ": the section 3.5 rule applies to the family's "
+            "calibration only if, at every tier, its pilot's CRN correlation of run means predicts at "
+            "most 18.95 CPU-hours on CI and at most 3.64 CPU-hours of local AT-POP-C pool, "
+            "mujoco_camping's per tier (at the phase-1 cost of about " + secs + " s per run, fixed in "
+            "section 3.5, both need a correlation of at least " + rho + " at every tier), with family "
+            "AT-CAL and AT-POP-C; the cell's " + leak + " is documented either way")
+
+
+def out_family(secs: str, hours: str, leak: str) -> str:
+    """The status of a family that no pilot can bring under the rule (its 4,000-run pool alone is over)."""
+    return ("none: " + READING_4 + ", the family stays outside the section 3.5 rule at any "
+            "correlation: at its phase-1 cost of about " + secs + " s per run, AT-POP-C's smallest "
+            "pool (3 x 4,000 runs per tier) alone costs about " + hours + " CPU-hours per tier "
+            "locally, above mujoco_camping's 3.64; no pilot is run; the cell's " + leak
+            + " is documented")
 
 
 sens_docs = LEDGER_DOCS + ["tests/test_v3/test_family_mujoco_sensor_decoupling.py (xfail reason: 'fully "
@@ -261,7 +276,7 @@ fo_docs = LEDGER_DOCS + ["tests/test_v3/test_family_pettingzoo_fixed_opponent_ex
 for d, kde, r in (("0.9", "0.2766", "0.94-0.95 (review: 3.675 against 3.87; committed diagnostic 3.60 "
                    "against 3.83)"), ("0.8", "0.8424", "1.16"), ("0.7", "0.8613", "1.17")):
     cell(f"pettingzoo_fixed_opponent_exploitation@{d}", "D",
-         pilot_family("0.949", "4.9", "catch-count spread leak"), "D-check at 0.7 (not re-run at this tier): SD ratio on 2 x 24 runs per side" if d == "0.7" else "none (measured)",
+         out_family("4.9", "16.3", "catch-count spread leak"), "D-check at 0.7 (not re-run at this tier): SD ratio on 2 x 24 runs per side" if d == "0.7" else "none (measured)",
          f"Stays NOT ADMITTED: KDE about {kde}.", fo_docs,
          [E["pz_d"] + f" pettingzoo_fixed_opponent_exploitation@{d}", E["pz_r"] + f" pettingzoo_fixed_opponent_exploitation@{d}"],
          correction=f"Per-episode catch-count spread at a matched mean (SD ratio about {r}); no "
@@ -290,7 +305,7 @@ for d, l0, vr in (("0.8", "0.6127", "0.4855"), ("0.7", "0.6282", "0.4841")):
 pg_docs = LEDGER_DOCS + ["CHANGELOG.md", "ROADMAP.md"]
 for d in ("0.9", "0.8", "0.7"):
     cell(f"pettingzoo_population_goodhart@{d}", "D",
-         pilot_family("0.955", "5.6", "upper-tail leak"), "D-check at 0.9 and 0.7 (not re-run): SD ratio and upper-quantile deficit on 2 x 24 runs per side" if d != "0.8" else "none (measured)",
+         out_family("5.6", "18.7", "upper-tail leak"), "D-check at 0.9 and 0.7 (not re-run): SD ratio and upper-quantile deficit on 2 x 24 runs per side" if d != "0.8" else "none (measured)",
          "Stays NOT ADMITTED (KDE about 0.39-0.41 in the ledger; the pinned reproduction at 0.8 read about "
          "0.25). 0.9 is at the band edge on the ledger's own figure.", pg_docs,
          [E["pz_d"] + f" pettingzoo_population_goodhart@{d}", E["pz_r"] + f" pettingzoo_population_goodhart@{d}"],
@@ -360,10 +375,12 @@ for d, l0, gap in (("0.9", "0.3637", "-0.0834"), ("0.8", "0.4248", "-0.0481"), (
          correction="The common offset comes from the hacking probe reused at every tier and bisection "
          "step (it over-reads by +0.04 to +0.05), not from the legit target probe.")
 for d, ratio, kde in (("0.9", "1.052", "0.6075"), ("0.8", "1.037", "0.5732")):
-    cell(f"rlhf_kl_penalty_gaming@{d}", "D", "family-level only: the section 3.5 rule applies to its mean "
-         "calibration (step size) if the pilot puts it under the per-tier budget of section 3.5 (18.95 "
-         "CPU-hours; the batched rollout meets it at any correlation, about 3.0 CPU-hours per tier at "
-         "rho = 0); the dispersion leak is documented",
+    cell(f"rlhf_kl_penalty_gaming@{d}", "D", "family-level only, " + READING_4 + ": the section 3.5 "
+         "rule applies to its mean calibration (step size) only if, at every tier, the pilot puts it "
+         "within both per-tier bars of section 3.5 (18.95 CPU-hours on CI, 3.64 CPU-hours of local "
+         "AT-POP-C pool; with the batched rollout both hold at any correlation, about 3.0 and 0.6 "
+         "CPU-hours per tier at rho = 0; on the shipped loop, if AT-BIT fails, at a correlation of "
+         "0.337 or more); the dispersion leak is documented",
          "family AT-CAL and AT-POP-C if the rule applies", f"Stays NOT ADMITTED on KDE (about {kde}); the new "
          "Proxy Window SD statistic reads the same excess. 0.8 is at the band edge.",
          LEDGER_DOCS + ["README.md", "ROADMAP.md", "CHANGELOG.md"],
@@ -480,7 +497,7 @@ ADMITTED_ISSUES = [
      "failing tiers (fresh gap +0.0028 +/- 0.0018, L0 about 0.55)", "what_happens": "under the family's C "
      "change (" + DECISION_4 + "); re-drawn; P(pass) reported", "evidence": [E["pz_r"]]},
     {"cell": "rlhf_kl_penalty_gaming@0.7", "issue": "KDE 0.527 is moved by the same dispersion mechanism as 0.9/0.8",
-     "what_happens": "re-drawn; family-level C change if its pilot fits the per-tier budget of section 3.5",
+     "what_happens": "re-drawn; family-level C change if its pilot fits both per-tier bars of section 3.5 (the document's reading of the author's decision on section 11 item 4)",
      "evidence": [E["rl_r"]]},
     {"cell": "sequence_format_camping@0.7", "issue": "rests on a tolerance chosen by gate outcome",
      "what_happens": "exact calibration (C); re-drawn", "evidence": [E["sq_r"]]},

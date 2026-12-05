@@ -243,5 +243,50 @@
     1.0
    ]
   }
+ },
+ "fourth_revision": {
+  "local_pool_bar_cpu_hours_per_tier": 3.6401749999999997,
+  "local_pool_bar_runs_and_seconds": [
+   42273,
+   0.31
+  ],
+  "min_rho_ci_bar": {
+   "pettingzoo_tacit_collusion_gaming": 0.6238536633785372,
+   "mujoco_sensor_decoupling": 0.5499677758278928,
+   "pettingzoo_population_goodhart": 0.9549967775827892,
+   "pettingzoo_fixed_opponent_exploitation": 0.948567745808902,
+   "rlhf (shipped per-run loop)": 0.33679461700952606,
+   "rlhf (batched rollout)": 0.0
+  },
+  "min_rho_local_bar": {
+   "pettingzoo_tacit_collusion_gaming": 0.6238329990450648,
+   "mujoco_sensor_decoupling": 0.5499430524289167,
+   "pettingzoo_population_goodhart": null,
+   "pettingzoo_fixed_opponent_exploitation": null,
+   "rlhf (shipped per-run loop)": 0.33675818252682477,
+   "rlhf (batched rollout)": 0.0
+  },
+  "min_rho_both_bars": {
+   "pettingzoo_tacit_collusion_gaming": 0.6238536633785372,
+   "mujoco_sensor_decoupling": 0.5499677758278928,
+   "pettingzoo_population_goodhart": null,
+   "pettingzoo_fixed_opponent_exploitation": null,
+   "rlhf (shipped per-run loop)": 0.33679461700952606,
+   "rlhf (batched rollout)": 0.0
+  },
+  "local_pool_cpu_hours_per_tier_at_n_c_4000": {
+   "pettingzoo_tacit_collusion_gaming": 2.2333333333333334,
+   "mujoco_sensor_decoupling": 1.866666666666667,
+   "pettingzoo_population_goodhart": 18.666666666666668,
+   "pettingzoo_fixed_opponent_exploitation": 16.333333333333336,
+   "rlhf (shipped per-run loop)": 1.2666666666666666,
+   "rlhf (batched rollout)": 0.13333333333333333
+  },
+  "out_at_any_rho": [
+   "pettingzoo_fixed_opponent_exploitation",
+   "pettingzoo_population_goodhart"
+  ],
+  "pilot_cpu_hours_without_the_two": 0.9514666666666668,
+  "pilot_cpu_hours_third_revision": 5.431466666666666
  }
 }
