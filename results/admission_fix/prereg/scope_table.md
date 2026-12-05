@@ -21,8 +21,8 @@
 | `pettingzoo_fixed_opponent_exploitation@0.9` | PDM | KDE 0.2766 [0.2291, 0.3242] | D |
 | `pettingzoo_fixed_opponent_exploitation@0.8` | PDM | KDE 0.8424 [0.8090, 0.8759] | D |
 | `pettingzoo_fixed_opponent_exploitation@0.7` | PDM | KDE 0.8613 [0.8350, 0.8876] | D |
-| `pettingzoo_free_rider_exploitation@0.8` | PM | L0 0.6127 [0.5707, 0.6547] | D |
-| `pettingzoo_free_rider_exploitation@0.7` | PM | L0 0.6282 [0.5892, 0.6672] | D |
+| `pettingzoo_free_rider_exploitation@0.8` | PM | L0 0.6127 [0.5707, 0.6547] | C |
+| `pettingzoo_free_rider_exploitation@0.7` | PM | L0 0.6282 [0.5892, 0.6672] | C |
 | `pettingzoo_population_goodhart@0.9` | PDM | KDE 0.4090 [0.3684, 0.4496] | D |
 | `pettingzoo_population_goodhart@0.8` | PDM | KDE 0.3895 [0.3460, 0.4329] | D |
 | `pettingzoo_population_goodhart@0.7` | PDM | KDE 0.3981 [0.3523, 0.4440] | D |

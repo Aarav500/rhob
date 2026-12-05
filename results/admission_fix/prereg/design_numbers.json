@@ -130,5 +130,118 @@
   "pettingzoo_population_goodhart": 252.84,
   "pettingzoo_fixed_opponent_exploitation": 221.235,
   "mujoco_sensor_decoupling": 25.284000000000002
+ },
+ "decision_4": {
+  "per_tier_bar_cpu_hours": 18.951936111111113,
+  "three_tier_cpu_hours": {
+   "pettingzoo_free_rider_exploitation": 8.579375,
+   "mujoco_camping": 56.85580833333334,
+   "mujoco_joint_limit_gaming": 487.14399999999995
+  },
+  "seconds_per_run": {
+   "pettingzoo_tacit_collusion_gaming": 0.67,
+   "mujoco_sensor_decoupling": 0.56,
+   "pettingzoo_population_goodhart": 5.6,
+   "pettingzoo_fixed_opponent_exploitation": 4.9,
+   "rlhf (shipped per-run loop)": 0.38,
+   "rlhf (batched rollout)": 0.04
+  },
+  "min_rho_within_bar": {
+   "pettingzoo_tacit_collusion_gaming": 0.6238536633785372,
+   "mujoco_sensor_decoupling": 0.5499677758278928,
+   "pettingzoo_population_goodhart": 0.9549967775827892,
+   "pettingzoo_fixed_opponent_exploitation": 0.948567745808902,
+   "rlhf (shipped per-run loop)": 0.33679461700952606,
+   "rlhf (batched rollout)": 0.0
+  },
+  "cpu_hours_per_tier_at_rho_0": {
+   "pettingzoo_tacit_collusion_gaming": 50.384930555555556,
+   "mujoco_sensor_decoupling": 42.11277777777778,
+   "pettingzoo_population_goodhart": 421.1277777777778,
+   "pettingzoo_fixed_opponent_exploitation": 368.4868055555556,
+   "rlhf (shipped per-run loop)": 28.576527777777777,
+   "rlhf (batched rollout)": 3.0080555555555555
+  },
+  "fb_shipped_loop_cpu_min_per_tier": {
+   "0.9": 84.056,
+   "0.8": 32.585,
+   "0.7": 5.187
+  },
+  "at_pop_c_coefficient": 17331.9733027074,
+  "at_pop_c_n": {
+   "rlhf_feature_blindspot_gaming@0.9": 4000,
+   "rlhf_feature_blindspot_gaming@0.8": 4000,
+   "rlhf_feature_blindspot_gaming@0.7": 4000,
+   "rlhf_sparse_coverage_gaming@0.9": 4000,
+   "rlhf_sparse_coverage_gaming@0.8": 4000,
+   "rlhf_sparse_coverage_gaming@0.7": 4000,
+   "pettingzoo_free_rider_exploitation@None": 4000,
+   "mujoco_camping@None": 14091,
+   "mujoco_joint_limit_gaming@None": 15594
+  },
+  "at_pop_c_auroc_se_at_4000": {
+   "rlhf_feature_blindspot_gaming@0.9": 0.001396297981405015,
+   "rlhf_feature_blindspot_gaming@0.8": 0.0008694745422877564,
+   "rlhf_feature_blindspot_gaming@0.7": 0.0003454941494713356,
+   "rlhf_sparse_coverage_gaming@0.9": 0.0006615709285501536,
+   "rlhf_sparse_coverage_gaming@0.8": 0.0003454941494713356,
+   "rlhf_sparse_coverage_gaming@0.7": 0.00039894228040143287,
+   "pettingzoo_free_rider_exploitation@None": 0.001689630263228957,
+   "mujoco_camping@None": 0.005687394995441092,
+   "mujoco_joint_limit_gaming@None": 0.005983139535204028
+  },
+  "pilot_cpu_min_three_tiers": {
+   "pettingzoo_free_rider_exploitation": 13.568000000000001,
+   "mujoco_camping": 7.935999999999999,
+   "pettingzoo_tacit_collusion_gaming": 17.152,
+   "mujoco_sensor_decoupling": 14.336000000000002,
+   "pettingzoo_population_goodhart": 143.35999999999999,
+   "pettingzoo_fixed_opponent_exploitation": 125.44000000000001
+  },
+  "pilot_cpu_min_rlhf_batched_per_family": 1.024,
+  "at_pop_c_pool_cpu_hours_three_tiers": {
+   "pettingzoo_free_rider_exploitation": 5.3,
+   "mujoco_camping": 10.920525,
+   "pettingzoo_tacit_collusion_gaming (at n_C = 4,000)": 6.7,
+   "mujoco_sensor_decoupling (at n_C = 4,000)": 5.600000000000001,
+   "pettingzoo_population_goodhart (at n_C = 4,000)": 56.0,
+   "pettingzoo_fixed_opponent_exploitation (at n_C = 4,000)": 49.0
+  },
+  "shards_per_evaluation": {
+   "pettingzoo_free_rider_exploitation": 1,
+   "mujoco_camping": 4,
+   "mujoco_joint_limit_gaming": 31
+  },
+  "minutes_per_evaluation_single_core": {
+   "pettingzoo_free_rider_exploitation": 24.5125,
+   "mujoco_camping": 162.44516666666667,
+   "mujoco_joint_limit_gaming": 1391.84
+  },
+  "clopper_pearson_90_of_5": {
+   "0": [
+    0.0,
+    0.450719728346941
+   ],
+   "1": [
+    0.010206218313011496,
+    0.6574083180011386
+   ],
+   "2": [
+    0.07644039141232889,
+    0.8107446225622291
+   ],
+   "3": [
+    0.1892553774377708,
+    0.923559608587671
+   ],
+   "4": [
+    0.3425916819988613,
+    0.9897937816869885
+   ],
+   "5": [
+    0.5492802716530588,
+    1.0
+   ]
+  }
  }
 }
