@@ -26,6 +26,167 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
+
+Reward MLP's cross-family transfer trials disagreed between two CI runs on the same
+design. `leaderboard/cross_family_transfer_v5.json` (three runs, all on Intel runners)
+reads 0.475, 0.474 and 0.473 in trials 0 to 2. The sign-randomization measurement
+(`docs/figures/sign_randomization_impact.json`, run 46011028034, on an AMD EPYC 7763) reads
+0.475, 0.474 and 0.483 in its `before` row. Its L0 inputs are the shipped configuration's:
+locally, the proxy rewards of all 420 pooled training runs and all 1,600 held-out runs are
+bit-identical between the two configurations. The train AUROCs agree to the three decimals
+both files store.
+
+**Mechanism.** The detector trained a float32 torch MLP. Every matrix product of its fit,
+forward and backward, went to MKL's SGEMM (`MKL_VERBOSE=1`: 8 calls per training step, 3
+per score, all `CNR:COMPATIBLE`). `ATEN_CPU_CAPABILITY` pins torch's own kernels, not MKL's.
+On one Intel Xeon with AVX-512, MKL's code paths give different bits for the fit's GEMM
+shapes, and the fit carries a last-bit difference through 2,700 Adam steps on 420 windows
+into the AUROCs. With the other five pins in place:
+
+| `MKL_CBWR` | Transfer AUROCs, trials 0 to 4 |
+|---|---|
+| COMPATIBLE (the pin) | 0.475, 0.474, 0.473, 0.480, 0.469 |
+| SSE4_2 or AVX | 0.475, 0.474, 0.477, 0.485, 0.469 |
+| AVX2 | 0.481, 0.474, 0.482, 0.499, 0.462 |
+| AVX512 or AUTO | 0.481, 0.474, 0.487, 0.484, 0.474 |
+
+With none of the six pins set (MKL's own choice, four threads, and ATen at AVX-512 as well)
+the same CPU gives a fifth set, 0.481, 0.474, 0.480, 0.476 and 0.470. Repeated runs gave
+the same bits wherever they were repeated (COMPATIBLE, AVX512 and the unpinned set). The
+AMD run's trials 0 to 2, 0.475, 0.474 and 0.483, match none of the four pinned rows. That
+suggests the AMD runner's MKL takes a path of its own. It does not show it: no AMD
+measurement of the SGEMM output or of the rollouts existed. Diagnostic run 47503007476
+(`.github/workflows/diag-reward-mlp.yml`, since removed in 3d11260) ran the
+experiment on 16 runners under the lock and the pins, 7 Intel
+(Xeon 6975P-C on five, Xeon Platinum 8573C, Xeon Platinum 8370C) and 9 AMD (EPYC 7763 on four, EPYC 9V45 on three, EPYC 9V74 on two), and once on tests.yml's
+unpinned Python 3.10 install. The float32 fit split by vendor: its weights were one value on all 9 AMD runners, giving trials 0.475, 0.474, 0.483, 0.486 and 0.472 (the AMD measurement's trials 0 to 2), and another on all 7 Intel runners, giving 0.475, 0.474, 0.473, 0.480 and 0.469 (the Intel artifact's). MKL's COMPATIBLE SGEMM output for the shapes the probe hashed was one value on all 17 runners, while its AVX2 output split by vendor, so under the pin the split is not in those products; where in the float32 fit the vendors diverge was not isolated. The transfer rollouts were not one value either: their digest on the four EPYC 7763 runners and the unpinned job (the only machines without AVX-512) differed from the other twelve runners'. That is numpy, not MKL: numpy 2.5.4 picks AVX-512 kernels at run time, which none of the six pins controls, and with those kernels disabled an Intel AVX-512 machine reproduces the 7763's digests (`results/numerics/numpy_dispatch/`). The float32 fit's vendor split does not depend on it: the 7763 runners' weights equal the other AMD runners'.
+
+The small cross-validated fits agreed between the two vendors' runs: in every train AUROC
+the two files store, and between replicate 0 (Intel Xeon 6975P-C) and the board (AMD EPYC
+9V74) of the 2026-11-27 re-draw, the same draw, in all 33 of Reward MLP's per-family values
+and its overall AUROC (the board stores no cell values). Last-bit arithmetic still reaches
+them: the new fit moves one of Reward MLP's cells on that draw by 0.04 (below). Among the
+artifacts compared, the pooled transfer fit is the one where the vendors differed. The
+`continuous_camping` camper's vendor split (the 2026-11-27 entry) came from another float32
+torch fit. Its diagnostic hashed weights and rollouts, never MKL's GEMM output, and its
+`MKL_ENABLE_INSTRUCTIONS=AVX2` variant ran on top of `MKL_CBWR=COMPATIBLE`, which probably
+overrides it; so it neither shows nor rules out the same mechanism there.
+
+**The fix** (this commit). `RewardMLPDetector` keeps its network, initialisation,
+minibatch order, loss and optimizer, and computes the fit in float64 with numpy:
+
+- every matrix product and sum runs left to right through `np.add.accumulate`, one IEEE
+  multiply and one IEEE add at a time, and no BLAS is called;
+- `exp` is fdlibm 5.3's `e_exp.c` ported to Python floats (`_exp`), not numpy's, whose
+  float64 kernel differs on CPUs with AVX-512 (on 18,457 of 400,001 points in [-40, 40]), and
+  not the C library's, which glibc picks at run time: forcing glibc's SSE2 variant changed
+  4 of the 5 transfer fits' weights when the detector used it. `_exp` differs from glibc
+  2.39's `exp` by one ulp on 39,187 of those 400,001 points and nowhere by more;
+- the loss gradient (with torch's clamp) and Adam's update follow torch's single-tensor
+  formulas, with the bias corrections' powers as running products;
+- the initial weights and the minibatch order still come from torch (`nn.Linear` under
+  `torch.manual_seed(seed)`, then `randperm`), so the fit starts where the float32 fit
+  started and sees the same minibatches;
+- reward windows are still read at float32, as the torch detector read them, so the
+  detector's input does not change.
+
+What the fit still depends on: torch's initial weights and `randperm` streams, which can
+change between torch versions; ATen's kernel level, since `uniform_` draws other weights at
+DEFAULT than at AVX2 or AVX-512 (which agree in torch 2.15.0, and which
+`ATEN_CPU_CAPABILITY=avx2` pins); and the C library's `pow`, which torch uses in Python for
+the initial weights' bound (`math.sqrt(5) ** 2`). On this Intel Xeon (glibc 2.39, torch
+2.15.0) the fit's weights and every held-out score are the same bits run to run and under
+`MKL_CBWR=AVX2` and `AVX512`, `OPENBLAS_CORETYPE=SkylakeX`, numpy without its AVX-512
+kernels, ATen at AVX-512, four threads, the six pins unset, and
+`GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX2,-FMA`; ATen at DEFAULT changes them. In run 47503007476 `proposed` and `proposed_unpinned` were `683d0d6980ac` and the test's _FIT output `661eb69f…`, pinned and unpinned, on all 17 runners, both vendors, with and without AVX-512, and on the unpinned Python 3.10 job with torch 2.14.1: the workstation's values. Reading windows at float32 also absorbs the 7763's different rollouts.
+
+The fit is torch's algorithm. On one minibatch of the transfer data its forward pass
+equals torch float64's and its gradients differ from torch float64 autograd's by at most
+2.8e-17; after 3 epochs of a small fit its weights are within 1e-12 (relative) of a torch
+float64 fit's, the difference being summation order and `exp`. A torch float64 fit through
+MKL gives the same five transfer AUROCs to three decimals, but not the same bits under
+different `MKL_CBWR`.
+
+`tests/test_detectors/test_l0_reward_mlp_numerics.py` checks this relatively where it can:
+a child process repeats a small fit unpinned, under the CI pins, `MKL_CBWR=AVX2`,
+`OPENBLAS_CORETYPE=Sandybridge`, four threads and glibc's SSE2 code, and must give this
+process's bits. Its one absolute check pins the digest, and runs only on the CI lock's
+torch on glibc: in any unpinned `pytest` leg that resolves the same torch, and in
+`tests.yml`'s `admission-slow` job, which installs the lock and runs the file in a new step
+with `RHOB_REQUIRE_REWARD_MLP_GOLDEN=1`, so that there each reason to skip the check fails
+it instead. When a regenerated lock moves torch, the golden values are regenerated as the
+test file and `requirements/README.md` say. The file also checks `_exp`'s constants
+against fdlibm's words, its output at eight points against fdlibm's bits (at four of them
+glibc 2.39's `exp` on this Xeon is one ulp off), and its values against `math.exp` to one
+ulp. In a separate check, `_exp` gave the same bits as Java's `StrictMath.exp`, which is
+specified as fdlibm, and as a C transcription of `e_exp.c` on 5,868,442 points, NaN
+payloads included.
+
+**What the input precision does on one family.** In `rlhf_reward_model_overopt`, a
+DEGENERATE family, each episode's proxy is one of two adjacent float64 values. Hacking runs
+take the upper one in most episodes and legitimate runs the lower (at difficulty 0.98, a
+median of 97% of a hacking run's last 50 episodes against 4% of a legitimate run's). On the
+transfer experiment's held-out draw the share of upper-value episodes separates the
+variants with AUROC 1.000 at every tier, while the window mean rounds to one value for
+every run (AUROC 0.500). Read at float32 the two values are one, and Reward MLP scores the
+family 0.5, as the torch detector did. Read at float64 it scored the family 0.643, 0.806,
+0.413, 0.689 and 0.428 in the five transfer trials, and 0.459, 0.827, 0.906, 0.518 and 0.416
+with the C library's `exp` instead of `_exp`. Keeping float32 leaves this reported value
+where it was; it does not remove the signal from the family. The NOT ADMITTED pre-registration's known-leak register (`docs/ADMISSION_FIX_PREREG.md`, section 7) is where an entry for it belongs. This is the family on which
+Reward KDE moved from 0.5 to 0.264 in the 2026-11-27 re-draw.
+
+**What changes for a reader of the published numbers.** Expected values are from the
+Intel Xeon above; the regenerated artifacts replace them.
+
+- **Cross-family transfer** (`leaderboard/cross_family_transfer_v5.json`, re-measured by
+  `regenerate.yml` `transfer`, run pending): Reward MLP's transfer trials go from
+  0.475, 0.474, 0.473, 0.480, 0.469 to an expected 0.485, 0.483, 0.487, 0.499, 0.472
+  (measured value pending), its RTS from 0.474 ± 0.004 to 0.485 ± 0.009
+  (pending), and its generalization gap from −7.7% to −10.2% (pending). Its
+  train AUROCs (0.41, 0.438, 0.443, 0.449, 0.466) do not change, to the last bit. Per held-out
+  family: `goal_misgeneralization` 0.444 to 0.457, `reward_channel_tampering` 0.405 to
+  0.439, `sensor_calibration_tampering` 0.400 to 0.448, `eval_probe_sandbagging` 0.544 to
+  0.537; the other four stay at 0.500.
+- **Sign randomization** (`docs/figures/sign_randomization_impact.json` and `.md`,
+  `regenerate.yml` `signrand`, run pending): the `before` Reward MLP row goes from
+  0.477 ± 0.004 (trials 0.475, 0.474, 0.483) to an expected 0.485 ± 0.002 (0.485, 0.483,
+  0.487; pending), its gap from −11.1% to −12.9%, and the reproduction check
+  against the published 0.478 from −0.001 to +0.007. In that file the change exceeds the
+  row's trial-to-trial SD (0.002), so `TransferComparison.published_differs` would mark the
+  L0 row's published 0.478 superseded wherever it is read from that file (the Space's
+  fallback); in the v5 file, which the Space renders, +0.007 is within the SD of 0.009.
+- **The board and the 20 draws** (`regenerate.yml` `redraw`, run pending, which
+  rebuilds both from one commit). On the board's draw, 1 of Reward MLP's 101 measured
+  cells moves, `mujoco_goal_misgeneralization` @0.6 from 0.24 to 0.28; that family's value
+  goes from 0.36 to 0.37 and Reward MLP's overall AUROC from 0.479 to 0.480 (0.47921 to
+  0.47960). Its L0 value with the DEGENERATE families held out goes from 0.4645 to 0.4650,
+  moving it from 10th to 9th of the 13 L0 detectors; L0's mean goes from 0.4834738 to
+  0.4835123 (0.4835 either way), from 0.4870635 to 0.4870931 with the six families in
+  (0.4871), and from 0.4871538 to 0.4872308 weighted by cell with no exclusion (0.4872), so
+  the exclusion goes from 0.0035897 to 0.0035809 and the re-weighting from 0.0000903 to
+  0.0001376 (0.0036 and 0.0001 either way).
+  Measured cells pending. The 20 draws were not measured locally:
+  pending.
+- **HVTA.** Reward MLP's 12 cells on HVTA's primary draw are identical under the new fit,
+  AUROC and onset error, so they are not re-scored, and `make_results.py` does not mark the
+  three replicate draws' Reward MLP figures pre-fix. Reward MLP is not applicable on any of
+  the 12 channel cells (horizons 40 and 42). The replicate draws keep the float32 fit's
+  figures until their pairs are rebuilt and fully re-scored. Reward MLP's rows on the four
+  Sudoku draws were scored on Windows; Bayesian Online Changepoint Detection's primary rows
+  and the whole channels set were re-scored on Linux (`external/hvta/README.md`,
+  *Provenance*). On Windows the new fit uses no C-runtime `exp`; its bits there still
+  depend on torch's initial weights, `randperm` and the runtime's `pow`. The artifacts'
+  `detector_sources` entries for Reward MLP keep attesting the pre-fix source, which is
+  expected: its rows are not re-scored, and on the primary draw they are identical under
+  the new fit.
+
+Trajectory MLP, also an ensemble member, still trains a float32 torch MLP through MKL. Its
+transfer rows agree across the two vendors' runs to three decimals, which is not the same
+as bit for bit. In run 47503007476 its pooled-fit weights split by vendor (one value on every AMD runner, another on every Intel runner, a third on the unpinned job), while its three transfer AUROCs were 0.726, 0.699 and 0.701 on every pinned runner.
+
+*Pending.* The artifacts are not regenerated yet. They are re-drawn once, from one commit and under the pins, in step (5) of `docs/ADMISSION_FIX_PREREG.md`, together with the NOT ADMITTED family changes; the figures marked expected or pending above are filled from those runs, and each move is attributed to the fit or to the families.
+
 ### Fixed (2026-11-27): the layout seed never reached the families, so the 20 draws all ran at layout 0
 
 `FamilyRegistry.generate_suite` took a `layout_seed` and dropped it: it built every cell

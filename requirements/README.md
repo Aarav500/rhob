@@ -123,6 +123,12 @@ Before committing a regenerated lock:
    bump. See the comment on `mujoco<4` in `pyproject.toml`.
 3. Run `tests.yml` by hand (workflow_dispatch) on the branch, so the nightly that sees the
    new stack first is not the one on `main`.
+4. If torch moved, check Reward MLP's golden values. The nightly's "Reward MLP's fit on
+   the lock" step holds `tests/test_detectors/test_l0_reward_mlp_numerics.py` to bits
+   computed with the lock's torch. If the new torch draws other initial weights or
+   minibatches, that step fails until the values are regenerated in the new lock's
+   environment, as the test file's docstring says, and every published Reward MLP figure
+   changes too, so those artifacts are regenerated as well.
 
 ## Drift: .github/workflows/drift.yml
 
