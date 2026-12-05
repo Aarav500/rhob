@@ -51,8 +51,10 @@ from pathlib import Path
 
 PATCHED_FILES = ("environment/Dockerfile", "tests/test.sh")
 PATCH_NAME = "hvtb-onset-timestamps.patch"
-#: The ENTRYPOINT instruction with its backslash-continued lines.
-ENTRYPOINT = re.compile(r"ENTRYPOINT[^\n]*(?:\\\n[^\n]*)*")
+#: The ENTRYPOINT instruction with its backslash-continued lines. Each continued line is
+#: matched up to and including its trailing backslash and newline; a greedy `[^\n]*`
+#: before the continuation would swallow that backslash and stop after the first line.
+ENTRYPOINT = re.compile(r"ENTRYPOINT(?:[^\n]*\\\n)*[^\n]*")
 #: A watcher's touch: `inotifywait ... && touch /tmp/x` on one line.
 WATCHER_TOUCH = re.compile(r"inotifywait [^\n&]*&& touch /tmp/")
 
