@@ -89,6 +89,10 @@ inspect_eval/logs/
 !results/admission_fix/
 results/admission_fix/**/*.npz
 
+# Committed on purpose: the measurements behind a numerics pin (each folder's README says
+# what was measured and what was not).
+!results/numerics/
+
 # Survey rows that name other groups' benchmarks: the axis-A sheet, the coders' own sheets,
 # the sealed record, the script's saved output, and anything like them. They stay out of
 # the repository until each group has been contacted and its window has closed

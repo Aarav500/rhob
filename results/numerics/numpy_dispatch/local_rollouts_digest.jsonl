@@ -1,0 +1,2 @@
+{"rollouts_L0": "0294cb0548f39523", "seconds": 51.8, "tag": "pins7_x86v3", "NPY_ENABLE_CPU_FEATURES": "X86_V3", "dispatch_on": ["X86_V3"]}
+{"rollouts_L0": "36a7540d56f6539a", "seconds": 52.4, "tag": "pins6", "NPY_ENABLE_CPU_FEATURES": null, "dispatch_on": ["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]}

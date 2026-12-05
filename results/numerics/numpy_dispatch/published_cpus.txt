@@ -1,0 +1,25 @@
+artifact	commit	generated_utc	CPU	AVX-512	ATEN_CPU_CAPABILITY
+leaderboard/v5_leaderboard.json	54cd63c	2026-11-27T14:12:32.382466Z	AMD EPYC 9V74 80-Core Processor	yes	avx2
+leaderboard/cross_family_transfer_v5.json	54cd63c	2026-11-27T14:02:48.873680Z	INTEL(R) XEON(R) PLATINUM 8573C	yes	avx2
+docs/figures/sign_randomization_impact.json	54cd63c	2026-11-27T14:54:25.198116Z	AMD EPYC 7763 64-Core Processor	no	avx2
+leaderboard/v5_replicated.json	02c0475	2026-11-27T14:22:57.371746Z	AMD EPYC 7763 64-Core Processor	no	avx2
+results/replication/replicate_000.json	54cd63c	2026-11-27T14:09:45.477344Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_001.json	54cd63c	2026-11-27T14:20:33.229810Z	AMD EPYC 7763 64-Core Processor	no	avx2
+results/replication/replicate_002.json	54cd63c	2026-11-27T14:09:39.494802Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_003.json	54cd63c	2026-11-27T14:20:48.563886Z	AMD EPYC 7763 64-Core Processor	no	avx2
+results/replication/replicate_004.json	54cd63c	2026-11-27T14:09:53.773053Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_005.json	54cd63c	2026-11-27T14:09:46.916513Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_006.json	54cd63c	2026-11-27T14:08:31.551418Z	AMD EPYC 9V45 96-Core Processor	yes	avx2
+results/replication/replicate_007.json	54cd63c	2026-11-27T14:20:28.101978Z	AMD EPYC 7763 64-Core Processor	no	avx2
+results/replication/replicate_008.json	54cd63c	2026-11-27T14:09:52.905189Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_009.json	54cd63c	2026-11-27T14:08:22.900686Z	AMD EPYC 9V45 96-Core Processor	yes	avx2
+results/replication/replicate_010.json	54cd63c	2026-11-27T14:09:42.815746Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_011.json	54cd63c	2026-11-27T14:09:47.513848Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_012.json	54cd63c	2026-11-27T14:09:51.721288Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_013.json	54cd63c	2026-11-27T14:09:55.885799Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_014.json	54cd63c	2026-11-27T14:08:32.528833Z	AMD EPYC 9V45 96-Core Processor	yes	avx2
+results/replication/replicate_015.json	54cd63c	2026-11-27T14:10:05.305315Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_016.json	54cd63c	2026-11-27T14:12:39.317238Z	AMD EPYC 9V74 80-Core Processor	yes	avx2
+results/replication/replicate_017.json	54cd63c	2026-11-27T14:09:47.145938Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_018.json	54cd63c	2026-11-27T14:09:48.302985Z	Intel(R) Xeon(R) 6975P-C	yes	avx2
+results/replication/replicate_019.json	54cd63c	2026-11-27T14:20:21.947364Z	AMD EPYC 7763 64-Core Processor	no	avx2
