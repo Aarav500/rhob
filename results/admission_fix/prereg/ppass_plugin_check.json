@@ -1,0 +1,1 @@
+{"note": "first estimator (plug-in P(m) with interval from P(mu*), mu* ~ N(m, S/L)); killed after the first case", "equal_law_4_tests_tau0": {"true_p_pass": 0.916295, "coverage_90": 0.17, "mean_estimate": 0.6873, "sd_estimate": 0.1739, "n_rep": 200, "n_mc": 400, "n_outer": 150}}

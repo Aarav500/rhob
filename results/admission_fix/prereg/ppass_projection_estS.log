@@ -1,0 +1,6 @@
+equal_law_4_tests_tau0 {"true_p_pass": 0.9166, "coverage_of_projection_interval": 0.36333333333333334, "mean_plug_in": 0.6713, "mean_interval_width": 0.8404, "n_rep": 300}
+equal_law_5_tests_tau0.03 {"true_p_pass": 0.8234, "coverage_of_projection_interval": 0.35, "mean_plug_in": 0.486, "mean_interval_width": 0.7266, "n_rep": 300}
+l0_leak_0.55_4_tests {"true_p_pass": 0.5893, "coverage_of_projection_interval": 0.9566666666666667, "mean_plug_in": 0.4443, "mean_interval_width": 0.8349, "n_rep": 300}
+edge_0.57_4_tests_tau0.02 {"true_p_pass": 0.2829, "coverage_of_projection_interval": 1.0, "mean_plug_in": 0.2828, "mean_interval_width": 0.7689, "n_rep": 300}
+shape_leak_0.40_4_tests {"true_p_pass": 0.0445, "coverage_of_projection_interval": 0.99, "mean_plug_in": 0.092, "mean_interval_width": 0.6416, "n_rep": 300}
+far_leak_0.17_4_tests {"true_p_pass": 0.0, "coverage_of_projection_interval": 1.0, "mean_plug_in": 0.0, "mean_interval_width": 0.0, "n_rep": 300}
