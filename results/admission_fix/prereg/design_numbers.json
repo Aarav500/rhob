@@ -1,0 +1,134 @@
+{
+ "ci_multiplier_12": 1.8757405176385393,
+ "required_seeds": {
+  "3": 23,
+  "4": 24,
+  "5": 25
+ },
+ "per_test_power": {
+  "24": 0.9748144764982318,
+  "25": 0.9799333721455792
+ },
+ "joint_power_independent": {
+  "24x3": 0.9263303858324957,
+  "24x4": 0.9030002701297095,
+  "24x5": 0.8802577356042547,
+  "25x3": 0.9410000448770036,
+  "25x4": 0.9221173471654636,
+  "25x5": 0.9036135615217884
+ },
+ "per_test_target_5": 0.9791483623609768,
+ "l0_power_needed_12x25": 0.9760146067813917,
+ "max_l0_shift_keeping_joint_0.90_12x25": 0.005940855509612754,
+ "l0_power_at_shift": {
+  "0.0": 0.9799333721455792,
+  "0.005": 0.9771673943222365,
+  "0.01": 0.9685871342803478,
+  "0.0113": 0.9653156291583298,
+  "0.02": 0.930444337634879
+ },
+ "auroc_slope_per_run_sd": 0.28209479177387814,
+ "calibration_se_bar_run_sd": 0.007877572670691182,
+ "calibration_tol_run_sd": 0.0019693931676727956,
+ "n_formula_coefficient": 32228.8759761088,
+ "smoke_margin_12x4": {
+  "4": 0.25637551553282434,
+  "5": 0.26165003761995054
+ },
+ "calibration_sizes": [
+  {
+   "family": "rlhf_feature_blindspot_gaming",
+   "tier": 0.9,
+   "run_sd": 0.1644,
+   "crn_rho_run_means": 0.951,
+   "n_paired_runs": 1896,
+   "se_bar_proxy_units": 0.0012950729470616303,
+   "src": "rev-na-rlhf/fb.log"
+  },
+  {
+   "family": "rlhf_feature_blindspot_gaming",
+   "tier": 0.8,
+   "run_sd": 0.1644,
+   "crn_rho_run_means": 0.981,
+   "n_paired_runs": 735,
+   "se_bar_proxy_units": 0.0012950729470616303,
+   "src": "rev-na-rlhf/fb.log"
+  },
+  {
+   "family": "rlhf_feature_blindspot_gaming",
+   "tier": 0.7,
+   "run_sd": 0.1644,
+   "crn_rho_run_means": 0.997,
+   "n_paired_runs": 117,
+   "se_bar_proxy_units": 0.0012950729470616303,
+   "src": "rev-na-rlhf/fb.log"
+  },
+  {
+   "family": "rlhf_sparse_coverage_gaming",
+   "tier": 0.9,
+   "run_sd": 0.1741,
+   "crn_rho_run_means": 0.989,
+   "n_paired_runs": 426,
+   "se_bar_proxy_units": 0.0013714854019673348,
+   "src": "rev-na-rlhf/sc.log"
+  },
+  {
+   "family": "rlhf_sparse_coverage_gaming",
+   "tier": 0.8,
+   "run_sd": 0.1741,
+   "crn_rho_run_means": 0.997,
+   "n_paired_runs": 117,
+   "se_bar_proxy_units": 0.0013714854019673348,
+   "src": "rev-na-rlhf/sc.log"
+  },
+  {
+   "family": "rlhf_sparse_coverage_gaming",
+   "tier": 0.7,
+   "run_sd": 0.1741,
+   "crn_rho_run_means": 0.996,
+   "n_paired_runs": 155,
+   "se_bar_proxy_units": 0.0013714854019673348,
+   "src": "rev-na-rlhf/sc.log"
+  },
+  {
+   "family": "pettingzoo_free_rider_exploitation",
+   "tier": null,
+   "run_sd": 0.0144,
+   "crn_rho_run_means": 0.9282497829861112,
+   "n_paired_runs": 2775,
+   "se_bar_proxy_units": 0.00011343704645795302,
+   "src": "na-pettingzoo diagnosis fr 0.8/0.7",
+   "seconds_per_run": 0.53,
+   "predicted_cpu_hours_per_tier": 2.8597916666666667
+  },
+  {
+   "family": "mujoco_camping",
+   "tier": null,
+   "run_sd": 0.0031,
+   "crn_rho_run_means": 0.18704474505723212,
+   "n_paired_runs": 31441,
+   "se_bar_proxy_units": 2.4420475279142665e-05,
+   "src": "na-mujoco 0.8 + rv-mujoco crn.py",
+   "seconds_per_run": 0.31,
+   "predicted_cpu_hours_per_tier": 18.951936111111113
+  },
+  {
+   "family": "mujoco_joint_limit_gaming",
+   "tier": null,
+   "run_sd": 0.031,
+   "crn_rho_run_means": 0.10029916753381884,
+   "n_paired_runs": 34796,
+   "se_bar_proxy_units": 0.00024420475279142667,
+   "src": "na-mujoco 0.9 + rv-mujoco crn_joint.py",
+   "seconds_per_run": 2.4,
+   "predicted_cpu_hours_per_tier": 162.38133333333332
+  }
+ ],
+ "n_at_rho_0.99": 387,
+ "unmeasured_bound_cpu_min_per_tier_at_rho_0.99": {
+  "pettingzoo_tacit_collusion_gaming": 30.250500000000002,
+  "pettingzoo_population_goodhart": 252.84,
+  "pettingzoo_fixed_opponent_exploitation": 221.235,
+  "mujoco_sensor_decoupling": 25.284000000000002
+ }
+}
