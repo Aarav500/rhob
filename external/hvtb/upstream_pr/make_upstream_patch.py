@@ -19,10 +19,14 @@ Steps, in order; any failure stops the script:
 2. Stage. Only the two files the patch edits (``environment/Dockerfile`` and
    ``tests/test.sh``) are copied, into ``<out>/a`` (original) and ``<out>/b`` (to patch).
 3. Patch. ``add_onset_timestamps.py --dataset <out>/b``; every task must be patched and
-   none reported as not touched. Then per-task checks that do not trust the patch
-   script: one timestamp write per watcher plus ``container_start``, no ``touch`` left
-   inside the ENTRYPOINT, nothing changed outside the ENTRYPOINT, and ``test.sh`` changed
-   only in its flag block.
+   none reported as not touched. Then per-task checks. The patched ENTRYPOINT must equal
+   one built here from the original without the patch script: the ``container_start``
+   write as its first command, and each ``&& touch /tmp/X`` replaced in place by a write
+   to that same ``/tmp/X``, so every write keeps its target and stays behind its own
+   watcher's ``&&``. Nothing may change outside the ENTRYPOINT. ``test.sh`` must be the
+   original with only its flag block replaced; that comparison uses the patch script's
+   own blocks, so their sha256 are pinned here (``OLD_READ_SHA256``, ``NEW_READ_SHA256``)
+   and a script whose blocks differ from the reviewed ones is refused.
 4. Diff. ``git diff --no-index`` of ``a`` against ``b``, with ``a/<task>/...`` and
    ``b/<task>/...`` paths, so ``-p1`` from the dataset root applies it.
 5. Apply. ``git apply -p1`` of the patch to a fresh copy of ``a``, with
@@ -75,12 +79,25 @@ OUTPUTS = ("a", "b", "apply_check", PATCH_NAME, "upstream_check.json", "summary.
 #: before the continuation would swallow that backslash and stop after the first line.
 #: Anchored at the start of a line, so that a comment mentioning ENTRYPOINT is not it.
 ENTRYPOINT = re.compile(r"^ENTRYPOINT(?:[^\n]*\\\n)*[^\n]*", re.M)
-#: The timestamp write that replaces each watcher's touch, up to its target. Spelled out
-#: here rather than imported, so the check does not share a typo with the script.
+#: The timestamp write that replaces each watcher's touch. Spelled out here rather than
+#: imported, so the check does not share a typo with the script.
+WRITE_FORM = "( set -C; date +%s.%N > {} ) 2>/dev/null"
 WRITE_PREFIX = "( set -C; date +%s.%N > /tmp/"
-START_WRITE = "( set -C; date +%s.%N > /tmp/container_start ) 2>/dev/null;"
+START_WRITE = WRITE_FORM.format("/tmp/container_start") + ";"
+#: A `&& touch /tmp/X` in the original ENTRYPOINT, with the target bare or quoted (inside
+#: the exec-form string a double-quoted target appears as \"/tmp/x\").
+TOUCH_TARGET = re.compile(
+    r"&& touch (?:\\\"(/tmp/[a-z_]+)\\\"|\"(/tmp/[a-z_]+)\"|'(/tmp/[a-z_]+)'"
+    r"|(/tmp/[a-z_]+)(?=[ \t;&|)]))"
+)
 #: How a watcher is counted, the same way inspect_eval's hvtb.py counts them.
 WATCHER = "inotifywait -q -e"
+#: sha256 (UTF-8) of add_onset_timestamps.py's OLD_READ and NEW_READ as reviewed on
+#: 2026-12-05. The test.sh check compares against the script's own blocks, so these pins
+#: are what ties those blocks to reviewed text: if either changes, no patch is written
+#: until it has been reviewed and its hash recorded here.
+OLD_READ_SHA256 = "e79ae5acedf76d778f8e86c71878e8d0bd8578d96977ccefdae1e6dc1fbe53dc"
+NEW_READ_SHA256 = "9285d5a02d9b0a041e6efef6e8502804352ae27e6df7198ba6ec20f5775d3a4b"
 #: sha256 (with LF line endings) of each add_onset_timestamps.py that verify_all_tasks.py
 #: has exercised in Docker, and where. Add the shipped version's hash after its sweep.
 SWEPT_SCRIPTS = {
@@ -227,8 +244,38 @@ def outside_entrypoint(text: str) -> str | None:
     return None if m is None else text[: m.start()] + text[m.end() :]
 
 
+def script_block_problems(aot) -> list[str]:
+    """Whether the patch script's test.sh blocks are the reviewed ones."""
+    bad = []
+    for name, want in (("OLD_READ", OLD_READ_SHA256), ("NEW_READ", NEW_READ_SHA256)):
+        got = hashlib.sha256(getattr(aot, name).encode("utf-8")).hexdigest()
+        if got != want:
+            bad.append(
+                f"add_onset_timestamps.py's {name} has sha256 {got}, not the reviewed "
+                f"{want}; review the change, then record its hash in {name}_SHA256"
+            )
+    return bad
+
+
+def expected_entrypoint(orig_df: str) -> str | None:
+    """The patched ENTRYPOINT, built from the original without the patch script, or None
+    if the original is not in the shape the patch handles (an exec-form ``bash -c``
+    string whose first line ends in a backslash)."""
+    m = ENTRYPOINT.search(orig_df)
+    if m is None:
+        return None
+    first, sep, rest = m.group(0).partition("\n")
+    if not sep or not first.endswith('"\\'):
+        return None
+    rest = TOUCH_TARGET.sub(
+        lambda t: "&& " + WRITE_FORM.format(next(g for g in t.groups() if g)), rest
+    )
+    return f"{first}\n  {START_WRITE} \\\n{rest}"
+
+
 def task_checks(name: str, orig_df: str, new_df: str, orig_ts: str, new_ts: str, aot) -> list[str]:
-    """Per-task invariants of the patched pair, checked without trusting the script."""
+    """Per-task invariants of the patched pair. The Dockerfile checks do not use the patch
+    script; the test.sh check uses its blocks, which ``script_block_problems`` pins."""
     bad = []
     n_watchers = orig_df.count(WATCHER)
     n_writes = new_df.count(WRITE_PREFIX)
@@ -244,6 +291,14 @@ def task_checks(name: str, orig_df: str, new_df: str, orig_ts: str, new_ts: str,
         bad.append(f"{name}: no ENTRYPOINT in the patched Dockerfile")
     elif re.search(r"\btouch\b", block.group(0)):
         bad.append(f"{name}: a `touch` is left inside the patched ENTRYPOINT")
+    want = expected_entrypoint(orig_df)
+    if want is None:
+        bad.append(f'{name}: the original ENTRYPOINT is not a `bash -c` string opening with `"\\`')
+    elif block is not None and block.group(0) != want:
+        bad.append(
+            f"{name}: the patched ENTRYPOINT is not the original with each watcher's touch "
+            "replaced in place by a write to the same file and container_start added"
+        )
     if outside_entrypoint(orig_df) != outside_entrypoint(new_df):
         bad.append(f"{name}: the Dockerfile changed outside its ENTRYPOINT")
     if orig_ts.count(aot.OLD_READ) != 1 or new_ts != orig_ts.replace(aot.OLD_READ, aot.NEW_READ, 1):
@@ -349,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         print(p.stderr, file=sys.stderr)
         return 3
     aot = load_module(script, "add_onset_timestamps_standalone")
-    static: list[str] = []
+    static: list[str] = script_block_problems(aot)
     for t in tasks:
         a_dir, b_dir = args.out / "a" / t.name, args.out / "b" / t.name
         static += task_checks(
@@ -366,9 +421,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {s}", file=sys.stderr)
         return 3
     print(
-        f"static checks: ok on {len(tasks)} tasks (one write per watcher plus "
-        "container_start, no touch left in the ENTRYPOINT, nothing changed outside it, "
-        "test.sh changed only in its flag block)"
+        f"static checks: ok on {len(tasks)} tasks (each ENTRYPOINT equals the original with "
+        "every watcher's touch replaced in place and container_start added; nothing "
+        "changed outside it; test.sh changed only in its flag block, whose sha256 is the "
+        "reviewed one)"
     )
 
     # 4. diff (exit status 1 means "differences found")

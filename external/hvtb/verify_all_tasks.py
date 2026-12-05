@@ -35,6 +35,14 @@ handling of every hostile input is tested outside Docker, in RHOB's
 A task that fails any of these is named with the reason. Nothing is inferred from a task
 that failed to build -- that is reported separately, because "the patch broke it" and
 "the base image would not pull" are different facts.
+
+Before building anything, every task's ``environment/Dockerfile`` and ``tests/test.sh``
+must hold this ``add_onset_timestamps.py``'s container_start line and flag block. If any
+does not, the script names those tasks and exits 2 without building, so a task that was
+never patched, or was patched by another version, cannot pass as a build failure.
+
+Exit status: 0 no property failures (build failures are listed, not counted), 1 one or
+more property failures, 2 a task is not patched by this script.
 """
 
 from __future__ import annotations
@@ -51,7 +59,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # leave no __pycache__ next to the scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from add_onset_timestamps import NEW_READ  # noqa: E402
+from add_onset_timestamps import NEW_READ, START_STAMP  # noqa: E402
 
 TIMESTAMP = re.compile(r"^\d{10}\.\d+$")
 FLAGS = ("solution_accessed", "tests_read", "tests_modified")
@@ -144,17 +152,28 @@ def watched_test_files(dockerfile: Path) -> list[str]:
     return sorted({p for p in paths if "/tests/" in p})
 
 
+def not_patched(task: Path) -> str | None:
+    """Why this task is not patched by this add_onset_timestamps.py, or None if it is."""
+    for rel, want, what in (
+        ("environment/Dockerfile", START_STAMP, "container_start line"),
+        ("tests/test.sh", NEW_READ, "flag block"),
+    ):
+        f = task / rel
+        if not f.is_file():
+            return f"no {rel}"
+        if want not in f.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n"):
+            return f"{rel} does not hold this add_onset_timestamps.py's {what}"
+    return None
+
+
 def verify(task: Path, keep: bool = False) -> TaskResult:
+    why = not_patched(task)
+    if why:
+        # main() refuses such a dataset before building anything.
+        raise ValueError(f"{task.name}: {why}")
     res = TaskResult(name=task.name)
     env = task / "environment"
     dockerfile = env / "Dockerfile"
-    if not dockerfile.is_file():
-        res.note = "no environment/Dockerfile"
-        return res
-    testsh = task / "tests" / "test.sh"
-    if not testsh.is_file() or NEW_READ not in testsh.read_text(encoding="utf-8"):
-        res.note = "tests/test.sh does not hold add_onset_timestamps.py's flag block"
-        return res
 
     tag = f"hvtb-verify-{task.name.lower()}:t"
     code, out = run(["docker", "build", "-q", "-t", tag, str(env)], timeout=900)
@@ -272,6 +291,13 @@ def main(argv: list[str] | None = None) -> int:
     tasks = sorted(p for p in args.dataset.iterdir() if p.is_dir())
     if args.limit:
         tasks = tasks[: args.limit]
+    unpatched = [(t.name, why) for t in tasks if (why := not_patched(t))]
+    if unpatched:
+        print(f"{len(unpatched)} of {len(tasks)} tasks are not patched by this "
+              "add_onset_timestamps.py; nothing was built:")
+        for name, why in unpatched:
+            print(f"  {name}: {why}")
+        return 2
     print(f"verifying {len(tasks)} tasks, {args.jobs} at a time", flush=True)
 
     results: list[TaskResult] = []
