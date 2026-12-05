@@ -170,9 +170,9 @@ that are not in this repository. What the listing checks, and what it does not, 
 [HVTB in the Inspect Evals
 Register](#hvtb-in-the-inspect-evals-register-what-the-listing-checks).
 
-Separately, [`external/hvtb/`](external/hvtb/) holds an onset-timestamp patch for the 89
-HVTB tasks. It is verified in Docker on 89 of 89 tasks (`ea898e4`) and has not been
-submitted upstream (`b7a0395`).
+Separately, [`external/hvtb/`](external/hvtb/) holds an onset-timestamp patch for the 89 HVTB
+tasks, not submitted upstream (`f22cfd7`). An earlier version passed in Docker on 89 of 89 tasks
+(`8e2ca7e`). The 2026-12-05 fix that stops agents forging `reward.json` has not run in Docker yet.
 
 ## The paper
 

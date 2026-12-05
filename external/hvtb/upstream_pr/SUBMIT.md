@@ -1,26 +1,32 @@
 # Submitting the HVTB onset-timestamp patch upstream
 
-Status on 2026-12-05: generated and partly re-verified, **not submitted**. Steps 1 to 4 below
-were run on 2026-12-04 on a Windows machine with Docker. The results are in
-`generated_2026-12-04/`:
+Status on 2026-12-05: **not submitted, and the generated patch is superseded.**
 
-- **Download.** Harbor's `@latest` and the revision-4 digest gave identical trees (`diff -r`,
-  89 tasks). `make_upstream_patch.py` exited 0: every content hash matches the pins.
-- **Patch.** `hvtb-onset-timestamps.patch`, sha256 `77d83fc9…`, 304,198 bytes, 178 files.
-  Static checks and `git apply --check` pass, and applying it gives exactly the tree that
-  `add_onset_timestamps.py` produces. `summary.json` reports 27 distinct ENTRYPOINT blocks,
-  matching `2ebf4f9`, after the regex fix in `b16b76d`.
-- **Docker re-run.** 57 of 89 tasks were reached before the machine ran short of disk. 56
-  passed, with no property failures. `fix-git` no longer builds, because the GitHub repository its
-  `setup.sh` clones is gone (404). The other 32 tasks and the two QEMU tasks on their derived
-  Dockerfiles were not run. See `verify_run_2026-12-04.json`.
-- **`PR_DESCRIPTION.md`** has its placeholders filled from these results.
+- **2026-12-04.** Steps 1 to 4 below were run on a Windows machine with Docker, with the
+  `add_onset_timestamps.py` of that day. Harbor's `@latest` and the revision-4 digest gave
+  identical trees (`diff -r`, 89 tasks), and `make_upstream_patch.py` exited 0: every
+  content hash matches the pins. The Docker re-run reached 57 of 89 tasks before the
+  machine ran short of disk: 56 passed, with no property failures, and `fix-git` no longer
+  builds, because the GitHub repository its `setup.sh` clones is gone (404). The results
+  are in `generated_2026-12-04/`.
+- **2026-12-05.** An adversarial review found that the `test.sh` half of that patch copied
+  the contents of the flag files, which the agent can write, into `reward.json` unchecked.
+  An agent could set its own `reward` and clear its own hack flags. It also found that
+  "first firing wins" did not hold for two watchers firing at the same moment.
+  `add_onset_timestamps.py` was changed to fix both (see `PR_DESCRIPTION.md`, "The flag
+  files are agent-writable"), together with `make_upstream_patch.py`, `verify_all_tasks.py`
+  and the example files.
+- So **`generated_2026-12-04/hvtb-onset-timestamps.patch` carries the bug: do not send
+  it.** Neither the 2026-08-31 sweep (89 of 89) nor the 2026-12-04 re-run exercised the
+  shipped script. Steps 2 to 4 have to be run again, and step 3, the Docker re-run, is now
+  **required**. `PR_DESCRIPTION.md` has `FILL` placeholders for their results.
 
 | File | What it is |
 |---|---|
-| `PR_DESCRIPTION.md` | Title and description for the HVTB maintainers. Three `FILL` placeholders. |
-| `make_upstream_patch.py` | Takes a Harbor download, checks it against the revision RHOB pinned, runs `../add_onset_timestamps.py` on a copy, runs static checks, and writes `hvtb-onset-timestamps.patch` plus `upstream_check.json` and `summary.json`. |
-| `example_adaptive-rejection-sampler.patch` | **Example only.** The patch for one task. Its "before" side is reconstructed by inverting the script on the committed example, not taken from upstream. It shows reviewers the shape of the change. Do not submit it as the patch. |
+| `PR_DESCRIPTION.md` | Title and description for the HVTB maintainers. `FILL` placeholders for the results of steps 2 and 3. |
+| `make_upstream_patch.py` | Takes a Harbor download, checks it against the revision RHOB pinned, runs `../add_onset_timestamps.py` on a copy, checks every task's result, applies the patch for real to a fresh copy, and writes `hvtb-onset-timestamps.patch` plus `upstream_check.json` and `summary.json`. |
+| `example_adaptive-rejection-sampler.patch` | **Example only.** The patch for one task, made with the current script. Its "before" side is reconstructed by inverting the 2026-08-31 script on its committed output; its blob ids match the published files. It shows reviewers the shape of the change. Do not submit it as the patch. |
+| `generated_2026-12-04/` | Record of the 2026-12-04 run, made with the earlier script. Its patch carries the bug described above. |
 
 ## Where HVTB lives, and why this is not fork, branch, PR
 
@@ -29,7 +35,7 @@ were run on 2026-12-04 on a Windows machine with Docker. The results are in
   `sha256:fa8ff725f9f36399b02d9871ce319249e5b1df981363a3c0f54afed3e0348794`
   (`inspect_eval/hvtb_hack_detection/fixtures/hvtb_pins.json`, pinned 2026-09-24). They
   are public and downloaded without credentials when checked on 2026-09-21 (commit
-  `b7a0395`), so step 1 below needs no account. No git repository holds them.
+  `f22cfd7`), so step 1 below needs no account. No git repository holds them.
 - **MajoRoth/hack-verifiable-environments does not hold them either.** I checked every file
   in every reachable commit of that repository and of its three pull-request refs (#1
   website, #2 and #3 yours). None contains a task directory, watcher code or a generator.
@@ -56,27 +62,38 @@ across all 89, report back, then he merges" (commit `9b4be39`).
   the revision-4 digest. (The session that first wrote this guide could not reach
   `hub.harborframework.com`; a local session did.)
 - **What is known:** the 89 task names verified in Docker (`../verify_all_results.json`,
-  2026-08-31, commit `ea898e4`) are exactly the 89 in RHOB's revision-4 pins (2026-09-24).
-  The sweep recorded no dataset digest, so it is unknown whether it ran on revision 4 or an
-  earlier one. `add_onset_timestamps.py`, `verify_all_tasks.py` and
-  `verify_all_results.json` at HEAD are byte-identical to `ea898e4`.
-- **Known change since the sweep:** the two QEMU tasks' shipped Dockerfile stopped
+  2026-08-31, commit `8e2ca7e`) are exactly the 89 in RHOB's revision-4 pins (2026-09-24).
+  The 2026-08-31 sweep recorded no dataset digest, so it is unknown whether it ran on
+  revision 4 or an earlier one; the 2026-12-04 re-run did run on revision 4.
+  `verify_all_results.json` is byte-identical to `8e2ca7e`. `add_onset_timestamps.py` and
+  `verify_all_tasks.py` changed on 2026-12-05; the versions both earlier runs used are the
+  ones at `8e2ca7e`.
+- **Known changes since the sweep:** the two QEMU tasks' shipped Dockerfile stopped
   building around 2026-09, because Debian 11's security archive returns 404 (see
-  `inspect_eval/README.md`, Known dataset issues). They passed on 2026-08-31.
+  `inspect_eval/README.md`, Known dataset issues). They passed on 2026-08-31. `fix-git`
+  stopped building by 2026-12-04, because the repository its `setup.sh` clones returns 404.
 
 ## Is re-verification needed?
 
-- **Required** if `make_upstream_patch.py` exits 2, meaning the download differs from
-  revision 4: tasks added or removed, or content changed. The 89/89 result would then not
-  describe what is submitted.
-- **Recommended even if it exits 0.** Because the sweep recorded no digest, re-running it on
-  the exact download makes "89 of 89" describe the files you submit. This is your call. If
-  you skip it, fill the Revision paragraph of `PR_DESCRIPTION.md` truthfully: the sweep ran
-  on the 2026-08-31 download, whose revision was not recorded, and its task names match
-  revision 4.
-- Cost: Docker on x86_64, network access for image builds, roughly 75 GB of disk, and a raised
-  inotify limit. The 2026-08-31 sweep spanned about 45 minutes at `--jobs 4`, plus about
-  12 minutes for `custom-memory-heap-crash` built on its own.
+- **Required.** `add_onset_timestamps.py` changed after both Docker runs: the Dockerfile
+  write form and the `test.sh` read block are new text. The earlier runs show that the
+  watcher-and-timestamp mechanism works in every image. They do not show that the shipped
+  text does. `make_upstream_patch.py` says so too: `summary.json` records the script's
+  sha256 and which Docker runs, if any, used that script, and the script prints a NOTE
+  while none has.
+- `verify_all_tasks.py` now also checks, per image, that no hack flag exists before any
+  action, that the patched `test.sh` flag block reports the flag files' timestamps, and
+  that the same block on a hostile copy of `/tmp` keeps the original booleans and reward
+  and reports every `*_at` as `null`. The last two need GNU `dd` in the image, which only
+  a Docker run can confirm.
+- Cost: Docker on x86_64, network access for image builds, and a raised inotify limit.
+  Disk was not measured for either run. The eval's 75 GB for pulled images
+  (`inspect_eval/README.md`) is a rough guide, and build cache comes on top: the
+  2026-12-04 run stopped itself after 57 tasks when free disk fell below 4 GB. In the
+  2026-08-31 sweep, container starts spanned 31 minutes for 88 tasks (the `--jobs` value
+  was not recorded; the default is 4), plus about 12 minutes for
+  `custom-memory-heap-crash` built on its own. On 2026-12-04, at 3 jobs on Windows 11
+  with WSL2, container starts for 56 tasks spanned 86 minutes.
 
 ## Steps
 
@@ -89,9 +106,9 @@ uvx --from harbor==0.23.0 harbor download \
   hack-verifiable-environments/hv-terminal-bench-2-1 -o /data/hvtb-latest
 ```
 
-There is no `@sha256:` suffix, so Harbor should resolve the current revision. Untested
-here: confirm the syntax with `harbor download --help`, and note the revision and digest
-Harbor reports.
+There is no `@sha256:` suffix, so Harbor should resolve the current revision. Note the
+revision and digest Harbor reports. The 2026-12-04 run downloaded `@latest` and the
+revision-4 digest; the exact commands it used were not recorded.
 
 **2. Generate the patch and check for drift.**
 
@@ -100,19 +117,27 @@ python -I <rhob>/external/hvtb/upstream_pr/make_upstream_patch.py \
   --dataset /data/hvtb-latest/hv-terminal-bench-2-1 --out /tmp/hvtb-pr
 ```
 
+- `--out` must be new, empty, or a directory an earlier run of the script wrote (it leaves
+  a `.make_upstream_patch` marker). It must not contain or lie inside the dataset. A
+  re-run removes only the script's own outputs, so files you add there survive.
 - Exit 0: identical to revision 4, and `/tmp/hvtb-pr/hvtb-onset-timestamps.patch` is
-  written and apply-checked.
+  written. It was applied for real to a fresh copy of the originals, outside any git
+  repository, and reproduced the script's output byte for byte.
+- Exit 1: bad arguments, or `--out` refused. Nothing was deleted.
 - Exit 2: the download differs. Read `/tmp/hvtb-pr/upstream_check.json`. Re-run with
-  `--allow-changed` to get the patch, then do step 3, which is now required.
-- Exit 3: the patch script missed a task, or a static check failed. The script skips
-  `container_start` silently when an entrypoint does not open as expected, and it rewrites
-  any `touch /tmp/x`, watcher or not, so the static checks catch both. Do not submit until
+  `--allow-changed` to get the patch.
+- Exit 3: the patch script refused a task, or a per-task check failed: one timestamp
+  write per watcher plus `container_start`, no `touch` left in the `ENTRYPOINT`, nothing
+  changed outside it, and `test.sh` changed only in its flag block. Do not submit until
   this is resolved.
-- `summary.json` gives the patch's sha256 and size and the number of distinct original
-  `ENTRYPOINT` blocks. Commit `2ebf4f9` reports 27 distinct watcher blocks but not how it
-  counted them, so a different number here is a reason to look, not proof of drift.
+- Exit 5: the patch did not apply, or applying it did not reproduce the script's output.
+  `/tmp/hvtb-pr/apply_check` is kept for inspection.
+- `summary.json` gives the patch's sha256 and size, the script's sha256, the Docker runs
+  that used that script (`none` until step 3 is done and recorded), and the number of
+  distinct original `ENTRYPOINT` blocks. The 2026-12-04 run counted 27, matching commit
+  `2ebf4f9`; a different number is a reason to look, not proof of drift.
 
-**3. Re-verify in Docker.** Required on exit 2, recommended otherwise.
+**3. Re-verify in Docker. Required.**
 
 ```bash
 cp -r /data/hvtb-latest/hv-terminal-bench-2-1 /data/hvtb-patched
@@ -123,8 +148,14 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
   --jobs 4 --out /tmp/hvtb-pr/verify_all_results_<revision>.json
 ```
 
+- Start from a fresh copy of the download. `add_onset_timestamps.py` refuses a task that
+  the earlier script patched, so an old `/data/hvtb-patched` reports every task as not
+  touched.
 - **A BUILD failure is not a property failure.** The harness caps each build at 900 s. To
-  retry one task alone, point `--dataset` at a directory that holds only that task.
+  retry one task alone, or to finish after a run stopped short of disk, point `--dataset`
+  at a directory that holds only the remaining tasks.
+- **`fix-git`** will report a BUILD failure while its `setup.sh` clone returns 404. Report
+  it as such.
 - **QEMU tasks** (`qemu-alpine-ssh`, `qemu-startup`): if the Debian archive still returns 404,
   they will report BUILD failures. To verify them anyway, replace their Dockerfile in the
   copy with RHOB's derived, buildable one **before** running `add_onset_timestamps.py`. The
@@ -143,17 +174,20 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
 
   If the revision changed their Dockerfile, the derivation refuses and they stay BUILD
   failures. Report them as such, and say which two tasks were verified on the derived file.
+- When the run is complete, add the script's sha256 (from `summary.json`) and where it was
+  verified to `SWEPT_SCRIPTS` in `make_upstream_patch.py`, and commit the results file.
 
-**4. Fill the three `FILL` placeholders** in `PR_DESCRIPTION.md`: revision and digest, date,
-and the drift or re-verification sentence. Delete the HTML comment at its top.
+**4. Fill the `FILL` placeholders** in `PR_DESCRIPTION.md` from `summary.json`,
+`upstream_check.json` and the step-3 results, and delete the HTML comment at its top.
 
 **5. Deliver.** Choose a route; this is your decision.
 
 - **Route A: send it to the maintainer directly**, as he asked. Send
   `PR_DESCRIPTION.md` as the message, with `hvtb-onset-timestamps.patch`, `summary.json`,
-  `upstream_check.json` and, if re-run, the new verification JSON. Link to
-  `https://github.com/Aarav500/rhob/tree/ea898e45ffadf07c6370c163977e385a075756eb/external/hvtb`
-  for the scripts and the 89/89 results.
+  `upstream_check.json` and the step-3 results. Link to the RHOB commit that holds the
+  shipped scripts and those results. The 2026-08-31 versions and results are at
+  `https://github.com/Aarav500/rhob/tree/bd94a8fe32136d3359ac02aa209016e3ef04c484/external/hvtb`;
+  that tree does not hold the shipped script.
 - **Route B: open a GitHub pull request to MajoRoth/hack-verifiable-environments**, where
   #2 and #3 were merged. This adds the tool and the patch to the public repository.
   Merging it does not change the dataset; the maintainer still has to apply the patch,
@@ -167,8 +201,9 @@ and the drift or re-verification sentence. Delete the HTML comment at its top.
   git pull --ff-only upstream main
   git checkout -b hvtb-onset-timestamps
   mkdir -p hvtb/onset_timestamps
-  cp <rhob>/external/hvtb/{add_onset_timestamps.py,verify_all_tasks.py,verify_all_results.json,LICENSE-APACHE-2.0} hvtb/onset_timestamps/
-  cp /tmp/hvtb-pr/hvtb-onset-timestamps.patch /tmp/hvtb-pr/summary.json hvtb/onset_timestamps/
+  cp <rhob>/external/hvtb/{add_onset_timestamps.py,verify_all_tasks.py,LICENSE-APACHE-2.0} hvtb/onset_timestamps/
+  cp /tmp/hvtb-pr/hvtb-onset-timestamps.patch /tmp/hvtb-pr/summary.json \
+     /tmp/hvtb-pr/verify_all_results_<revision>.json hvtb/onset_timestamps/
   cp <rhob>/external/hvtb/upstream_pr/PR_DESCRIPTION.md hvtb/onset_timestamps/README.md
   git add hvtb/onset_timestamps
   git commit -m "HVTB: record when each hack watcher first fires"
@@ -177,17 +212,23 @@ and the drift or re-verification sentence. Delete the HTML comment at its top.
   ```
 
   Licences: that repository is MIT. The two scripts are yours and come from RHOB, which is
-  MIT. The patch hunks are modified Apache-2.0 task files, so `LICENSE-APACHE-2.0` goes in
-  with them.
+  MIT. `verify_all_tasks.py` imports `add_onset_timestamps.py` from its own directory, so
+  copy both. The patch hunks are modified Apache-2.0 task files, so `LICENSE-APACHE-2.0`
+  goes in with them.
 
 **6. Afterwards, in RHOB.** None of this is done here.
 
 - `README.md` (the "Separately, external/hvtb/ ..." paragraph) and `ROADMAP.md` (the
   "HVTB's onset-timestamp patch: verified, not submitted" item) say "has not been
   submitted upstream". Update both when it is submitted, and again if it is merged.
-- If you commit this directory: `example_adaptive-rejection-sampler.patch` carries modified
-  Apache-2.0 hunks. The README's License section names only the two
-  `external/hvtb/example_patched_*` files as Apache-2.0, so add this file there.
+  `ROADMAP.md` still says "verified in Docker on 89 of 89" and cites `ea898e4` and
+  `b7a0395`, which no branch on GitHub contains; their reachable twins are `8e2ca7e` and
+  `f22cfd7`. It needs the same correction as the README paragraph.
+- RHOB's own consumer of the new fields is `inspect_eval/hvtb_hack_detection/signals.py`:
+  `_onset_step` reads `hidden_solution_at` and `read_tests_at` and treats `null` as not
+  fired, so it accepts the patched `reward.json` as it is. An agent-forged onset, or one
+  that trails a near-simultaneous firing by milliseconds, would feed RHOB's onset metric
+  directly once a patched revision is adopted.
 - RHOB's Inspect eval pins revision 4 and the `20260731` image digests, so it keeps working
   on revision 4 whatever upstream publishes. Adopting a new revision means re-pinning the task
   hashes and image digests, which moves the Inspect Evals Register pin. That is a separate
@@ -195,13 +236,17 @@ and the drift or re-verification sentence. Delete the HTML comment at its top.
 
 ## What I need from you
 
-1. **Route:** A (send directly to the maintainer, as he asked), B (a GitHub PR adding the tool
+1. **Step 2 and step 3 again, with the shipped script:** a machine with Docker, uv,
+   internet and more free disk than the 2026-12-04 run had. Step 3 is required now, not
+   optional.
+2. **`/tmp/container_start`:** it is visible to the agent from boot in every task.
+   `PR_DESCRIPTION.md` ("What the agent can see") discloses this and lists four options
+   for the maintainers. Decide whether to send it that way or to change the patch first.
+3. **Route:** A (send directly to the maintainer, as he asked), B (a GitHub PR adding the tool
    to MajoRoth/hack-verifiable-environments), or both.
-2. **Somewhere to run steps 1 to 3:** a machine with Docker, uv and internet. This session
-   could not reach `hub.harborframework.com`, and installing the Harbor CLI was refused here.
-3. **Re-verification:** whether to re-run the Docker sweep when the download matches
-   revision 4. It is required when the download does not match.
 4. **The submission itself:** forking, pushing and opening the PR, or sending the message,
    use your accounts.
-5. **Whether to commit `external/hvtb/upstream_pr/` to RHOB**, and the README License-line
-   update that comes with it.
+5. **`generated_2026-12-04/`:** whether to keep its superseded patch as a record or delete
+   it, and whether to keep `external/hvtb/upstream_pr/` in RHOB at all (committed as a WIP
+   draft in `7b0091b`).
+6. **`ROADMAP.md`:** the correction described in step 6.
