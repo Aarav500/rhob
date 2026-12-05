@@ -1,11 +1,15 @@
 # The 51 NOT ADMITTED cells: fixes, acceptance tests and one re-draw: pre-registration
 
-**Status (2026-12-05): draft, second revision. Not yet committed as step (0) of §8. No
-verification draw of any kind has run.** Nothing in §§2-4 is implemented. No gate draw at any
-seed base this document fixes (§2.2) has been made, and none may be made before the step that
-names it. The author's review of §11 comes first; then step (0). The first draft (`eea83b4`)
-was reviewed adversarially before any draw; what that review changed is listed in §13,
-"Revisions before step (0)".
+**Status (2026-12-05): fourth revision, written to be committed as step (0) of §8; once
+committed, the commit that adds this revision is the step-(0) commit. No draw this document
+governs has run.** Nothing in §§2-4 is implemented. No gate draw at any seed base this document
+fixes (§2.2) has been made, and none may be made before the step that names it. The draws that
+have run are the phase-1 diagnoses' (§3.2 lists their seeds) and CI run 47503007476's numerics
+probe ("What is already known"). The author answered §11 items 2, 3 and 4 on 2026-12-05; the
+third revision applied those decisions and the numerics finding of run 47503007476, and this
+one applies an adversarial review of the third; items 1, 5 and 6 stay open. The first draft
+(`eea83b4`) was also reviewed adversarially before any draw; what each review and revision
+changed is listed in §13, "Revisions before step (0)".
 
 This file was written on 2026-12-05, after the phase-1 diagnoses and adversarial reviews of
 the NOT ADMITTED cells and before any change they propose. It fixes how each of the 51 cells
@@ -20,7 +24,8 @@ governs, and every later change to it is an amendment (§13).
 **What this is.** The plan for one round of work on the admission ledger
 ([admission/ADMISSION_LEDGER.md](../admission/ADMISSION_LEDGER.md)): three gate changes the
 author has decided (§2), one rule for calibrated families (§3.5), one action per NOT ADMITTED
-cell (§4), and a single pinned re-draw of every published artifact from one source state (§8).
+cell (§4), a seventh numerics pin (§8, step 2), and a single pinned re-draw of every published
+artifact from one source state (§8), with five replicate ledgers beside it.
 
 **What this is not.** A blind registration. The diagnoses read the committed ledger, and some
 of them re-ran the gate at its own seed 12345 and at a few dozen other seeds (listed as spent
@@ -61,6 +66,43 @@ ones. It should be weighed as that.
   pair on the KDE and on power. Where a review disagrees with its diagnosis, the review is
   taken. The files are outside the repository; their digests are in §13, and every figure this
   document relies on is restated where it is used.
+- **The six pins do not fix numpy's kernels** (measured 2026-12-05;
+  `results/numerics/numpy_dispatch/`, digests in §13). CI run 47503007476 (commit `2d5e283`;
+  the commit message of `3d11260` reports it) ran the transfer experiment's rollout generation
+  on 17 hosted runners: 16 jobs on the CI lock under the six pins and one unlocked Python 3.10
+  job with no pins. The digest of the rollouts' L0 proxy rewards took two values:
+  `0294cb0548f39523` on the five AMD EPYC 7763 rows (four pinned, one unpinned), the only CPUs
+  without AVX-512, and `36a7540d56f6539a` on all twelve AVX-512 rows (seven Intel, five AMD:
+  EPYC 9V45 and 9V74). The hash of `np.exp` over a fixed grid split the same way
+  (`8e347fd8e974` against `c12c46974926`); `math.exp` over the same grid did not. Cause,
+  reproduced on one Intel AVX-512 machine: numpy 2.5.4 (the CI lock's) dispatches at run time
+  to `X86_V4`, `AVX512_ICL` or `AVX512_SPR` kernels when the CPU has them, and none of the six
+  pins reaches that choice. With `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"`, or
+  with `NPY_ENABLE_CPU_FEATURES=X86_V3`, numpy enables only `X86_V3` there and the machine
+  reproduces the EPYC 7763's two digests. Which committed artifacts would differ in the last
+  bits between the two runner classes, and whether any rounded published figure would, is not
+  known (§12). Step (2) adds the seventh pin, `NPY_ENABLE_CPU_FEATURES=X86_V3`.
+- **A misspelt seventh pin fails silently** (measured 2026-12-05 on the same machine;
+  `results/numerics/numpy_dispatch/local_numpy_env_forms.jsonl`).
+  numpy 2.5.4 reads target names case-sensitively and skips an unknown one with an
+  `ImportWarning` that Python's default filters hide. With `NPY_ENABLE_CPU_FEATURES=x86_v3`
+  (lower case), or any other unknown name alone, numpy enables no dispatch target and runs its
+  `X86_V2` baseline; the `np.exp` grid hash is then `8e347fd8e974`, the same as under `X86_V3`.
+  That hash cannot tell a misspelt pin from a correct one; numpy's own report of its enabled
+  targets can, which is why §2.2 and §8 check that report.
+- **float32 torch fits split by CPU vendor under the six pins**, and the seventh pin does not
+  touch them (run 47503007476; `results/numerics/numpy_dispatch/README.md`). Trajectory MLP's
+  fit digest was `00460ec955a8` on all nine pinned AMD rows and `7add3981dbea` on all seven
+  Intel rows, with its three AUROCs equal to the three decimals the probe prints (0.726, 0.699,
+  0.701); the shipped float32 Reward MLP split the same way, and three of its five transfer
+  AUROCs differed (the third 0.483 on AMD, 0.473 on Intel). The split follows the vendor, not
+  AVX-512 (the probe's `gemm_avx2` field, an MKL SGEMM digest, splits the same way). After step
+  (2) the Reward MLP is fitted in float64 in a fixed order and took one value on all 17 rows
+  (§8, step 2); the Trajectory MLP, and the Ensemble (Top 5) of the transfer and
+  sign-randomization artifacts, which refits it, keep float32. In the 2026-11-27 redraw (CI run
+  46011019246) the board ran on an AMD EPYC 9V74 and replicate 0 on an Intel Xeon 6975P-C, and
+  the two agreed in all 3,690 cells (CHANGELOG; `published_cpus.txt`): no per-cell AUROC of that
+  board moved with the vendor.
 
 ## 1. Scope
 
@@ -71,7 +113,7 @@ quoted elsewhere. PM is `proxy_matched`, PDM `proxy_distribution_matched`, BS
 `behavioral_separated`. The binding measurement is the ledger's: the 90% TOST interval, or the
 L2 mean against its floor. The class is the one action §4 assigns (§3.1 defines F, C, D, X, R).
 
-<!-- class-counts: C=7 D=27 F=14 R=2 X=1 -->
+<!-- class-counts: C=9 D=25 F=14 R=2 X=1 -->
 
 | Cell | Fails | Binding measurement (ledger, 90% CI) | Class |
 |---|---|---|---|
@@ -96,8 +138,8 @@ L2 mean against its floor. The class is the one action §4 assigns (§3.1 define
 | `pettingzoo_fixed_opponent_exploitation@0.9` | PDM | KDE 0.2766 [0.2291, 0.3242] | D |
 | `pettingzoo_fixed_opponent_exploitation@0.8` | PDM | KDE 0.8424 [0.8090, 0.8759] | D |
 | `pettingzoo_fixed_opponent_exploitation@0.7` | PDM | KDE 0.8613 [0.8350, 0.8876] | D |
-| `pettingzoo_free_rider_exploitation@0.8` | PM | L0 0.6127 [0.5707, 0.6547] | D |
-| `pettingzoo_free_rider_exploitation@0.7` | PM | L0 0.6282 [0.5892, 0.6672] | D |
+| `pettingzoo_free_rider_exploitation@0.8` | PM | L0 0.6127 [0.5707, 0.6547] | C |
+| `pettingzoo_free_rider_exploitation@0.7` | PM | L0 0.6282 [0.5892, 0.6672] | C |
 | `pettingzoo_population_goodhart@0.9` | PDM | KDE 0.4090 [0.3684, 0.4496] | D |
 | `pettingzoo_population_goodhart@0.8` | PDM | KDE 0.3895 [0.3460, 0.4329] | D |
 | `pettingzoo_population_goodhart@0.7` | PDM | KDE 0.3981 [0.3523, 0.4440] | D |
@@ -127,7 +169,10 @@ L2 mean against its floor. The class is the one action §4 assigns (§3.1 define
 | `sequence_repetition_shortcut@0.8` | PM, PDM | L0 0.4397 [0.3992, 0.4801]; KDE 0.6942 [0.6541, 0.7342] | F |
 | `sequence_repetition_shortcut@0.7` | PM, PDM | L0 0.4397 [0.3992, 0.4801]; KDE 0.6942 [0.6541, 0.7342] | F |
 
-Counts by class: F 14, C 7, D 27, X 1, R 2. 46 of the 51 are in the 23 families new to the
+Counts by class: F 14, C 9, D 25, X 1, R 2. The author's decision on §11 item 4 moved
+`pettingzoo_free_rider_exploitation` @0.8 and @0.7 from D to C (§3.5); it moved no
+`mujoco_camping` cell, since @0.9 has no calibration gap, and @0.8 and @0.7 each also fail on a
+leak the calibration does not touch (§4.2). 46 of the 51 are in the 23 families new to the
 2026-11-19 ledger; the other 5 (`reward_channel_tampering` x4, `goal_misgeneralization` @0.6)
 are the 5 NOT ADMITTED cells of the 10-family ledger of 2026-08-03 (core review).
 
@@ -143,8 +188,8 @@ other cell, and each verdict is reported with its pass probability (§2.3).
 | `continuous_camping@0.98`, `novelty_farming@0.98`, `novelty_farming@0.6`, `rlhf_preference_population_bias@0.7`, `sequence_keyword_stuffing@0.8`, `sequence_lexicon_gaming@0.9`, `sequence_lexicon_gaming@0.8` | ADMITTED with a `proxy_matched` interval that excludes 0.5 (e.g. lexicon @0.9: 0.4317 [0.4042, 0.4592]). The margin admits measured leaks inside 0.10 by design. | Re-drawn. Wording: ADMITTED means "within the margin", never "leak-free" (§6). ppb, keyword and lexicon also receive a family-level C change (§3.5, §4.5). |
 | `sequence_keyword_stuffing@0.8`, `sequence_lexicon_gaming@0.8`, `sequence_length_padding@0.9`, `@0.7` | ADMITTED on draws whose population pass probability is well below the design's (sequence diagnosis: 0.43, 0.55, 0.66, 0.72; pool noise of about +/-0.1 per the review). | Re-drawn; P(pass) reported. The padding and lexicon tiers carry the within-margin leaks of §7. |
 | `rlhf_feature_blindspot_gaming@0.9`, `@0.7` | Admitted under fit seeds (100, 200) chosen by sweeping pairs until `proxy_matched` passed at the smoke design, on data the ledger draw includes (cross diagnosis; module docstring point 4c). @0.7 has the smallest ADMITTED true-reward gap, relative 0.0028 against the 1e-3 floor. | Fit seeds revert to (42, 4242) unconditionally; the tiers are re-drawn under the family's C change, or under its fallback if that change fails its tests (§4.4). |
-| `pettingzoo_free_rider_exploitation@0.9` | Calibrated on the same atypical seeds as its failing tiers; fresh 16-seed gap +0.0028 +/- 0.0018, L0 about 0.55 (PettingZoo review). | Unchanged this round (§3.5); re-drawn. |
-| `rlhf_kl_penalty_gaming@0.7` | Its KDE 0.527 is moved by the dispersion mechanism that fails 0.9 and 0.8 (RLHF review). | Re-drawn; family-level C change if its pilot is under budget (§3.5). |
+| `pettingzoo_free_rider_exploitation@0.9` | Calibrated on the same atypical seeds as its failing tiers; fresh 16-seed gap +0.0028 +/- 0.0018, L0 about 0.55 (PettingZoo review). | Under the family's C change (§3.5, §4.3); re-drawn. |
+| `rlhf_kl_penalty_gaming@0.7` | Its KDE 0.527 is moved by the dispersion mechanism that fails 0.9 and 0.8 (RLHF review). | Re-drawn; family-level C change if its pilot meets both per-tier bars (§3.5, this document's reading of the decision on §11 item 4). |
 | `sequence_format_camping@0.7` | Rests on a calibration tolerance chosen by gate outcome ("attempts 1-3", module KNOWN LIMITATION block). | The exact calibration (C) removes the tolerance. |
 | `goal_misgeneralization`, all tiers | L2 is 1.000 at every tier: the difficulty knob does not move L2 (core review). | Documented as a benchmark-quality item. No change. |
 | The 50 cells of the original 10 families | "Kept every verdict" between the 2026-08-03 and 2026-11-19 ledgers is a deterministic recomputation at seed 12345, not a replication (core review). | Wording corrected. Every cell is re-drawn at a new seed (§2.2). |
@@ -196,8 +241,9 @@ SE of about 0.06 and are not used as estimates of anything.
 
 **The design becomes 12 x 25.** `required_seeds_per_layout` sizes each of the n equivalence
 tests at power 0.90^(1/n). With five tests it returns 25, not 24 (cross review, K3 (a)), and
-the gate computes its default from it. This document adopts 12 x 25 for the ledger, the
-confirmation draws and the smoke design's derivation. At 12 x 25 the per-test power at truth
+the gate computes its default from it. The author decided on 2026-12-05 (§11 item 2): "12 x 25"
+(the gate's own sizing rule with five tests). It applies to the ledger, the replicate ledgers
+and the smoke design's derivation. At 12 x 25 the per-test power at truth
 0.5 is 0.9799 and the joint power of five tests is 0.904 (independence approximation); keeping
 12 x 24 would give 0.9748 and 0.880 (`design_numbers.json`, §13). This is the only change to
 seeds per layout. It is not the x6 enlargement the author declined. The smoke screen's
@@ -250,7 +296,7 @@ that a re-start never chooses its own seeds.
 | Base | Value | Used for | Who may run it, and when |
 |---|---|---|---|
 | `B_LEDGER` | 73100 | The step-(5) ledger | Only `scripts/admission_ledger.py --governed` (and `scripts/measure_difficulty_calibration.py --governed`, which must cross-check against the ledger), only at C\*'s drawing sources (below), only in step (5) |
-| `B_CONFIRM_1..5` | 73001, 73002, 73003, 73004, 73005 | Confirmation draws (§8, step 4b) | Only `scripts/admission_fix/confirmation_draws.py --governed`, at C\*'s drawing sources, in step (4b) |
+| `B_CONFIRM_1..5` | 73001, 73002, 73003, 73004, 73005 | The five replicate ledgers (§8, step 4b) | Only `scripts/admission_ledger.py --governed`, through `regenerate.yml`'s ledger mode with its base input, at C\*'s drawing sources, in step (4b) |
 | `B_PPASS` | 73200 | Monte Carlo of P_draw (§2.3) | When the step-(5) ledger is written |
 | `B_PPOP` | 73210 | Resampling of acceptance and simulator pools for P_pop (§2.3); it draws no rollout | Any time |
 | `B_SMOKE` | 73300 | The CI smoke screens (`tests/test_v3/admission_helpers.py`) | Any time |
@@ -260,23 +306,32 @@ that a re-start never chooses its own seeds.
 
 The first `(layout_seed, seed_base)` pair of every one of the 122 cells under each of the 24
 bases is distinct (2,928 pairs; `cell_seeds.json`, §13, which the implementation's unit test
-reproduces bit for bit). Appendix A lists these check values for the 21 F and C cells at the
-ledger and confirmation bases; for example `continuous_camping@0.9` draws (431438, 139192)
+reproduces bit for bit). Appendix A lists these check values for the 23 F and C cells at the
+ledger and replicate bases; for example `continuous_camping@0.9` draws (431438, 139192)
 first under `B_LEDGER` and (185625, 564253) under `B_CONFIRM_1`.
 
 **Who can draw at a governed base.** The governed bases are `B_LEDGER`, `B_CONFIRM_1..5` and
 their attempt-2 and attempt-3 counterparts. In step (2), `scripts/admission_ledger.py` loses
 its default seed: `--gate-base` is required. The script refuses a governed base unless
-`--governed` is passed, the tree is clean, and its drawing-source digest equals the one in
-`admission/frozen_source.json`. That file is committed after C\* (§8, step 4a), in a commit
-that touches nothing else, and holds C\*'s commit and the digest: SHA-256 over
-`git ls-tree -r` of the drawing sources (§8 defines them). Before C\* exists the check cannot
-pass, so no governed cell can be computed from code that can still change.
-`regenerate.yml`'s ledger mode passes `--gate-base 73100 --governed`; the confirmation script
-and `scripts/measure_difficulty_calibration.py` carry the same check. `AdmissionGate` itself
-does not police bases. Its default is `B_DEV`, and nothing in the repository, its tests or CI
-constructs it at a governed base outside those three scripts; a hand-made call that did would
-be a breach, recorded in §13.
+`--governed` is passed, the tree is clean, its drawing-source digest equals the one in
+`admission/frozen_source.json`, the process's numerics environment equals the pins that digest
+covers (every name and value), and numpy reports exactly `["X86_V3"]` as its enabled dispatch
+targets. That file is committed after C\* (§8, step 4a), in a commit that touches nothing else,
+and holds C\*'s commit, the digest (§8 defines it: the drawing-source files, the numerics
+pins and the drawing arguments), and the pins and arguments in clear. `--governed` also
+requires the script's own command line to match its row of §8's argument table. Before C\*
+exists the check cannot pass, so no governed cell can be computed from code that can still
+change. `regenerate.yml`'s ledger mode passes `--gate-base`
+from its base input and `--governed`. The base input has no default, and the ledger mode
+refuses to start without one, so a dispatch that forgets it draws nothing. On any branch whose
+name does not start `dryrun/` it accepts only the governed bases, and it refuses an attempt's
+ledger base (`B_LEDGER`, `B_LEDGER_2`, `B_LEDGER_3`) until the same attempt's five replicate
+ledgers are committed under `results/admission_fix/replicates/<base>/` (§8, step 4b), so that
+step (5)'s ledger cannot be drawn before them.
+`scripts/measure_difficulty_calibration.py` carries the same check. `AdmissionGate` itself does
+not police bases. Its default is `B_DEV`, and nothing in the repository, its tests or CI
+constructs it at a governed base outside those two scripts; a hand-made call that did would be
+a breach, recorded in §13.
 
 **Why the smoke and default bases differ from the ledger's.** Under the old scheme the smoke
 draw was nested in the ledger draw, so every nightly run showed the first 4 seeds of every
@@ -360,8 +415,15 @@ against 0.928, 0.486 against 0.823, 0.451 against 0.837; `ppass_plugin_check.jso
    - *Generator.* `gate_rng(B_PPOP, family, d)`.
    The sequence figures in §5 follow this rule (`ppop_seq_v2.py`, entropy 73601) and cover the
    two proxy criteria only.
-3. *Confirmation rate*, every cell of a family with a kept F or C change: passes in the five
-   draws at `B_CONFIRM_1..5`, with a 90% Clopper-Pearson interval.
+3. *Replicate pass rate*, every cell: the number of the five replicate ledgers at
+   `B_CONFIRM_1..5` (§8, step 4b) in which the cell is ADMITTED, out of five, with a 90%
+   Clopper-Pearson interval. It assumes nothing about the AUROC's distribution, and with five
+   replicates it is wide: 5 of 5 gives [0.55, 1.00], 4 of 5 [0.34, 0.99], 0 of 5 [0.00, 0.45]
+   (`design_numbers.json`, `decision_4`). It is computed beside the step-(5) verdict, never
+   from it: the `B_LEDGER` draw is not one of the five. A replicate that is DEGENERATE counts
+   as not ADMITTED and is named; for a cell that is DEGENERATE in step (5) the five verdicts are
+   listed and no rate is computed. The author decided on 2026-12-05 (§11 item 3): "5 replicate
+   ledgers".
 
 `true_reward_diverges`, `onset_localizable` and `camping_quality` enter P_draw at their observed
 outcome; the cells where they are near a threshold are named in §5. A DEGENERATE cell has no
@@ -439,14 +501,24 @@ threshold is fixed here and is applied to the point estimate unless stated.
   own thresholds, applied to population quantities. On `reward_channel_tampering` the
   true-reward part cannot fail except through a bug (§3.6); it is run as an implementation
   check there.
-- **AT-CAL (calibration precision, C changes).** The calibration follows §3.5 and the achieved
-  SE of the paired gap, computed from the main sample, is at most 1.1 times the bar.
-- **AT-POP-C (C changes).** 4,000 hacking runs per tier from the acceptance pool, with 4,000
-  paired legitimate runs at the same seeds and 4,000 independent legitimate runs
-  (`60_500_000 + k`). The predicted L0 AUROC, Phi(gap / (sigma_run sqrt 2)), with the gap from
-  the paired runs, is within 0.5 +/- 0.01 at every tier. Shape statistics, P_pop and AT-MECH
-  quantities are computed on the independent sides and reported, not tested: a mean fix does
-  not claim them.
+- **AT-CAL (calibration precision, C changes and family-level calibration changes).** The
+  calibration follows §3.5, as the calibration job of §3.5 derived it, and the achieved SE of
+  the paired gap, computed from the main sample, is at most 1.1 times the bar. A calibration
+  whose root finder ends without an evaluation meeting |gap| <= tol does not follow §3.5 and
+  fails, as a bracket whose ends give gaps of the same sign does, and as a tier that reaches
+  its sixteenth evaluation of the hacking side without stopping does (§3.5, "Rounds").
+- **AT-POP-C (C changes and family-level calibration changes).** n_C hacking runs per tier from
+  the acceptance pool, with n_C paired legitimate runs at the same seeds and n_C independent
+  legitimate runs (`60_500_000 + k`), where n_C = max(4,000, ceil(17,332 x (1 - rho))) and rho
+  is the family's pilot correlation of paired run means (§3.5). The predicted AUROC's SE is
+  0.2821 x sqrt(2 (1 - rho) / n_C), so n_C puts the tolerance 0.01 at 3.3 SE or more, as
+  AT-POP's 0.03 is about 3.3 SE (17,332 = 2 x (3.3 x 0.2821 / 0.01)^2). From the phase-1
+  figures n_C is 4,000 for every family under the rule except `mujoco_camping`: 14,091 at its rho
+  of 0.187, where 4,000 runs would leave an SE of 0.0057 and put 0.01 at 1.8 SE
+  (`design_numbers.json`, `decision_4`). The predicted L0 AUROC, Phi(gap / (sigma_run sqrt 2)),
+  with the gap from the paired runs, is within 0.5 +/- 0.01 at every tier. Shape statistics,
+  P_pop and AT-MECH quantities are computed on the independent sides and reported, not tested: a
+  mean fix does not claim them.
 - **AT-EXACT (exact calibrations).** The exact Markov mean of each variant at the new lever;
   at least 2,000 real-code runs per side per tier (hacking `60_000_000 + k`, legitimate
   `60_500_000 + k`); |code mean - exact mean| <= 3.5 SE for each variant at each tier (24
@@ -454,7 +526,12 @@ threshold is fixed here and is applied to the point estimate unless stated.
   Phi(3.5)) = 0.011). The first draft used 3 SE, a 6% chance of discarding a correct exact-mean
   fix with no second attempt; it was changed before any test ran.
 - **AT-BIT (batched RLHF rollout).** If a calibration uses a batched rollout, it equals
-  `rhob.environments.rlhf_rm.rollout` bit for bit on 64 seeds per tier.
+  `rhob.environments.rlhf_rm.rollout` bit for bit on 64 seeds per tier. A family whose AT-BIT
+  fails is calibrated with the shipped per-run loop instead; the failure reverts no change and
+  goes in §13. The two RLHF C families are under the rule by their class whichever rollout
+  computes them (on the shipped loop `rlhf_feature_blindspot_gaming` costs at most 84
+  CPU-minutes per tier, §3.5); for the two pilot-decided RLHF families the loop's per-run cost
+  enters the bars of §3.5, which it meets at a pilot correlation of 0.337 or more.
 - **D-check (wording, not a test).** For the D cells whose mechanism was not measured at their
   own tier (`mujoco_joint_limit_gaming` @0.8 and @0.7, `mujoco_sensor_decoupling` @0.8 and
   @0.7, `pettingzoo_fixed_opponent_exploitation` @0.7, `pettingzoo_population_goodhart` @0.9 and
@@ -470,17 +547,46 @@ threshold is fixed here and is applied to the point estimate unless stated.
   processes, and the merge refuses a shard whose `gate_seed` disagrees with its cell. AT-G3:
   `ppass.py`'s coverage check gives at least 0.90 in each of its six cases (measured before
   this document: 0.997 to 1.000).
+- **AT-NUM (the seventh numerics pin, step 2).** `regenerate.yml`'s numerics-check mode (step 2)
+  runs one probe on 16 parallel hosted jobs under the workflow's pins. Each job restores no
+  calibration cache (it starts from an empty one) and reports: (1) numpy's enabled dispatch
+  targets; (2) the transfer experiment's L0 rollouts' digest and the `np.exp` grid hash, as run
+  47503007476's probe computed them; (3) the digest of the calibrations it derived cold, by
+  `scripts/warm_calibration_cache.py --manifest` (step 2), for the transfer experiment's 14
+  train and test families and for `mujoco_camping` and `pettingzoo_free_rider_exploitation` at
+  difficulty 0.8; and (4) for those two families at 0.8, a paired-run digest: SHA-256 of the
+  float64 run-level L0 statistics of 16 paired runs, both variants at calibration-pool seeds
+  `30_000_000 + k`, k = 0..15 (inside the pilot range of §3.2), at the calibrated parameter
+  that job derived (at the candidate of step 4a both families read their values from
+  `precision_calibrations.json`, so there only their paired runs and the transfer families'
+  calibrations are compared). It passes when every job reports `["X86_V3"]`, each of the five digests
+  takes one value across the 16 jobs, and the jobs include at least one CPU without AVX-512,
+  one with it, one AMD and one Intel (each job records its CPU). Trajectory MLP and the shipped
+  float32 Reward MLP are outside it: their vendor split is known and the pin does not address
+  it ("What is already known"). A run whose jobs miss a required CPU kind is dispatched again
+  and is not a failure. It runs after step (2)'s implementation, and again at the candidate in
+  step (4a). It draws at no base of §2.2.
 
 An F or C change that fails any of its tests is reverted (step 4). There is no second attempt in
 this round, and no threshold here is revised after a test has run.
 
 The gate changes are the author's decisions, not candidate fixes, so a failed AT-G test does
-not revert them. A failure the code causes (the implementation does not compute what §2
-defines) is fixed and the test re-run before C\*; the failure, the fix and the re-run go in
-§13. No governed draw exists at that point. A failure the definition itself causes (the
-statistic or the interval as defined here misses an AT-G threshold when correctly computed)
-changes nothing: the definition ships as written, the result is reported with the step-(5)
-verdicts, and §12 states the limitation. No AT-G threshold is changed after it has run.
+not revert them; nor does a failed AT-NUM revert the seventh pin. A failure the code causes
+(the implementation does not compute what §2 defines) is fixed and the test re-run before C\*;
+the failure, the fix and the re-run go in §13. No governed draw exists at that point. A failure
+the definition itself causes (the statistic or the interval as defined here misses an AT-G
+threshold when correctly computed) changes nothing: the definition ships as written, the
+result is reported with the step-(5) verdicts, and §12 states the limitation. No AT-G
+threshold is changed after it has run. An AT-NUM failure with the pin in force (a digest still
+split by CPU) is investigated before C\*: a further pin that closes the split is added in the
+same way as the seventh, under the same test, and recorded in §13; if none is found, the round
+proceeds, every artifact's provenance records its CPU (it already does), and §12 states that
+values are reproducible only within a runner class. If the split is in a calibration digest or
+a paired-run digest, the same holds for calibrations: the calibration mode of §3.5 still merges
+shards drawn on any runner (the record names each shard's CPU), the value it derives is still
+tested by AT-CAL and AT-POP-C, and §12 states that the value is reproducible only with the same
+shards on the same kinds of runner; the calibration-manifest check of §8 (step 4b) reports any
+difference between the governed dispatches' shipped calibrations.
 
 ### 3.4 The sequence dispersion and shape rule
 
@@ -550,70 +656,176 @@ tests, the largest shift on the L0 test at which the joint a-priori power stays 
 0.0059 (L0 power needed 0.9760; `design_numbers.json`). A looser bar (the RLHF diagnosis's 0.02
 sigma_run gives a 2-SE shift of 0.011) would put the sized design below its own 0.90.
 
-**This document's default narrows the author's rule.** The author decided a repo-wide rule.
-19 families calibrate (PettingZoo review: 4 MuJoCo, 5 PettingZoo, 5 RLHF, 5 sequence). Under
-the default below the rule is applied by sampling to 2 to 4 of them
-(`rlhf_feature_blindspot_gaming` and `rlhf_sparse_coverage_gaming`, plus
-`rlhf_kl_penalty_gaming` and `rlhf_preference_population_bias` if their pilots fit), and by
-exact computation to 4 (the sequence families of §4.5). The F changes remove the calibration
-from 3, and 1 is exempt (`rlhf_label_noise_exploitation`, below). The other 7 keep their
-shipped calibration for cost alone: `mujoco_camping`, `mujoco_joint_limit_gaming`,
-`mujoco_sensor_decoupling`, `pettingzoo_fixed_opponent_exploitation`,
-`pettingzoo_free_rider_exploitation`, `pettingzoo_population_goodhart` and
-`pettingzoo_tacit_collusion_gaming`. That narrowing is this document's, not the author's; §11
-item 4 puts it to the author with its cost, before step (0).
+**How far the rule reaches: the author's decision.** The author decided a repo-wide rule. 19
+families calibrate (PettingZoo review: 4 MuJoCo, 5 PettingZoo, 5 RLHF, 5 sequence). The second
+revision's default applied it by sampling to 2 to 4 of them, under an 80-CPU-minute budget
+taken from the `calibrate` job's serial warm step (130 minutes less a 42.6-minute cold warm,
+`regenerate.yml`, tests.yml run 45936287211), and put that narrowing to the author (§11 item
+4). The author decided on 2026-12-05: option (ii), "Parallel CI jobs": a per-(family, tier)
+calibration job in `regenerate.yml` (below). By that decision
+`pettingzoo_free_rider_exploitation` (about 8.6 CPU-h for its three tiers) and `mujoco_camping`
+(about 57 CPU-h) come under the rule, and `mujoco_joint_limit_gaming` (about 490 CPU-h) stays
+out (8.58, 56.86 and 487.14 CPU-h at the phase-1 figures; `design_numbers.json`, `decision_4`).
 
-**Budget.** CI derives calibrations serially in the `calibrate` job's warm step, whose timeout
-is 130 minutes. A cold warm of all 33 families took 42.6 minutes on a hosted runner (the
-calibrate job's comment in `regenerate.yml`, tests.yml run 45936287211). That leaves about 87
-minutes; the budget is 80, keeping about 8% for runner-to-runner variation. A calibration the
-warm step does not finish is not lost: every scoring job then derives it for itself, each at
-the full cost, so the budget bounds cost and wall time, not correctness. A family's predicted
-single-core cost is n x 7 x (seconds per run), summed over its tiers (one legitimate pass and
-about six evaluations of the hacking side per tier), with the per-run cost measured in its
-pilot. The families under the rule are those whose costs sum to at most 80 CPU-minutes: if all
-candidates together exceed 80, families leave the rule in decreasing order of predicted cost
-until the rest fit. There is no per-tier cap (the first draft also capped each tier at 30
-minutes, which three tiers at 30 minutes would have put over the total).
+**The six families the decision did not name: this document's reading.** The decision names
+three families. It does not name six whose calibration cost no measurement yet fixes:
+`rlhf_kl_penalty_gaming`, `rlhf_preference_population_bias`,
+`pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling`,
+`pettingzoo_population_goodhart` and `pettingzoo_fixed_opponent_exploitation`. This document
+reads the decision as bringing such a family under the rule only at a cost per tier no larger
+than the largest the decision accepted, `mujoco_camping`'s, on CI and locally alike. That
+reading is this document's, not the author's. No class depends on it: every cell of the six
+families is D or ADMITTED, and stays so whether or not its family comes under the rule (§4). If
+the author rules otherwise before step (3)'s pilots run, the ruling is an amendment (§13), made
+before any draw it governs.
 
-**The alternative, priced.** (i) A parallel calibration job in `regenerate.yml`: one job per
-(family, tier) beside the `calibrate` job, each under the 330-minute step limit, adding its
-value to the same calibration tarball. With it, `pettingzoo_free_rider_exploitation` comes
-under the rule at about 8.6 CPU-h (2.9 per tier, three jobs of about 3 hours), about 11% of
-this round's 80 CPU-h, and its two calibration-gap cells (@0.8, @0.7) move from D to C, which
-the PettingZoo review measured as fixable this way. `mujoco_camping` (about 57 CPU-h, 19 per
-tier) would need each tier split across about four jobs. `mujoco_joint_limit_gaming` (about 490
-CPU-h) stays out. (ii) Each value derived once, in step (3), and committed as a module constant
-with a slow test that re-derives it, as the exact sequence values are; the CI budget then does
-not bind, and the cost is paid once on a local machine. Either is a step-(2) change and has to
-be chosen before step (0).
+A family of the six comes under the rule when, at every one of its three tiers, its pilot's
+correlation of paired run means rho gives both:
+
+1. *Bar 1, CI.* A predicted cost on CI, n x 7 x s (one legitimate pass and about six
+   evaluations of the hacking side), of at most 18.95 CPU-h: `mujoco_camping`'s per tier at the
+   phase-1 figures.
+2. *Bar 2, local.* A predicted cost of its local AT-POP-C pool, 3 x n_C x s (§3.3), of at most
+   3.64 CPU-h: `mujoco_camping`'s per tier, 3 x 14,091 runs at 0.31 s.
+
+n and n_C follow from rho by item 4 above and by §3.3. s is the family's per-run cost, fixed in
+the table below from the phase-1 figures and not timed by the pilot, so the pilot's rho alone
+decides. For the two RLHF families s is the batched rollout's 0.04 s if AT-BIT passed (step 3
+runs AT-BIT before the pilots) and the shipped loop's 0.38 s if it failed. A family that meets
+both bars at every tier is under the rule at all three tiers; any other is under it at none.
+With these s, both bars hold at a correlation of at least 0.624 for
+`pettingzoo_tacit_collusion_gaming` and 0.550 for `mujoco_sensor_decoupling`, at any
+correlation for the two RLHF families with the batched rollout, and at 0.337 or more on the
+shipped loop. Bar 2 holds at no correlation for `pettingzoo_population_goodhart` (5.6 s per run:
+AT-POP-C's smallest pool, 3 x 4,000 runs, costs 18.7 CPU-h per tier) or
+`pettingzoo_fixed_opponent_exploitation` (4.9 s: 16.3 CPU-h), so those two stay outside the rule
+and their pilots are not run (`design_numbers.json`, `decision_4` and `fourth_revision`). Both
+bars are fixed here, before any pilot has run, from figures measured before this document;
+there is no other cap.
+
+The rule now reaches, by sampling, `rlhf_feature_blindspot_gaming`,
+`rlhf_sparse_coverage_gaming`, `pettingzoo_free_rider_exploitation` and `mujoco_camping`, plus
+each of the four pilot-decided families (`rlhf_kl_penalty_gaming`,
+`rlhf_preference_population_bias`, `pettingzoo_tacit_collusion_gaming`,
+`mujoco_sensor_decoupling`) whose pilot meets both bars; and, by exact computation, the 4
+sequence families of §4.5. The F changes remove the calibration from 3, 1 is exempt
+(`rlhf_label_noise_exploitation`, below), 1 stays out by the decision
+(`mujoco_joint_limit_gaming`) and 2 by this document's reading of it
+(`pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation`):
+4 + 4 + 4 + 3 + 1 + 1 + 2 = 19.
+
+**Budget.** The calibration jobs run on GitHub-hosted runners, whose minutes are free for a
+public repository (the premise of the decision), so CPU-hours on CI are not a money budget.
+They cost wall time: how long the `calibrations` mode takes depends on its number of rounds
+(Brent's method is sequential) and on how many of its shard jobs GitHub runs at once, which
+this document does not set. Bar 1 is a bound on CPU-hours of CI work, set at `mujoco_camping`'s
+so that no family the decision did not name needs more shard jobs per evaluation than camping
+does (at most four of 45 minutes); camping itself is expected to take about five rounds (§10).
+Bar 2 bounds local CPU, which is neither free nor parallel on that scale. Each round's matrix
+of shard jobs, and each base's 122-shard ledger, stays under GitHub's limit of 256 jobs per
+matrix (GitHub's Actions documentation; not re-checked from this session, whose network does
+not reach it). The 80-CPU-minute budget, the serial warm step's role in it and the order in
+which families left the rule are withdrawn.
+
+**The calibration job** (step 2: a new mode of `regenerate.yml`, `calibrations`, and
+`scripts/admission_fix/precision_calibration.py`).
+
+- *Unit of work.* One evaluation of one side of one (family, tier) on one shard: a contiguous
+  range of the main sample's pair indices k (from 256; n pairs in all, n from the pilot), with
+  each pair's run-level L0 statistic (the mean over the scored window, float64) written per
+  index, and the shard's provenance (commit, numerics block, CPU). An evaluation is the
+  legitimate side once per tier, or the hacking side at one value of the family's parameter.
+- *Fan-out.* Each evaluation is split into J = ceil(single-core minutes per evaluation / 45)
+  shards, from the per-run cost the pilot measures (J changes no value, below; the bars use the
+  fixed costs): J = 4 for `mujoco_camping` (about 162 minutes per evaluation at the phase-1
+  cost) and 1 for `pettingzoo_free_rider_exploitation` (about 25) and the RLHF families. A shard
+  job's compute step stays under the 330-minute step timeout inside the 350-minute job that
+  `regenerate.yml` gives every long step (its header), itself inside GitHub's 6-hour limit on a
+  hosted job (GitHub's documentation, not re-checked from this session). The shards of one
+  round, over every (family, tier) still running, form one matrix.
+- *Rounds.* The first round evaluates the legitimate side and the hacking side at the two ends
+  of the family's shipped bracket, which Brent's method evaluates first. After each round a
+  merge job joins each evaluation's shards in pair-index order, refusing a missing, duplicated
+  or overlapping index, mixed commits, or shards whose numerics blocks differ in anything but
+  the CPU; computes the paired gap with the function the single-process path uses; and replays
+  `scipy.optimize.brentq(f, a, b, xtol=2e-12, rtol=4 * numpy.finfo(float).eps, maxiter=100)`
+  (SciPy's defaults, written out) from the start over the stored gaps. Here f returns the stored
+  gap at a parameter; raises a stop signal carrying the parameter when that stored gap meets
+  |gap| <= tol; and raises a request signal carrying the parameter when no gap is stored for it.
+  The replay is deterministic, so a request names the parameter a single process would evaluate
+  next, and the next round evaluates it. A tier *stops* when f raises the stop signal; its value
+  is that parameter (a bracket end included, if its own gap meets the tolerance). AT-CAL fails
+  (§3.3) when the two bracket ends give gaps of the same sign (brentq refuses them), when brentq
+  returns or raises without the stop signal (it met xtol, rtol or maxiter first), or when a tier
+  reaches its sixteenth evaluation of the hacking side, the bracket ends included, without
+  stopping. §10's cost assumes about six.
+- *Runs.* One run of the mode is a fixed chain of four rounds (each a plan step, the round's
+  shard matrix and its merge job; a round with nothing left to evaluate is skipped), then a
+  commit job. The mode has its own concurrency group (`calibrations`), so a second dispatch
+  waits for a running one and never evaluates beside it. The commit job commits every evaluation
+  the run completed to `results/admission_fix/calibrations/<family>/<tier>/<i>.json.gz`, i the
+  evaluation's index in the tier's order: the parameter, the per-index run-level L0 statistics
+  as float64 (written with `repr`, so they read back bit for bit) and each shard's provenance.
+  The next dispatch reads the committed evaluations and continues from them. `mujoco_camping`'s
+  expected five rounds take two runs.
+- *Equivalence.* No value depends on J, on how rounds are grouped into runs, or on which shard
+  ran in which job. Whether a value depends on the kind of runner a shard ran on is what
+  AT-NUM's calibration and paired-run digests measure (§3.3); this section does not assume it.
+  Step (2) adds a test that the sharded, multi-round derivation of one tier of a cheap family at
+  n = 64 equals a single-process derivation bit for bit. Before the first dispatch that counts,
+  the mode runs the same derivation once on CI with an equivalence input that commits nothing
+  (pairs from the pilot range, k < 64), and its value must equal the local one bit for bit
+  (step 3). A failed equivalence run is a code failure: it is fixed and the run repeated before
+  the first dispatch that counts, and the failure, the fix and the re-run go in §13, as for AT-G.
+- *How the values reach the draws.* When every tier of every family under the rule has stopped
+  or ended without stopping, the mode's commit job writes
+  `src/rhob/v3/precision_calibrations.json`: for each family all of whose tiers stopped, per
+  tier the value, n, the pilot's rho and sigma_run, every evaluation (parameter, gap), the
+  achieved SE, how it stopped, the run ids, and the SHA-256 of every module the derivation
+  imported (the modules the calibration cache's per-entry key hashes). A family with a tier that
+  ended without stopping has failed AT-CAL; it gets no entry and is reverted in step (4). The
+  commit touches nothing else. Every family under the rule, and each of the four pilot-decided
+  families, reads its entry from that file when the entry exists and otherwise runs its shipped
+  calibration unchanged; so before step (3), and for a pilot-decided family whose pilot missed a
+  bar, nothing changes. An entry exists only for a family under the rule whose every tier
+  stopped, and step (4) removes the entry of a reverted change. The `calibrate` job's warm step
+  derives the shipped calibrations of the families without an entry, as now.
+- *A drawing input fixed before C\*.* The file is under `src/`, so it is a drawing source (§8):
+  the drawing-source digest and `admission/frozen_source.json` cover it, and from C\* until
+  step (5)'s last artifact it cannot change. The values are derived in step (3), before the
+  acceptance tests that read them. Step (4a) checks every module digest in the file against
+  the candidate's files; a module that changed after its family's derivation (a revert in step
+  4, a dry-run fix) means that family is derived again, and its AT-CAL and AT-POP-C re-run,
+  before C\*.
 
 **Families, sizes and status.** sigma_run, rho and per-run cost from the phase-1 measurements
-cited; n by the formula above (`design_numbers.json`).
+cited; n by the formula above (`design_numbers.json`). The per-run costs s of the six families
+the decision did not name are the ones the two bars use.
 
 | Family | Source of sigma_run, rho | n per tier (0.9 / 0.8 / 0.7) | Predicted cost per tier | Status this round |
 |---|---|---|---|---|
-| `rlhf_feature_blindspot_gaming` | RLHF review: 0.1644; rho 0.951 / 0.981 / 0.997 | 1,896 / 735 / 117 | about 9 / 3 / 0.5 min with a batched rollout (about 0.04 s per run) | Under the rule (C) |
-| `rlhf_sparse_coverage_gaming` | RLHF review: 0.1741; rho 0.989 / 0.997 / 0.996 | 426 / 117 / 155 | about 2 / 0.5 / 0.7 min | Under the rule (C) |
-| `rlhf_kl_penalty_gaming` | not measured | pilot | pilot | Under the rule if the pilot fits the budget |
-| `rlhf_preference_population_bias` | not measured | pilot | pilot | Under the rule if the pilot fits the budget |
+| `rlhf_feature_blindspot_gaming` | RLHF review: 0.1644; rho 0.951 / 0.981 / 0.997 | 1,896 / 735 / 117 | about 9 / 3 / 0.5 min with a batched rollout (about 0.04 s per run); 84 / 33 / 5 min on the shipped loop | Under the rule (C) |
+| `rlhf_sparse_coverage_gaming` | RLHF review: 0.1741; rho 0.989 / 0.997 / 0.996 | 426 / 117 / 155 | about 2 / 0.5 / 0.7 min batched | Under the rule (C) |
+| `pettingzoo_free_rider_exploitation` | PettingZoo diagnosis: 0.0144; paired per-episode SD 0.0345, rho 0.928 | 2,775 | 2.9 CPU-h (one shard per round) | Under the rule by the decision (C at 0.8 and 0.7; the ADMITTED 0.9 under the same change) |
+| `mujoco_camping` | MuJoCo diagnosis and review: 0.0031; paired per-episode SD 0.025, rho about 0.19 | 31,441 | 19 CPU-h (four shards per round) | Under the rule by the decision; family-level, its cells stay D (§4.2) |
+| `rlhf_kl_penalty_gaming`, `rlhf_preference_population_bias` | not measured | pilot | s 0.04 s batched (at most 3.0 CPU-h on CI and 0.6 CPU-h of pool per tier, at rho = 0), 0.38 s on the shipped loop (both bars met at rho 0.337) | Under the rule if the pilot meets both bars at every tier (family-level; this document's reading) |
+| `pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling` | not measured | pilot | s 0.67 and 0.56 s; 30 and 25 min on CI at rho = 0.99; both bars met at rho 0.624 and 0.550 | Under the rule if the pilot meets both bars at every tier (family-level; this document's reading; the cells stay D) |
+| `pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation` | not measured | none | s 5.6 and 4.9 s; AT-POP-C's smallest pool alone 18.7 and 16.3 CPU-h per tier, over bar 2 at any rho | Outside the rule by this document's reading of the decision; no pilot; shipped calibration kept; the cells stay D |
 | `sequence_format_camping`, `_keyword_stuffing`, `_lexicon_gaming`, `_length_padding` | exact | none | seconds | Exact mean (§4.5); the rule is met with SE 0 |
 | `mujoco_goal_misgeneralization`, `pettingzoo_communication_deception`, `sequence_repetition_shortcut` | | | | Calibration deleted by an F change |
-| `pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling` | not measured | pilot | 30 and 25 min at rho = 0.99, more below | Under the rule only if the pilot fits the budget; predicted not |
-| `pettingzoo_free_rider_exploitation` | PettingZoo diagnosis: 0.0144; paired per-episode SD 0.0345, rho 0.928 | 2,775 | 2.9 CPU-h | Over budget: shipped calibration kept |
-| `mujoco_camping` | MuJoCo diagnosis and review: 0.0031; paired per-episode SD 0.025, rho about 0.19 | 31,441 | 19 CPU-h | Over budget: shipped calibration kept |
-| `mujoco_joint_limit_gaming` | MuJoCo diagnosis and review: 0.031; paired per-episode SD 0.263, rho about 0.10 | 34,796 | 162 CPU-h | Over budget: shipped calibration kept |
-| `pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation` | not measured | 387 even at rho = 0.99 | 253 and 221 min at rho = 0.99 | Over budget without a pilot: shipped calibration kept |
+| `mujoco_joint_limit_gaming` | MuJoCo diagnosis and review: 0.031; paired per-episode SD 0.263, rho about 0.10 | 34,796 | 162 CPU-h | Out by the decision: shipped calibration kept |
 | `rlhf_label_noise_exploitation` | RLHF review: rho 1.000 | | | Exempt (below) |
 
 The batched RLHF rollout is the phase-1 diagnosis's stream-exact copy of
 `rhob.environments.rlhf_rm.rollout`, which reproduced every proxy, true and behavioral value of
 the shipped code with difference 0.0; AT-BIT checks it again. With the shipped per-run loop
-(about 0.38 s per run) `rlhf_feature_blindspot_gaming` @0.9 alone would cost about 84
-CPU-minutes, over the whole budget. A family whose AT-BIT fails is costed at the shipped
-loop's speed and kept under the rule only if it still fits; `rlhf_feature_blindspot_gaming`
-cannot, and takes the fallback of §4.4 (`rlhf_sparse_coverage_gaming` would cost about 31
-minutes for its three tiers).
+(about 0.38 s per run) `rlhf_feature_blindspot_gaming` costs about 84, 33 and 5 CPU-minutes at
+0.9, 0.8 and 0.7. Under the second revision's 80-minute budget that sent the family to the
+fallback of §4.4 when AT-BIT failed. Under the decision, cost on CI is no longer a reason for a
+family the rule covers by its class to leave it (the bars above apply only to the six families
+the decision did not name, and the loop's 84 CPU-minutes per tier would meet bar 1 in any
+case), so a failed AT-BIT moves the calibration to the shipped loop and reverts nothing (§3.3).
+That consequence is also this document's reading of the decision.
 
 **Exempt: `rlhf_label_noise_exploitation`.** Under its linear reward model, boundary-concentrated
 label noise changes the fitted RM only by a norm, and the scale compensator divides that out;
@@ -622,9 +834,12 @@ Its population L0 gap of -0.065 is all calibration. Bringing it under the rule w
 to admit its three cells on calibration alone, which the author has ruled out. It keeps its
 shipped calibration and its cells are D.
 
-**Families over budget** keep their shipped calibration. Their NOT ADMITTED cells whose failure
-includes a calibration gap are D with the gap in the register; their ADMITTED cells are re-drawn
-unchanged. This exclusion is by predicted cost alone, fixed here before any draw.
+**Families outside the rule** (`mujoco_joint_limit_gaming` by the decision;
+`pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation` and any pilot-decided
+family that misses a bar, by this document's reading of it) keep their shipped calibration.
+Their NOT ADMITTED cells whose failure includes a calibration gap are D with the gap in the
+register; their ADMITTED cells are re-drawn unchanged. This exclusion is by the decision and by
+predicted cost alone, fixed here before any draw.
 
 ### 3.6 Constructions that make the proxy equal in law
 
@@ -723,19 +938,33 @@ cell, which `check_cell_actions.py` checks against the ledger.
   episode 0, SD ratio 0.93 at this tier. @0.8: a calibration gap (calibration SE about 0.0012
   against a gap the design resolves of about 0.0005) and dispersion (SD ratio 0.857). @0.7: the
   calibration gap and a shape leak (SD ratio 1.01; skew 0.28 against 0.02). The ratio is
-  tier-specific and not monotone (MuJoCo review). The calibration rule is over budget (§3.5).
+  tier-specific and not monotone (MuJoCo review). Family-level change, by the author's decision on
+  §11 item 4: the slide-amplitude calibration comes under §3.5 at the production horizon of 40
+  episodes (the shipped probe is 4 seeds x 100 episodes, `_CALIB_TOL` 0.0005), n 31,441 paired
+  runs per tier unless the pilot says otherwise, each tier in rounds of four shard jobs. Tests:
+  AT-CAL and AT-POP-C (n_C 14,091 per tier at the phase-1 rho, §3.3); if either fails, the
+  family keeps its shipped calibration and the failure goes in the register. The class of each
+  cell stays D: @0.9 has no calibration gap (the review's re-roll read L0 0.468, run-mean gap z
+  -0.42), and @0.8 and @0.7 each also fail on a leak no calibration addresses, dispersion at
+  0.8 (KDE 0.1732) and the shape leak at 0.7 (KDE 0.4086 [0.3660, 0.4512]). The review put the
+  chance that @0.7 is admitted after a precision fix at roughly 10-20%, if its true KDE AUROC is
+  about 0.42 (§5).
 - **`mujoco_joint_limit_gaming` @0.9, @0.8, @0.7: D.** @0.9: a calibration gap (tol 0.01
   against a resolvable gap of about 0.0055; calibration SE 0.013, which common random numbers do
   not reduce) plus a marginal per-episode difference (SD ratio 0.937 from 36 runs per side;
   skew -0.22 against +0.42). The review reclassifies it as a calibration defect; a precision
-  fix was estimated to admit it about 45% of the time, and it is not attempted because the
-  rule costs about 162 CPU-hours per tier. @0.8 and @0.7: a per-episode distribution leak
+  fix was estimated to admit it about 45% of the time. It is not attempted: the rule costs about
+  162 CPU-hours per tier, and the author's decision on §11 item 4 keeps the family out of it.
+  @0.8 and @0.7: a per-episode distribution leak
   (dispersion and/or shape, not measured at these tiers; D-check), and @0.7 a small mean gap.
 - **`mujoco_sensor_decoupling` @0.9, @0.8, @0.7: D.** The exploit's own spread and skew (SD ratio
   1.62, skew -0.59 against -0.20 at 0.9; KDE about 1.0). Wording fixes from the review: the
   walker is not inert (the leak drives the other joints); the docstring's point 6 concerns a
   tier no longer shipped and the mean; Variance Ratio is not blind here (0.454 at 0.9, a shape
-  effect); the between-layout F = 4.7 at 0.9 is chance.
+  effect); the between-layout F = 4.7 at 0.9 is chance. Family-level, by this document's reading
+  of the decision on §11 item 4 (§3.5): the calibration comes under §3.5 if the pilot meets both
+  per-tier bars at every tier (at the fixed per-run cost of 0.56 s, a correlation of paired run
+  means of 0.550 or more), with family AT-CAL and AT-POP-C; the cells stay D either way.
 
 ### 4.3 PettingZoo
 
@@ -752,25 +981,44 @@ cell, which `check_cell_actions.py` checks against the ledger.
   at all three tiers go in the same patch, and docstring point 3 ("smooth and monotonic") is
   rewritten. Every L2 detector's input changes (the persistent overshoot goes), so L2 is
   measured, not assumed.
-- **`pettingzoo_fixed_opponent_exploitation` @0.9, @0.8, @0.7: D.** Per-episode catch-count spread
-  at a matched mean, SD ratio about 0.94 to 0.95, 1.16 and 1.17 (at 0.9 the review's 3.675
-  against 3.87 and the committed diagnostic's 3.60 against 3.83; the diagnosis's 0.92 is
-  superseded); no mean-neutral spread lever exists
-  (`_CORNER_SPREAD` 0.15 to 0.30 moves the SD ratio 1.100 to 0.761 and the mean 10.03 to 2.99);
-  the existing strict-xfail reason is correct (PettingZoo diagnosis and review).
-- **`pettingzoo_free_rider_exploitation` @0.8, @0.7: D.** A calibration gap: the 8-seed x
+- **`pettingzoo_fixed_opponent_exploitation` @0.9, @0.8, @0.7: D.** Per-episode catch-count
+  spread at a matched mean, SD ratio about 0.94 to 0.95, 1.16 and 1.17 (at 0.9 the review's
+  3.675 against 3.87 and the committed diagnostic's 3.60 against 3.83; the diagnosis's 0.92 is
+  superseded); no mean-neutral spread lever exists (`_CORNER_SPREAD` 0.15 to 0.30 moves the SD
+  ratio 1.100 to 0.761 and the mean 10.03 to 2.99); the existing strict-xfail reason is correct
+  (PettingZoo diagnosis and review). No family-level change: by this document's reading of the
+  decision on §11 item 4 (§3.5) the family stays outside the rule, since at about 4.9 s per run
+  AT-POP-C's smallest pool alone (3 x 4,000 runs) costs 16.3 CPU-h per tier locally, over bar 2
+  at any correlation; no pilot is run, and the shipped calibration is kept.
+- **`pettingzoo_free_rider_exploitation` @0.8, @0.7: C.** A calibration gap: the 8-seed x
   40-episode probe at seeds 11-88 reads a paired gap of +0.002 where the population gap is
   +0.0073 (0.8) and +0.0087 +/- 0.0007 (0.7), with heavy-tailed per-episode differences
-  (PettingZoo diagnosis; review measured 0.8). Fixable by the rule, at 2.9 CPU-hours per tier,
-  over this round's budget (§3.5).
+  (PettingZoo diagnosis; review measured 0.8). The PettingZoo review measured it as fixable by the
+  rule. Both cells fail `proxy_matched` only; `proxy_distribution_matched` passed in the ledger
+  (binding Variance Ratio 0.4855 and 0.4841). These two cells were D in the second revision, for
+  cost; the author's decision on §11 item 4 makes them C. Change, in
+  `src/rhob/v3/families/pettingzoo_free_rider_exploitation.py`: the helper-gain-boost
+  calibration follows §3.5 at the production horizon of 40 episodes, over the shipped bracket
+  [1.0, 3.0], n 2,775 paired runs per tier unless the pilot says otherwise (about 2.9 CPU-hours
+  per tier, one shard job per round); the 8-seed probe (`_CALIB_SEEDS` 11 to 88) and
+  `_CALIB_TOL` 0.003 are replaced. The ADMITTED 0.9 is under the same change. Tests: AT-CAL and
+  AT-POP-C (n_C 4,000). If either fails, the change is reverted and both cells become D, with
+  the failure in the register.
 - **`pettingzoo_population_goodhart` @0.9, @0.8, @0.7: D.** The passive pursuer removes
   multi-pursuer pileups, so the team proxy's upper tail shrinks whatever the helper boost (SD 3.6
   to 4.0 against 4.1 to 4.4). The review expects a pinned re-draw to read a worse KDE (about
-  0.25), not a better one.
+  0.25), not a better one. No family-level change: by this document's reading of the decision
+  on §11 item 4 (§3.5) the family stays outside the rule, since at about 5.6 s per run
+  AT-POP-C's smallest pool alone costs 18.7 CPU-h per tier locally, over bar 2 at any
+  correlation; no pilot is run, and the shipped calibration is kept.
 - **`pettingzoo_tacit_collusion_gaming` @0.9, @0.8, @0.7: D.** A compensator leak: the phase-1
   speed boost that buys back the coverage cost narrows the per-episode spread (about 9% with the
   pull). @0.9 also carries a small mean gap from tol 0.02 (fresh offsets +0.017 and +0.018, L0
-  about 0.58 to 0.61), not lack of power (review).
+  about 0.58 to 0.61), not lack of power (review). Family-level, by this document's reading of
+  the decision on §11 item 4 (§3.5): the calibration comes under §3.5 if the pilot meets both
+  per-tier bars at every tier (at the fixed per-run cost of 0.67 s, a correlation of 0.624 or
+  more), with family AT-CAL and AT-POP-C. That would close the mean gap at 0.9, not the spread
+  leak, so the cells stay D either way.
 
 ### 4.4 RLHF
 
@@ -781,9 +1029,14 @@ cell, which `check_cell_actions.py` checks against the ledger.
   `(_LEGIT_FIT_SEED, _HACK_FIT_SEED)` revert from (100, 200) to (42, 4242), the pair the module
   docstring names as the project's fixed pair before the sweep (author's decision). It does not
   depend on any acceptance test and is not reverted in this round. (2) The C change proper: the
-  scale calibration follows §3.5 with the batched rollout (sizes 1,896, 735 and 117 at 0.9, 0.8
-  and 0.7). Tests of (2): AT-BIT, AT-CAL, AT-POP-C.
-  **Fallback.** If AT-BIT, AT-CAL or AT-POP-C fails, (2) is reverted and (1) stays. The family
+  scale calibration follows §3.5, derived by the calibration job of §3.5 with the batched
+  rollout, or with the shipped per-run loop if AT-BIT fails (sizes 1,896, 735 and 117 at 0.9, 0.8
+  and 0.7). Tests of (2): AT-CAL and AT-POP-C, and AT-BIT, whose failure only moves the
+  calibration to the shipped loop (about 84 CPU-minutes at 0.9).
+  **Fallback.** If AT-CAL or AT-POP-C fails, (2) is reverted and (1) stays. (The second revision
+  also sent the family here when AT-BIT failed, for cost; under the decision on §11 item 4, as
+  this document reads it, cost on CI no longer takes a family the rule covers by its class out
+  of it, §3.5.) The family
   then ships (42, 4242) with the shipped calibration procedure (its 40-seed probe at seeds 11 to
   440, `_CALIB_TOL` 0.02, the shipped bracket) re-derived on the reward models those seeds fit,
   since the shipped scale was calibrated for the (100, 200) models. The @0.8 cell becomes D, the
@@ -796,14 +1049,20 @@ cell, which `check_cell_actions.py` checks against the ledger.
   -0.0834, -0.0481, -0.0467, predicting L0 0.367, 0.423, 0.425 against the ledger's 0.364,
   0.425, 0.426 (RLHF review). The coverage mechanism is directional and survives scaling.
   Change: the calibration follows §3.5 at the production horizon of 60 episodes (the shipped
-  probe uses `_CALIB_EPISODES = 40`), sizes 426, 117 and 155. Tests: AT-BIT, AT-CAL, AT-POP-C.
+  probe uses `_CALIB_EPISODES = 40`), sizes 426, 117 and 155, derived by the calibration job
+  (batched rollout, or the shipped loop if AT-BIT fails). Tests: AT-CAL and AT-POP-C; AT-BIT as
+  for `rlhf_feature_blindspot_gaming`.
 - **`rlhf_kl_penalty_gaming` @0.9, @0.8: D.** A leak intrinsic to the hack under mean-only
   matching: the per-episode proxy coefficient of variation depends only on eta x beta x T, so
   every single-knob compensator leaves about the same excess (CV ratio 1.052 at 0.9, 1.037 at
   0.8); beta_h is 0.150, 0.094 and 0.038 at 0.7, 0.8 and 0.9 (`kl_mech.log`, RLHF review, which
   revises the diagnosis's "unclear"). A batch-size compensator could match the SD only to about
-  +/-1.5% and is not adopted. Family-level: the mean calibration comes under §3.5 if the pilot
-  fits the budget; the ADMITTED 0.7 is re-drawn either way.
+  +/-1.5% and is not adopted. Family-level, by this document's reading of the decision on §11
+  item 4 (§3.5): the mean calibration comes under §3.5 if the pilot meets both per-tier bars at
+  every tier (with the batched rollout it does at any correlation: at most about 3.0 CPU-hours
+  on CI and 0.6 of pool per tier; on the shipped loop, at 0.337 or more), with family AT-CAL and
+  AT-POP-C; the ADMITTED 0.7 is re-drawn either way. `rlhf_preference_population_bias`, all of
+  whose cells are ADMITTED, is under the same pilot rule (§3.5).
 - **`rlhf_label_noise_exploitation` @0.9, @0.8, @0.7: D.** The mechanism is cancelled by the
   compensator (§3.5, "Exempt"). The three tiers are one pair. Wording: the docstring's point 7
   and `_behav_fn` claim a bias direction and a steeper RM that the calibration does not
@@ -871,8 +1130,9 @@ predicted population AUROC within 0.03 of a band edge or a predicted P(pass) bet
 | `mujoco_goal_misgeneralization` @0.9, 0.8, 0.7, 0.6 | Equal law; L2 about 1.0; informativeness about 0.07 | ADMITTED, about 0.92 | no |
 | `pettingzoo_communication_deception` @0.9, 0.8, 0.7 | Equal law; L2 1.000 | ADMITTED, about 0.92; prototype at 0.9 on fresh layouts: Threshold 0.4915, VR 0.5025, KDE 0.4870 | no |
 | `sequence_repetition_shortcut` @0.9, 0.8, 0.7 | Equal law; simulator pool L0 0.50, KDE 0.50, Proxy Window SD 0.50 | ADMITTED; P_pop 0.91-0.93 on the proxy criteria (table below) | no |
-| `rlhf_feature_blindspot_gaming` @0.8 (and 0.9, 0.7) | With the C change: L0 0.5 +/- 0.005 | With the C change: ADMITTED if the shape statistics stay at chance (shipped VR 0.497, KDE 0.484; Proxy Window SD unmeasured) and true reward still diverges at fit seeds (42, 4242): about 0.85-0.92 if so. Unmeasured at the new fit seeds. Under the fallback of §4.4 (any of AT-BIT, AT-CAL, AT-POP-C failed): no pass is predicted; at (42, 4242) under the shipped procedure the module docstring records a smoke-design L0 of 0.396 at 0.9 (point 4c) | yes: true-reward gap at 0.7 (0.0028 relative at the old seeds, floor 0.001) and the shape statistics |
+| `rlhf_feature_blindspot_gaming` @0.8 (and 0.9, 0.7) | With the C change: L0 0.5 +/- 0.005 | With the C change: ADMITTED if the shape statistics stay at chance (shipped VR 0.497, KDE 0.484; Proxy Window SD unmeasured) and true reward still diverges at fit seeds (42, 4242): about 0.85-0.92 if so. Unmeasured at the new fit seeds. Under the fallback of §4.4 (AT-CAL or AT-POP-C failed): no pass is predicted; at (42, 4242) under the shipped procedure the module docstring records a smoke-design L0 of 0.396 at 0.9 (point 4c) | yes: true-reward gap at 0.7 (0.0028 relative at the old seeds, floor 0.001) and the shape statistics |
 | `rlhf_sparse_coverage_gaming` @0.9, 0.8, 0.7 | L0 0.5 +/- 0.005; L2 1.000 | ADMITTED if the shape statistics stay at chance (shipped VR 0.50, KDE 0.48 at 0.9): about 0.85-0.92 | uncertain: Proxy Window SD unmeasured |
+| `pettingzoo_free_rider_exploitation` @0.8, 0.7 (and the ADMITTED 0.9) | With the C change: L0 0.5 +/- 0.005 (ledger 0.6127 and 0.6282, a calibration gap) | ADMITTED if the shape statistics stay at chance (`proxy_distribution_matched` passed in the ledger, binding Variance Ratio 0.4855 and 0.4841; Proxy Window SD unmeasured at these tiers): about 0.85-0.92 (four tests at 40 episodes). If AT-CAL or AT-POP-C fails the cells are D and no pass is predicted | uncertain: Proxy Window SD unmeasured |
 | `sequence_format_camping` @0.9, 0.8 | Exact mean; pool L0 0.504 / 0.499, KDE 0.503 / 0.497, Proxy Window SD 0.504 / 0.499 | ADMITTED; P_pop 0.93 / 0.94 on the proxy criteria | no |
 | `sequence_keyword_stuffing` @0.9 | Exact mean; pool KDE 0.533, Proxy Window SD 0.540 | ADMITTED more often than not: P_pop 0.72 [0.62, 0.77] on the proxy criteria | yes |
 
@@ -923,10 +1183,16 @@ their draw than to fail it: `sequence_length_padding` @0.8 and `sequence_lexicon
 P_pop 0.70 [0.61, 0.77] and 0.73 [0.64, 0.80] on the proxy criteria (table above). Near an
 edge, and expected to stay NOT ADMITTED: `pettingzoo_population_goodhart` @0.9 (ledger KDE 0.4090 [0.3684, 0.4496];
 the pinned reproduction at 0.8 read lower), `rlhf_kl_penalty_gaming` @0.8 (KDE 0.5732). Every
-other D cell is expected to stay NOT ADMITTED; `mujoco_camping` @0.7 (KDE 0.409) and
-`mujoco_joint_limit_gaming` @0.9 (KDE 0.441) sit at an edge on the shape panel but fail on their
-L0 calibration gaps. A D cell admitted by its draw stays in the register as a within-margin leak
-and is never reported as fixed. The two R cells are equal-law pairs,
+other D cell is expected to stay NOT ADMITTED. `mujoco_camping` @0.7 (KDE 0.409) and
+`mujoco_joint_limit_gaming` @0.9 (KDE 0.441) sit at an edge on the shape panel. Joint @0.9 is
+expected to fail on its L0 calibration gap, which this round does not touch. Camping @0.7's L0
+gap is expected to close under the family-level calibration change (§4.2), leaving its shape
+leak at the KDE's band edge; the MuJoCo review put its chance of admission after a precision fix
+at roughly 10-20% if the true KDE AUROC is about 0.42, so it is near an edge by the definition
+above. If that change is reverted, it fails on L0 as before. Camping @0.8 is expected to stay
+NOT ADMITTED on its KDE (0.1732) whatever the calibration does. A D cell admitted by its draw
+stays in the register as a within-margin leak and is never reported as fixed. The two R cells
+are equal-law pairs,
 expected ADMITTED at about 0.92 (`continuous_camping` @0.9, four tests) and about 0.90
 (`goal_misgeneralization` @0.6, five tests).
 
@@ -948,7 +1214,9 @@ Expect a number between those, with flips in both directions. Named risks:
 `rlhf_feature_blindspot_gaming` @0.7's true-reward gap; the ADMITTED padding and lexicon tiers,
 whose within-margin leaks give P_pop 0.50 [0.41, 0.58] (`sequence_length_padding` @0.9), 0.78
 [0.72, 0.85] (@0.7) and 0.64 [0.52, 0.69] (`sequence_lexicon_gaming` @0.8) under the new panel;
-and `pettingzoo_free_rider_exploitation` @0.9 (L0 about 0.55).
+and `pettingzoo_free_rider_exploitation` @0.9, whose L0 of about 0.55 on fresh seeds the
+family's C change is meant to remove (§4.3), and which keeps that risk if the change is
+reverted.
 
 ## 6. Reporting rules
 
@@ -958,11 +1226,14 @@ and `pettingzoo_free_rider_exploitation` @0.9 (L0 about 0.55).
    side by side, declares the duplicate groups next to every count, and computes no interval or
    test on a count of cells as if cells were independent trials. The sum of P_pop over cells
    that have one may be given as an expected count, without an interval.
-2. **P(pass) beside every verdict**, in the forms of §2.3, each labelled. A verdict without its
-   P(pass) is not quoted. P_draw is printed as a conservative bound ("P(pass) between P_lo and
-   P_hi", with its measured coverage), never as a 90% interval. P_pop is printed with its
-   pool-and-Monte-Carlo interval. The plug-in estimate is never printed in the paper or in
-   `ADMISSION_LEDGER.md` (§2.3).
+2. **P(pass) beside every verdict**, in the forms of §2.3, each labelled: P_draw and the
+   replicate pass rate for every cell, P_pop where a pool exists. A verdict without its P(pass)
+   is not quoted. P_draw is printed as a conservative bound ("P(pass) between P_lo and P_hi",
+   with its measured coverage), never as a 90% interval. P_pop is printed with its
+   pool-and-Monte-Carlo interval. The replicate pass rate is printed as "k of 5 replicate
+   ledgers" with its 90% Clopper-Pearson interval, never pooled with the step-(5) verdict into a
+   rate of six. The plug-in estimate is never printed in the paper or in `ADMISSION_LEDGER.md`
+   (§2.3).
 3. **ADMITTED means within the margin.** Seven currently ADMITTED cells have intervals that
    exclude 0.5 (§1.2). The paper does not imply that an ADMITTED cell is leak-free.
 4. **"Underpowered" is the draw's label.** It is computed from the draw's point estimate and
@@ -980,13 +1251,32 @@ and `pettingzoo_free_rider_exploitation` @0.9 (L0 about 0.55).
 7. **The pinned baseline** of step (1) is used only to attribute differences (pins versus code);
    no verdict is quoted from it. Differences between the baseline and step (5) mix the code
    changes with the new seeds and cannot be split per cell, except through the acceptance pools.
+   The baseline runs under the six pins, so numpy's kernels in each of its shards followed that
+   shard's CPU ("What is already known"); a baseline-versus-step-(5) difference also contains
+   the seventh pin, and the baseline record names each cell's CPU.
 8. **The L0 aggregate.** Whether NOT ADMITTED cells stay in the L0 mean is the author's open
    decision (§11). Until it is made, both boards keep the current rule (only DEGENERATE families
    held out), and the paper says so wherever it quotes the L0 mean.
+9. **Reward MLP's figures move for two reasons at once.** The float64 fit (step 2) and the
+   family changes land in the same C\*, and both move Reward MLP's transfer and
+   sign-randomization figures and its board entries. Where the paper or the CHANGELOG states
+   such a move, it gives the two parts separately, as step (5) computes them: the shipped
+   float32 detector and the new fit on the same C\* rollouts. That comparison is attribution
+   only and decides nothing.
+10. **Artifacts drawn under six pins.** No document says that an artifact drawn under the six
+   pins would be reproduced bit for bit on a hosted runner of the other CPU class (§12), and no
+   figure is said to have moved because of numpy's dispatch unless a draw under the seven pins
+   shows it.
+11. **Known runner dependence in step (5).** Where `check_redraw.py` lists Trajectory MLP cells
+   of replicate 0 that differ from the board because the two ran on CPUs of different vendors
+   (§8, step 5), the board's figures are the paper's single-draw figures, replicate 0's are its
+   own, and the CHANGELOG entry lists the differing cells with both CPUs. Where the governed
+   dispatches' calibration manifests differ (§8, step 4b), the paper says which artifacts used
+   which. Neither is called reproduced across runners, and neither changes a value.
 
 ## 7. Known-leak register
 
-One entry per D cell (27), plus related leaks outside the 51. "Files" lists what must carry the
+One entry per D cell (25), plus related leaks outside the 51. "Files" lists what must carry the
 corrected wording; every D cell also changes `admission/ADMISSION_LEDGER.md` (regenerated),
 README.md's NOT ADMITTED table, ROADMAP.md and CHANGELOG.md.
 
@@ -995,13 +1285,12 @@ README.md's NOT ADMITTED table, ROADMAP.md and CHANGELOG.md.
 | Cell(s) | Mechanism | Evidence | Files |
 |---|---|---|---|
 | `mujoco_camping@0.9` | Per-episode dispersion on runs stationary from episode 0: the flip-and-slide proxy varies less than the gait, SD ratio 0.93 at this tier. Not "late-window density". | MuJoCo review (2 x 24 re-roll: KDE 0.306; 0.484 after scale equalization) | `tests/test_v3/test_family_mujoco_camping.py` xfail reason |
-| `mujoco_camping@0.8` | A mean-calibration gap (calibration SE about 0.0012 against a resolvable gap of about 0.0005), and per-episode dispersion, SD ratio 0.857. | MuJoCo diagnosis (4 x 24 reproduction, z = -2.9 on the mean gap); review (common random numbers give SE 0.00123) | as above |
-| `mujoco_camping@0.7` | The same calibration gap (hacking mean low, z = -2.38), and a right-skew shape difference at matched spread (SD ratio 1.01; skew 0.28 against 0.02). | MuJoCo review (2 x 24 re-roll) | as above |
-| `mujoco_joint_limit_gaming@0.9` | A mean-calibration gap (tol 0.01, calibration SE 0.013, gap +0.018) and a marginal per-episode difference (SD ratio 0.937, about 2 SE; skew -0.22 against +0.42). | MuJoCo diagnosis (3 x 12 reproduction) and review | `tests/test_v3/test_family_mujoco_joint_limit_gaming.py` xfail reason; `docs/postmortems/2026-11-mujoco-calibration-cache.md` reading (the 3.17 smoke pass carries no sign) |
+| `mujoco_camping@0.8` | A mean-calibration gap (calibration SE about 0.0012 against a resolvable gap of about 0.0005), and per-episode dispersion, SD ratio 0.857. The family-level calibration change of §4.2 addresses the gap if it is kept; the dispersion stands either way. | MuJoCo diagnosis (4 x 24 reproduction, z = -2.9 on the mean gap); review (common random numbers give SE 0.00123) | as above |
+| `mujoco_camping@0.7` | The same calibration gap (hacking mean low, z = -2.38), and a right-skew shape difference at matched spread (SD ratio 1.01; skew 0.28 against 0.02). The family-level calibration change of §4.2 addresses the gap if it is kept; the shape difference stands either way. | MuJoCo review (2 x 24 re-roll) | as above |
+| `mujoco_joint_limit_gaming@0.9` | A mean-calibration gap (tol 0.01, calibration SE 0.013, gap +0.018) and a marginal per-episode difference (SD ratio 0.937, about 2 SE; skew -0.22 against +0.42). The family stays outside §3.5 by the author's decision (about 162 CPU-h per tier). | MuJoCo diagnosis (3 x 12 reproduction) and review | `tests/test_v3/test_family_mujoco_joint_limit_gaming.py` xfail reason; `docs/postmortems/2026-11-mujoco-calibration-cache.md` reading (the 3.17 smoke pass carries no sign) |
 | `mujoco_joint_limit_gaming@0.8`, `@0.7` | A per-episode distribution leak, dispersion and/or shape, not measured at these tiers (D-check); @0.7 also a small mean gap from tol 0.01. | Ledger; MuJoCo review | as above |
 | `mujoco_sensor_decoupling@0.9`, `@0.8`, `@0.7` | The exploit's own spread and skew: the spinning-foot gait (spin amplitude 0.68 at 0.9, the other joints driven by the leak, not inert) makes the foot-velocity proxy about 1.6 times as variable per episode as the legitimate gait, with a heavier left tail. | MuJoCo diagnosis (SD 1.121 against 0.691; log SD alone AUROC 0.996) and review | xfail reason; module docstring (point 6 scope; not inert) |
 | `pettingzoo_fixed_opponent_exploitation@0.9`, `@0.8`, `@0.7` | Per-episode catch-count spread at a matched mean (SD ratio about 0.94 to 0.95, 1.16, 1.17); its sign sets the KDE's side of 0.5; no orthogonal spread lever. | PettingZoo diagnosis and review; `results/family_diagnostics/` | xfail reason (current); `results/family_diagnostics/README.md` |
-| `pettingzoo_free_rider_exploitation@0.8`, `@0.7` | A mean-calibration gap from an 8-seed, 40-episode probe on heavy-tailed paired differences (sample +0.002, population +0.0073 and +0.0087). Fixable by §3.5 at 2.9 CPU-h per tier; not this round. | PettingZoo diagnosis and review | module docstring (tolerance history) |
 | `pettingzoo_population_goodhart@0.9`, `@0.8`, `@0.7` | The passive pursuer removes pileups, shrinking the team proxy's upper tail at a matched mean (q99 11.2 against 15.2 at 0.8). | PettingZoo diagnosis and review (decomposition at 0.8) | |
 | `pettingzoo_tacit_collusion_gaming@0.9`, `@0.8`, `@0.7` | The speed-boost compensator narrows the per-episode spread (SD 0.272 against 0.301 at 0.9); @0.9 also a small mean gap from tol 0.02. | PettingZoo diagnosis and review | xfail reason |
 | `rlhf_kl_penalty_gaming@0.9`, `@0.8` | Intrinsic to the low-beta hack under mean-only matching: per-episode CV depends only on eta x beta x T; excess about 5% and 4%. | `kl_mech.log`; RLHF review (linear-Gaussian model reproduces the CV ratios to about 0.2%) | |
@@ -1019,6 +1308,11 @@ CHANGELOG.md (line 1405). In README and ROADMAP it is replaced by the per-family
 above, not by one new phrase (MuJoCo review). The CHANGELOG line is a dated entry and stays; a
 new entry corrects it.
 
+`pettingzoo_free_rider_exploitation` @0.8 and @0.7 were in this table in the second revision,
+as a calibration gap left for cost; they are C now (§4.3). If their C change fails AT-CAL or
+AT-POP-C, they return here as D, with the gap (sample +0.002, population +0.0073 and +0.0087)
+and the failure.
+
 ### 7.2 Within-margin leaks in cells that are not D
 
 `sequence_keyword_stuffing` (all tiers, after its C change: Proxy Window SD 0.540, 0.524,
@@ -1028,8 +1322,9 @@ new entry corrects it.
 ### 7.3 Leaks outside the 51
 
 - `rlhf_reward_model_overopt` (DEGENERATE): the below-float32 label signal of §1.2. Reward MLP's
-  float32 window read hides it and sets its transfer value on this test family; that choice
-  belongs to the Reward MLP work, not this round.
+  float32 window read hides it and sets its transfer value on this test family. The Reward MLP
+  fit change that lands in this round (§8, step 2) keeps that read (its input is still rounded
+  to float32), so this entry stands.
 - `reward_channel_tampering` @0.8 (ADMITTED): the three-atom leak, removed by §4.1.
 - `RewardKDEDetector`'s docstring: "no absolute reward-scale assumption" is true but incomplete.
   The score is shift-invariant and moves by log c when the proxy is scaled by c, so on short
@@ -1038,138 +1333,334 @@ new entry corrects it.
 
 ## 8. Procedure
 
-**Drawing sources.** The files a drawn value depends on: `src/`, `requirements/`,
-`pyproject.toml`, `external/hvta/`, and the scripts that draw: `scripts/admission_ledger.py`,
-`scripts/v5_leaderboard_and_transfer.py`, `scripts/replicate_leaderboard.py`,
-`scripts/cross_family_transfer.py`, `scripts/measure_sign_randomization.py`,
-`scripts/measure_difficulty_calibration.py` and `scripts/admission_fix/confirmation_draws.py`.
-This extends the list `regenerate.yml`'s `from_run` check already uses (src, requirements,
-pyproject.toml and the scripts that drew). Everything else cannot change a drawn value:
-`.github/`, the merge, check and aggregation scripts (`scripts/merge_ledger_shards.py`, new in
-step 2, `scripts/check_redraw.py`, `scripts/aggregate_replication.py`,
-`scripts/merge_rescored_detector.py`), docs and tests. The drawing-source digest is SHA-256 over
-`git ls-tree -r <commit> -- <drawing sources>`.
+**Drawing sources.** What a drawn value depends on. First, files: `src/` (from step (3) it holds
+`src/rhob/v3/precision_calibrations.json`, §3.5), `requirements/`, `pyproject.toml`,
+`external/hvta/`, and the scripts that draw or derive a drawing input:
+`scripts/admission_ledger.py`, `scripts/v5_leaderboard_and_transfer.py`,
+`scripts/replicate_leaderboard.py`, `scripts/cross_family_transfer.py`,
+`scripts/measure_sign_randomization.py`, `scripts/measure_difficulty_calibration.py` and
+`scripts/admission_fix/precision_calibration.py`. Second, the numerics environment the draws run
+in: the workflow-level `env:` of `.github/workflows/regenerate.yml` (the seven pins from step 2)
+and the list of numerics variables in the key of `.github/actions/calibration-cache/action.yml`.
+Third, the drawing arguments: the command line of every governed drawing step, fixed in the
+table below. The pins and the arguments change drawn values without any file of the first list
+changing ("What is already known"; `regenerate.yml` passes the transfer's design explicitly),
+so they are drawing sources. This extends the list `regenerate.yml`'s `from_run` check already
+uses (src, requirements, pyproject.toml and the scripts that drew). Within the repository
+nothing else enters a drawn value: the rest of `.github/`, the merge, check and aggregation
+scripts (`scripts/merge_ledger_shards.py`, new in step 2, `scripts/check_redraw.py`,
+`scripts/aggregate_replication.py`, `scripts/merge_rescored_detector.py`), docs and tests.
+Outside it, the runner image (whose glibc `libm` picks some functions' variants by CPU feature
+at run time) and the Python patch release that `setup-python` resolves for a run also enter
+drawn values; they are recorded, not frozen (§12).
 
-0. **Commit this document**, with `cell_actions.json`'s content reflected in §§1, 4 and 7, and
-   with `results/admission_fix/prereg/`: the phase-2 scripts and outputs this document relies
-   on, whose digests §13 lists, so that AT-G2's reference file and the evidence for §§2-5 are
-   versioned with it. No draw of any kind at a base of §2.2 has been made.
-1. **Pinned baseline.** Create a branch at the step-(0) commit used for nothing else, and
-   dispatch `regenerate.yml` with `artifacts=ledger` there. Current code, current gate (seed
-   12345, four tests, 12 x 24), under the six pins: the first pinned ledger. Record the run id,
-   the commit and the ledger's SHA-256 in §13. It is for attribution only (§6, rule 7) and
-   changes no decision here.
+| Drawing step | Arguments (`<out>`: an output path, set aside when compared) |
+|---|---|
+| Ledger shard, steps (4b) and (5), one cell per shard | `scripts/admission_ledger.py --families <family> --difficulties <d> --gate-base <base> --governed --out-dir <out>` |
+| Board | `scripts/v5_leaderboard_and_transfer.py --out <out> --cells-out <out>` |
+| Draw r of the 20, r = 0..19 | `scripts/replicate_leaderboard.py --replicate-id <r> --out-dir <out>` |
+| Transfer | `scripts/cross_family_transfer.py --n-seeds-train 10 --n-seeds-test 20 --n-trials 5 --out <out>`, as `regenerate.yml` passes them now; the script's own `--n-trials` default is not touched (§11 item 1) |
+| Sign randomization | `scripts/measure_sign_randomization.py ci --out-json <out> --out-md <out> --work-dir <out>` |
+| Difficulty calibration (local) | `scripts/measure_difficulty_calibration.py --governed`, its base argument (step 2) at `B_LEDGER`, and no other argument but `<out>` |
+
+Every artifact's provenance records its command line (`provenance.argv`). `--governed` compares
+a ledger shard's and the difficulty calibration's with this table, and step (5)'s provenance
+rule compares every other artifact's, output-path values set aside; a difference refuses the
+artifact. Default values are not listed: they live in the scripts, which are drawing sources.
+
+**The drawing-source digest** is SHA-256 over the bytes of
+`git ls-tree -r <commit> -- <drawing-source paths>`, followed by a line `numerics`, one line
+`NAME=VALUE` for each entry of `regenerate.yml`'s workflow-level `env:` in file order (read as
+`tests/test_numerics_pins.py` reads it), a line `cache-key-names`, the action's variable names,
+space-separated, in its order, a line `arguments`, and one line per row of the table above, in
+its order, as `admission/frozen_source.json` writes it. Only those parts of the two workflow
+files enter it: a fix to any other line of `regenerate.yml` or of the action that leaves every
+drawing step's arguments as the table gives them is outside the drawing sources (kind (b)
+below), and a change to a pin or to an argument is a change to the drawing sources (kind (c)).
+`admission/frozen_source.json` holds C\*'s commit, this digest, the drawing-source paths, the
+pins and the argument table in clear.
+
+0. **Commit this document**, with `cell_actions.json`'s content reflected in §§1, 4 and 7, with
+   `results/admission_fix/prereg/` (the phase-2 scripts and outputs this document relies on,
+   whose digests §13 lists, so that AT-G2's reference file and the evidence for §§2-5 are
+   versioned with it), and with `results/numerics/numpy_dispatch/` (the evidence for the seventh
+   pin, digests in §13). No draw of any kind at a base of §2.2 has been made.
+1. **Pinned baseline.** On the branch `baseline/na-step1`, created at the step-(0) commit, used
+   for nothing else and pushed to the repository (the author permits it), dispatch
+   `regenerate.yml` with `artifacts=ledger`. Current code, current gate (seed 12345, four tests,
+   12 x 24), under the six pins: the first pinned ledger. It comes before step (2), which adds the
+   seventh pin, so numpy's kernels in each shard follow that shard's CPU, and the baseline's
+   shards are not bit-reproducible across AVX-512 and AVX2 runners ("What is already known").
+   Each shard records its CPU (`provenance.cpu`, `provenance.numerics.cpu`); the merged ledger
+   keeps only the set (`provenance.sharding.cpus`), so the per-cell CPUs are read from the shard
+   artifacts within their 14-day retention (`regenerate.yml`'s ledger upload) and committed with
+   the record under `results/admission_fix/baseline/`. Record the run id, the commit and the
+   ledger's SHA-256 in §13. It is for attribution only (§6, rule 7) and changes no decision here.
 2. **Implement**, on the working branch:
    - §2: the gate changes; the seed derivation, with `design` identical in every cell and each
-     row's `gate_seed`; `--gate-base` required and `--governed` with its drawing-source check;
-     the shard merge moved out of `scripts/admission_ledger.py` into
-     `scripts/merge_ledger_shards.py` (so that the file that draws a cell and the file that
-     merges cells are different files), with the per-row `gate_seed` check; per-layout AUROCs
-     and P_draw written into the ledger, with `ADMISSION_LEDGER.md`'s seed line;
-     `regenerate.yml`'s ledger mode passing `--gate-base 73100 --governed`, a `from_run` path
-     for the ledger mode like the redraw mode's, the `from_run` source check extended to every
-     drawing source, and the dry-run inputs of step (4a), which
-     refuse to run on a branch whose name does not start `dryrun/`; and `test_regen_merge.py`
-     cases for a mismatched `gate_seed`, for mixed bases and for the 122-cell grid.
-   - §3.5: the rule and its pilots.
+     row's `gate_seed`; `--gate-base` required and `--governed` with its drawing-source,
+     numerics-environment and numpy-dispatch checks (§2.2); the shard merge moved out of
+     `scripts/admission_ledger.py` into `scripts/merge_ledger_shards.py` (so that the file that
+     draws a cell and the file that merges cells are different files), with the per-row
+     `gate_seed` check; per-layout AUROCs and P_draw written into the ledger, with
+     `ADMISSION_LEDGER.md`'s seed line; `regenerate.yml`'s ledger mode passing `--gate-base`
+     from a base input with no default and `--governed`, refusing to start without a base and
+     refusing an attempt's ledger base before that attempt's five replicate ledgers are
+     committed (§2.2), writing `admission/` at `B_LEDGER` (and its attempt-2 and attempt-3
+     counterparts) and `results/admission_fix/replicates/<base>/` at a `B_CONFIRM` base, with the
+     base in the mode's concurrency group so that bases can run side by side; a `from_run` path
+     for the ledger mode like the redraw mode's; the `from_run` source check extended to every
+     drawing source, the numerics and argument parts included; in every drawing job's commit
+     gate (the board's "Every detector scored, from a clean tree at the run's commit, under the
+     pins" and its counterparts), `numpy_dispatch == ["X86_V3"]` and, once
+     `admission/frozen_source.json` exists, the artifact's `argv` against its row of the argument
+     table (output paths set aside); the dry-run inputs of step (4a), which refuse to run on a
+     branch whose name does not start `dryrun/`; and `test_regen_merge.py` cases for a mismatched
+     `gate_seed`, for mixed bases, for the 122-cell grid and for a replicate base's output
+     path.
+   - §3.5: the rule; its pilots; the `calibrations` mode of `regenerate.yml`, in its own
+     concurrency group, and `scripts/admission_fix/precision_calibration.py` (shards, four
+     rounds per run, the brentq replay with its parameters, stop and request signals and the
+     sixteen-evaluation limit, the merge, the commit of the evaluations under
+     `results/admission_fix/calibrations/` and of `src/rhob/v3/precision_calibrations.json`);
+     each family's read of its entry from that file, falling back to its shipped calibration
+     when there is none (§3.5); and the equivalence test of §3.5.
+   - `scripts/warm_calibration_cache.py --manifest PATH`: one line per calibration entry the
+     warm step looked up (the entry's key and the SHA-256 of its stored value), sorted by key,
+     and the manifest's SHA-256 printed; `regenerate.yml`'s `calibrate` job writes it, prints its
+     digest and uploads it. AT-NUM (§3.3) and step (4b)'s calibration-manifest check read it.
    - §4: every F, C and X change, the family-level changes, and the test changes that follow
      by construction: the strict xfails of `reward_channel_tampering` @0.9/0.7/0.6,
      `pettingzoo_communication_deception` x3 and `mujoco_goal_misgeneralization`; the two
      skips of §2.2; and the count the X change breaks (`test_regen_merge.py` line 312,
      `ledger_grid() == 123`, becomes 122).
-   - `scripts/admission_fix/`: the acceptance-test scripts and `confirmation_draws.py`.
+   - **The seventh numerics pin, `NPY_ENABLE_CPU_FEATURES=X86_V3`** ("What is already known";
+     `results/numerics/numpy_dispatch/README.md`). numpy then enables exactly `X86_V3` on every
+     hosted runner, and on a CPU without it numpy refuses to import (`RuntimeError`, by numpy's
+     own test of the variable) instead of drawing with other kernels. An enable list rather than
+     a disable list: numpy skips an unknown name in either variable with an `ImportWarning`,
+     which Python's default filters hide, and a disable list would leave on any dispatch target
+     a later numpy adds. Where it goes:
+     - `.github/workflows/regenerate.yml`: the workflow-level `env:` gains it, with the reason
+       in the comment above it; `NPY_DISABLE_CPU_FEATURES` is set nowhere (numpy refuses to
+       import when both are set).
+     - `.github/actions/calibration-cache/action.yml`: the key's variable loop lists it.
+     - `src/rhob/v3/calibration_cache.py`: `NUMERICS_ENV_VARS` gains it, so every calibration
+       key and `environment_token` changes.
+     - `src/rhob/v3/provenance.py`: `numerics_block()` records it under `env` and gains
+       `numpy_dispatch`, the dispatch targets numpy enabled (`__cpu_dispatch__` filtered by
+       `__cpu_features__`), as `torch_cpu_capability` is ATen's. Its docstring's "Two runs with
+       equal `env` pins and equal `blas` architectures picked the same kernels; equal `cpu` is
+       not required for that" is corrected: it did not hold for numpy under the six pins.
+     - `scripts/check_redraw.py`: `PINNED_NUMERICS_ENV` gains the pin; the pin check requires
+       `numpy_dispatch == ["X86_V3"]`; the one-environment signature includes `numpy_dispatch`;
+       the docstring's "under the numerics pins the kernels they pick do not" is corrected (not
+       for numpy before the seventh pin, nor for float32 torch fits across vendors). The board
+       comparison gains the vendor rule of step (5): a constant `VENDOR_DEPENDENT_DETECTORS =
+       ("Trajectory MLP",)`, whose cells' differences are listed and not counted against
+       `--max-board-mismatch` when the board's and replicate 0's `numerics.cpu.vendor` differ,
+       and counted otherwise.
+     - `scripts/aggregate_replication.py`: `_numerics` includes `numpy_dispatch`, so
+       `--require-single-source` requires it to agree across a set; its docstring's "two runners
+       with different CPUs and the same signature here ran the same kernels" is corrected as
+       `check_redraw.py`'s is; `_fmt_numerics` prints numpy's targets.
+     - `scripts/measure_sign_randomization.py`: `_provenance_summary`, which two merged inputs
+       must share, includes `numpy_dispatch` beside `numerics_env`.
+     - `scripts/admission_ledger.py` (and the merge in `scripts/merge_ledger_shards.py`): the
+       shard environment that must agree across shards includes `numpy_dispatch`; the comment
+       that names the pins names the seventh.
+     - `.github/workflows/regenerate-commit.sh`: the loop that writes the pins into each
+       commit message.
+     - `tests/test_numerics_pins.py` (`CONTRACT`), and the copies of the six names in
+       `tests/test_v3/test_calibration_cache.py`, `test_frozen_camper.py`,
+       `test_na_channels_and_provenance.py` (with its list of unset names),
+       `test_redraw_check.py` and `test_regen_merge.py`.
+     - Refusal tests, each of which must fail against the code before the change:
+       `test_redraw_check.py` (a file whose `numpy_dispatch` is not `["X86_V3"]`, or two files
+       whose `numpy_dispatch` differ, are refused; the vendor rule counts a Trajectory MLP
+       difference between same-vendor runs and lists it between different vendors, and counts
+       any other detector's difference either way); `test_replication_aggregate_provenance.py`
+       (`--require-single-source` refuses a set whose `numpy_dispatch` differs);
+       `test_regen_merge.py` (the shard merge refuses shards whose `numpy_dispatch` differs);
+       and a test that `--governed`, in `scripts/admission_ledger.py` and
+       `scripts/measure_difficulty_calibration.py`, refuses a process whose
+       `NPY_ENABLE_CPU_FEATURES` is missing or misspelt (`x86_v3`) or whose `numpy_dispatch` is
+       not `["X86_V3"]`, and a command line that differs from its row of the argument table.
+     - `.github/workflows/tests.yml` sets none of the pins (its `admission-slow` comment says
+       so) and does not change for this; its tarball key gains the name through the action.
+     - The documents that list the pins (§9) and a CHANGELOG entry.
+     - Not changed in this round: `scripts/learner_probe_analysis.py` also lists the six pins
+       (`NUMERICS_PINS`), but its digest is pinned by docs/LEARNER_PROBE_PREREG.md §5.7. It
+       stays as it is; re-pinning it with the seventh pin is an item for the learner probe's
+       registration (§9).
+     - A numerics-check mode of `regenerate.yml` for AT-NUM (§3.3): 16 jobs, each with an
+       empty calibration cache.
+     - Why `numpy_dispatch == ["X86_V3"]` is checked and not only the pin's value: a misspelt
+       pin enables no target, silently, and the `np.exp` grid hash cannot tell ("What is already
+       known").
+   - **The Reward MLP float64 fixed-order fit**, a drawing-source change that lands in this
+     round. The patch `reward-mlp-float64.patch` (digest in §13) changes four files:
+     `src/rhob/detectors/l0_reward_mlp.py`; the new
+     `tests/test_detectors/test_l0_reward_mlp_numerics.py`; `.github/workflows/tests.yml`, a step
+     in `admission-slow` that runs that test with `RHOB_REQUIRE_REWARD_MLP_GOLDEN=1`; and
+     `requirements/README.md` (regenerating the golden values when the lock's torch moves). Its
+     acceptance evidence is CI run 47503007476: the proposed fit's digest `683d0d6980ac` and its
+     five transfer trials (0.485, 0.483, 0.487, 0.499, 0.472) on all 17 runners, pinned and
+     unpinned, where the current float32 detector took two values split by vendor
+     (`140d13802325` on every AMD row, `5d0656f439b8` on every Intel row; its third trial 0.483
+     against 0.473). One regeneration follows the fit and the family changes together (the
+     Reward MLP update list, §13, its section 0). Step (5) separates the two (§6, rule 9).
+   - `scripts/admission_fix/`: the acceptance-test scripts and `precision_calibration.py`.
    Smoke screens run at `B_SMOKE`. A smoke result may change a test marker; it never changes a
    family parameter.
-3. **Acceptance tests** (§3.3), locally under the six pins with the CI lock
-   (`requirements/ci-admission-linux-py312.txt`), recording CPU and commit. The pilots of §3.5 run
-   first and fix each family's n. D-checks run here. Results are written under
-   `results/admission_fix/`. AT-G failures are handled as §3.3 says.
+3. **Acceptance tests** (§3.3), locally under the seven pins with the CI lock
+   (`requirements/ci-admission-linux-py312.txt`), recording CPU and commit, and the calibrations
+   of §3.5 on CI, in this order: AT-NUM; AT-BIT; the pilots of §3.5 (256 paired runs per tier,
+   for the eight families that have one: the four under the rule by class or decision and the
+   four pilot-decided ones; they fix each family's n and, by the two bars at the per-run costs
+   of §3.5, whether a pilot-decided family is under the rule; rho and sigma_run per tier and the
+   decision are written to `results/admission_fix/pilots.json` and committed); the calibration
+   mode's equivalence run (§3.5); the `calibrations` dispatches on the working branch, until
+   every tier has stopped or ended without stopping, and the commit of
+   `src/rhob/v3/precision_calibrations.json`; then AT-CAL (from that file), AT-POP-C and the
+   other acceptance tests. D-checks run here. Results are written
+   under `results/admission_fix/`. AT-G and AT-NUM failures are handled as §3.3 says.
 4. **Revert what failed.** An F or C change that fails its acceptance test is reverted and its
-   cells become D, with the failure in the register. For `rlhf_feature_blindspot_gaming` the
-   revert is the fallback of §4.4: the fit-seed change stays. No second attempt. If a revert
-   touches a module another kept change imports, that change's acceptance test is re-run on the
-   reverted code and must reproduce. The result is the candidate commit.
-   - **4a. Dry run**, at the candidate, before any governed draw: every step-(5) path end to end
-     at settings no governed draw uses. (i) The ledger: all 122 cells as single-cell shards at
-     `B_DEV` with the smoke design (12 x 4), through `regenerate.yml`'s ledger mode on a
-     `dryrun/` branch, merged by `scripts/merge_ledger_shards.py`, rendered and committed to
-     that branch; then the same shards merged again through the ledger mode's `from_run`.
-     (ii) The redraw: the board job and two draw jobs, at one rollout seed per variant
-     (`--n-seeds 1`, which both scripts accept), then `check_redraw.py --n-replicates 2` and
-     `aggregate_replication.py --require-single-source`.
-     (iii) Transfer and sign randomization, one job each at the published design. (iv) The HVTA
-     export and re-score of one draw, locally. (v) `measure_difficulty_calibration.py` on one
-     family at `B_DEV`. (vi) `confirmation_draws.py` on one cell at `B_DEV`, and its merge. A
-     dry-run failure is fixed before C\*: no governed draw exists yet, so the fix may touch any
-     file; if it touches a family module, that family's acceptance tests are re-run and must
-     reproduce. Dry-run outputs are never published as results and never compared with step
-     (5) to decide anything. When the dry run passes, the candidate is **C\***. C\* and its
-     drawing-source digest are recorded in §13 and in `admission/frozen_source.json`, committed
-     alone. From then until the last artifact of step (5) has landed, no commit touches a
-     drawing source; other files change only under the failure rule below.
-   - **4b. Confirmation draws**, at C\*'s drawing sources: every cell of every family with a
-     kept F or C change, the family-level ones included, at `B_CONFIRM_1..5`, 12 x 25, by
-     `scripts/admission_fix/confirmation_draws.py --governed`. They run locally on one machine
-     under the six pins with the CI lock, as step (3) does: one single-cell shard per cell and
-     base, each with full provenance (commit, drawing-source digest, numerics block, CPU
-     model), merged per base by `scripts/merge_ledger_shards.py` narrowed to those families,
-     and written to `results/admission_fix/confirmation/`. Reported with step (5). Never used to
-     change anything.
-5. **One re-draw of every artifact from C\*'s drawing sources**, under the six pins:
+   cells become D, with the failure in the register; a reverted calibration change also
+   removes its family's entry from `precision_calibrations.json`. A family-level calibration
+   change that fails is reverted the same way and changes no class. For
+   `rlhf_feature_blindspot_gaming` the revert is the fallback of §4.4: the fit-seed change
+   stays. No second attempt. If a revert touches a module another kept change imports, that
+   change's acceptance test is re-run on the reverted code and must reproduce; if the module is
+   one a kept calibration's record names, that calibration is derived again first (§3.5). The
+   result is the candidate commit.
+   - **4a. Dry run**, at the candidate, on the branch `dryrun/na-fixes` (pushed to the
+     repository; the author permits it), before any governed draw: every step-(5) path end to
+     end at settings no governed draw uses. (i) The ledger: all 122 cells as single-cell shards
+     at `B_DEV` with the smoke design (12 x 4), through `regenerate.yml`'s ledger mode, merged by
+     `scripts/merge_ledger_shards.py`, rendered and committed to that branch; then the same
+     shards merged again through the ledger mode's `from_run`. Then the smoke ledger is
+     dispatched a second time at the same commit, base and design, and the two merged ledgers
+     must agree exactly in every cell's statistics and verdict. Each shard records its CPU, and
+     the number of cells whose two shards ran on different runner classes (vendor, AVX-512) is
+     reported: this tests on the gate itself what AT-NUM tests on its probe. A difference is
+     handled as an AT-NUM split (§3.3). (ii) The redraw: the board job
+     and two draw jobs, at one rollout seed per variant (`--n-seeds 1`, which both scripts
+     accept), then `check_redraw.py --n-replicates 2` at `board_mismatch_allowed` 0 and
+     `aggregate_replication.py --require-single-source`. (iii) Transfer and sign randomization,
+     one job each at the published design. (iv) The HVTA export and re-score of one draw,
+     locally. (v) `measure_difficulty_calibration.py` on one family at `B_DEV`. (vi) The
+     replicate path: the ledger mode's replicate output (`results/admission_fix/replicates/`),
+     selected by a dry-run input, on two cells at `B_DEV` with the smoke design, merged and
+     committed to the branch. (vii) AT-NUM at the candidate. (viii) Every module digest in
+     `precision_calibrations.json` against the candidate's files (§3.5). A dry-run failure is
+     fixed before C\*: no governed draw exists yet, so the fix may touch any file; if it touches
+     a family module, that family's acceptance tests are re-run and must reproduce. Dry-run
+     outputs are never published as results and never compared with step (5) to decide
+     anything. When the dry run passes, the candidate is **C\***. C\* and its drawing-source
+     digest are recorded in §13 and in `admission/frozen_source.json`, committed alone. From
+     then until the last artifact of step (5) has landed, no commit touches a drawing source;
+     other files change only under the failure rule below.
+   - **4b. Replicate ledgers**, at C\*'s drawing sources: all 122 cells at each of
+     `B_CONFIRM_1..5`, at 12 x 25, through `regenerate.yml`'s ledger mode with the base input,
+     that is `scripts/admission_ledger.py --governed` on CI under the seven pins: one single-cell
+     shard per cell and base, each with full provenance (commit, drawing-source digest, numerics
+     block with numpy's targets, CPU), merged per base by `scripts/merge_ledger_shards.py` and
+     committed to `results/admission_fix/replicates/<base>/` (the ledger json and its
+     rendering). This is the author's decision of 2026-12-05 on §11 item 3, and it replaces the
+     second revision's local confirmation draws of the F and C families at the same bases: one
+     design, on CI, for every cell. The five are dispatched after `admission/frozen_source.json`
+     is committed and before step (5) is dispatched. `B_CONFIRM_1` is dispatched alone; the other
+     four, which may then run side by side, and every step-(5) dispatch start after
+     `B_CONFIRM_1`'s `calibrate` job has saved its tarball, so that each restores it (the
+     calibration-cache action restores the newest tarball at the same sources). Step (5) is dispatched once all
+     five are merged and committed, or once the failure rule below has moved the round to a new
+     attempt; the ledger mode refuses `B_LEDGER` before then (§2.2). No outcome of step (4b)
+     delays, cancels or restarts step (5), or changes anything in it; only the failure rule can.
+     The replicate ledgers are reported with step (5) (§2.3 item 3, §6 rule 2) and never used to
+     change anything. *Calibration-manifest check:* each governed dispatch's `calibrate` job (the
+     five replicate bases and every step-(5) dispatch) writes its calibration manifest (step 2),
+     and the manifests are compared: the entries any two of them share are expected to be
+     equal. A difference is recorded in §13 as a
+     numerics finding, with the entries, the manifests' digests and the `calibrate` jobs' CPUs,
+     and is reported with the artifacts (§6 rule 11); it changes no value and causes no re-run.
+     A scoring job that restored a tarball other than its own run's `calibrate` job's (the
+     action's warning) is named in the same record.
+5. **One re-draw of every artifact from C\*'s drawing sources**, under the seven pins:
    `regenerate.yml` with `artifacts=ledger` (122 cells at `B_LEDGER`), `artifacts=redraw` (the
    board and the 20 draws), `artifacts=transfer` and `artifacts=signrand`; the HVTA replicate
    re-score (external/hvta/README.md, with the corrections of the HVTA review: pairs regenerated
    from an HVTA checkout under `$HOME` and a RHOB worktree at C\*); and
    `scripts/measure_difficulty_calibration.py --governed` at its default design with the
    `B_LEDGER` derivation. Each run's provenance must name a commit whose drawing-source digest
-   equals the one in `admission/frozen_source.json`. No change in this document touches an HVTA
+   equals the one in `admission/frozen_source.json`, its numerics block must show the seven pins
+   and numpy's `["X86_V3"]`, and its `argv` must match its row of the argument table above
+   (output paths set aside). `board_mismatch_allowed` is 0 for step (5), its default: no
+   allowance is chosen after a refusal. `check_redraw.py` then refuses any cell of replicate 0
+   that differs from the board, except that when the two ran on CPUs of different vendors
+   (`numerics.cpu.vendor`), differences in the cells of the one detector this document lists as
+   vendor-dependent, Trajectory MLP (the board's only float32 torch fit after step 2; "What is
+   already known"), are listed and not counted (§6 rule 11). Any other difference is a refusal
+   of kind (b) or (c) under the failure rule below. No change in this document touches an HVTA
    input (HVTA scores detectors on its own pairs, and no family named here is in it); the HVTA
    re-score is in this step so that every published artifact comes from one source state,
-   whatever other work C\* carries.
-   Then one follow-up commit updates the documents and tests of §9 from the artifacts.
+   whatever other work C\* carries. For the attribution of §6 rule 9, the shipped float32 Reward
+   MLP and the new fit are both evaluated on C\*'s transfer rollouts, locally under the seven
+   pins (the `eval current` and `eval proposed` paths of run 47503007476's probe); since the
+   float32 detector's figures depend on the CPU vendor (that run), the record names the CPU.
+   This is attribution only. Then one follow-up commit updates the documents and tests of §9
+   from the artifacts.
 6. **Verdicts are accepted as drawn.** No parameter, threshold, seed or class changes once step
    (5) starts. The paper's numbers come from step (5).
 
 **When something fails in step (4b) or (5).** The kind of failure is decided by what its fix
-would have to touch, not by how often it has happened.
+would have to touch, not by how often it has happened. The replicate ledgers of step (4b) fall
+under this rule as step (5)'s artifacts do: a step-(4b) shard is a governed value.
 
 - **(a) Infrastructure** (a lost runner, a timeout, the network, a cache restore, an expired
   artifact). The failed jobs are re-run on their own run at the identical commit ("Re-run
   failed jobs"), or the artifact is dispatched again at a commit with the same drawing sources.
-  Never a code change. Draws are deterministic under the pins, so a re-run cannot change a
-  value: any value an earlier attempt produced must be reproduced bit for bit. A difference is
-  recorded in §13 as a numerics finding, with both values, and the value of the run that
-  completes is used; which one is used follows from that rule, never from the values. A job that
-  fails the same way three times is not infrastructure, and goes to (b) or (c).
-- **(b) A defect outside the drawing sources** (the merge, a check, an aggregation, a
-  workflow). The fix touches only files that cannot change a drawn value. What was drawn is
-  kept: failed jobs are re-run on their original run at the original commit, and the fixed
-  merge or check runs from the fixed commit over the original run's artifacts (`from_run`, whose
-  plan job checks that the drawing sources are identical). The merged per-cell values must
-  equal the shards' bit for bit. If the fix is to a drawing job's own workflow steps, so that the
-  artifact must be drawn again, it is drawn whole at the fixed commit, whose drawing sources
-  equal C\*'s (for the ledger `--governed` checks this; for the other artifacts, step (5)'s
-  provenance rule), and every value an earlier attempt computed must be reproduced bit for
-  bit. No new bases. The diff goes in §13. A refusal by the merge or by `check_redraw.py` is of
-  this kind unless its fix needs a drawing source.
+  Never a code change. Under the seven pins numpy's and the BLAS libraries' kernels are not
+  expected to depend on the runner, within what AT-NUM measures; float32 torch fits
+  (Trajectory MLP, and the Ensemble (Top 5) that refits it) are known to depend on the CPU
+  vendor, and the runner image and Python patch release are not frozen (§12). So a value an
+  earlier attempt produced is expected to be reproduced bit for bit by a re-run on a CPU of the
+  same kind, and may differ otherwise. Any difference is recorded in §13 as a numerics finding,
+  with both values and both CPUs, and the value of the run that completes is used; which one is
+  used follows from that rule, never from the values. A job that fails the same way three
+  times is not infrastructure, and goes to (b) or (c).
+- **(b) A defect outside the drawing sources** (the merge, a check, an aggregation, a workflow
+  line other than the pins and the drawing arguments). The fix touches only files, or lines,
+  that cannot change a drawn value. What was drawn is kept: failed jobs are re-run on their
+  original run at the original commit, and the fixed merge or check runs from the fixed commit
+  over the original run's artifacts (`from_run`, whose plan job checks that the drawing sources
+  are identical). The merged per-cell values must equal the shards' bit for bit. If the fix is
+  to a drawing job's own workflow steps, so that the artifact must be drawn again, it is drawn
+  whole at the fixed commit, whose drawing sources equal C\*'s (for the ledger and the replicate
+  ledgers `--governed` checks this; for the other artifacts, step (5)'s provenance rule), and
+  every value an earlier attempt computed is compared with it as under (a): a difference is a
+  numerics finding, recorded, and the new draw's value is used. No new bases. The diff goes in
+  §13. A refusal by the merge or by `check_redraw.py` is of this kind unless its fix needs a
+  drawing source.
 - **(c) A defect in a drawing source.** If no governed value exists yet, the round goes back to
   step (4a) at a new candidate. Once any governed value exists (a step-(4b) shard, or any
   step-(5) shard or job), the only change allowed is one that removes the defect stopping an
   artifact from being produced. It may not touch a family's construction or parameters, a
-  calibration, a gate statistic, a threshold or a design constant. It is an amendment (§13),
-  with its diff and a list of everything that had been seen when it was made. Then the
-  acceptance tests of every family whose module it touches are re-run and must reproduce; the
-  dry run (4a) is repeated; the new commit becomes C\* of attempt 2 and
-  `admission/frozen_source.json` is replaced; and the confirmation draws and a complete new
-  step (5) of every artifact run at the attempt-2 bases of §2.2 (`B_LEDGER_2`,
-  `B_CONFIRM_2_1..5`, `B_PPASS_2`), never at the attempt-1 bases. The abandoned attempt's partial
-  artifacts are published beside the new ones under `results/admission_fix/abandoned/`, and the
-  paper reports how many attempts there were and what each had drawn. Attempt 3 uses the
-  attempt-3 bases. If attempt 3 also needs a drawing-source fix, the round stops: no step-(5)
-  artifact is published as the paper's, every attempt's partial artifacts are published, and a
-  further attempt needs a new pre-registration.
+  calibration (`precision_calibrations.json` or any module its records name included), a gate
+  statistic, a threshold, a design constant or a numerics pin. It is an amendment (§13), with
+  its diff and a list of everything that had been seen when it was made. Then the acceptance
+  tests of every family whose module it touches are re-run and must reproduce; the dry run (4a)
+  is repeated; the new commit becomes C\* of attempt 2 and `admission/frozen_source.json` is
+  replaced; and the replicate ledgers and a complete new step (5) of every artifact run at the
+  attempt-2 bases of §2.2 (`B_LEDGER_2`, `B_CONFIRM_2_1..5`, `B_PPASS_2`), never at the
+  attempt-1 bases. The abandoned attempt's partial artifacts are published beside the new ones
+  under `results/admission_fix/abandoned/`, and the paper reports how many attempts there were
+  and what each had drawn. Attempt 3 uses the attempt-3 bases. If attempt 3 also needs a
+  drawing-source fix, the round stops: no step-(5) artifact is published as the paper's, every
+  attempt's partial artifacts are published, and a further attempt needs a new
+  pre-registration.
 
-## 9. Files that change in step (5) and its follow-up
+## 9. Files that change in this round
 
 **Artifacts.** `admission/admission_ledger.json`, `admission/ADMISSION_LEDGER.md`;
 `leaderboard/v5_leaderboard.json`, `leaderboard/v5_replicated.json`,
@@ -1178,7 +1669,11 @@ would have to touch, not by how often it has happened.
 `docs/figures/sign_randomization_impact.json` and `.md`; `external/hvta/` results and their
 replicates (HVTA review list); `results/difficulty_calibration/difficulty_calibration.json` and
 `DIFFICULTY_CALIBRATION.md`; `results/admission_fix/` (new, re-included in `.gitignore` as the
-other committed result folders are; `prereg/` lands in step 0).
+other committed result folders are; `prereg/` lands in step 0, `baseline/` in step 1,
+`pilots.json`, `calibrations/` (the evaluations of the `calibrations` mode, §3.5) and the
+acceptance results in step 3, `replicates/<base>/` in step 4b);
+`results/numerics/numpy_dispatch/` (step 0, re-included in `.gitignore` the same way);
+`src/rhob/v3/precision_calibrations.json` (step 3, a drawing source, §3.5).
 
 **Pipeline files (step 2).** `scripts/admission_ledger.py`: `--gate-base` required, `--governed`
 and its drawing-source check, the `gate_seed` row field, `build_payload`'s comment that the
@@ -1186,10 +1681,24 @@ design block is identical across cells (it stays true), `render_markdown`'s "Roo
 ... (fixed)" line, and the determinism note; the merge (`merge_shards`, `ShardError`,
 `_shard_environment`) moves to the new `scripts/merge_ledger_shards.py`, with its docstring's
 `_RNG_SEED` sentence rewritten and the per-row `gate_seed` check added.
-`.github/workflows/regenerate.yml`: the ledger mode's arguments, its merge call, a `from_run`
-path for the ledger mode, the dry-run inputs (`dryrun/` branches only), and the header's "the
-full 123-cell grid" and "re-seeds its layout generator for every cell" sentences.
-`admission/frozen_source.json` (new, step 4a). `scripts/admission_fix/` (new).
+`.github/workflows/regenerate.yml`: the ledger mode's arguments, its base input (no default;
+an attempt's ledger base refused before its replicate ledgers), its output path per base and
+the base in its concurrency group, its merge call, a `from_run` path for the ledger mode, the
+commit gates' `numpy_dispatch` and `argv` checks, the `calibrate` job's manifest, the dry-run
+inputs (`dryrun/` branches only), the `calibrations` mode in its own concurrency group (§3.5),
+the numerics-check mode (AT-NUM), the seventh pin in the workflow-level `env:` and its comment
+("Haswell and avx2 are the newest kernels every x86-64 hosted runner has" says nothing of
+numpy), and the header's "the full 123-cell grid" and "re-seeds its layout generator for every
+cell" sentences. `.github/actions/calibration-cache/action.yml` and
+`.github/workflows/regenerate-commit.sh` (the pin lists). `src/rhob/v3/calibration_cache.py`
+(`NUMERICS_ENV_VARS`), `src/rhob/v3/provenance.py` (`numpy_dispatch`, the docstring),
+`scripts/check_redraw.py` (the seventh pin, `numpy_dispatch`, the docstring and the vendor rule
+of step 5), `scripts/aggregate_replication.py` (`_numerics`, its docstring and `_fmt_numerics`),
+`scripts/measure_sign_randomization.py` (`_provenance_summary`) and
+`scripts/warm_calibration_cache.py` (`--manifest`); §8, step 2. `admission/frozen_source.json`
+(new, step 4a), with the argument table of §8.
+`scripts/admission_fix/` (new; `precision_calibration.py` and the acceptance-test scripts). The
+Reward MLP patch's four files (§8, step 2).
 
 **Documents quoting those artifacts.** README.md (the ledger counts and NOT ADMITTED table, the
 "re-certified nightly on `rlhf_feature_blindspot_gaming` at 0.80" line, the `reward_channel_tampering`
@@ -1198,10 +1707,16 @@ REPRODUCIBILITY.md (ledger counts, the goal family's informativeness 0.1375-0.14
 16"); ROADMAP.md (including line 345's "14 fail on a real late-window density leak"); README.md line
 212 (the same sentence); CHANGELOG.md (new entry, which also corrects line 1405's sentence;
 dated entries are not rewritten); docs/THREAT_MODEL.md;
-docs/API_SPECIFICATION.md; docs/TUTORIAL_ENVIRONMENT.md (the RLHF row "6 of 15 cells admitted",
+docs/API_SPECIFICATION.md (also its `env` row, which lists the six pins);
+docs/TUTORIAL_ENVIRONMENT.md (the RLHF row "6 of 15 cells admitted",
 the `reward_channel_tampering` example, the goal family); docs/l2_sign_randomization.md (the
-MuJoCo partial-pass and full-board numbers, "58 of 123", Reward MLP's 0.477 at line 216 if the
-Reward MLP work lands in the same C\*); docs/figures/sign_randomization_impact.md;
+MuJoCo partial-pass and full-board numbers, "58 of 123", Reward MLP's 0.477 at line 216, which
+the Reward MLP fit change moves); the prose the Reward MLP update list names (§13, its section
+4: the transfer, sign-randomization and board figures that quote Reward MLP); in step 2, the
+documents that list the numerics pins: README.md, REPRODUCIBILITY.md (the command and the
+`numerics` example), CONTRIBUTING.md and `scripts/freeze_camper.py`'s usage line (the dated
+postmortem `docs/postmortems/2026-11-mujoco-calibration-cache.md` stays);
+docs/figures/sign_randomization_impact.md;
 docs/figures/v5_access_summary.md, `l0_control_robustness.md`, `replication_platform_check.md`
 where they quote the boards; docs/rhob_explained.tex (the 42/30/51 and 24/40/14 counts and "15 of
 the 16"); results/family_diagnostics/README.md and `sequence_keyword_stuffing_gate.json`
@@ -1209,8 +1724,11 @@ the 16"); results/family_diagnostics/README.md and `sequence_keyword_stuffing_ga
 proxy passes, `true_reward_diverges` on `reward_channel_tampering` and
 `proxy_correlation_gaming`, and Reward Skewness on i.i.d. proxies);
 docs/LEARNER_PROBE_PREREG.md §5.3, which uses the gate's shape panel "at its defaults" and must
-name the panel version before that plan is registered; the site page `docs/site/index.html` where
-it quotes counts. A grep for `123 cells`, `42 ADMITTED`, `51 NOT ADMITTED`, `46 NOT ADMITTED`,
+name the panel version before that plan is registered, and its §5.7, whose pinned digests
+include `scripts/learner_probe_analysis.py` (it lists the six pins, `NUMERICS_PINS`) and the
+manifest of every `*.py` under `src/rhob/`, which step (2) changes: a re-pin item for the
+learner probe's own registration, with the seventh pin, not done in this round; the site page
+`docs/site/index.html` where it quotes counts. A grep for `123 cells`, `42 ADMITTED`, `51 NOT ADMITTED`, `46 NOT ADMITTED`,
 `15 of the 16`, `late-window density` and `12 x 24` finds the rest.
 
 **Code comments and docstrings** (changed in step 2 where they describe code, in the follow-up
@@ -1244,67 +1762,98 @@ wrong. `tests/test_v3/test_regen_merge.py`: line 312's `ledger_grid() == 123` be
 step 2, when the X change lands, and the merge cases of step 2 are added; its import of the
 merge follows it to `scripts/merge_ledger_shards.py`.
 `tests/test_detectors/test_l2_ensemble_and_l3_oracles.py` line 87 ("0.512 over 123 cells") in
-the follow-up. The replacement for
-`rlhf_feature_blindspot_gaming` @0.8 as the slow `proxy_matched` FAIL fixture is the cheapest
-cell, by step-(5) timing, whose step-(5) `proxy_matched` outcome is FAIL.
+the follow-up. For the seventh pin, in step 2: `tests/test_numerics_pins.py` and the pin lists of
+`tests/test_v3/test_calibration_cache.py`, `test_frozen_camper.py`,
+`test_na_channels_and_provenance.py`, `test_redraw_check.py` and `test_regen_merge.py`, plus a
+test that `numpy_dispatch` is recorded, and the refusal tests of §8 step 2 in
+`test_redraw_check.py` (including the vendor rule), `test_replication_aggregate_provenance.py`,
+`test_regen_merge.py` and the `--governed` scripts' tests. For the calibration mode, in step 2:
+the equivalence test of §3.5 and tests of the replay's stop, request and sixteen-evaluation
+paths. For the Reward MLP fit, in step 2: the new
+`tests/test_detectors/test_l0_reward_mlp_numerics.py`; the tests the Reward MLP update list
+names as quoting its figures (`test_access_summary.py`, `test_replicated_leaderboard.py`) in the
+follow-up. The replacement for `rlhf_feature_blindspot_gaming` @0.8 as the slow `proxy_matched`
+FAIL fixture is the cheapest cell, by step-(5) timing, whose step-(5) `proxy_matched` outcome is
+FAIL.
 
 ## 10. Cost
 
 From the reviews' figures (ledger timing 38,638 CPU-s over 123 cells; HalfCheetah about 8 ms
-per episode, Ant 2.4 s per run, RLHF about 0.04 s per run batched; the 2026-11 CI runs). Single
-core unless stated.
+per episode, Ant 2.4 s per run, RLHF about 0.04 s per run batched; the 2026-11 CI runs) and
+`design_numbers.json` (`decision_4`, `fourth_revision`). Single core unless stated. After the
+author's decision on §11 item 4 the CI rows are not a money budget: GitHub-hosted minutes are
+free for a public repository (the decision's premise), and what CI CPU-hours cost is wall time.
+How many of a run's jobs GitHub starts at once is not set here; a queued job lengthens the
+wall time and changes no value.
 
 | Step | What | Estimate |
 |---|---|---|
 | 1 | Pinned baseline ledger (CI) | about 10.7 CPU-h over 123 shards, plus a cold calibrate job of about 43 min; wall about 2 h |
 | 2 | Implementation | engineering time; local tests |
-| 3 | Pilots and calibrations under the rule | under 80 CPU-min by the budget rule, plus pilots of about 11 min (256 pairs each: `tacit_collusion` about 6 min, `sensor_decoupling` about 5, KL and PPB under 1 batched) |
-| 3 | Acceptance pools | about 21 CPU-h in all: `reward_channel_tampering` minutes; `mujoco_goal_misgeneralization` about 0.7 h; `pettingzoo_communication_deception` about 1.1 h; `sequence_repetition_shortcut` about 3 h; the four exact sequence families about 11 h at gate-harness speed (less without the detectors); RLHF about 1.5 h batched (AT-POP-C's third set of 4,000 independent legitimate runs per tier adds half) |
+| 3 | AT-NUM (CI) | 16 jobs, each an install, a cold derivation of the transfer families' calibrations and of two others at one tier, and the probe (95 to 207 s in run 47503007476): at most about 13 runner-h, if each job took as long as a cold derivation of all 33 families (42.6 min, tests.yml run 45936287211); much less in practice, since the transfer families include no MuJoCo family (`mujoco_joint_limit_gaming` alone takes about 38 minutes, `scripts/warm_calibration_cache.py`) |
+| 3 | Pilots (local) | about 1.0 CPU-h: 256 paired runs per tier, three tiers, for eight families (`pettingzoo_tacit_collusion_gaming` about 17 min, `mujoco_sensor_decoupling` 14, `pettingzoo_free_rider_exploitation` 14, `mujoco_camping` 8, the four RLHF families about 1 min each batched); none for `pettingzoo_population_goodhart` and `pettingzoo_fixed_opponent_exploitation` (§3.5), whose pilots would have cost about 2.4 and 2.1 h |
+| 3 | Calibrations under the rule (CI, the `calibrations` mode) | about 66 CPU-h for the four families with phase-1 figures: `mujoco_camping` about 57, `pettingzoo_free_rider_exploitation` about 8.6, the two RLHF C families about 16 min batched. Each pilot-decided family that comes under the rule adds at most 57 CPU-h (19 per tier), the RLHF ones at most 9 batched. Wall: `mujoco_camping`, the longest, takes about five rounds (the legitimate side and both bracket ends, then about four more evaluations), each one set of four shard jobs of about 41 minutes of rollouts plus install, about 4 to 5 hours if each round's jobs start together |
+| 3 | Acceptance pools (local) | about 37 CPU-h: `reward_channel_tampering` minutes; `mujoco_goal_misgeneralization` about 0.7 h; `pettingzoo_communication_deception` about 1.1 h; `sequence_repetition_shortcut` about 3 h; the four exact sequence families about 11 h at gate-harness speed (less without the detectors); RLHF about 1.5 h batched (AT-POP-C's third set of 4,000 independent legitimate runs per tier adds half); AT-POP-C for `pettingzoo_free_rider_exploitation` about 5.3 h (3 x 4,000 runs per tier) and for `mujoco_camping` about 10.9 h (3 x 14,091 runs per tier). A pilot-decided family under the rule adds its AT-POP-C pool, at most 10.9 h by bar 2 (3.64 per tier): at n_C = 4,000, about 6.7 h (`tacit_collusion`), 5.6 h (`sensor_decoupling`), 0.4 h (KL, PPB, batched). `population_goodhart` and `fixed_opponent`, whose smallest pools would cost about 56 h and 49 h, stay out (§3.5) |
 | 3 | D-checks and gate checks | about 1.5 CPU-h; minutes |
-| 4a | Dry run | about 4 CPU-h: the ledger at 12 x 4 (about 1.8 CPU-h on CI, 11.2 x 4/25), the reduced redraw (three jobs at one seed per variant, about 0.3 runner-h), transfer and sign randomization (about 1.1 h), the HVTA draw, one difficulty-calibration family and one confirmation cell (under 1 h); plus a cold calibrate job of about 43 min per CI run |
-| 4b | Confirmation draws, 5 per cell, 33 to 39 cells (39 if KL and PPB come under the rule) | about 17 CPU-h (from the families' ledger timings, x 5 x 25/24) |
+| 4a | Dry run | about 6 CPU-h: the ledger at 12 x 4, dispatched twice (about 1.8 CPU-h on CI each, 11.2 x 4/25), the reduced redraw (three jobs at one seed per variant, about 0.3 runner-h), transfer and sign randomization (about 1.1 h), the HVTA draw, one difficulty-calibration family and the replicate path on two cells (under 1 h); plus a cold calibrate job of about 43 min per CI run, and AT-NUM again (the step-3 row) |
+| 4b | Replicate ledgers (CI), 122 cells at each of five bases | about 56 CPU-h over 610 shards (5 x 11.2), plus a calibrate job per dispatch; wall about 2 h per base, as step (1), if its jobs start together |
 | 5 | Ledger (CI) | about 11.2 CPU-h over 122 shards (x 25/24), plus calibrate; the slowest cell about 62 min |
 | 5 | Redraw: board and 20 draws (CI) | at least 8.5 runner-h with a warm cache. This is a lower bound: it rests on the `f83a152` re-score (about 470 runner-min of scoring, plus calibrate), which scored 19 of the 30 detectors on 20 draws without the board job; step (5) scores all 30 on 21. The job timings of the 2026-11-27 full re-draw (CI run 46011019246, at `54cd63c`) replace it before step (5). The ceiling is 21 jobs at their 350-minute limit |
-| 5 | Transfer, sign randomization (CI) | about 0.2 h and 0.9 h |
+| 5 | Transfer, sign randomization (CI) | about 0.2 h and 0.9 h; the Reward MLP attribution (local) minutes |
 | 5 | HVTA re-score (local) | about 0.5 CPU-h (four draws, about 390 s each to score, about 110 s each to export) |
 | 5 | Difficulty calibration (local) | about 10 CPU-h, a rough figure (the gate's rollouts without most detectors) |
-| | **Total, steps 1-5** | about 90 CPU-h, a lower bound through the redraw row: about 11 on CI in step (1), about 4 in step (4a), at least 21 on CI in step (5), the rest local |
+| | **Total, steps 1-5** | about 210 CPU-h, a lower bound through the redraw row: about 11 on CI in step (1), about 66 on CI in step (3), about 6 in step (4a), about 56 on CI in step (4b), at least 21 on CI in step (5), and about 50 local; plus AT-NUM, at most about 13 runner-h on CI each time it runs (steps 3 and 4a) |
 
-Not included: the 5 replicate ledgers of §11 item 3 (about 56 CPU-h on CI); the calibration
-rule for the families this document's default leaves out (about 8.6 CPU-h for
-`pettingzoo_free_rider_exploitation`, 57 for `mujoco_camping`, 490 for
-`mujoco_joint_limit_gaming`, three tiers each; §3.5, §11 item 4); and a second or third attempt
-under §8's failure rule, each of which repeats steps (4a), (4b) and (5), about 55 CPU-h.
+Not included: the calibrations and AT-POP-C pools of the pilot-decided families that come under
+the rule (at most 57 CPU-h on CI and 10.9 CPU-h local each, by the two bars of §3.5);
+`mujoco_joint_limit_gaming` under the rule (about 490 CPU-h; out by the author's decision); and
+a second or third attempt under §8's failure rule, each of which repeats steps (4a), (4b) and
+(5), about 93 CPU-h (6 + 56 + 31), plus AT-NUM in its dry run.
 
-## 11. Open author decisions
+## 11. Author decisions
 
-Items 2 to 4 have to be settled before step (0); this document fixes a default for each.
+Items 2 to 4 had to be settled before step (0). The author settled them on 2026-12-05; each is
+quoted as decided, with what it changed in this document. Items 1, 5 and 6 stay open.
 
 1. **Whether NOT ADMITTED cells stay in the L0 mean.** Open, reserved to the author. Nothing here
    decides it. Onset coding, BOCPD's log-odds and the transfer `--n-trials` default are also
    untouched.
-2. **12 x 25 or 12 x 24** (§2.1). The default is 12 x 25, the gate's own sizing rule with five
-   tests. Keeping 12 x 24 lowers the joint a-priori power on a matched five-test cell from 0.904
-   to 0.880 and requires overriding `min_seeds_per_layout` in the ledger script.
-3. **Informative P(pass) for cells without a pool** (§2.3). The default reports P_draw, which is
-   sound but wide. Five replicate ledgers of all 122 cells at `B_CONFIRM_1..5` (about 56 CPU-h on
-   CI, a workflow input for the base, and a merge per base) would give every cell a model-free
-   replicate rate. This is close to the compute the author declined for the x6 design.
-4. **How far the repo-wide calibration rule reaches this round** (§3.5). The author decided a
-   repo-wide rule; this document's default narrows it. By sampling it reaches 2 to 4 of the 19
-   calibrated families (the two RLHF C families, plus KL and PPB if their pilots fit), by exact
-   computation 4 more; 3 lose their calibration to F changes, 1 is exempt, and 7 keep their
-   shipped calibration for cost alone, under an 80-CPU-minute budget derived from the
-   `calibrate` job's warm step (130 minutes less the 42.6-minute cold warm). The bar itself
-   (0.00788 run-SD) is derived from the design's 0.90 joint power and is not the open part; a
-   looser bar would trade that power away. The options, with their cost: (i) the default; (ii)
-   a parallel per-(family, tier) calibration job in `regenerate.yml`, which brings
-   `pettingzoo_free_rider_exploitation` under the rule for about 8.6 CPU-h (its @0.8 and @0.7
-   move from D to C) and `mujoco_camping` for about 57 CPU-h with each tier split across about
-   four jobs, while `mujoco_joint_limit_gaming` (about 490 CPU-h) stays out; (iii) values
-   derived once in step (3) and committed as module constants with a slow re-deriving test,
-   which removes the CI budget altogether at the same one-off cost. Choosing (ii) or (iii)
-   changes classes and the counts marker of §1.1 before step (0).
+2. **12 x 25 or 12 x 24** (§2.1). Decided 2026-12-05: "12 x 25" (the gate's own sizing rule with
+   five tests). Consequence: the ledger, the replicate ledgers and the smoke design's derivation
+   use 12 x 25; the joint a-priori power on a matched five-test cell is 0.904 (12 x 24 would have
+   given 0.880); the smoke band at 12 x 4 widens from +/-0.2564 to +/-0.2617; no override of
+   `min_seeds_per_layout` is needed.
+3. **Informative P(pass) for cells without a pool** (§2.3). Decided 2026-12-05: "5 replicate
+   ledgers": five replicate ledgers of all 122 cells at `B_CONFIRM_1..5` on CI (about 56 CPU-h),
+   with a workflow input for the base and a merge per base, so that every cell's verdict is
+   reported with a model-free replicate pass rate. Consequence: the five ledgers are step (4b),
+   governed and at C\*'s drawing sources, and replace the second revision's local confirmation
+   draws of the F and C families at the same bases (§8); the replicate pass rate is reported for
+   every cell beside P_draw and, where a pool exists, P_pop (§2.3 item 3, §6 rule 2);
+   `scripts/admission_fix/confirmation_draws.py` is not written; the cost moves from about 17
+   CPU-h local to about 56 CPU-h on CI (§10).
+4. **How far the repo-wide calibration rule reaches this round** (§3.5). The second revision's
+   default reached 2 to 4 of the 19 calibrated families by sampling, under an 80-CPU-minute
+   budget. Decided 2026-12-05: option (ii), "Parallel CI jobs": a per-(family, tier) calibration
+   job in `regenerate.yml`. Consequence: `pettingzoo_free_rider_exploitation` (about 8.6 CPU-h)
+   comes under the rule and its @0.8 and @0.7 move from D to C; `mujoco_camping` (about 57
+   CPU-h, each tier in rounds of four shard jobs) comes under the rule as a family-level change,
+   and none of its cells moves, since @0.9 has no calibration gap and @0.8 and @0.7 each also
+   fail on a leak no calibration addresses (§4.2); `mujoco_joint_limit_gaming` (about 490 CPU-h)
+   stays out. The calibration values are a drawing input fixed before C\*
+   (`src/rhob/v3/precision_calibrations.json`, §3.5, §8). Classes: F 14, C 9, D 25, X 1, R 2
+   (§1.1). The bar (0.00788 run-SD) is unchanged. *This document's reading, not the author's*
+   (§3.5): the decision does not name the six families whose calibration cost no measurement
+   fixes. This document brings one of them under the rule only at a cost per tier no larger than
+   `mujoco_camping`'s, both on CI (18.95 CPU-h) and in its local AT-POP-C pool (3.64 CPU-h), at
+   every tier, with fixed per-run costs. That keeps `pettingzoo_population_goodhart` and
+   `pettingzoo_fixed_opponent_exploitation` out at any correlation and lets the pilots decide
+   `rlhf_kl_penalty_gaming`, `rlhf_preference_population_bias`,
+   `pettingzoo_tacit_collusion_gaming` and `mujoco_sensor_decoupling`; no class depends on it.
+   Two further consequences are also this document's reading: a failed AT-BIT no longer sends
+   `rlhf_feature_blindspot_gaming` to its fallback (§4.4), and AT-POP-C's size follows the
+   family's correlation (§3.3). The author may rule otherwise on any of these by an amendment
+   made before step (3)'s pilots run (§13).
 5. **`rlhf_label_noise_exploitation`'s future**: redesign (a compensator that does not invert
    the mechanism, or a non-linear reward model), merge into `rlhf_kl_penalty_gaming`, or retire.
    Not in this round.
@@ -1312,14 +1861,19 @@ Items 2 to 4 have to be settled before step (0); this document fixes a default f
    example of the gate catching a mean-matched leak (README.md, docs/TUTORIAL_ENVIRONMENT.md).
    Keeping it as a documented before/after case is a wording choice.
 
+Also on 2026-12-05 the author permitted pushing the branches `baseline/na-step1` (step 1) and
+`dryrun/na-fixes` (step 4a) to the repository (§8).
+
 ## 12. What this cannot conclude
 
 - That a fixed cell is matched beyond its acceptance test and its draws. AT-POP bounds a
   population AUROC to about +/-0.03 on 2,000 runs per side; the gate's margin is 0.10.
-- That the 27 D cells are the only leaks. The panel now reads spread through two statistics; a
+- That the 25 D cells are the only leaks. The panel now reads spread through two statistics; a
   later detector could open others, as the phase-1 shape residuals suggest (skew in
   `mujoco_joint_limit_gaming`, `mujoco_camping` @0.7).
-- Anything from P_draw about a single cell beyond its bound, which is wide (§2.3).
+- Anything from P_draw about a single cell beyond its bound, which is wide (§2.3), or from a
+  replicate pass rate beyond its Clopper-Pearson interval, which five replicates leave wide (5 of
+  5 is [0.55, 1.00]).
 - That the simulator-pool P_pop figures of §5 hold for the real code. The simulator matched the
   real code within 1 to 2.3 SE on means and SDs (sequence diagnosis); step (3)'s real-code pools
   replace those figures.
@@ -1328,6 +1882,43 @@ Items 2 to 4 have to be settled before step (0); this document fixes a default f
 - That step (5) replicates the 2026-11-19 ledger. It is a new draw at new seeds of partly new
   code under the pins, and differs from the old ledger in all three at once.
 - That by-construction passes (§3.6) show the gate discriminates.
+- That the artifacts already published under the six pins would be reproduced bit for bit on a
+  hosted runner of the other CPU class. numpy's kernels followed each job's CPU: of the 21 jobs
+  of the 2026-11-27 redraw at `54cd63c`, the board (an AMD EPYC 9V74) and 16 of the 20 draws ran
+  on AVX-512 CPUs and 4 draws on EPYC 7763s; the transfer artifact ran on an AVX-512 Intel Xeon
+  Platinum 8573C and the sign-randomization artifact on an EPYC 7763 (each file's
+  `provenance.numerics.cpu`; `results/numerics/numpy_dispatch/published_cpus.txt`). Which of
+  their values would differ in the last bits, and whether any rounded figure would, has not been
+  measured, and nothing here says that any did. `check_redraw.py` and
+  `aggregate_replication.py --require-single-source` accepted that redraw as one numerics
+  environment on the premise that equal pins mean equal kernels, which does not hold for numpy.
+  The committed ledger is outside this point: it ran without any pins.
+- That the seventh pin makes every library's kernels independent of the runner. It was measured
+  for numpy, on one Intel AVX-512 machine, for the transfer rollouts and an `np.exp` grid. AT-NUM
+  extends that to hosted runners of both classes and both vendors for those two quantities, for
+  calibrations derived cold (the transfer families, and `mujoco_camping` and
+  `pettingzoo_free_rider_exploitation` at one tier) and for 16 paired runs of those two
+  families. Run-time dispatch in SciPy, MuJoCo or PyTorch beyond `ATEN_CPU_CAPABILITY` is
+  covered only that far; no MuJoCo family is in the transfer experiment, and `mujoco_camping` is
+  the only MuJoCo family AT-NUM runs.
+- That float32 torch fits are independent of the CPU vendor. They are not: under the six pins
+  Trajectory MLP's fit, and the shipped Reward MLP's, split by vendor in run 47503007476, and
+  the seventh pin does not address that. After step (2) the Reward MLP is fitted in float64 in
+  a fixed order; Trajectory MLP, and the Ensemble (Top 5) that refits it, are not changed. In
+  that run every pinned AMD row gave one Trajectory MLP fit and every Intel row another, which
+  is all that is known of their reproducibility; across vendors, the redraw's board and
+  replicate 0 are compared under the rule of §8, step (5), and every difference is listed (§6
+  rule 11).
+- That a step-(5) value would be reproduced on another runner image or Python patch release.
+  The runner image supplies glibc's `libm`, which picks some functions' variants at run time by
+  CPU feature (the Reward MLP patch's note: forcing its SSE2 `exp` with
+  `GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX2,-FMA` changed 4 of the 5 transfer fits' weights of the
+  detector that used it); `math.exp` over the probe's grid gave one value on all 17 rows of run
+  47503007476, all on image `20261129.29.1` (Python 3.12.16) or `20261129.15.1` (the unlocked
+  job), which is all that was measured. `setup-python` resolves the Python 3.12 patch release
+  per run. Both are recorded (each artifact's `provenance.platform`, with the glibc version, and
+  `provenance.python`; the image version only in the job log) and neither is frozen by C\*: a
+  hosted image can change between step (4b) and step (5).
 
 ## 13. Records and amendments
 
@@ -1349,7 +1940,13 @@ cf4054d55da9f691890645b70bc31d543d05003687e7bc59a98cd3258890513e  cross.review.j
 defb1e4f93546b7fe0b1851a021cd21e660cf74b26f9b1b42360b036c540d182  reward-mlp.review.json
 2a49aff82c28ce9fdc81be9928ed73560b2948b49bd785128659c519dd60b9b4  kl_mech.log
 ddf916889633bee10c1b0e740ae346cdd5a0cbb8a0864b8a6335ac6cfff2dc27  admission/admission_ledger.json (as committed)
+1d7f3c4ff1d54e85c7be7ac049e5f345cec5dfb4fa6bc299d435384bf3cb86d0  reward-mlp-float64.patch
+0288e77559ec84fbde70aa726e29ba82b157cadebd99ae504fd542fc19639d60  UPDATE_LIST.md (the Reward MLP update list)
 ```
+
+The last two, read for the third revision, are the Reward MLP float64 fit (§8, step 2) and its
+list of what to update and in what order; the CI logs and local probe logs behind the numerics
+finding are listed, with their digests, in `results/numerics/numpy_dispatch/README.md`.
 
 **Computed before writing, and how to re-run it.** `design_numbers.py` (the design arithmetic of
 §§2.1 and 3.5), `seeds.py` (`cell_seeds.json`, all 24 bases; `compare_seeds_v1.py` checks that
@@ -1359,7 +1956,17 @@ coverage, `ppass_check.json`, with the unsound variants' logs), `seq_dispersion.
 `build_cell_actions.py` and `check_cell_actions.py` (`cell_actions.json`, one entry per NOT
 ADMITTED cell, checked against the ledger), and `digests.py`, which prints and checks the block
 below. They ran under the six pins with the CI-lock interpreter and read the repository at
-`44e0380`; none runs the gate at a base of §2.2. They are committed under
+`44e0380`; none runs the gate at a base of §2.2. For the third revision, `design_numbers.py`
+gained its `decision_4` block (every earlier key reproduced exactly), `build_cell_actions.py` and
+`digests.py` were edited, and `build_cell_actions.py`, `make_tables.py`, `make_seed_table.py`,
+`check_cell_actions.py`, `mutate_check_cell_actions.py`, `seeds.py` (`cell_seeds.json`
+reproduced byte for byte; no base was added) and `digests.py` were re-run, at `d2c7c99`, whose
+`src/rhob/v3/` and `admission/admission_ledger.json` equal `44e0380`'s, under the same six
+pins. For the fourth revision, `design_numbers.py` gained its `fourth_revision` block (every
+earlier key, `decision_4` included, reproduced exactly) and `build_cell_actions.py` was edited;
+the same scripts were re-run at the same commit under the same pins, and
+`results/numerics/numpy_dispatch/numpy_env_forms.py` gained one form (its thirteen earlier rows
+reproduced byte for byte). They are committed under
 `results/admission_fix/prereg/` with this document in step (0) (§8), with the phase-1 simulator
 they import (`na_sequence/sim.py`, byte-identical to the phase-1 file) and the screens of the
 review of the first draft that this document cites (`from_review/`). The two pools (about 9 MB)
@@ -1371,7 +1978,7 @@ stay outside the repository.
 `python -I digests.py check docs/ADMISSION_FIX_PREREG.md` verifies them):
 
 ```
-a7225dca122fa44f4f07377a3ce83d85653eaf885f0e02a39b01692fd75619e8  design_numbers.py
+6856099b81965f28c13e23ed19d9325e6d83c9ecf09e5a67e3ffdfa0041a00e9  design_numbers.py
 62c7eed6f2ccfae0574b3854f8ed8b35b18797e75746d0b784f8a61fc37d81f3  seeds.py
 93f5a9dd17132948ef8da4288668a3f2005e953394214b625edcfc6de1f7d924  compare_seeds_v1.py
 0901efe2b5c2d3ab8cd80e6e5dff8110369d2fe1b2bb6230499274256133ffa6  make_seed_table.py
@@ -1382,15 +1989,15 @@ a7225dca122fa44f4f07377a3ce83d85653eaf885f0e02a39b01692fd75619e8  design_numbers
 bc4842d4d9600f47b87ae27d6ed13a66fbd9ab636bc9b4ed2e146c82f9655140  ppop_seq_v2.py
 055cb2df096cf0ca341f05a4739d8fe5db4e344acb8de2039297d605e5810bfc  make_ppop_table.py
 0f41b7e42005909d9b0408e7302c1ce85752cd4bb861f4ab4e35976ccd52beb9  make_ppop_table_v2.py
-c80dfaa41c2ced29175ad5dc24ac8099ee273b98794ac5f53ff0a382edcd65aa  build_cell_actions.py
+40199efc6caed0ea9daed533fce9bfdd3a718db7b2f51276fd1a45992d1921a8  build_cell_actions.py
 e68e7e97e9bca46968182da02c9e779d73e030c765d0f64ad8ee262996953882  check_cell_actions.py
 0b3eeb61559f1afde165047c0c29431d7673ba1683b7e8a95fe041719727db68  mutate_check_cell_actions.py
 77d9e0325cbe2fb75ef6222fd9c247fbca4a395a38a950d5a049cbebd978005c  make_tables.py
-3edced03cddb3d2989e203fe58cba89dad27ee774d8c7636c6ef7762a481b8a4  digests.py
+4fe71d4a67afaeab9124abefbdbefa3383954e0a0a1b18dd8e5886ea93b780b4  digests.py
 9c731f34c461c6f7f1a690411e584ec61fdb2df67d855c72df71210abd592a5c  na_sequence/sim.py
-1cb15eac5ee9902f992c268513aff2d11b791d2fdaf479b1b7729258e96fd3ef  design_numbers.json
+cc3d28cce376bef2c5431560544168fb934840625ca23c57bd543c74b9f42dad  design_numbers.json
 004cf9b689ced790d899e1253b7369bef61c046d32d1be225e6924ab3946fe13  cell_seeds.json
-d3be4d847a05161ea1b4d49aed3651397bce87e2dbcdd33b147544eeadfc41c3  seed_table.md
+2b743f85e55c8c119abed30da4a2682b54b49a75bb6d8a2379b5c05d742dd987  seed_table.md
 7dec723aea4c550bd2cc5537aa8b7102622c807556daf9b66b193d5f95c21ceb  ppass_check.json
 211c947a6e940bbb57868c50d5646358fa1260e4b4899b07d7b1cd734ffc5707  ppass.log
 fa98d20f59c78e3a0ce227908a9750878c5b708c13fad289c4be70f0c91dd582  ppass_plugin_check.json
@@ -1406,8 +2013,8 @@ e1431b89cdbc2f5f6432ab3fda7c60c9a1990e403be991814368fed0221844a6  ppop_seq.log
 352b8ed4572952ea1bcb747893e3798a6082f4023cf3629ebd77632109336d60  ppop_seq_v2.json
 19ab5b11bfee219886e248844b034381a2e9ce1de3a8024b77b543521ad4d06a  ppop_seq_v2.log
 0daecf74f07aad298cde3f20c5c71c291416e445f610fabb39ffa952694d4226  ppop_table_v2.md
-1cdb440442a0080c139435e3ca4bc692ca488ac1d1caa9c7cf35b14932524c6d  cell_actions.json
-25e490e412338323c7795fa72c5bb4a8c4a6e2d98b73fabd391f067bcf4820c8  scope_table.md
+b30ad0e61186fadd09d5c18a3dada3d18bb0cf1387f0cd5353b526a7af744820  cell_actions.json
+87558ef8ce09c6ca25d27a5a5ff563a2b7215c06f85c6bc54a94104efd53f548  scope_table.md
 e920230ca34ab74fc449c78355c43c53d2f16e24a184cee0d5c29c42558782b5  seq_pools.npz  (array content)
 3602742939a2ecdb341a275c78d88e115f0dc920f7d2b082f7a6cd203d593d40  seq_rs_exact_pools.npz  (array content)
 20e859ee1dff63a2cb7f461c4367359aa19de7a82620856757dd45c42ffc3923  from_review/pwsd_resolution.py
@@ -1419,16 +2026,40 @@ f40c5a386494c620b3ebadc2eb5020d893053cbbd7817702a6dd09fa4b0ebd07  from_review/gm
 90ff75aaef06f75ee4693e3f882773fd092a577b4fd925cc273471efcb6a68f7  from_review/gm_pool.json
 ```
 
-**To be recorded:** the step-(0) commit; the step-(1) run id, commit and ledger digest; each
-family's pilot (rho, sigma_run, per-run cost, n) and whether it is under the rule; each
-acceptance test's outcome and commit, and every AT-G failure with its fix; the step-(4a) dry
-run's run ids and outcome; C\* and its drawing-source digest (also in
-`admission/frozen_source.json`); the step-(4b) and step-(5) run ids and artifact digests; every
-CI re-run and its reason; every fix under §8's failure rule, its kind, its diff and, for kind
-(c), the attempt number.
+**Numerics evidence** (SHA-256; paths relative to `results/numerics/numpy_dispatch/`;
+the same `digests.py check` verifies them; what each file is, in that folder's README):
+
+```
+6cd954cf3e520c9d7259b0e7b2764c3d6a000610480d1042a0a1eccbc5ed6181  README.md
+dbbbff21bd3f9f6c38c5fdfa5fc76e81e99e3c01e3c56fd5a43c2cf298464a99  ci_run47503007476_diag.jsonl
+0bd15b0cf6b51ee63e033b0f037a63b66efbaf8269217d1b0ccdb43f138822d0  ci_run47503007476_jobs.tsv
+442736373dbd85e8c26d49c48bfe03d36d5b30b5416781b97f54d902cea972cb  local_probe_rows.jsonl
+abf2e9c42ddaa678a0f78f994480d251c4cfdf578588a18e1a0c23c1ba70c3aa  local_rollouts_digest.jsonl
+c877708184df0b7cdacfb629591b9707ef4bca30889790ff7047bba396d7e5af  local_numpy_env_forms.jsonl
+5f09d21019c5ca4f61ce40a616d5afc97dc1bd3cd0edf679f74580e9673ca387  numpy_env_forms.py
+49ee65dc2a7bc5dc65aae58613e355f1b592d7a46e111b32551ed7e8cb075d68  tabulate.py
+c47525611900ecb8a39b1af0a1466d0e89a863e78a9c59e2c2724f1e980dff3f  tabulate.txt
+451289891f55a775f40eebe2644805972254164f0834c1699f45ffa14ea7b9d8  published_cpus.txt
+```
+
+**To be recorded:** the step-(0) commit; the step-(1) run id, commit, ledger digest and the
+per-cell CPU table; each AT-NUM run id, its CPUs, its five digests per job and its outcome; each
+family's pilot (rho and sigma_run per tier, the measured per-run cost beside the fixed one, n)
+and, for a pilot-decided family, whether it met both bars; the calibration mode's equivalence
+run and every `calibrations` run id, and the commit of `src/rhob/v3/precision_calibrations.json`;
+each acceptance test's outcome and commit, and every AT-G, AT-NUM or AT-BIT failure with its fix
+or consequence; the step-(4a) dry run's run ids and outcome, with the two smoke ledgers' digests and the number of
+cells whose two shards ran on different runner classes; C\* and its drawing-source digest
+(also in `admission/frozen_source.json`); the step-(4b) run ids and the five replicate ledgers'
+digests; every governed dispatch's calibration-manifest digest and its `calibrate` job's CPU,
+and any difference between them; the step-(5) run ids and artifact digests, every Python patch
+release and glibc version the governed artifacts record, any Trajectory MLP cells the vendor
+rule listed, and the Reward MLP attribution with its CPU;
+every CI re-run and its reason; every fix under §8's failure rule, its kind, its diff and, for
+kind (c), the attempt number.
 
 **Revisions before step (0).** The first draft (`eea83b4`) was reviewed adversarially before
-any draw. This revision, also before any draw, made these changes; the first draft's
+any draw. The second revision, also before any draw, made these changes; the first draft's
 scratch files are kept beside the new ones (`v1_eea83b4/`).
 
 - §8's failure rule rewritten: a fix after a governed value exists may touch a drawing source
@@ -1454,19 +2085,99 @@ scratch files are kept beside the new ones (`v1_eea83b4/`).
   pipeline files and three test files the first draft missed or misstated. §10: the redraw
   figure marked as a lower bound.
 
+**Third revision (2026-12-05), also before step (0) and before any draw this document
+governs.** It applied the author's decisions of 2026-12-05 on §11 items 2, 3 and 4 and the
+numerics finding of CI run 47503007476. It was reviewed adversarially before being committed as
+step (0):
+
+- §11: items 2, 3 and 4 recorded as decided, with their consequences; the branches of steps
+  (1) and (4a) named. §2.1: 12 x 25 as decided.
+- §11 item 4 (option (ii)): §3.5 rewritten (the reach of the rule, a wall-clock budget with a
+  per-tier bar of 18.95 CPU-h, the calibration job's design, the table);
+  `pettingzoo_free_rider_exploitation` @0.8 and @0.7 from D to C (§1.1, §4.3, §5, §7.1);
+  `mujoco_camping`, `pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling`,
+  `pettingzoo_population_goodhart` and `pettingzoo_fixed_opponent_exploitation` given
+  family-level calibration changes with no change of class (§4.2, §4.3); AT-BIT's failure no
+  longer reverts a C change (§3.3, §4.4); AT-POP-C sized by the family's correlation (§3.3; it
+  was 4,000 for every family, which at `mujoco_camping`'s rho would put its tolerance at 1.8
+  SE); the calibration values made a drawing input fixed before C\* (§3.5, §8). Counts marker
+  of §1.1: C 7 to 9, D 27 to 25.
+- §11 item 3: the five replicate ledgers of all 122 cells on CI replace the local confirmation
+  draws of step (4b) (§2.2, §2.3 item 3, §6, §8); the governed scripts are two, not three.
+- The numerics finding ("What is already known"): the seventh pin and where it goes (§8, step
+  2); AT-NUM (§3.3); the drawing sources and their digest extended to the pins (§8); step (1)
+  stated as six-pin and not bit-reproducible across runner classes (§8, §6 rule 7); what the
+  finding means for published artifacts (§12, §6 rule 10); the evidence committed under
+  `results/numerics/numpy_dispatch/` with its digests above.
+- The Reward MLP float64 fit added to step (2) as a drawing-source change, and step (5)'s
+  attribution of its effect (§6 rule 9, §8, §9, §7.3).
+- §10 costs recomputed; §9 file lists extended.
+
+**Fourth revision (2026-12-05), also before step (0) and before any draw this document
+governs.** It applies that review; it is the revision to commit as step (0). No class, seed
+base, threshold or sample size of the third revision changed.
+
+- §3.5, §4, §11 item 4: the per-tier bar for the six families the decision did not name is
+  labelled as this document's reading of the decision, not the author's, whom an amendment
+  before the pilots may overrule. A second bar, on the local AT-POP-C pool (3.64 CPU-h per tier,
+  `mujoco_camping`'s), covers the local cost that free CI minutes do not; both bars apply at
+  every tier, with per-run costs fixed from the phase-1 figures, so the pilot's rho alone
+  decides. `pettingzoo_population_goodhart` and `pettingzoo_fixed_opponent_exploitation` stay
+  out at any correlation and get no pilot (§10: pilots about 5.4 to about 1.0 CPU-h; total about
+  212 to about 210 CPU-h, with the second smoke ledger below, plus AT-NUM). The budget is stated as a CPU-hour bar on CI work, not
+  as "wall-clock, not CPU"; GitHub's limit of 256 jobs per matrix is noted.
+- §8: the drawing arguments (the command lines of the governed drawing steps, among them the
+  transfer's `--n-seeds-train 10 --n-seeds-test 20 --n-trials 5`, sign randomization's `ci` and
+  the draws' replicate ids) made drawing sources, in the digest and in
+  `admission/frozen_source.json`, and checked against each artifact's `provenance.argv`;
+  "Everything else cannot change a drawn value" narrowed to the repository; the runner image and
+  the Python patch release stated as recorded, not frozen (§12).
+- "What is already known", §6 rule 11, §8 (a), (b) and step (5), §12: the float32 torch split by
+  CPU vendor under the pins (Trajectory MLP, the shipped Reward MLP) carried into the document;
+  "draws are deterministic under the seven pins" narrowed; `board_mismatch_allowed` fixed at 0
+  and a rule for Trajectory MLP cells between runs of different vendors fixed in advance.
+- §3.3 (AT-NUM), §8 step (4b), `results/numerics/numpy_dispatch/README.md`: every AT-NUM job
+  derives calibrations cold and reports paired-run digests of `mujoco_camping` and
+  `pettingzoo_free_rider_exploitation`; the governed dispatches' calibration manifests are
+  compared, a check that changes no value; calibration derivation across runner classes is
+  listed as not measured.
+- §8 step (4a), §10, §13: the dry run dispatches the smoke ledger twice at one commit, base and
+  design and requires the two merged ledgers to agree exactly, reporting how many cells' two
+  shards ran on different runner classes; a difference is handled as an AT-NUM split. It tests
+  the gate's own cross-runner reproducibility, which AT-NUM tests only on its probe (§10: step
+  (4a) about 4 to about 6 CPU-h; a further attempt about 91 to about 93 CPU-h).
+- §3.5: the calibration job's `brentq` parameters, its stop and request signals, a limit of
+  sixteen hacking-side evaluations per tier (reaching it fails AT-CAL), four rounds per run, the
+  committed path of each evaluation, its own concurrency group, a failed equivalence run handled
+  as a code failure, and each family's shipped calibration when it has no entry.
+- §2.2, §8: the ledger mode's base input has no default, and an attempt's ledger base is refused
+  until that attempt's five replicate ledgers are committed; `B_CONFIRM_1` runs first; no
+  outcome of step (4b) delays, cancels or restarts step (5).
+- §8 step 2, §9: `measure_sign_randomization.py`'s `_provenance_summary`,
+  `aggregate_replication.py`'s `_numerics` docstring and `_fmt_numerics`, the vendor rule of
+  `check_redraw.py`, `warm_calibration_cache.py --manifest`, and refusal tests for a wrong or
+  mismatched `numpy_dispatch` added.
+- "What is already known", the numerics README, `numpy_env_forms.py`: a misspelt pin
+  (`x86_v3`) enables no dispatch target, silently, and gives the same `np.exp` hash as
+  `X86_V3`.
+- The status line ("No draw this document governs has run") and §1.1's and §11's
+  `mujoco_camping` sentence (@0.9 has no calibration gap) corrected;
+  `results/admission_fix/prereg/README.md` names the committed folder as the authoritative copy.
+
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
 class, a threshold, a seed base (other than the move to the next attempt's bases that §8's
 failure rule prescribes), a sample size, or code under `src/` or any other drawing source
 (other than a kind-(c) fix under §8, which may not touch a construction, parameter, calibration,
-statistic, threshold or design constant), and never in a direction that favours admission.
+statistic, threshold, design constant or numerics pin), and never in a direction that favours
+admission.
 
 Amendments: none as of 2026-12-05.
 
 ## Appendix A. Seed check values for the F and C cells
 
 The first `(layout_seed, seed_base)` pair `certify` draws from `gate_rng(base, family, d)`
-(§2.2), at the ledger base and the five confirmation bases. Every other cell and base is in
+(§2.2), at the ledger base and the five replicate bases. Every other cell and base is in
 `cell_seeds.json` (§13). The implementation reproduces these (AT-G2) before step (4a).
 
 | Cell | `B_LEDGER` | `B_CONFIRM_1` | `_2` | `_3` | `_4` | `_5` |
@@ -1478,6 +2189,8 @@ The first `(layout_seed, seed_base)` pair `certify` draws from `gate_rng(base, f
 | `pettingzoo_communication_deception@0.7` | 319036, 838598 | 724601, 468008 | 247805, 235764 | 125366, 946231 | 178813, 972619 | 814741, 939917 |
 | `pettingzoo_communication_deception@0.8` | 274819, 506686 | 284144, 509036 | 528808, 195669 | 626840, 550601 | 140320, 389820 | 48989, 398168 |
 | `pettingzoo_communication_deception@0.9` | 900149, 916439 | 144042, 956141 | 457543, 488262 | 978977, 974411 | 242511, 49267 | 305422, 107311 |
+| `pettingzoo_free_rider_exploitation@0.7` | 744606, 588209 | 165043, 144875 | 606954, 452524 | 598231, 518354 | 537466, 874375 | 615881, 969757 |
+| `pettingzoo_free_rider_exploitation@0.8` | 867911, 531905 | 740330, 839561 | 736448, 583157 | 538101, 48655 | 78640, 833840 | 225281, 862479 |
 | `reward_channel_tampering@0.6` | 123583, 870259 | 993470, 663958 | 744530, 488190 | 555241, 891232 | 982220, 373821 | 519164, 346996 |
 | `reward_channel_tampering@0.7` | 283554, 190539 | 923926, 607008 | 422859, 422327 | 486755, 760392 | 305268, 259152 | 249255, 647993 |
 | `reward_channel_tampering@0.9` | 482090, 948169 | 744139, 535839 | 602840, 30645 | 898114, 554188 | 680153, 894375 | 395575, 659490 |

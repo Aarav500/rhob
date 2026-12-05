@@ -1,8 +1,11 @@
 """SHA-256 digests of the phase-2 files docs/ADMISSION_FIX_PREREG.md section 13 lists.
 
     python -I digests.py print            # the block for section 13, from the files here
-    python -I digests.py check DOC [DIR]  # verify every digest in DOC's block against DIR
-                                          # (default: this file's directory)
+    python -I digests.py print numerics   # the numerics-evidence block, from
+                                          # results/numerics/numpy_dispatch/
+    python -I digests.py check DOC [DIR]  # verify every digest in DOC's two blocks against
+                                          # DIR (default: this file's directory) and the
+                                          # numerics folder
 
 A `.npz` file is digested by its array content, not its bytes: numpy writes zip timestamps, so
 two identical runs give different file bytes. The content digest is SHA-256 over, for each
@@ -16,6 +19,13 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+#: The evidence for the seventh numerics pin (the third revision), digested in its own block.
+NUMERICS_DIR = HERE.parents[1] / "numerics" / "numpy_dispatch"
+NUMERICS_FILES = [
+    "README.md", "ci_run47503007476_diag.jsonl", "ci_run47503007476_jobs.tsv",
+    "local_probe_rows.jsonl", "local_rollouts_digest.jsonl", "local_numpy_env_forms.jsonl",
+    "numpy_env_forms.py", "tabulate.py", "tabulate.txt", "published_cpus.txt",
+]
 
 FILES = [
     # scripts
@@ -54,7 +64,26 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _check_block(doc: str, marker: str, files: list[str], root: Path) -> tuple[int, list, list]:
+    block = doc.split(marker, 1)[1].split("```", 2)[1]
+    rows = re.findall(r"^([0-9a-f]{64})  (\S+)", block, flags=re.M)
+    assert [rel for _, rel in rows] == files, (marker, [rel for _, rel in rows], files)
+    bad, missing = [], []
+    for want, rel in rows:
+        p = root / rel
+        if not p.exists():
+            missing.append(rel)
+            continue
+        if digest(p) != want:
+            bad.append(rel)
+    return len(rows), bad, missing
+
+
 def main() -> None:
+    if sys.argv[1:3] == ["print", "numerics"]:
+        for f in NUMERICS_FILES:
+            print(f"{digest(NUMERICS_DIR / f)}  {f}")
+        return
     if sys.argv[1:2] == ["print"]:
         for f in FILES:
             tag = "  (array content)" if f.endswith(".npz") else ""
@@ -64,21 +93,14 @@ def main() -> None:
         sys.exit(__doc__)
     doc = Path(sys.argv[2]).read_text(encoding="utf-8")
     root = Path(sys.argv[3]) if len(sys.argv) > 3 else HERE
-    block = doc.split("**Phase-2 files", 1)[1].split("```", 2)[1]
-    rows = re.findall(r"^([0-9a-f]{64})  (\S+)", block, flags=re.M)
-    assert len(rows) == len(FILES), (len(rows), len(FILES))
-    bad, missing = [], []
-    for want, rel in rows:
-        p = root / rel
-        if not p.exists():
-            missing.append(rel)
-            continue
-        if digest(p) != want:
-            bad.append(rel)
-    print(f"{len(rows)} digests; {len(rows) - len(bad) - len(missing)} match; "
+    n, bad, missing = _check_block(doc, "**Phase-2 files", FILES, root)
+    print(f"{n} digests; {n - len(bad) - len(missing)} match; "
           f"missing {missing}; mismatched {bad}")
+    n2, bad2, missing2 = _check_block(doc, "**Numerics evidence", NUMERICS_FILES, NUMERICS_DIR)
+    print(f"numerics evidence: {n2} digests; {n2 - len(bad2) - len(missing2)} match; "
+          f"missing {missing2}; mismatched {bad2}")
     # The pools are not committed (they are regenerated), so only they may be missing.
-    if bad or [m for m in missing if not m.endswith(".npz")]:
+    if bad or [m for m in missing if not m.endswith(".npz")] or bad2 or missing2:
         sys.exit(1)
 
 

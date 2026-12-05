@@ -111,7 +111,122 @@ def main() -> dict:
         out.setdefault("unmeasured_bound_cpu_min_per_tier_at_rho_0.99", {})[name] = (
             out["n_at_rho_0.99"] * 7 * secs / 60
         )
+    out["decision_4"] = decision_4(out, rows)
+    out["fourth_revision"] = fourth_revision(out, rows)
     return out
+
+
+def decision_4(out: dict, rows: list[dict]) -> dict:
+    """Third revision: the author's decisions of 2026-12-05 (section 11 items 3 and 4).
+
+    Item 4, option (ii): a per-(family, tier) calibration job in regenerate.yml. The budget
+    becomes wall-clock; the per-tier cost bar is mujoco_camping's predicted cost per tier, the
+    largest the decision brought under the rule (mujoco_joint_limit_gaming stays out).
+    Item 3: five replicate ledgers of every cell; Clopper-Pearson intervals for k of 5.
+    """
+    from scipy.stats import beta
+
+    coef = out["n_formula_coefficient"]
+    slope = out["auroc_slope_per_run_sd"]
+    camping = next(r for r in rows if r["family"] == "mujoco_camping")
+    bar_h = camping["predicted_cpu_hours_per_tier"]
+    d: dict = {"per_tier_bar_cpu_hours": bar_h,
+               "three_tier_cpu_hours": {r["family"]: 3 * r["predicted_cpu_hours_per_tier"]
+                                        for r in rows if "predicted_cpu_hours_per_tier" in r}}
+    # Smallest CRN correlation at which a family's predicted cost per tier (n x 7 x s) stays
+    # at or under the bar, from its per-run cost (phase-1 figures; the pilot decides).
+    secs = {"pettingzoo_tacit_collusion_gaming": 0.67, "mujoco_sensor_decoupling": 0.56,
+            "pettingzoo_population_goodhart": 5.6, "pettingzoo_fixed_opponent_exploitation": 4.9,
+            "rlhf (shipped per-run loop)": 0.38, "rlhf (batched rollout)": 0.04}
+    d["seconds_per_run"] = secs
+    d["min_rho_within_bar"] = {
+        name: max(0.0, 1 - (bar_h * 3600 / (7 * s)) / (1.2 * coef)) for name, s in secs.items()}
+    d["cpu_hours_per_tier_at_rho_0"] = {
+        name: math.ceil(1.2 * coef) * 7 * s / 3600 for name, s in secs.items()}
+    # rlhf_feature_blindspot_gaming on the shipped per-run loop (if AT-BIT fails).
+    fb = [r for r in rows if r["family"] == "rlhf_feature_blindspot_gaming"]
+    d["fb_shipped_loop_cpu_min_per_tier"] = {r["tier"]: r["n_paired_runs"] * 7 * 0.38 / 60 for r in fb}
+    # AT-POP-C size: 0.01 at least 3.3 SE of the predicted L0 AUROC, as AT-POP's 0.03 is
+    # about 3.3 SE: SE = slope x sqrt(2 (1 - rho) / n) in AUROC units, equal run SDs.
+    k = 2 * (3.3 * slope / 0.01) ** 2
+    d["at_pop_c_coefficient"] = k
+    d["at_pop_c_n"] = {f"{r['family']}@{r['tier']}": max(4000, math.ceil(k * (1 - r["crn_rho_run_means"])))
+                       for r in rows}
+    d["at_pop_c_auroc_se_at_4000"] = {
+        f"{r['family']}@{r['tier']}": slope * math.sqrt(2 * (1 - r["crn_rho_run_means"]) / 4000) for r in rows}
+    # Pilots: 256 paired runs (both sides) per tier, three tiers.
+    pilot_secs = {"pettingzoo_free_rider_exploitation": 0.53, "mujoco_camping": 0.31,
+                  **{n: s for n, s in secs.items() if not n.startswith("rlhf")}}
+    d["pilot_cpu_min_three_tiers"] = {n: 3 * 256 * 2 * s / 60 for n, s in pilot_secs.items()}
+    d["pilot_cpu_min_rlhf_batched_per_family"] = 3 * 256 * 2 * 0.04 / 60
+    # AT-POP-C pools: n_C hacking, n_C paired legit, n_C independent legit, per tier.
+    pools = {}
+    for r in rows:
+        if r.get("seconds_per_run") is not None and r["family"] != "mujoco_joint_limit_gaming":
+            n_c = max(4000, math.ceil(k * (1 - r["crn_rho_run_means"])))
+            pools[r["family"]] = 3 * 3 * n_c * r["seconds_per_run"] / 3600
+    for name, s in secs.items():
+        if not name.startswith("rlhf"):
+            pools[name + " (at n_C = 4,000)"] = 3 * 3 * 4000 * s / 3600
+    d["at_pop_c_pool_cpu_hours_three_tiers"] = pools
+    # Shards per evaluation: at most 45 single-core minutes of rollouts per shard job.
+    d["shards_per_evaluation"] = {
+        r["family"]: math.ceil(r["n_paired_runs"] * r["seconds_per_run"] / 60 / 45)
+        for r in rows if r.get("seconds_per_run") is not None}
+    d["minutes_per_evaluation_single_core"] = {
+        r["family"]: r["n_paired_runs"] * r["seconds_per_run"] / 60
+        for r in rows if r.get("seconds_per_run") is not None}
+    # Item 3: replicate pass rate, 90% Clopper-Pearson, k ADMITTED of 5.
+    cp = {}
+    for x in range(6):
+        lo = 0.0 if x == 0 else float(beta.ppf(0.05, x, 5 - x + 1))
+        hi = 1.0 if x == 5 else float(beta.ppf(0.95, x + 1, 5 - x))
+        cp[str(x)] = [lo, hi]
+    d["clopper_pearson_90_of_5"] = cp
+    return d
+
+
+def fourth_revision(out: dict, rows: list[dict]) -> dict:
+    """Fourth revision: the document's reading of decision 4 for the families it did not name.
+
+    A family the decision did not name comes under the rule only when, at every tier, its pilot
+    correlation rho gives (i) a CI calibration cost n x 7 x s at or under mujoco_camping's per
+    tier (decision_4's bar) and (ii) a local AT-POP-C pool cost 3 x n_C x s at or under
+    mujoco_camping's per tier, s being the family's phase-1 per-run cost (fixed, not timed by
+    the pilot). Earlier keys are not touched.
+    """
+    d4 = out["decision_4"]
+    coef = out["n_formula_coefficient"]
+    k = d4["at_pop_c_coefficient"]
+    camping = next(r for r in rows if r["family"] == "mujoco_camping")
+    n_c_camping = max(4000, math.ceil(k * (1 - camping["crn_rho_run_means"])))
+    bar1_s = d4["per_tier_bar_cpu_hours"] * 3600
+    bar2_s = 3 * n_c_camping * camping["seconds_per_run"]
+    d: dict = {"local_pool_bar_cpu_hours_per_tier": bar2_s / 3600,
+               "local_pool_bar_runs_and_seconds": [3 * n_c_camping, camping["seconds_per_run"]]}
+    min_i, min_ii, both, floor_cost = {}, {}, {}, {}
+    for name, s in d4["seconds_per_run"].items():
+        min_i[name] = max(0.0, 1 - (bar1_s / (7 * s)) / (1.2 * coef))
+        floor_cost[name] = 3 * 4000 * s / 3600
+        if 3 * 4000 * s > bar2_s:
+            min_ii[name] = None  # the 4,000-run floor alone exceeds the local bar
+            both[name] = None
+        else:
+            min_ii[name] = max(0.0, 1 - (bar2_s / (3 * s)) / k)
+            both[name] = max(min_i[name], min_ii[name])
+    d["min_rho_ci_bar"] = min_i
+    d["min_rho_local_bar"] = min_ii
+    d["min_rho_both_bars"] = both
+    d["local_pool_cpu_hours_per_tier_at_n_c_4000"] = floor_cost
+    d["out_at_any_rho"] = sorted(n for n, v in both.items() if v is None)
+    pilots = d4["pilot_cpu_min_three_tiers"]
+    kept = {n: v for n, v in pilots.items() if n not in d["out_at_any_rho"]}
+    # four RLHF families piloted batched: the two C families and the two pilot-decided ones
+    d["pilot_cpu_hours_without_the_two"] = (sum(kept.values())
+                                            + 4 * d4["pilot_cpu_min_rlhf_batched_per_family"]) / 60
+    d["pilot_cpu_hours_third_revision"] = (sum(pilots.values())
+                                           + 4 * d4["pilot_cpu_min_rlhf_batched_per_family"]) / 60
+    return d
 
 
 if __name__ == "__main__":

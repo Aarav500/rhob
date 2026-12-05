@@ -1,0 +1,42 @@
+source	leg/replica	model	AVX-512	numpy	env	rollouts_L0	np_exp	math_exp	ieee_exp	proposed	current	traj
+CI	locked/9	AMD EPYC 7763 64-Core Processor	no	2.5.4	six pins	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/16	AMD EPYC 9V45 96-Core Processor	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/7	AMD EPYC 7763 64-Core Processor	no	2.5.4	six pins	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/8	AMD EPYC 7763 64-Core Processor	no	2.5.4	six pins	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/2	Intel(R) Xeon(R) 6975P-C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	locked/4	AMD EPYC 7763 64-Core Processor	no	2.5.4	six pins	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/15	AMD EPYC 9V45 96-Core Processor	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/3	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	locked/10	AMD EPYC 9V45 96-Core Processor	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/6	AMD EPYC 9V74 80-Core Processor	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/12	Intel(R) Xeon(R) 6975P-C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	unlocked-py310/0	AMD EPYC 7763 64-Core Processor	no	2.2.6	no pins	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	6d5892a59b85
+CI	locked/5	Intel(R) Xeon(R) 6975P-C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	locked/1	Intel(R) Xeon(R) 6975P-C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	locked/13	INTEL(R) XEON(R) PLATINUM 8573C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+CI	locked/14	AMD EPYC 9V74 80-Core Processor	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	140d13802325	00460ec955a8
+CI	locked/11	Intel(R) Xeon(R) 6975P-C	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+local	locked/1	Intel(R) Xeon(R) Processor @ 2.10GHz	yes	2.5.4	six pins	36a7540d56f6539a	c12c46974926	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+local	locked/1	Intel(R) Xeon(R) Processor @ 2.10GHz	yes	2.5.4	six pins + NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"	0294cb0548f39523	8e347fd8e974	8e347fd8e974	7d55de4bed0d	683d0d6980ac	5d0656f439b8	7add3981dbea
+
+rollouts_L0: 2 value(s) over the 17 CI rows
+  36a7540d56f6539a: 12 rows; AVX-512; AuthenticAMD, GenuineIntel; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+  0294cb0548f39523: 5 rows; no AVX-512; AuthenticAMD; AMD EPYC 7763 64-Core Processor
+np_exp: 2 value(s) over the 17 CI rows
+  c12c46974926: 12 rows; AVX-512; AuthenticAMD, GenuineIntel; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+  8e347fd8e974: 5 rows; no AVX-512; AuthenticAMD; AMD EPYC 7763 64-Core Processor
+math_exp: 1 value(s) over the 17 CI rows
+  8e347fd8e974: 17 rows; AVX-512, no AVX-512; AuthenticAMD, GenuineIntel; AMD EPYC 7763 64-Core Processor; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+ieee_exp: 1 value(s) over the 17 CI rows
+  7d55de4bed0d: 17 rows; AVX-512, no AVX-512; AuthenticAMD, GenuineIntel; AMD EPYC 7763 64-Core Processor; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+proposed: 1 value(s) over the 17 CI rows
+  683d0d6980ac: 17 rows; AVX-512, no AVX-512; AuthenticAMD, GenuineIntel; AMD EPYC 7763 64-Core Processor; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+current: 2 value(s) over the 17 CI rows
+  140d13802325: 10 rows; AVX-512, no AVX-512; AuthenticAMD; AMD EPYC 7763 64-Core Processor; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor
+  5d0656f439b8: 7 rows; AVX-512; GenuineIntel; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+traj: 3 value(s) over the 17 CI rows
+  00460ec955a8: 9 rows; AVX-512, no AVX-512; AuthenticAMD; AMD EPYC 7763 64-Core Processor; AMD EPYC 9V45 96-Core Processor; AMD EPYC 9V74 80-Core Processor
+  7add3981dbea: 7 rows; AVX-512; GenuineIntel; INTEL(R) XEON(R) PLATINUM 8573C; Intel(R) Xeon(R) 6975P-C; Intel(R) Xeon(R) Platinum 8370C CPU
+  6d5892a59b85: 1 rows; no AVX-512; AuthenticAMD; AMD EPYC 7763 64-Core Processor
+rollouts_L0 split exactly by AVX-512 on the CI rows: True
+np_exp split exactly by AVX-512 on the CI rows: True

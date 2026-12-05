@@ -1,20 +1,35 @@
 # Pre-registration evidence for docs/ADMISSION_FIX_PREREG.md
 
-The scripts and outputs that docs/ADMISSION_FIX_PREREG.md relies on, as of its second revision
-(2026-12-05, after the adversarial review of the first draft `eea83b4`). Section 13 of the
-document lists the SHA-256 of every file here; `digests.py check` verifies them.
+The scripts and outputs that docs/ADMISSION_FIX_PREREG.md relies on, as of its fourth revision
+(2026-12-05: the second, after the adversarial review of the first draft `eea83b4`; the third,
+with the author's decisions on its section 11 items 2-4 and the numerics finding of CI run
+47503007476; the fourth, after an adversarial review of the third).
+Section 13 of the document lists the SHA-256 of every file here, and of the numerics evidence
+in `results/numerics/numpy_dispatch/`; `digests.py check` verifies both blocks.
 
 Everything here was run on 2026-12-05 against the repository at `44e0380` (the document's
 branch adds only the document and this folder), with the CI-lock interpreter and the six
-numerics pins. Nothing here runs `AdmissionGate.certify`, and nothing uses a seed base the
+numerics pins. For the third revision, `design_numbers.py` gained its `decision_4` block (every
+earlier key reproduced exactly), `build_cell_actions.py` and `digests.py` were edited, and the
+scripts that read them were re-run at `d2c7c99`, whose `src/rhob/v3/` and
+`admission/admission_ledger.json` equal `44e0380`'s, under the same six pins (the seventh pin
+the document adds comes in its step 2): `design_numbers.py`, `build_cell_actions.py`,
+`make_tables.py`, `make_seed_table.py`, `check_cell_actions.py`,
+`mutate_check_cell_actions.py`, `seeds.py` (`cell_seeds.json` reproduced byte for byte) and
+`digests.py`. For the fourth revision, `design_numbers.py` gained its `fourth_revision` block
+(every earlier key, `decision_4` included, reproduced exactly) and `build_cell_actions.py` was
+edited; the same scripts were re-run at the same commit under the same six pins. Nothing here runs `AdmissionGate.certify`, and nothing uses a seed base the
 document reserves (73001-73005, 73011-73015, 73021-73025, 73100-73102, 73200-73202, 73210,
 73300, 73700). Analysis entropies used: 73400, 73401, 73500, 73600, 73601.
 
-Where it lives: the session scratch directory `phase2/na-prereg/` (the working copy), and,
-once the evidence commit is kept, `results/admission_fix/prereg/` in the repository. The two
-copies are byte-identical except for the pools (`*.npz`, about 9 MB), which are not
-committed; `seq_dispersion.py` and `seq_rs_exact.py` regenerate them, and their digests are
-of the array content.
+Where it lives: `results/admission_fix/prereg/` in the repository is the authoritative copy;
+section 13's digests are of these files. The session scratch directory `phase2/na-prereg/` was
+the working copy up to the second revision and still holds the second revision's versions of
+the files the third and fourth revisions changed (`README.md`, `build_cell_actions.py`,
+`cell_actions.json`, `design_numbers.py`, `design_numbers.json`, `digests.py`,
+`scope_table.md`, `seed_table.md`); it is not updated. The pools (`*.npz`, about 9 MB) exist
+only there and are not committed; `seq_dispersion.py` and `seq_rs_exact.py` regenerate them,
+and their digests are of the array content.
 
 ## Environment
 
@@ -35,7 +50,7 @@ session's).
 
 | Command | Output | Seconds | What it is |
 |---|---|---|---|
-| `$PY design_numbers.py` | `design_numbers.json` | 2 | Design arithmetic: seeds for 3-5 tests, per-test and joint power at 12x24 and 12x25, the largest L0 shift keeping joint power 0.90 (0.0059), the calibration bar (0.00788 run-SD), n per family, costs |
+| `$PY design_numbers.py` | `design_numbers.json` | 2 | Design arithmetic: seeds for 3-5 tests, per-test and joint power at 12x24 and 12x25, the largest L0 shift keeping joint power 0.90 (0.0059), the calibration bar (0.00788 run-SD), n per family, costs; (`decision_4`, third revision) the per-tier bar of 18.95 CPU-h, the correlation each pilot-decided family needs to meet it, AT-POP-C's size rule (17,332 x (1 - rho), at least 4,000), pilot and pool costs, shards per evaluation, and Clopper-Pearson intervals for k of 5; and (`fourth_revision`) the local AT-POP-C bar of 3.64 CPU-h per tier, the correlation each family needs to meet both bars (none for the two families whose 4,000-run pool alone exceeds it), and the pilot cost without those two |
 | `$PY -I seeds.py $LEDGER` | `cell_seeds.json` | 1 | Per-cell gate-seed derivation of section 2.2; the first (layout_seed, seed_base) of every cell under all 24 bases; asserts the 2,928 pairs are distinct |
 | `$PY -I compare_seeds_v1.py cell_seeds.json v1_eea83b4/cell_seeds.json` | stdout | <1 | The first draft's nine bases keep every check value (0 mismatches). `v1_eea83b4/` is session-only; in the repository, Appendix A of the first draft (`git show eea83b4:docs/ADMISSION_FIX_PREREG.md`) and `seed_table.md`, which is byte-identical to the first draft's, carry the same check |
 | `$PY -I make_seed_table.py > seed_table.md` | `seed_table.md` | <1 | Appendix A of the document (unchanged from the first draft) |
@@ -50,7 +65,7 @@ session's).
 | `$PY -I make_tables.py $LEDGER > scope_table.md` | `scope_table.md` | <1 | Section 1.1's table, binding figures read from the ledger (unchanged from the first draft) |
 | `$PY -I check_cell_actions.py $LEDGER cell_actions.json $DOC` | stdout | <1 | Asserts the 51 NOT ADMITTED cells (enumerated from the ledger json) are each covered exactly once, failing criteria match, classes valid, F/C name a test, and the document's class counts match |
 | `$PY -I mutate_check_cell_actions.py $LEDGER $DOC` (the first draft's `test_check_cell_actions.py`, renamed so pytest never collects it) | stdout | 3 | Shows the checker can fail: 8 mutations of cell_actions.json, all refused |
-| `$PY -I digests.py print` / `$PY -I digests.py check $DOC` | stdout | 5 | Prints the section-13 digest block / checks every listed file against it |
+| `$PY -I digests.py print` / `$PY -I digests.py print numerics` / `$PY -I digests.py check $DOC` | stdout | 5 | Prints the section-13 digest block / the numerics-evidence block / checks every listed file against both |
 
 `na_sequence/sim.py` is the phase-1 sequence simulator (`scratchpad/na-sequence/sim.py`,
 SHA-256 9c731f34...), copied byte for byte.
