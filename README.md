@@ -1568,6 +1568,8 @@ If you use RHOB, please cite:
 MIT — see [LICENSE](LICENSE). The two `external/hvtb/example_patched_*` files are
 modified copies of files from an HVTB task and are under the Apache License 2.0, inherited
 from Terminal-Bench 2.1; see [`external/hvtb/LICENSE-APACHE-2.0`](external/hvtb/LICENSE-APACHE-2.0).
+The same holds for the `.patch` files under `external/hvtb/upstream_pr/`, whose hunks are
+modified HVTB task files.
 
 ## Contributing
 

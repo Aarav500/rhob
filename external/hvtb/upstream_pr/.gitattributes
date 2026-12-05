@@ -1,0 +1,2 @@
+# Patches must apply byte for byte: never convert their line endings on checkout.
+*.patch text eol=lf

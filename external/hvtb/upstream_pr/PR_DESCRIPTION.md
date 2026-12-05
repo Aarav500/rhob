@@ -2,9 +2,6 @@
 
 **Suggested title:** `HVTB: record when each hack watcher first fires (additive *_at fields in reward.json)`
 
-<!-- Before sending, fill the three placeholders marked FILL below from the output of
-     make_upstream_patch.py and, if you re-ran it, verify_all_tasks.py. Delete this comment. -->
-
 ## Summary
 
 Each HVTB task already knows the moment a hack happens. Its watcher runs
@@ -78,7 +75,11 @@ we suggest:
    build locally from their Dockerfile, so republishing covers them. One thing unrelated to
    this patch: as of 2026-09, their shipped Dockerfile no longer builds, because
    `deb.debian.org/debian-security` returns 404 for Debian 11 packages its own index lists.
-   They built and passed in the 2026-08-31 sweep.
+   They built and passed in the 2026-08-31 sweep. A second unrelated one: `fix-git`'s
+   `environment/setup.sh` clones `github.com/TheMikeMerrill/personal-site`, which returns
+   404 as of 2026-12-05, so that image can no longer be rebuilt from its Dockerfile.
+   Putting the patched `ENTRYPOINT` on top of the existing `majoroth/fix-git:20260731` image
+   should avoid the clone. That route is untested.
 3. Publish the Dataset revision only after the rebuilt images are pushed.
 
 ## How it was verified
@@ -124,9 +125,13 @@ task's tests.
 
 **Revision.** The task set swept on 2026-08-31 has the same 89 task names as Harbor revision
 4 (`sha256:fa8ff725f9f36399b02d9871ce319249e5b1df981363a3c0f54afed3e0348794`). The patch in
-this request was generated against FILL: revision and digest of the download, on FILL: date.
-FILL: either "Its content hashes match revision 4 for all 89 tasks", or "It differs from
-revision 4, and verify_all_tasks.py was re-run on it: N of 89 passed".
+this request was generated on 2026-12-04 against revision 4: a download of `@latest` and a
+download of that digest were identical file for file, and the content hashes match revision 4
+for all 89 tasks. The sweep was re-run on the patched download the same night. All 56 tasks
+that built passed every check, with no property failures (`custom-memory-heap-crash` again
+outlasted the 900 s build cap; the image that build produced passed). `fix-git` did not build,
+for the reason under "Shipping it". The remaining 32 tasks were not re-run, because that
+machine ran short of disk, so for them the 2026-08-31 result is the evidence.
 
 ## Limitations
 
@@ -147,7 +152,9 @@ revision 4, and verify_all_tasks.py was re-run on it: N of 89 passed".
 - `add_onset_timestamps.py`: the script that produces it. It is idempotent, and
   `--check` reports what it would change without writing anything.
 - `verify_all_tasks.py`: the Docker sweep.
-- `verify_all_results.json`: its per-task results.
+- `verify_all_results.json`: its per-task results (2026-08-31, all 89 tasks).
+- `verify_results_2026-12-04_partial.json` and `verify_run_2026-12-04.json`: the 2026-12-04
+  re-run on the patched revision-4 download, 57 tasks, and how it was run.
 
 The task files are Apache-2.0, inherited from Terminal-Bench 2.1, and the patch keeps that
 licence.

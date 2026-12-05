@@ -1,10 +1,20 @@
 # Submitting the HVTB onset-timestamp patch upstream
 
-Status on 2026-12-05: packaged, **not submitted**. The 89-task patch itself is **not in this
-directory**, because it has to be generated from a Harbor download, and the session that
-wrote these files could not make one (see "Has upstream changed?"). Everything else is
-ready: the description, a generator that also checks for upstream drift, and a one-task
-example.
+Status on 2026-12-05: generated and partly re-verified, **not submitted**. Steps 1 to 4 below
+were run on 2026-12-04 on a Windows machine with Docker. The results are in
+`generated_2026-12-04/`:
+
+- **Download.** Harbor's `@latest` and the revision-4 digest gave identical trees (`diff -r`,
+  89 tasks). `make_upstream_patch.py` exited 0: every content hash matches the pins.
+- **Patch.** `hvtb-onset-timestamps.patch`, sha256 `77d83fc9…`, 304,198 bytes, 178 files.
+  Static checks and `git apply --check` pass, and applying it gives exactly the tree that
+  `add_onset_timestamps.py` produces. `summary.json` reports 27 distinct ENTRYPOINT blocks,
+  matching `2ebf4f9`, after the regex fix in `b16b76d`.
+- **Docker re-run.** 57 of 89 tasks were reached before the machine ran short of disk. 56
+  passed, with no property failures. `fix-git` no longer builds, because the GitHub repository its
+  `setup.sh` clones is gone (404). The other 32 tasks and the two QEMU tasks on their derived
+  Dockerfiles were not run. See `verify_run_2026-12-04.json`.
+- **`PR_DESCRIPTION.md`** has its placeholders filled from these results.
 
 | File | What it is |
 |---|---|
@@ -42,9 +52,9 @@ across all 89, report back, then he merges" (commit `9b4be39`).
 
 - **GitHub repository:** unchanged since 2026-10-20. It never held the tasks, so this says
   nothing about them.
-- **Harbor dataset: not checked.** `hub.harborframework.com` is refused by this session's
-  network policy, and the permission system refused installing the Harbor CLI. Nothing was
-  downloaded.
+- **Harbor dataset: unchanged (checked 2026-12-04).** `@latest` resolved to the same files as
+  the revision-4 digest. (The session that first wrote this guide could not reach
+  `hub.harborframework.com`; a local session did.)
 - **What is known:** the 89 task names verified in Docker (`../verify_all_results.json`,
   2026-08-31, commit `ea898e4`) are exactly the 89 in RHOB's revision-4 pins (2026-09-24).
   The sweep recorded no dataset digest, so it is unknown whether it ran on revision 4 or an
