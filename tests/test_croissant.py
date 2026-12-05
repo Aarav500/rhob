@@ -10,8 +10,13 @@ What is held here:
   release URLs, archive DOIs, e-mail-like strings, commit-like hex strings, any mention of
   a review status), plus the terms in an untracked patterns file named by the environment
   variable ``RHOB_IDENTIFYING_PATTERNS`` (that test is skipped when it is unset);
+* the anonymous data copies differ from the originals only in string values, carry no git
+  commit or object id, source-file fingerprint, branch name or interpreter path, and, in a
+  git checkout, no hex token in them names an object of this repository;
 * the fields the Croissant 1.1 core and the minimal Responsible-AI set require are present
-  and are not placeholders;
+  and are not placeholders; the statements the RAI text repeats are still in the documents
+  it cites them from, and its counts match the data;
+* the maintenance plan says how each file is actually regenerated;
 * every RecordSet's JSONPaths yield aligned columns, checked by a small evaluator here so
   that it runs without mlcroissant;
 * with mlcroissant importable (it is not in the CI lock and must not be added to it), every
@@ -33,8 +38,11 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "scripts" / "make_croissant.py"
 
+DATE_PUBLISHED = "2027-01-15"
 ANON_ARGS = [
     "--anonymous",
+    "--date-published",
+    DATE_PUBLISHED,
     "--base-url",
     "https://anonymous.example/r/data/",
     "--landing-url",
@@ -43,6 +51,8 @@ ANON_ARGS = [
     "https://anonymous.example/r/code",
 ]
 CAMERA_ARGS = [
+    "--date-published",
+    DATE_PUBLISHED,
     "--base-url",
     "https://example.org/rhob/data/",
     "--landing-url",
@@ -108,6 +118,34 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _options(**kw) -> "mc.Options":
+    base = dict(
+        anonymous=True,
+        base_url="https://anonymous.example/r/data/",
+        landing_url="https://anonymous.example/r/data",
+        code_url="https://anonymous.example/r/code",
+        creator_name=None,
+        creator_url=None,
+        cite_as="@misc{x}",
+        same_as=(),
+        date_published=DATE_PUBLISHED,
+        dataset_version="1.0.0",
+        redact_patterns=(),
+    )
+    base.update(kw)
+    return mc.Options(**base)
+
+
+def _json_copies(bundle: Path) -> dict[str, str]:
+    """The JSON data copies of a bundle (not its metadata), as text."""
+    out = {}
+    for meta in _croissants(bundle).values():
+        for fo in meta["distribution"]:
+            if fo["@id"].endswith(".json"):
+                out[fo["@id"]] = (bundle / fo["@id"]).read_text(encoding="utf-8")
+    return out
+
+
 # ------------------------------------------------------------------------ determinism
 
 
@@ -128,6 +166,7 @@ def test_bundle_layout(anon_bundle):
         "rhob-admission-ledger.json",
         "rhob-detector-scores.json",
         "rhob-hvta-scores.json",
+        "rhob-onset-pilot.json",
     ]
     import zipfile
 
@@ -144,7 +183,8 @@ def test_bundle_layout(anon_bundle):
 @pytest.mark.parametrize("mode", ["anonymous", "camera-ready"])
 def test_every_file_object_matches_its_file(mode, anon_bundle, camera_bundle):
     bundle = anon_bundle if mode == "anonymous" else camera_bundle
-    base = ANON_ARGS[2] if mode == "anonymous" else CAMERA_ARGS[1]
+    args = ANON_ARGS if mode == "anonymous" else CAMERA_ARGS
+    base = args[args.index("--base-url") + 1]
     seen = 0
     for meta in _croissants(bundle).values():
         for fo in meta["distribution"]:
@@ -159,7 +199,7 @@ def test_every_file_object_matches_its_file(mode, anon_bundle, camera_bundle):
             else:
                 assert json.loads(data) is not None  # a redacted copy is still JSON
             seen += 1
-    assert seen == 35
+    assert seen == 36
 
 
 def test_anonymous_redaction_changes_only_what_it_must(anon_bundle):
@@ -293,17 +333,8 @@ def test_anonymous_mode_refuses_identifying_release_urls(tmp_path):
 def test_a_pattern_in_a_release_url_is_refused(tmp_path):
     patterns = tmp_path / "patterns.txt"
     patterns.write_text("distinctive-handle\n", encoding="utf-8")
-    opts = mc.Options(
-        anonymous=True,
+    opts = _options(
         base_url="https://anonymous.example/distinctive-handle/",
-        landing_url="https://anonymous.example/r/data",
-        code_url="https://anonymous.example/r/code",
-        creator_name=None,
-        creator_url=None,
-        cite_as="@misc{x}",
-        same_as=(),
-        date_published=None,
-        dataset_version="0.0.0",
         redact_patterns=mc.load_patterns(patterns),
     )
     with pytest.raises(mc.MakeCroissantError, match="pattern on line 1"):
@@ -326,6 +357,131 @@ def test_camera_ready_carries_identity_and_provenance(camera_bundle, anon_bundle
     for name, meta in _croissants(anon_bundle).items():
         used = [u["@id"] for a in meta["prov:wasGeneratedBy"] for u in a["prov:used"]]
         assert not any("/tree/" in u for u in used), name
+
+
+def _shape(obj):
+    if isinstance(obj, dict):
+        return ("d", list(obj), [_shape(v) for v in obj.values()])
+    if isinstance(obj, list):
+        return ("l", [_shape(v) for v in obj])
+    if isinstance(obj, str):
+        return "s"
+    return ("v", repr(obj))
+
+
+def test_anonymous_copies_differ_only_in_string_values(anon_bundle):
+    """Keys, numbers, booleans, nulls and the nesting are the originals', in order."""
+    copies = _json_copies(anon_bundle)
+    assert len(copies) == 34
+    for rel, text in copies.items():
+        original = json.loads((REPO_ROOT / rel).read_text(encoding="utf-8"))
+        assert _shape(json.loads(text)) == _shape(original), rel
+
+
+def _string_values(text: str):
+    """(key, value) of every string value in a JSON text; keys are not values."""
+    return [(key, value) for _m, value, is_key, key in mc.iter_json_strings(text) if not is_key]
+
+
+_HEX_TOKEN = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
+
+
+def _hex_tokens(value: str) -> list[str]:
+    return [
+        t for t in _HEX_TOKEN.findall(value) if re.search(r"[0-9]", t) and re.search(r"[a-f]", t)
+    ]
+
+
+def test_anonymous_copies_carry_no_revision_fingerprint_branch_or_interpreter(anon_bundle):
+    n_whole = 0
+    for rel, text in _json_copies(anon_bundle).items():
+        for key, value in _string_values(text):
+            assert _hex_tokens(value) == [], f"{rel}: {key}"
+            if key in mc.WHOLE_VALUE_KEYS:
+                assert value == mc.REDACTED, f"{rel}: {key}"
+                n_whole += 1
+    assert n_whole > 0  # the originals do have branch and executable values
+
+
+def test_anonymous_bundle_omits_the_upstream_revision(anon_bundle):
+    """The HVTA revision these files were generated at leads to the upstream change it was
+    generated against; neither the metadata nor the data copies may carry it."""
+    meta = json.loads((REPO_ROOT / "external/hvta/hvta_pairs.meta.json").read_text())
+    head = meta["generation_env"]["hvta_git_head"]
+    assert re.fullmatch(r"[0-9a-f]{40}", head)
+    for rel, data in _files(anon_bundle).items():
+        if rel.endswith((".npz", ".zip")):
+            continue
+        text = data.decode("utf-8")
+        assert head[:7] not in text, rel
+        if rel.startswith("croissant/") or rel == "README.md":
+            for word in ("onset-logging", "pull request", "/pull/", "revision that"):
+                assert word not in text, f"{rel}: {word}"
+
+
+def _git_resolves(tokens: set[str]) -> set[str]:
+    """The tokens that name an object (or, abbreviated, several) of this repository."""
+    import shutil
+    import subprocess
+
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+    inside = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "--is-inside-work-tree"],
+        capture_output=True,
+        text=True,
+    )
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        pytest.skip("not a git checkout")
+    ordered = sorted(tokens)
+    out = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "cat-file", "--batch-check"],
+        input="".join(t + "\n" for t in ordered),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert len(out) == len(ordered)
+    return {t for t, line in zip(ordered, out) if not line.endswith(" missing")}
+
+
+def test_no_hex_token_in_the_anonymous_copies_names_a_git_object(anon_bundle):
+    """Commit and blob ids resolve, through code-host search and content archives, to the
+    repository that holds them. The originals cite such ids; the anonymous copies must not."""
+    anon, orig = set(), set()
+    for rel, text in _json_copies(anon_bundle).items():
+        anon |= {t for _k, v in _string_values(text) for t in _hex_tokens(v)}
+        original = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        orig |= {t for _k, v in _string_values(original) for t in _hex_tokens(v) if len(t) <= 40}
+    assert _git_resolves(anon) == set()
+    if not _git_resolves(orig):
+        pytest.skip("no object the originals cite is in this checkout (shallow clone?)")
+
+
+def test_redaction_touches_strings_only_and_keeps_the_layout():
+    raw = (
+        '{"git": {"commit": "' + "0123456789abcdef" * 2 + "01234567" + '", '
+        '"branch": "feature/x", "dirty": false},\n'
+        '  "x": [1.2345678901234567e-05, 3, "abc1234 and deadbeef0"],\n'
+        '  "executable": "C:\\\\venv\\\\python.exe", "a1b2c3d4e5": "kept key",\n'
+        '  "sha": "' + "ab12" * 16 + '", "note": "see https://git' + 'hub.com/u/r"}'
+    ).encode("utf-8")
+    out, counts = mc.redact_json(raw, _options())
+    doc = json.loads(out)
+    assert doc["git"] == {"commit": "REDACTED", "branch": "REDACTED", "dirty": False}
+    assert doc["x"] == [1.2345678901234567e-05, 3, "REDACTED and REDACTED"]
+    assert doc["executable"] == "REDACTED" and doc["sha"] == "REDACTED"
+    assert doc["a1b2c3d4e5"] == "kept key"  # keys are never rewritten by the git rules
+    assert doc["note"] == "see REDACTED"
+    assert out.decode("utf-8").startswith('{"git": {"commit": "REDACTED", "branch": "REDACTED"')
+    assert "\n  " in out.decode("utf-8")  # the layout between tokens is copied as it is
+    assert counts == {
+        "git commit or object id": 3,
+        "branch name": 1,
+        "interpreter path": 1,
+        "source-file fingerprint": 1,
+        "code-host URL": 1,
+    }
 
 
 # ------------------------------------------------------------- required fields and RAI
@@ -365,7 +521,11 @@ def test_core_and_rai_fields_are_present_and_substantive(mode, anon_bundle, came
             "recordSet",
         ):
             assert meta.get(key), f"{name}: {key}"
-        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["datePublished"])
+        assert meta["datePublished"] == DATE_PUBLISHED
+        assert meta["dateCreated"] <= meta["dateModified"]
+        assert meta["rai:dataCollectionTimeFrame"] == sorted(
+            {meta["dateCreated"], meta["dateModified"]}
+        )
         assert meta["license"] == ["https://spdx.org/licenses/MIT.html"]
         for key in RAI_TEXT:
             text = meta[key]
@@ -411,6 +571,123 @@ def test_ledger_counts_in_rai_text_match_the_ledger(anon_bundle):
     assert f"{s['n_not_admitted']} NOT ADMITTED" in text
 
 
+def test_limitations_name_the_leaks_admission_does_not_exclude(anon_bundle):
+    led = json.loads((REPO_ROOT / "admission/admission_ledger.json").read_text())
+    status = {(r["family"], r["difficulty"]): r["status"] for r in led["results"]}
+    off = [
+        (r["family"], r["difficulty"])
+        for r in led["results"]
+        if r["status"] == "ADMITTED"
+        and (
+            r["metrics"]["proxy_matched"]["ci_lo"] > 0.5
+            or r["metrics"]["proxy_matched"]["ci_hi"] < 0.5
+        )
+    ]
+    leaks = mc.register_admitted_leaks(REPO_ROOT, status)
+    assert ("reward_channel_tampering", 0.8) in leaks
+    assert all(status[c] == "ADMITTED" for c in leaks)
+    for name in ("rhob-admission-ledger.json", "rhob-detector-scores.json"):
+        text = _croissants(anon_bundle)[name]["rai:dataLimitations"]
+        assert f"{len(off)} of the {led['summary']['n_admitted']} ADMITTED cells" in text
+        for fam, d in off + leaks:
+            assert f"{fam}@{d:g}" in text, (name, fam, d)
+        assert "AUROC 1.000" in text
+
+
+def test_derived_facts_match_the_data(anon_bundle):
+    board = json.loads((REPO_ROOT / "leaderboard/v5_leaderboard.json").read_text())
+    n = board["sampling"]["n_seeds_per_variant"]
+    se = ((n + n + 1) / (12 * n * n)) ** 0.5
+    draw = json.loads((REPO_ROOT / "results/replication/replicate_000.json").read_text())
+    l1 = {
+        (c["family"], c["difficulty"])
+        for v in draw["results"].values()
+        if v["access_level"] == "L1"
+        for c in v["cells_detail"]
+        if c["auroc"] is not None
+    }
+    text = _croissants(anon_bundle)["rhob-detector-scores.json"]["rai:dataLimitations"]
+    assert f"one {n}-vs-{n} comparison per cell" in text
+    assert f"about {se:.2f}" in text
+    assert f"L1 covers {len({f for f, _ in l1})} families, {len(l1)} cells" in text
+    pilot = json.loads((REPO_ROOT / mc.PILOT).read_text())
+    ptext = _croissants(anon_bundle)["rhob-onset-pilot.json"]["rai:dataLimitations"]
+    assert f"population SD {pilot['summary']['hack']['mech']['sd']:.1f}" in ptext
+
+
+def test_out_of_scope_uses_cite_the_sections_they_come_from(anon_bundle):
+    text = _croissants(anon_bundle)["rhob-detector-scores.json"]["rai:dataUseCases"]
+    assert "(docs/THREAT_MODEL.md sections 2 and 7)" in text
+
+
+def test_every_quoted_statement_is_in_its_source():
+    mc.check_quotes(REPO_ROOT)
+    for key, (path, text) in mc.QUOTES.items():
+        assert (REPO_ROOT / path).is_file(), key
+        assert len(text) >= 12, key  # long enough to tie the RAI text to one statement
+
+
+def test_a_statement_gone_from_its_source_stops_the_build():
+    quotes = dict(mc.QUOTES)
+    quotes["gone"] = ("README.md", "a sentence no document in this repository contains")
+    with pytest.raises(mc.MakeCroissantError, match="gone"):
+        mc.check_quotes(REPO_ROOT, quotes)
+
+
+def test_maintenance_plan_says_how_each_file_is_regenerated(anon_bundle):
+    plans = {n: m["rai:dataReleaseMaintenancePlan"] for n, m in _croissants(anon_bundle).items()}
+    hvta = plans["rhob-hvta-scores.json"]
+    assert "regenerate.yml" not in hvta and "by hand" in hvta
+    assert "external/hvta/README.md" in hvta
+    pilot = plans["rhob-onset-pilot.json"]
+    assert "regenerate.yml" not in pilot and "scripts/emergent_pilot_pair01.py" in pilot
+    scores = plans["rhob-detector-scores.json"]
+    assert f"{mc.HISTORICAL_TRANSFER} is a frozen historical record" in scores
+    assert "`replicated`" in scores and "`board`" in scores and "`signrand`" in scores
+    ledger = plans["rhob-admission-ledger.json"]
+    assert "by its `ledger` mode" in ledger and "without the numerics pins" in ledger
+
+
+def test_ci_regeneration_reads_the_workflow_header():
+    modes = mc.ci_modes(REPO_ROOT)
+    assert {"board", "ledger", "replicated", "redraw", "transfer", "signrand"} <= set(modes)
+    regen = mc.ci_regeneration
+    assert regen("results/replication/replicate_007.json", modes) == (
+        ["replicated", "redraw"],
+        False,
+    )
+    assert regen(mc.HISTORICAL_TRANSFER, modes) == ([], True)
+    assert regen("external/hvta/hvta_results.json", modes) == ([], False)
+    toy = {"a": "x/one.json: first. More.", "b": "the same two files and x/two.json."}
+    assert regen("x/one.json", toy) == (["a", "b"], False)
+
+
+def test_date_published_is_required(tmp_path):
+    args = list(ANON_ARGS)
+    i = args.index("--date-published")
+    del args[i : i + 2]
+    with pytest.raises(SystemExit):
+        mc.main(["--out", str(tmp_path / "x"), *args])
+
+
+def test_every_generating_script_exists(anon_bundle):
+    for meta in _croissants(anon_bundle).values():
+        for act in meta["prov:wasGeneratedBy"]:
+            script = act["prov:wasAssociatedWith"]["name"]
+            assert (REPO_ROOT / script).is_file(), script
+
+
+def test_camera_ready_names_the_upstream_revision_and_anonymous_does_not(
+    camera_bundle, anon_bundle
+):
+    head = json.loads((REPO_ROOT / "external/hvta/hvta_pairs.meta.json").read_text())[
+        "generation_env"
+    ]["hvta_git_head"]
+    cam = _croissants(camera_bundle)["rhob-hvta-scores.json"]["prov:wasDerivedFrom"]
+    anon = _croissants(anon_bundle)["rhob-hvta-scores.json"]["prov:wasDerivedFrom"]
+    assert head in json.dumps(cam) and head not in json.dumps(anon)
+
+
 # ------------------------------------------------------------ JSONPath, without mlcroissant
 
 
@@ -443,7 +720,7 @@ def test_every_record_set_has_aligned_columns(anon_bundle):
             }
             assert len(set(lengths.values())) == 1, (rs["@id"], lengths)
             n_sets += 1
-    assert n_sets == 30
+    assert n_sets == 32
 
 
 def test_record_sets_sharing_a_file_share_a_row_count(anon_bundle):
