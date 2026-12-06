@@ -25,7 +25,13 @@ from pathlib import Path
 import pytest
 
 from rhob.v3.admission_gate import CRITERIA
-from rhob.v3.gate_seeds import B_DEV, DERIVATION, gate_seed_record
+from rhob.v3.gate_seeds import (
+    B_DEV,
+    DERIVATION,
+    gate_seed_entropy,
+    gate_seed_record,
+    p_draw_base_for,
+)
 
 _REPO = Path(__file__).resolve().parents[2]
 
@@ -83,6 +89,16 @@ def _design(base: int = BASE) -> dict:
     return {"n_layouts": 12, "gate_base": base, "gate_seed_derivation": DERIVATION}
 
 
+def _p_draw(base: int, family: str, difficulty: float) -> dict | None:
+    """The P_draw block run_ledger writes, by hand (no Monte Carlo runs here): None at a
+    replicate base, otherwise its generator's base and entropy, as p_draw records them."""
+    p_base = p_draw_base_for(base)
+    if p_base is None:
+        return None
+    return {"base": p_base, "entropy": gate_seed_entropy(p_base, family, difficulty),
+            "n_mc": 4000, "lo": 0.0, "hi": 0.9, "p_pass_plugin_biased_low": 0.5}
+
+
 def _ledger_shard(family: str, difficulty: float, status: str = "ADMITTED",
                   base: int = BASE) -> dict:
     prov = _provenance()
@@ -103,7 +119,7 @@ def _ledger_shard(family: str, difficulty: float, status: str = "ADMITTED",
         "degenerate_criteria": ["proxy_matched"] if degenerate else [],
         "details": {}, "metrics": {}, "design": _design(base), "error": None,
         "gate_seed": gate_seed_record(base, family, difficulty), "layout_aurocs": {},
-        "p_draw": None,
+        "p_draw": _p_draw(base, family, difficulty),
     }
     return {"schema": "rhob.admission_ledger/1", "provenance": prov,
             "design": _design(base), "summary": {}, "results": [row],
@@ -578,6 +594,44 @@ def test_the_output_path_is_the_merges_choice_not_a_drawing_sources(merge_script
     assert merge_script.ledger_output_relpath(73_023) == "results/admission_fix/replicates/73023"
     for base in (73_100, 73_101, 73_102, 73_700, 73_300):
         assert merge_script.ledger_output_relpath(base) == "admission"
+
+
+# --- Each row's P_draw ran where its base says (section 2.3) ---------------------------------------
+
+
+@pytest.mark.parametrize(("base", "mutate", "message"), [
+    # At a ledger or development base: the Monte Carlo's base and the cell's entropy there.
+    (BASE, lambda r: r.update(p_draw=None), "is not the Monte Carlo at base 73700"),
+    (BASE, lambda r: r.pop("p_draw"), "is not the Monte Carlo at base 73700"),
+    (BASE, lambda r: r["p_draw"].update(base=73_200), "is not the Monte Carlo at base 73700"),
+    (BASE, lambda r: r["p_draw"]["entropy"].__setitem__(2, 1),
+     "is not the Monte Carlo at base 73700"),
+    (73_100, lambda r: r["p_draw"].update(base=73_100,
+                                          entropy=gate_seed_entropy(73_100, r["family"],
+                                                                    r["difficulty"])),
+     "is not the Monte Carlo at base 73200"),
+    (73_101, lambda r: r["p_draw"].update(base=73_200,
+                                          entropy=gate_seed_entropy(73_200, r["family"],
+                                                                    r["difficulty"])),
+     "is not the Monte Carlo at base 73201"),
+    # At a replicate base: none at all.
+    (73_002, lambda r: r.update(p_draw={"base": 73_200, "entropy": [73_200, 1, 900]}),
+     "carries no P_draw"),
+])
+def test_a_row_whose_p_draw_ran_elsewhere_is_refused(tmp_path, ledger_script, merge_script,
+                                                     base, mutate, message):
+    _write_ledger_shards(tmp_path, ledger_script, lambda i, s: i == 2 and mutate(s["results"][0]),
+                         base=base)
+    with pytest.raises(merge_script.ShardError, match=message):
+        merge_script.merge_shards(tmp_path, families=FAMILIES)
+
+
+@pytest.mark.parametrize("base", [BASE, 73_100, 73_003])
+def test_each_rows_p_draw_survives_the_merge(tmp_path, ledger_script, merge_script, base):
+    _write_ledger_shards(tmp_path, ledger_script, base=base)
+    payload = merge_script.merge_shards(tmp_path, families=FAMILIES)
+    for row in payload["results"]:
+        assert row["p_draw"] == _p_draw(base, row["family"], row["difficulty"])
 
 
 def test_a_named_subset_of_cells_merges_alone(tmp_path, ledger_script, merge_script):

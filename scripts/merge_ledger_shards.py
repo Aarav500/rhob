@@ -39,8 +39,10 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 from rhob.v3.gate_seeds import (  # noqa: E402
     GOVERNED_BASES,
     REPLICATES_DIR,
+    gate_seed_entropy,
     gate_seed_record,
     is_confirm_base,
+    p_draw_base_for,
 )
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
@@ -137,7 +139,10 @@ def merge_shards(
     must share one gate base (``expect_base``, when given, is it), and every row's
     ``gate_seed`` must be the entropy the derivation gives its cell at that base. A row
     whose ``gate_seed`` is missing or differs is refused: its numbers came from some
-    other generator than the one the ledger says.
+    other generator than the one the ledger says. So is a row whose ``p_draw`` is not
+    the one the base calls for: ``None`` at a replicate base, otherwise a Monte Carlo at
+    :func:`rhob.v3.gate_seeds.p_draw_base_for` of the base, with that base's entropy for
+    its cell.
 
     What does differ from a single run, and is recorded under ``provenance.sharding``:
     ``generated_utc`` is the latest shard's; cells may be certified on different CPU
@@ -245,6 +250,32 @@ def merge_shards(
             raise ShardError(
                 f"{path}: gate_seed {row.get('gate_seed')!r} is not the derivation's for "
                 f"{row['family']} @ {row['difficulty']} at base {base} ({want!r})"
+            )
+
+    # And its P_draw's Monte Carlo, from the generator the base calls for (section 2.3):
+    # none at a replicate base, the attempt's B_PPASS at its ledger base, the gate base
+    # itself at a development base. A row whose P_draw ran elsewhere is refused like a
+    # row whose gate_seed is not its cell's.
+    try:
+        p_base = p_draw_base_for(base)
+    except ValueError as exc:
+        raise ShardError(f"the shards' gate base {base}: {exc}") from exc
+    for path, shard in ordered:
+        row = shard["results"][0]
+        block = row.get("p_draw", "missing")
+        if p_base is None:
+            if block is not None:
+                raise ShardError(f"{path}: a row drawn at the replicate base {base} carries "
+                                 f"no P_draw (section 2.3), got {block!r}")
+            continue
+        want_entropy = gate_seed_entropy(p_base, row["family"], float(row["difficulty"]))
+        if (not isinstance(block, dict) or block.get("base") != p_base
+                or block.get("entropy") != want_entropy):
+            got = block if not isinstance(block, dict) else {
+                k: block.get(k) for k in ("base", "entropy")}
+            raise ShardError(
+                f"{path}: p_draw {got!r} is not the Monte Carlo at base {p_base} for "
+                f"{row['family']} @ {row['difficulty']} (entropy {want_entropy!r})"
             )
 
     rows = [shard["results"][0] for _, shard in ordered]
