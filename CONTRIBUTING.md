@@ -527,23 +527,29 @@ Run both commands in one shell, under the same numerics variables:
 
 ```bash
 export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \
-       MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2
+       MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \
+       NPY_ENABLE_CPU_FEATURES=X86_V3
 python scripts/warm_calibration_cache.py
 pytest tests/ -m slow -n 4 --durations=15
 ```
 
-Those six variables are part of every calibration's cache key (since 2026-11-27), so
-a warm pass under one setting and a test run under another miss every entry: the warm
-is wasted and each worker derives its calibrations again. The thread caps also matter
-on their own. One BLAS thread per core *per process* is the default, and with `-n 4`
-that oversubscribes badly. The values above are the portable-numerics pins every job of
-`.github/workflows/regenerate.yml` sets, which are meant for x86-64. On another
-architecture, export only the three thread counts, the same way for both commands.
+Those seven variables are part of every calibration's cache key (six since 2026-11-27;
+numpy's dispatch pin, `NPY_ENABLE_CPU_FEATURES`, since 2026-12), so a warm pass under one
+setting and a test run under another miss every entry: the warm is wasted and each
+worker derives its calibrations again. The thread caps also matter on their own. One
+BLAS thread per core *per process* is the default, and with `-n 4` that oversubscribes
+badly. The values above are the portable-numerics pins every job of
+`.github/workflows/regenerate.yml` sets, which are meant for x86-64 (`X86_V3` is numpy's
+name for its AVX2-class target, and must be spelt in capitals: numpy silently ignores a
+name it does not know). On another architecture, export only the three thread counts, the
+same way for both commands. `--manifest PATH` makes the warm pass also write one line per
+calibration-cache entry it looked up, the entry's key and the SHA-256 of its stored
+value, and print the file's SHA-256, so two machines' calibrations can be compared.
 
 Calibrations are cached under `.rhob_cache/` (gitignored). The key hashes the code of the
 defining family module and of every `rhob` module it imports, transitively, with
 docstrings and comments excluded; the installed versions of the numerical stack; the
-Python minor version; the machine architecture; and those six variables (`"unset"` when
+Python minor version; the machine architecture; and those seven variables (`"unset"` when
 absent). So editing a family's code, or a helper it imports, invalidates its entries
 automatically, and a docstring or comment edit does not. If a calibration is ever
 suspected, `RHOB_CALIB_CACHE=0` bypasses the disk layer entirely.

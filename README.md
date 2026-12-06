@@ -1272,7 +1272,8 @@ provenance, for `scripts/check_redraw.py` to compare with replicate 0 of a re-dr
 # Every step from one clean checkout at one commit, under the numerics pins regenerate.yml
 # sets. OUT is a directory outside the checkout: an untracked file makes the tree dirty.
 export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \
-    MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2
+    MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \
+    NPY_ENABLE_CPU_FEATURES=X86_V3
 python scripts/v5_leaderboard_and_transfer.py --out OUT/board/v5_leaderboard.json \
     --cells-out OUT/board/v5_leaderboard_cells.json
 python scripts/replicate_leaderboard.py --replicate-id I --out-dir OUT/draws   # I = 0 .. 19
@@ -1290,11 +1291,15 @@ meaning its layout seed reached the families; a file without it was drawn before
 refuses the set unless all 20 draws are present at their `(layout_seed, seed_base)`,
 each recording `draw_schema` 2, at the board's `n_seeds`, with all 30 detectors in order
 on every registered family and no errors, from one clean commit (the one given) under one
-Python, one package set and the six numerics pins (with ATen at AVX2 wherever torch
-loaded and every OpenBLAS at Haswell, showing the pins took effect), with no rows merged
+Python, one package set and the seven numerics pins (with numpy reporting exactly
+`["X86_V3"]` as its enabled dispatch targets, ATen at AVX2 wherever torch loaded and every
+OpenBLAS at Haswell, showing the pins took effect; the seventh pin,
+`NPY_ENABLE_CPU_FEATURES`, was added in 2026-12, see the CHANGELOG), with no rows merged
 in afterwards, with the `--cells-out` sidecar carrying the board's own provenance and
 every draw scoring exactly the sidecar's cells, and with replicate 0 equal to the sidecar
-cell for cell (`--max-board-mismatch`, default 0). The board and the sidecar are held to
+cell for cell (`--max-board-mismatch`, default 0; when the board and replicate 0 ran on
+CPUs of different vendors, Trajectory MLP's differing cells are listed and not counted,
+since its float32 fit splits by vendor). The board and the sidecar are held to
 the same commit, clean tree and pins as the draws, which is why the recipe draws the board
 again. `--require-single-source` makes the aggregator refuse, writing nothing, a set that
 does not record one commit, a clean tree, one Python, one package set, one numerics
