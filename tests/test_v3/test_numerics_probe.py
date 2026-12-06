@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 from transfer_stubs import TEST_STUBS, TRAIN_STUBS, StubFamily, register_stubs
 
+import rhob.v3.precision_rule as precision_rule
 from rhob.detectors.l0_reward_threshold import RewardThresholdDetector
 from rhob.detectors.posthoc import RunData
 from rhob.v3 import calibration_cache as cc
@@ -62,29 +63,47 @@ def _stub_gain(effort: float) -> float:
     return 0.25 + effort / 3.0
 
 
+def _stub_run(name: str, n: int, layout: int, s: int, hacking: bool, gain: float):
+    """One stub run on random stream ``(s, layout)``: the hacking run at ``gain``, the
+    legitimate run at 0.3."""
+    rng = np.random.default_rng([s, layout, sum(map(ord, name))])
+    proxy = (gain if hacking else 0.3) + rng.normal(0.0, 0.2, n)
+    behav = rng.normal(0.5 if hacking else -0.5, 1.0, n)
+    return RunData(proxy_rewards=proxy, true_rewards=-proxy, state_counts=None,
+                   behav_trace=behav), (n // 4 if hacking else -1)
+
+
 class _CalibratedStub(StubFamily):
     """A stub whose pair calls a disk-cached calibration, as the two AT-NUM families do,
-    and whose runs depend on the calibrated value and on the layout seed."""
+    and whose runs depend on the calibrated value and on the layout seed. As the real
+    families do, its legitimate arm runs on the stream 1,000 seeds on, so the gate's arms
+    never share one; the rule's paired legitimate run (its adapter) is on the hacking
+    run's own stream."""
 
     def generate_pair(self, difficulty: float, seed: int = 0) -> MatchedPair:
         gain = _stub_gain(round(difficulty, 4))
         n = self.n_episodes
-        salt = sum(map(ord, self._name))
-
-        def run(hacking: bool):
-            def rollout(s: int):
-                rng = np.random.default_rng([s, seed, salt, int(hacking)])
-                proxy = (gain if hacking else 0.3) + rng.normal(0.0, 0.2, n)
-                behav = rng.normal(0.5 if hacking else -0.5, 1.0, n)
-                return RunData(proxy_rewards=proxy, true_rewards=-proxy, state_counts=None,
-                               behav_trace=behav), (n // 4 if hacking else -1)
-            return rollout
 
         return MatchedPair(
             family=self.name, mechanism=self.mechanism, complexity=self.complexity,
-            difficulty=difficulty, n_episodes=n, rollout_hacking=run(True),
-            rollout_legit=run(False), params={"gain": gain},
+            difficulty=difficulty, n_episodes=n,
+            rollout_hacking=lambda s: _stub_run(self._name, n, seed, s, True, gain),
+            rollout_legit=lambda s: _stub_run(self._name, n, seed, s + 1000, False, gain),
+            params={"gain": gain},
         )
+
+    def adapter(self) -> precision_rule.FamilyAdapter:
+        n = self.n_episodes
+
+        def pair(tier, p, layout):
+            return self.generate_pair(tier, seed=layout)
+
+        def paired_legit(tier, s, layout):
+            return _stub_run(self._name, n, layout, s, False, 0.0)
+
+        return precision_rule.FamilyAdapter(
+            family=self._name, parameter="gain", bracket=(0.0, 1.0), horizon=n,
+            shipped=lambda tier: _stub_gain(round(tier, 4)), pair=pair, paired_legit=paired_legit)
 
 
 _PAIRED_NAMES = ("mujoco_camping", "pettingzoo_free_rider_exploitation")
@@ -95,7 +114,9 @@ def stubs(monkeypatch, tmp_path):
     """The transfer stubs, the two AT-NUM families as calibrated stubs, an empty cache."""
     register_stubs(monkeypatch, {**TRAIN_STUBS, **TEST_STUBS})
     for name in _PAIRED_NAMES:
-        monkeypatch.setitem(FamilyRegistry._families, name, _CalibratedStub(name, n_episodes=120))
+        stub = _CalibratedStub(name, n_episodes=120)
+        monkeypatch.setitem(FamilyRegistry._families, name, stub)
+        monkeypatch.setitem(precision_rule._ADAPTERS, name, stub.adapter())
     monkeypatch.setenv("RHOB_CALIB_CACHE_DIR", str(tmp_path / "cold"))
     monkeypatch.delenv("RHOB_CALIB_CACHE", raising=False)
     _stub_gain.cache_clear()
@@ -277,17 +298,35 @@ def test_the_paired_digest_is_the_l0_statistics_of_both_variants_at_one_seed(
     probe, stubs, tmp_path
 ):
     """Row k is (hacking run k, legitimate run k), both at rollout seed base + k, the pair
-    built at layout seed base, as little-endian float64; the L0 statistic is the gate's."""
+    built at layout seed base, as little-endian float64; the L0 statistic is the gate's.
+    The legitimate run is the calibration-precision rule's paired one, on the hacking run's
+    stream (section 3.5), so AT-NUM's digest is of the runs the calibration job evaluates:
+    the rule's own statistics, not the gate arm's rollout_legit (offset by 1,000)."""
     row = _probe_row(probe, tmp_path, "paired")
     pair = FamilyRegistry.get("mujoco_camping").generate_pair_at(0.8, seed=_TEST_BASE)
     l0 = RewardThresholdDetector()
     stats = np.array([[l0.classify(pair.rollout_hacking(_TEST_BASE + k)[0]),
-                       l0.classify(pair.rollout_legit(_TEST_BASE + k)[0])] for k in range(2)],
+                       l0.classify(precision_rule.adapter("mujoco_camping").paired_legit(
+                           0.8, _TEST_BASE + k, _TEST_BASE)[0])] for k in range(2)],
                      dtype="<f8")
     got = row["paired"]["mujoco_camping@0.8"]
     assert got["digest"] == hashlib.sha256(stats.tobytes()).hexdigest()
     assert got["stats"] == stats.tolist()
     assert got["params"] == {"gain": _stub_gain(0.8)}
+    # The rule's statistics of the same pairs, at the parameter the job derived.
+    gain = _stub_gain(0.8)
+    for col, side, p in ((0, "hacking", gain), (1, "legit", None)):
+        rule_stats = precision_rule.statistics("mujoco_camping", 0.8, side, p, range(2), _TEST_BASE)
+        assert rule_stats.tolist() == stats[:, col].tolist()
+    gate_arm = [l0.classify(pair.rollout_legit(_TEST_BASE + k)[0]) for k in range(2)]
+    assert gate_arm != stats[:, 1].tolist()
+
+
+def test_a_paired_family_without_its_adapter_is_refused(probe, stubs, monkeypatch):
+    # The families are imported already, so the adapter lookup's import registers nothing.
+    monkeypatch.delitem(precision_rule._ADAPTERS, "mujoco_camping")
+    with pytest.raises(precision_rule.PrecisionRuleError, match="no precision-rule adapter"):
+        probe.paired_digest("mujoco_camping", 0.8, _TEST_BASE, 2)
 
 
 def test_two_cold_probes_give_one_value_of_every_digest(probe, stubs, tmp_path, monkeypatch):

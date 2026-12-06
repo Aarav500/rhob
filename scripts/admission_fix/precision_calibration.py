@@ -125,7 +125,9 @@ READINGS: dict[str, str] = {
         "pair(layout 30,000,000).rollout_hacking(30,000,000 + k) at the parameter, the "
         "legitimate side the legitimate variant on that same generator; the families' own "
         "rollout_legit offsets its stream by 1,000 so the gate's arms never share one, "
-        "which the paired run does not"
+        "which the paired run does not. AT-NUM's paired-run digest (numerics_probe.py) is of "
+        "these same paired runs, k = 0..15, so it measures the runs this job evaluates; "
+        "with rollout_legit its legitimate side would have been main-sample pair k + 1,000's"
     ),
     "paired_gap": (
         "the gap is mean_k(hacking_k - legit_k), summed with math.fsum; its SE is the SD "
