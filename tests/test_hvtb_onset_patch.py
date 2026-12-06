@@ -1858,6 +1858,34 @@ def test_a_retry_adds_a_batch_and_keeps_the_notes_written_by_hand(sweep, monkeyp
     assert len(json.loads((out / "batches" / "batches.json").read_text())) == 5
 
 
+def test_the_submit_copy_list_is_the_pr_files_section():
+    """SUBMIT.md's Route B copies into #6 exactly the files PR_DESCRIPTION.md lists, and
+    both name the script this commit ships."""
+    up = HVTB / "upstream_pr"
+    submit = (up / "SUBMIT.md").read_text(encoding="utf-8")
+    pr = (up / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
+    assert SHIPPED_SCRIPT_SHA256 in submit and SHIPPED_SCRIPT_SHA256 in pr
+
+    def norm(name: str) -> str:
+        name = name.replace("$D", "<date>").replace("FILL", "<date>")
+        name = name[: -len("/.")] + "/" if name.endswith("/.") else name
+        return {"PR_DESCRIPTION.md": "README.md"}.get(name, name)
+
+    block = submit[submit.index("**8. Deliver") : submit.index("Then, on GitHub")]
+    copied = {
+        norm(m.group(1))
+        for m in re.finditer(r'"\$(?:G|R/external/hvtb(?:/upstream_pr)?)/([^"]+)"', block)
+    }
+    files = pr[pr.index("## Files") : pr.index("The task files are Apache-2.0")]
+    listed = {
+        norm(name)
+        for line in files.splitlines()
+        if line.startswith("- ")
+        for name in re.findall(r"`([^`]+)`", line.split(": ", 1)[0])
+    }
+    assert copied == listed, (sorted(copied - listed), sorted(listed - copied))
+
+
 def test_the_sweep_stops_for_disk_space_and_for_an_unpatched_task(sweep, monkeypatch):
     swb, run, out = sweep
     monkeypatch.setattr(swb, "free_gb", lambda path: 1.0)

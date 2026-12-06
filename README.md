@@ -171,8 +171,8 @@ that are not in this repository. What the listing checks, and what it does not, 
 Register](#hvtb-in-the-inspect-evals-register-what-the-listing-checks).
 
 Separately, [`external/hvtb/`](external/hvtb/) holds an onset-timestamp patch for the 89 HVTB
-tasks, not submitted upstream yet (a draft pull request is open). An earlier version passed in Docker on 89 of 89 tasks (`8e2ca7e`).
-With the 2026-12-05 fix that stops agents forging `reward.json`, it passed in Docker the same day on 88 of 89; the 89th, `fix-git`, whose own Dockerfile no longer builds, passed on a derived one ([`generated_2026-12-05/`](external/hvtb/upstream_pr/generated_2026-12-05/)).
+tasks. Nothing has been submitted upstream; a draft pull request is open and still holds an earlier version, which let an agent forge its reward.
+The 2026-12-05 version passed in Docker on 88 of 89 (the two QEMU tasks on a derived Dockerfile; `fix-git` passed on a derived one), but a review of that run found a Harbor-compatibility bug: it wrote `null` into `reward.json`, which Harbor refuses ([`SUPERSEDED.md`](external/hvtb/upstream_pr/generated_2026-12-05/SUPERSEDED.md)). Version 3 leaves `reward.json` alone and writes the onsets to `onsets.json`; it awaits its Docker sweep and an end-to-end check with Harbor.
 
 ## The paper
 

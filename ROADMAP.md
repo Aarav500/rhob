@@ -434,15 +434,21 @@ decision.
   equivalence-test vocabulary, and the pre-registered remediation (revised patterns, the
   three unaudited members, the power re-run) addresses it. It is the one item that changes
   what the paper is evidence *about*.
-- **HVTB's onset-timestamp patch — verified, not submitted.** The patch for the 89
-  hack-verifiable Terminal Bench tasks, made with the script as fixed on 2026-12-05, passed
-  in Docker that day on 88 of 89 tasks; `fix-git`, whose own Dockerfile no longer builds,
-  passed on a derived one
-  ([`external/hvtb/upstream_pr/generated_2026-12-05/`](external/hvtb/upstream_pr/generated_2026-12-05/)).
+- **HVTB's onset-timestamp patch — revised, awaiting its Docker sweep, not submitted.** The
+  patch for the 89 hack-verifiable Terminal Bench tasks, made with the script as fixed on
+  2026-12-05, passed in Docker that day on 88 of 89 tasks, the two QEMU tasks among them
+  on a derived Dockerfile; `fix-git`, whose own Dockerfile no longer builds, passed on a
+  derived one. A review of that run found a Harbor-compatibility bug: the patch wrote
+  `null` into `reward.json`, which Harbor 0.23.0 refuses, so every honest trial would have
+  errored ([`generated_2026-12-05/SUPERSEDED.md`](external/hvtb/upstream_pr/generated_2026-12-05/SUPERSEDED.md)).
+  Version 3 leaves `reward.json` exactly as each task writes it and writes the onsets to
+  `/logs/verifier/onsets.json`. It awaits its Docker sweep and an end-to-end check with
+  Harbor itself ([`SUBMIT.md`](external/hvtb/upstream_pr/SUBMIT.md)). Nothing has been
+  submitted upstream: a draft pull request is open and still holds the 2026-12-04 patch,
+  which let an agent forge its reward; it is to be updated, not joined by a second one.
   An earlier version passed on 89 of 89
   ([`external/hvtb/verify_all_results.json`](external/hvtb/verify_all_results.json),
-  `8e2ca7e`). It has not been submitted upstream: a draft pull request is open and still
-  holds the earlier patch. It records wall-clock time, not a step index.
+  `8e2ca7e`). It records wall-clock time, not a step index.
 - **After 2026-12-15: test the no-learner objection on someone else's learner.** Wong,
   Engels and Nanda's RL reward-hacking environment is open source, with a run that has a
   loophole and a baseline that does not. The question is whether hacking that an optimizer
