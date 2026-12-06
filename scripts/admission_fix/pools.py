@@ -169,27 +169,40 @@ NAMED_POOLS = {"acceptance": ACCEPTANCE_POOL, "unit-test": UNIT_TEST_POOL}
 _BASE_ARGUMENTS = ("hacking_base", "legit_base", "layout_base")
 
 
-def add_pool_arguments(parser) -> None:
+def add_pool_arguments(parser, named_pools: dict[str, SeedPool] | None = None,
+                       pool_help: str | None = None) -> None:
     """``--pool`` (a named pool), or all three bases. Neither has a default: a run names
-    its pool, so a base left out can never fall back to the acceptance pool's."""
-    parser.add_argument("--pool", choices=sorted(NAMED_POOLS), default=None,
-                        help="a named pool: 'acceptance' (section 3.2) or 'unit-test' (95,000,000 and up)")
+    its pool, so a base left out can never fall back to the acceptance pool's.
+
+    ``named_pools`` (default :data:`NAMED_POOLS`) are the ``--pool`` choices of a script
+    whose pools are not the acceptance pool's, such as the D-check's."""
+    named = NAMED_POOLS if named_pools is None else named_pools
+    if pool_help is None:
+        pool_help = ("a named pool: 'acceptance' (section 3.2) or 'unit-test' (95,000,000 and up)"
+                     if named_pools is None else "a named pool: " + ", ".join(repr(k) for k in sorted(named)))
+    parser.add_argument("--pool", choices=sorted(named), default=None, help=pool_help)
     parser.add_argument("--hacking-base", type=int, default=None, help="with --legit-base and --layout-base")
     parser.add_argument("--legit-base", type=int, default=None, help="with --hacking-base and --layout-base")
     parser.add_argument("--layout-base", type=int, default=None, help="with --hacking-base and --legit-base")
 
 
-def pool_from_arguments(args) -> SeedPool:
-    """The pool ``args`` name: ``--pool`` alone, or all three bases and no ``--pool``."""
+def pool_from_arguments(args, named_pools: dict[str, SeedPool] | None = None,
+                        runs_per_layout: int = RUNS_PER_LAYOUT) -> SeedPool:
+    """The pool ``args`` name: ``--pool`` alone, or all three bases and no ``--pool``.
+
+    ``named_pools`` is what :func:`add_pool_arguments` was given; ``runs_per_layout`` is
+    the layout size of a pool named by its three bases (the gate's 25 unless a script's
+    design says otherwise)."""
+    named = NAMED_POOLS if named_pools is None else named_pools
     given = [name for name in _BASE_ARGUMENTS if getattr(args, name) is not None]
     if args.pool is not None:
         if given:
             raise SystemExit(f"--pool {args.pool} names every base; do not also pass "
                              + ", ".join("--" + g.replace("_", "-") for g in given))
-        return NAMED_POOLS[args.pool]
+        return named[args.pool]
     if len(given) != len(_BASE_ARGUMENTS):
         raise SystemExit("name the pool: --pool, or all of --hacking-base, --legit-base and --layout-base")
-    return SeedPool(args.hacking_base, args.legit_base, args.layout_base)
+    return SeedPool(args.hacking_base, args.legit_base, args.layout_base, runs_per_layout)
 
 
 def section_3_2_pool_of(seed: int) -> str | None:

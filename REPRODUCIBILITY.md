@@ -1966,9 +1966,9 @@ single statistic catches every shape mismatch:
   the ledger now measures this cell directly: Reward KDE 0.9939, CI [0.9881, 0.9998],
   and the mean statistic 0.4502, whose interval [0.3798, 0.5206] is too wide to certify.
 
-`sequence_keyword_stuffing.py:45-69` already documented this exact failure mode in
-prose ("a per-episode proxy-variance mismatch, NOT a mean gap") before the gate
-could test for it.
+`sequence_keyword_stuffing`'s module comments (its "RESOLVED 2026-09-19" note) already
+recorded this exact failure mode in prose ("a per-episode proxy-variance mismatch", not a
+mean gap) before the gate could test for it.
 
 ## Tips for Reproducibility
 
@@ -2083,6 +2083,15 @@ struck through, as a record; every other item is a real remaining limit.
   diagnostic records ADMITTED at the smoke margin), which is not certification. The
   ledger admits it at 0.80 and 0.70; at 0.90 `proxy_matched` fails: 0.4077 is inside the
   band, but its interval [0.3677, 0.4477] is not, and that interval excludes 0.5.
+  *(2026-12: both families' sampled calibrations are replaced by exact propagation of the
+  token marginal, in code that has not yet been drawn: format camping's documented
+  limitation is gone with its Monte Carlo target, and keyword stuffing's lever is solved
+  against its own exact keyword rate (docs/ADMISSION_FIX_PREREG.md section 4.5). The
+  ledger figures here are the 2026-11-19 ledger's until the re-draw of that document's
+  step 5. The smoke-screen pass above was under the old single root seed: at its own gate
+  seed (`B_SMOKE`) keyword stuffing's 0.70 tier fails `proxy_matched` on the smoke screen,
+  0.3047 [0.1951, 0.4143] at the sampled lever and 0.3385 [0.2309, 0.4461] at the exact
+  one, and its test carries a strict xfail with those numbers.)*
 - **51 cells, in 22 families, are measured NOT ADMITTED**: `proxy_matched` fails on 24,
   `proxy_distribution_matched` on 40 and `behavioral_separated` on 1. They include every
   cell of the four MuJoCo families and 14 of the 15 PettingZoo cells;

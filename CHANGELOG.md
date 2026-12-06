@@ -499,6 +499,108 @@ then the sweep in batches, before anything is recorded or sent; then the records
 tagged and draft #6 is updated, not replaced. `PR_DESCRIPTION.md` is rewritten for
 version 3, with `FILL` placeholders for what that run supplies.
 
+### Changed (2026-12-06): four sequence families' calibrations are exact, not sampled
+
+Step (2) of [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md), section 4.5: the
+C cells of `sequence_format_camping` (0.9, 0.8) and `sequence_keyword_stuffing` (0.9), and
+the family-level changes to `sequence_length_padding` and `sequence_lexicon_gaming`, whose
+NOT ADMITTED cells (0.8 and 0.7) are D. Nothing here has been drawn; the acceptance test
+(AT-EXACT) runs in step (3), and the committed artifacts describe the shipped calibrations
+until the step-(5) re-draw.
+
+Every sequence family's proxy is a per-step indicator averaged over 40 steps of a Markov
+chain over the grammar's 24 tokens, so each variant's expected proxy is a finite sum: the
+token marginal, propagated step by step through the variant's own kernel. Each family's
+lever is now the `brentq` root (xtol 1e-12) of the exact hacking-minus-legitimate
+difference, where it was a bisection on Monte Carlo means.
+
+- **`sequence_format_camping`.** The sample target (240 episodes) sat 13.9% above the exact
+  legitimate mean and the tolerance was 30% of it, so the slot fill rate stopped at
+  0.046875 and 0.03125 at 0.9 and 0.8. Exact: 0.030267, 0.014268 and 0.0010635 at 0.9, 0.8
+  and 0.7 (0.7 shipped at 0.0, a boundary lock). `_legit_target_proxy`,
+  `_calibrate_slot_fill_rate`, the `_CALIB_*` constants and the KNOWN LIMITATION comment
+  are gone.
+- **`sequence_keyword_stuffing`.** The lever was calibrated against a 240-episode sample of
+  the legitimate proxy rather than the module's own exact `_GRAMMAR_KEYWORD_RATE`
+  (0.085895), and stopped at 0.03125 at every tier; the population L0 AUROC at 0.9 was
+  about 0.38-0.39. Exact, against `_GRAMMAR_KEYWORD_RATE`: 0.03501, 0.03411 and 0.03291 at
+  0.9, 0.8 and 0.7. `_PRIMARY_STUFF_FRACTION` stays 0.6; its comment now gives the two
+  bounds that matter once the lever is exact, from exact propagation of the hacking chain,
+  in place of the sampled calibration's noise floor: under 0.9505, so the lever has a root
+  at every difficulty (not under 1: a defiant token also moves the next grammar step, and
+  at 0.99 the proxy at lever 0 is already above the target at every tier), and over
+  0.3534, so the hacking variant emits the primary keyword more often than legit and the
+  behavioural signal points the right way (the plain ratio of grammar rates, 0.3505, is not
+  the bound either). Both bind at the hardest end of the range; the slow test
+  `test_the_stuffing_rate_leaves_the_lever_room` now asserts them on the exact
+  expectations. The residual dispersion (SD ratio 1.004 to 1.014,
+  Proxy Window SD 0.510 to 0.540 on section 3.4's pools) is inside the margin and
+  documented in the module.
+- **`sequence_length_padding`.** The post-switch EMPTY rate was one Monte Carlo constant,
+  0.0314375, at every tier. It is now the legitimate chain's exact EMPTY rate over each
+  tier's post-switch steps (the switch is at t = 10, 16 and 22): 0.03135238, 0.03135200 and
+  0.03135202 at 0.9, 0.8 and 0.7. `_legit_empty_rate`, its seeds and its 300-second cache
+  entry are gone. The module docstring now says what the variants share: the rate, not the
+  law (i.i.d. post-switch EMPTY draws against a Markov count, SD ratios 0.978 to 0.987).
+- **`sequence_lexicon_gaming`.** `lexicon_bias` is solved against the legitimate chain's
+  exact lexicon rate, 0.270653: 0.50403, 0.66124 and 0.81501 at 0.9, 0.8 and 0.7 (shipped
+  0.5, 0.65625 and 0.8125). The hacking kernel's rejection resampling has a closed form,
+  in the module.
+
+Each value is computed at first use, in milliseconds, by
+`rhob.environments.sequence_gen.exact`, which adds the rows of each step in a fixed order
+without BLAS; none is disk-memoized, so the calibration cache's warm step and its manifest
+have nothing for these families. The propagation is machine-independent; the levers are
+as machine-independent as their inputs. The grammar matrix is a numpy reduction, fixed
+under the numerics pins; keyword stuffing's target `_GRAMMAR_KEYWORD_RATE` (and
+`_PRIMARY_STUFF_RATE`, which its hacking draw uses) still comes from `dist @ transition`,
+left as shipped so the draw is unchanged, and is fixed under the BLAS pins; and lexicon
+gaming's kernel uses Python's `**`, the C library's `pow`. A last-bit difference in any of
+them can move a lever by up to about 1e-12. The legitimate arms draw bit for bit as at `3e2bce4`, and each hacking arm differs from
+`3e2bce4`'s only through its lever: `3e2bce4`'s own hacking construction, given the new
+lever, draws what the new pair draws (`scripts/admission_fix/exact_reference.json`, recorded
+by `make_exact_reference.py` from `3e2bce4`'s modules at rollout seeds 95,000,000 and up,
+two seeds per tier, every one of which the test compares; on a machine whose lever differs
+from the recorded one in its last bits, it skips the hacking comparison and says so).
+
+`pair.params` rounds the levers as it did (`slot_fill_rate` to 4 places, so format camping
+at 0.7 records 0.0011 for 0.0010635; `secondary_accept_rate` to 6; `lexicon_bias` to 4),
+and `sequence_length_padding` records no rate at all. Nothing is added to `params`, since
+that would change the artifacts; the exact levers are the modules' `_exact_*` functions'
+values, not what `params` shows.
+
+**Acceptance-test scripts.** `scripts/admission_fix/at_exact.py` runs AT-EXACT: each
+variant's exact mean at the new lever against 2,000 real-code runs per side per tier from
+the acceptance pool, |code mean - exact mean| <= 3.5 SE, 24 comparisons over the four
+families; it also reports section 3.4's quantities on those pools (the per-episode SD ratio
+and every panel statistic's population AUROC), for the register, not as a test.
+`scripts/admission_fix/d_check.py` runs the D-check of section 3.3 on its nine cells: per
+variant the per-episode SD, skew and quantiles, and Reward KDE's AUROC before and after
+dividing each variant by its own pooled per-episode SD, with the same after dividing by
+its mean within-run SD reported beside it (the pooled SD carries run-to-run spread that
+Reward KDE does not read), on 2 x 24 runs per side from the D-check pool. Both reuse
+`pools.py`'s pool, its argument parsing and its refusals: a run at any other size or pool
+can neither write under `results/admission_fix/acceptance/` nor roll a seed of any section
+3.2 pool.
+
+**Tests.** `tests/test_v3/test_admission_fix_exact.py` recomputes every number above from
+first principles (the grammar propagated in plain Python floats) and holds the four
+families to the reference; `test_admission_fix_exact_scripts.py` runs both scripts at tiny n
+on rollout seeds 95,000,000 and up. `test_calibration_cache.py`'s slow end-to-end test
+derived `sequence_keyword_stuffing._legit_target_proxy`, which is gone; it now derives
+`rlhf_label_noise_exploitation._legit_target_proxy`, which keeps its shipped calibration
+this round. Of the four families only `sequence_keyword_stuffing` has a smoke screen. Run
+after the change at `B_SMOKE`, it admits 0.9 (`proxy_matched` 0.4844, 90% CI [0.3801,
+0.5887]) and 0.8 (0.5000, [0.3752, 0.6248]) and fails 0.7 on `proxy_matched` (0.3385,
+[0.2309, 0.4461]; at the sampled lever the same draw read 0.3047, [0.1951, 0.4143], and
+failed the nightly with no marker). 0.7 is now a strict xfail with those numbers. Section
+3.4 puts the population L0 AUROC there at 0.50, so the reason records the draw as 2.8 of
+the screen's standard errors low; AT-EXACT and the ledger decide. The other three families'
+slow modules pass unchanged. README.md, REPRODUCIBILITY.md and docs/THREAT_MODEL.md said
+the family passes the reduced-power smoke screen at all three scored tiers; each now
+carries a dated note that 0.7 fails its `B_SMOKE` screen (as it did before this change,
+at 0.3047) and is a strict xfail, with the sentence itself left for the step-5 follow-up.
+
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 
 Reward MLP's cross-family transfer trials disagreed between two CI runs on the same

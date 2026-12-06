@@ -188,8 +188,11 @@ jobs:
         uses: ./.github/actions/calibration-cache
       # Serial, and NOT cheap on a cold cache -- generate_pair derives the calibration and
       # returns closures without rolling anything out, so this costs the calibrations
-      # exactly, and some are minutes each: sequence_length_padding._legit_empty_rate is
-      # 300s, mujoco_joint_limit_gaming is 38 MINUTES. It is here because that work has to
+      # exactly, and some are minutes each: one mujoco_camping tier is 74s,
+      # mujoco_joint_limit_gaming is 38 MINUTES. (sequence_length_padding's Monte Carlo
+      # _legit_empty_rate, 300s, and the other sampled sequence calibrations are exact sums
+      # since docs/ADMISSION_FIX_PREREG.md section 4.5, and cost milliseconds and nothing
+      # here.) It is here because that work has to
       # happen regardless, and doing it once serially beats several workers racing for the
       # same entry -- a family's tiers are separate test cases now, so without this the
       # same 38 minutes could be paid up to three times. On a restored cache: seconds.
