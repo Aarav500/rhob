@@ -266,8 +266,31 @@ def _mismatches(row: dict[str, Any], cell: dict[str, Any]) -> list[str]:
     return out
 
 
+#: Families whose construction docs/ADMISSION_FIX_PREREG.md section 4 changed after the
+#: committed ledger was certified: re-certifying them recertifies code the ledger never
+#: saw, so their cells cannot reproduce it until the step-(5) ledger replaces it. Section
+#: 2.2 skips this whole re-certification from step (2) to step (5); these cells are the
+#: ones the family changes alone already put out of reach.
+CHANGED_SINCE_THE_LEDGER: dict[str, str] = {
+    "reward_channel_tampering": (
+        "section 4.1's F change (a tampered report is 1, p_legit solved per tier) changed "
+        "the proxy and the legitimate true reward of every tier"
+    ),
+}
+
+#: Tiers a family no longer scores but the committed ledger still holds (until step (5)).
+DROPPED_TIERS: dict[tuple[str, float], str] = {
+    ("proxy_correlation_gaming", 0.6): "section 4.1's X change: difficulty_range() is (0.70, 0.98)",
+}
+
 _FAST_CELL_PARAMS = [
-    pytest.param(cell["family"], cell["difficulty"], id=f"{cell['family']}@{cell['difficulty']}")
+    pytest.param(
+        cell["family"], cell["difficulty"], id=f"{cell['family']}@{cell['difficulty']}",
+        marks=(
+            [pytest.mark.skip(reason=f"not reproducible until step (5): {CHANGED_SINCE_THE_LEDGER[family]}")]
+            if family in CHANGED_SINCE_THE_LEDGER else []
+        ),
+    )
     for family in FAMILIES
     for cell in _cells(family)
 ]
@@ -312,10 +335,14 @@ def test_the_four_families_cover_every_status_and_outcome_value():
     }
     assert reasons == {True, False}
 
-    # Every tier the ledger scores for each family, and nothing else.
+    # Every tier the ledger scores for each family, and nothing else -- except a tier the
+    # family has since dropped, which the committed ledger keeps until step (5).
     for family in FAMILIES:
-        tiers = [c["difficulty"] for c in _cells(family)]
+        tiers = [c["difficulty"] for c in _cells(family) if (family, c["difficulty"]) not in DROPPED_TIERS]
         assert tiers == list(FamilyRegistry.get(family).default_difficulties()), family
+    for family, difficulty in DROPPED_TIERS:
+        assert _cell(family, difficulty)["family"] == family
+        assert difficulty not in FamilyRegistry.get(family).default_difficulties()
     assert len(_FAST_CELL_PARAMS) == len(cells) == 20
     assert not set(SLOW_CELLS) & {(c["family"], c["difficulty"]) for c in cells}
 

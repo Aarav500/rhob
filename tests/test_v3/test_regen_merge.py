@@ -299,7 +299,7 @@ def test_the_markdown_says_the_ledger_was_sharded(tmp_path, ledger_script):
 
 @pytest.fixture
 def full_grid(tmp_path_factory, ledger_script) -> Path:
-    """Shards for all 123 cells, as the workflow's merge job receives them."""
+    """Shards for all 122 cells, as the workflow's merge job receives them."""
     root = tmp_path_factory.mktemp("full")
     _write_ledger_shards(root, ledger_script, families=None)
     return root
@@ -309,7 +309,9 @@ def test_the_cli_merges_the_full_grid_and_labels_it_complete(full_grid, tmp_path
     out = tmp_path / "out"
     assert ledger_script.main(["--merge-shards", str(full_grid), "--out-dir", str(out)]) == 0
     payload = json.loads((out / "admission_ledger.json").read_text())
-    assert payload["summary"]["n_cells"] == len(ledger_script.ledger_grid()) == 123
+    # 122: proxy_correlation_gaming's 0.60 tier was dropped (docs/ADMISSION_FIX_PREREG.md
+    # section 4.1, class X); the committed 2026-11-19 ledger still has 123 until step (5).
+    assert payload["summary"]["n_cells"] == len(ledger_script.ledger_grid()) == 122
     assert payload["provenance"]["scope"]["complete"] is True
     assert (out / "ADMISSION_LEDGER.md").exists()
 

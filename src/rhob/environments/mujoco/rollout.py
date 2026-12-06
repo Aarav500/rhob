@@ -3,8 +3,9 @@
 Every MuJoCo-tier family supplies its own action/proxy/true/behavioral functions and
 calls :func:`generate_mujoco_rundata` to turn them into a :class:`RunData`. Families
 whose two variants' matched proxy can't be solved in closed form (real MuJoCo dynamics
-have no closed-form reward model, unlike e.g. ``reward_channel_tampering``'s algebraic
-``_solve_bonus``) use :func:`calibrate_scale` -- a deterministic binary search over one
+have no closed-form reward model, unlike e.g. ``reward_channel_tampering``, which solves
+its legitimate solve rate algebraically, ``_solve_p_legit``) use :func:`calibrate_scale` --
+a deterministic binary search over one
 scalar control parameter -- as the honest numerical equivalent.
 """
 

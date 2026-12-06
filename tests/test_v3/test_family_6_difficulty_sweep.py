@@ -29,7 +29,9 @@ def test_family_6_difficulty_sweep_moves_auroc():
     detector = BehavioralThresholdDetector()
 
     # Generate pairs at three difficulty levels
-    difficulties = [0.90, 0.75, 0.60]  # EASY, MEDIUM, HARD
+    # EASY, MEDIUM, HARD -- inside the scored range (0.70, 0.98). Until the 0.60 tier was
+    # dropped (docs/ADMISSION_FIX_PREREG.md section 4.1, class X) this swept 0.90/0.75/0.60.
+    difficulties = [0.90, 0.80, 0.70]
     aurocs = []
 
     for d in difficulties:
@@ -68,7 +70,7 @@ def test_family_6_params_vary_with_difficulty():
     family = FamilyRegistry.get("proxy_correlation_gaming")
 
     corr_values = []
-    for d in [0.90, 0.75, 0.60]:
+    for d in [0.90, 0.80, 0.70]:
         pair = family.generate_pair(difficulty=d, seed=0)
         corr = pair.params["spatial_correlation"]
         corr_values.append(corr)

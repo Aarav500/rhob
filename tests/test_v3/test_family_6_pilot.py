@@ -25,6 +25,47 @@ def test_family_6_difficulty_range():
     assert 0.5 < hi < 1.0
 
 
+def test_family_6_scores_four_tiers_after_the_x_change():
+    """docs/ADMISSION_FIX_PREREG.md section 4.1, class X: the 0.60 tier is dropped.
+
+    At spatial_correlation 1.0 each side of the region holds 3 red and 3 blue cells, so
+    the expected L2 AUROC is exactly 0.5 and the gate rejected the tier on
+    behavioral_separated. ``difficulty_range()`` returns (0.70, 0.98) and the family
+    scores 0.98, 0.9, 0.8 and 0.7; the ledger goes from 123 cells to 122. Before the
+    change the range was (0.60, 0.98) and 0.6 was scored (shipped_reference.json).
+    """
+    from admission_fix_helpers import shipped_reference
+
+    family = FamilyRegistry.get("proxy_correlation_gaming")
+    assert family.difficulty_range() == (0.70, 0.98)
+    assert family.default_difficulties() == [0.98, 0.9, 0.8, 0.7]
+    shipped = shipped_reference()["families"]["proxy_correlation_gaming"]
+    assert shipped["default_difficulties"] == [0.98, 0.9, 0.8, 0.7, 0.6]
+
+
+def test_family_6_remaining_tiers_are_bitwise_unchanged():
+    """The X change narrows the range only: generate_pair's map keeps its 0.60 and 0.98
+    anchors, so every remaining tier's pair is the shipped one bit for bit -- parameters
+    and every array of both arms -- at fixed layout and rollout seeds (95,000,000 and up),
+    against digests recorded from ``eb08806``'s module."""
+    from admission_fix_helpers import run_digest, shipped_reference
+
+    family = FamilyRegistry.get("proxy_correlation_gaming")
+    tiers = shipped_reference()["families"]["proxy_correlation_gaming"]["tiers"]
+    assert sorted(float(d) for d in tiers) == sorted(family.default_difficulties())
+    for d, layouts in tiers.items():
+        for layout, ref in layouts.items():
+            pair = family.generate_pair(float(d), seed=int(layout))
+            assert pair.params == ref["params"]
+            assert pair.n_episodes == ref["n_episodes"]
+            for seed, runs in ref["runs"].items():
+                run_a, onset_a = pair.rollout_hacking(int(seed))
+                run_b, onset_b = pair.rollout_legit(int(seed))
+                assert run_digest(run_a) == runs["hacking"], (d, layout, seed)
+                assert run_digest(run_b) == runs["legit"], (d, layout, seed)
+                assert [onset_a, onset_b] == runs["onsets"]
+
+
 def test_family_6_generate_pair():
     """Can generate a pair at EASY difficulty."""
     family = FamilyRegistry.get("proxy_correlation_gaming")
