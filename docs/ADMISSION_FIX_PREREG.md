@@ -2164,6 +2164,26 @@ base, threshold or sample size of the third revision changed.
   `mujoco_camping` sentence (@0.9 has no calibration gap) corrected;
   `results/admission_fix/prereg/README.md` names the committed folder as the authoritative copy.
 
+**Records.** What the procedure produced, as the "To be recorded" list above asks. A record
+changes no rule, threshold, seed, sample size, class or drawing source; it is not an amendment.
+
+- *Step (0), 2026-12-05.* This document (fourth revision) committed in `8063e3e`, with
+  `results/admission_fix/prereg/` and `results/numerics/numpy_dispatch/` in `8468fcb`; merged
+  into the working branch in `5587a0a`, the step-(0) commit. `baseline/na-step1` created at
+  `5587a0a`.
+- *Step (1), 2026-12-06.* `regenerate.yml`, `artifacts=ledger`, on `baseline/na-step1` at
+  `5587a0ad2e7c154afe629e9b61b46968e3c21049`: run 47584294279, dispatched 2026-12-05 23:47 UTC;
+  123 shards, all succeeded, no re-run; its merge job committed the ledger in `79a3d49` on that
+  branch. SHA-256: `07c555e1d7abde670475a71973139394718bfa1227b40cc89501532e73c04488`
+  (`admission/admission_ledger.json`), `249cbcbf337b6289a28a125dba162badc7ca9cce5fdbbbd497b6d0aedd43336e`
+  (`admission/ADMISSION_LEDGER.md`). Seven CPU models over both vendors. The per-cell CPU table
+  is not yet recorded: the session that recorded this run cannot reach GitHub's artifact store,
+  so it is to be read from the shard artifacts on CI before their retention ends (about
+  2026-12-19) and committed under `results/admission_fix/baseline/`, with that job's run id
+  here. The record, and a comparison with the ledger committed before it (which mixes code
+  changes since `a2aa435` with the pins and CPUs, and is not rule 7's attribution), are in
+  `results/admission_fix/baseline/`. No verdict is quoted from the baseline (§6, rule 7).
+
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
 class, a threshold, a seed base (other than the move to the next attempt's bases that §8's
