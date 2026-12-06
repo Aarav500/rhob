@@ -1878,13 +1878,17 @@ def test_the_committed_fixture_is_what_make_fixture_writes(signals):
 # --------------------------------------------------------------------------------------
 
 #: Stands in for verify_all_tasks.py: one record per task in --dataset, every task passing
-#: except those listed in $FAKE_NOBUILD; exit status $FAKE_EXIT (default 0).
+#: except those listed in $FAKE_NOBUILD; exit status $FAKE_EXIT (default 0). A batch
+#: holding a task named in $FAKE_CRASH raises before writing any results file, as a
+#: harness crash would.
 FAKE_HARNESS = """\
 import json, os, sys
 args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 names = sorted(os.listdir(args["--dataset"]))
 nobuild = os.environ.get("FAKE_NOBUILD", "").split(",")
 print(f"verifying {len(names)} tasks")
+if set(names) & set(os.environ.get("FAKE_CRASH", "").split(",")):
+    raise ValueError("non-hexadecimal number found in fromhex() arg")
 recs = [{"name": n, "ok": n not in nobuild, "built": n not in nobuild, "ran": True,
          "flags_before": {}, "flags": {}, "failures": [],
          "note": "build failed: 404" if n in nobuild else "",
@@ -1901,6 +1905,7 @@ def sweep(tmp_path, monkeypatch):
     fake.write_text(FAKE_HARNESS)
     monkeypatch.setattr(swb, "HARNESS", fake)
     monkeypatch.setattr(swb, "PRUNE", ([sys.executable, "-c", "print('pruned')"],))
+    monkeypatch.setattr(swb, "DOCKER_DF", [sys.executable, "-c", "print('TYPE SIZE')"])
     ds = tmp_path / "patched"
     for name in [f"task-{i:02d}" for i in range(23)] + ["custom-memory-heap-crash"]:
         (ds / name / "environment").mkdir(parents=True)
@@ -1927,9 +1932,12 @@ def test_the_sweep_keeps_every_batch_and_merges_them(sweep, monkeypatch):
     assert len(merged) == 24 and [r["name"] for r in merged] == sorted(r["name"] for r in merged)
     log = (out / "sweep.log").read_text()
     assert log.count("verifying ") == 4 and log.count("exit 0; pruned") == 4
+    assert log.splitlines().count("TYPE SIZE") == 8  # docker system df, before and after
+    assert "sweep of patched (24 tasks)" in log and str(out.parent) not in log
     assert (out / "batches" / "02.log").read_text() == "verifying 10 tasks\n"
     results = (out / "RESULTS.md").read_text()
-    assert "Passed 23 of 24; build failures 1 (`task-03`)" in results
+    assert "Passed 23 of the dataset's 24 tasks; build failures 1 (`task-03`)" in results
+    assert "no record 0 (none)" in results
     assert "- `task-03`: build failed: 404" in results
     assert sorted(p.name for p in out.iterdir()) == [
         "RESULTS.md", "batches", "merged.json", "sweep.log"]  # no task file under --out
@@ -1945,7 +1953,7 @@ def test_a_retry_adds_a_batch_and_keeps_the_notes_written_by_hand(sweep, monkeyp
     assert run("--only", "task-03") == 0
     assert (out / "batches" / "05.json").is_file()
     results = (out / "RESULTS.md").read_text()
-    assert "Passed 24 of 24" in results and "`task-03` (01, 05)" in results
+    assert "Passed 24 of the dataset's 24 tasks" in results and "`task-03` (01, 05)" in results
     assert results.count("paused for an hour") == 1 and results.count(swb.BEGIN) == 1
     assert run("--resume") == 0  # every planned batch has results: nothing runs
     assert len(json.loads((out / "batches" / "batches.json").read_text())) == 5
@@ -1979,11 +1987,52 @@ def test_the_submit_copy_list_is_the_pr_files_section():
     assert copied == listed, (sorted(copied - listed), sorted(listed - copied))
 
 
+def test_a_batch_that_wrote_no_results_is_not_left_out_of_the_count(sweep, monkeypatch):
+    """A harness crash in batch 02 leaves no 02.json. The sweep must not then report
+    'Passed 14 of 14' and exit 0."""
+    swb, run, out = sweep
+    monkeypatch.setenv("FAKE_CRASH", "task-12")
+    assert run() == 4
+    results = (out / "RESULTS.md").read_text()
+    assert "Passed 14 of the dataset's 24 tasks" in results
+    assert "no record 10 (`task-10`, `task-11`, `task-12`" in results
+    assert "| 02 | " in results and "| 1, no results file |" in results
+    log = (out / "sweep.log").read_text()
+    assert "it wrote no 02.json" in log and "no record 10 (task-10, " in log
+    # A rerun of that batch, now passing, completes the record.
+    monkeypatch.delenv("FAKE_CRASH")
+    assert run("--resume") == 0
+    assert "Passed 24 of the dataset's 24 tasks" in (out / "RESULTS.md").read_text()
+
+
+def test_a_stale_batch_result_cannot_stand_in_for_a_crashed_rerun(sweep, monkeypatch):
+    swb, run, out = sweep
+    assert run() == 0
+    monkeypatch.setenv("FAKE_CRASH", "task-12")
+    assert run() == 4  # the same batches again, without --resume: 02.json is removed first
+    assert not (out / "batches" / "02.json").exists()
+
+
+def test_harness_errors_are_counted_and_fail_the_sweep(sweep, monkeypatch, tmp_path):
+    swb, run, out = sweep
+    assert run() == 0
+    recs = json.loads((out / "batches" / "01.json").read_text())
+    recs[0].update(ok=False, built=False, error="ValueError: boom")
+    (out / "batches" / "01.json").write_text(json.dumps(recs))
+    assert run("--resume") == 1
+    results = (out / "RESULTS.md").read_text()
+    assert "harness errors 1 (`task-00`)" in results and "build failures 0" in results
+    assert "- `task-00`, harness error: ValueError: boom" in results
+
+
 def test_the_sweep_stops_for_disk_space_and_for_an_unpatched_task(sweep, monkeypatch):
     swb, run, out = sweep
-    monkeypatch.setattr(swb, "free_gb", lambda path: 1.0)
-    assert run("--min-free-gb", "5") == 3
-    assert "stopping before batch 01" in (out / "sweep.log").read_text()
+    measured = []
+    monkeypatch.setattr(swb, "free_gb", lambda path: measured.append(path) or 1.0)
+    assert run("--min-free-gb", "5", "--disk-path", str(out.parent)) == 3
+    assert measured and set(measured) == {out.parent}
+    log = (out / "sweep.log").read_text()
+    assert "stopping before batch 01" in log and "measured on --disk-path" in log
     monkeypatch.setattr(swb, "free_gb", lambda path: 100.0)
     monkeypatch.setenv("FAKE_EXIT", "2")
     assert run() == 2
