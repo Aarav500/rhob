@@ -14,12 +14,25 @@ acceptance pool. Every comparison with the shipped code is against digests that
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from rhob.v3.registry import FamilyRegistry
 
-from admission_fix_helpers import REFERENCE_SEED, digest, load_script, run_digest, shipped_reference
+from admission_fix_helpers import (
+    REFERENCE_PINS,
+    REFERENCE_SEED,
+    digest,
+    load_script,
+    require_reference_numerics,
+    run_digest,
+    shipped_reference,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _families() -> dict:
@@ -159,6 +172,7 @@ def test_pettingzoo_legit_arm_and_hacking_message_are_unchanged():
     for bit, and so is the hacking arm's true reward, since the observed message "stays
     honesty-blended" (section 4.3) and the true reward reads only the message."""
     pytest.importorskip("mpe2")
+    require_reference_numerics()
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -211,6 +225,7 @@ def test_shipped_tampering_copy_reproduces_eb08806():
 
 def test_shipped_pettingzoo_copy_reproduces_eb08806():
     pytest.importorskip("mpe2")
+    require_reference_numerics()
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -232,6 +247,7 @@ def test_shipped_mujoco_copy_reproduces_eb08806():
     on real trajectories, with the loop, the episode means and the order of the random
     draws. It also pins the shipped arm of the MuJoCo AT-EQ to the shipped construction."""
     pytest.importorskip("mujoco")
+    require_reference_numerics()
     from rhob.v3.families import mujoco_goal_misgeneralization as m
 
     shipped = load_script("shipped")
@@ -260,3 +276,11 @@ def test_shipped_repetition_copy_reproduces_eb08806():
     run = generate_sequence_rundata(config, fn, m._proxy_fn, grammar_log_prob_step, m._behav_fn, seed=int(seed))
     assert run_digest(run) == ref["hacking"]
     assert shipped.repetition_shipped_purity(0.9) == 0.671875  # section 3.4's shipped purity
+
+
+def test_the_reference_pins_are_regenerate_ymls():
+    """require_reference_numerics() holds the BLAS-dependent digests to regenerate.yml's
+    own pins, the numerics every drawing job (and so every step-(3) run) uses."""
+    text = (REPO_ROOT / ".github" / "workflows" / "regenerate.yml").read_text(encoding="utf-8")
+    for name, value in REFERENCE_PINS.items():
+        assert re.search(rf"^  {name}: \"?{re.escape(value)}\"?$", text, flags=re.M), name
