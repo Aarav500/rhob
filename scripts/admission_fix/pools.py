@@ -94,9 +94,8 @@ READINGS: dict[str, str] = {
         "which is none of section 2.2's bases and none of section 3.2's spent entropies"
     ),
     "proxy_window_sd": (
-        "Proxy Window SD is the gate's own PROXY_SHAPE_DETECTORS member of that name when "
-        "the gate has one; otherwise this module's copy of section 2.1's definition, "
-        "np.std(proxy[-100:], ddof=0)"
+        "Proxy Window SD is the gate's own PROXY_SHAPE_DETECTORS member of that name "
+        "(section 2.1), scored as the gate scores it"
     ),
     "pool_reach": (
         "a section 3.2 pool is taken to cover its base + k for k < 500,000; a run that is not "
@@ -108,9 +107,6 @@ READINGS: dict[str, str] = {
         "array content, which a deterministic re-roll of the pool reproduces"
     ),
 }
-
-#: The window ``RewardThresholdDetector`` averages, which Proxy Window SD reads (section 2.1).
-PROXY_WINDOW = RewardThresholdDetector().late_window
 
 _GATE_DEFAULTS = {
     name: p.default for name, p in inspect.signature(gate.AdmissionGate.__init__).parameters.items()
@@ -252,22 +248,6 @@ def analysis_rng(pool: SeedPool, family: str, difficulty: float) -> np.random.Ge
     return np.random.default_rng(np.random.SeedSequence(entropy))
 
 
-class ProxyWindowSD:
-    """Section 2.1's statistic: the SD (ddof 0) of the proxy over the window
-    ``RewardThresholdDetector`` averages, ``proxy_rewards[-100:]``.
-
-    Used only when the gate's own panel does not already carry a member of this name, so
-    after the gate change of section 2.1 the panel's own class is the one scored.
-    """
-
-    name = "Proxy Window SD"
-    min_episodes = 2
-
-    def classify(self, run) -> float:
-        window = np.asarray(run.proxy_rewards, dtype=np.float64)[-PROXY_WINDOW:]
-        return float(np.std(window, ddof=0))
-
-
 class OffSupportFraction:
     """The share of a run's proxy values outside {0, 1}: the statistic that separated
     ``reward_channel_tampering``'s shipped variants at AUROC 1.000 (section 4.1)."""
@@ -281,14 +261,13 @@ class OffSupportFraction:
 
 
 def panel(n_episodes: int) -> tuple[list[Any], dict[str, int]]:
-    """The panel AT-POP tests: L0 mean, the gate's shape detectors, Proxy Window SD.
+    """The panel AT-POP tests: L0 mean, then the gate's shape detectors in its order, which
+    end with section 2.1's Proxy Window SD.
 
     A shape detector whose ``min_episodes`` exceeds the horizon is left out exactly as
     the gate leaves it out ("Skewness where it applies"), and reported with the horizon.
     """
     scorers: list[Any] = [RewardThresholdDetector()] + [cls() for cls in gate.PROXY_SHAPE_DETECTORS]
-    if not any(s.name == ProxyWindowSD.name for s in scorers):
-        scorers.append(ProxyWindowSD())
     applicable, not_applicable = [], {}
     for scorer in scorers:
         needed = int(getattr(scorer, "min_episodes", 0) or 0)

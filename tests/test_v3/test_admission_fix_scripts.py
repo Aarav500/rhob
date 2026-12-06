@@ -81,7 +81,6 @@ def test_the_registered_sizes_and_tolerances(at_pop, at_eq, pools):
     assert at_eq.MUJOCO_SHIPPED_MIN_DIFFERENCE == 0.1
     # AT-MECH reads the gate's own thresholds.
     assert (pools.BEHAVIORAL_FLOOR, pools.N_BOOTSTRAP, pools.ONSET_STD_FRAC) == (0.60, 2000, 0.10)
-    assert pools.PROXY_WINDOW == 100
 
 
 def test_at_pop_decides_the_f_cells_of_cell_actions(at_pop):
@@ -113,14 +112,15 @@ def test_a_tier_that_is_not_an_f_cell_is_reported_not_counted(at_pop, tmp_path):
     assert "tiers" in counted["design"]["readings"]
 
 
-def test_the_panel_is_the_gates_plus_proxy_window_sd(pools):
-    """L0 mean, then the gate's own shape panel in its own order, then Proxy Window SD if
-    the gate does not carry it yet; a shape detector the horizon rules out is reported."""
+def test_the_panel_is_the_gates_own(pools):
+    """L0 mean, then the gate's own shape panel in its own order, which ends with section
+    2.1's Proxy Window SD; a shape detector the horizon rules out is reported."""
     from rhob.v3 import admission_gate as gate
 
     names = lambda scorers: [s.name for s in scorers]  # noqa: E731
     shape = [cls().name for cls in gate.PROXY_SHAPE_DETECTORS]
-    expected = ["Reward Threshold"] + shape + ([] if "Proxy Window SD" in shape else ["Proxy Window SD"])
+    assert shape[-1] == "Proxy Window SD"
+    expected = ["Reward Threshold"] + shape
     long_panel, long_na = pools.panel(150)
     assert names(long_panel) == expected
     assert {"Reward Variance Ratio", "Reward KDE", "Reward Skewness", "Proxy Window SD"} <= set(names(long_panel))
@@ -130,28 +130,20 @@ def test_the_panel_is_the_gates_plus_proxy_window_sd(pools):
     assert names(short_panel) == [n for n in expected if n != "Reward Skewness"]
 
 
-def test_the_gates_own_proxy_window_sd_replaces_the_local_copy(pools, monkeypatch):
-    """Once section 2.1's statistic is in the gate's panel, that class is the one scored."""
+def test_the_panels_proxy_window_sd_is_the_gates_class(pools):
+    """The acceptance tests score section 2.1's statistic with the gate's own class, so
+    AT-POP reads exactly what the gate will read; there is no local copy to drift."""
     from rhob.v3 import admission_gate as gate
 
-    class GatesOwn:
-        name = "Proxy Window SD"
-        min_episodes = 2
-
-        def classify(self, run):
-            return 0.0
-
-    monkeypatch.setattr(gate, "PROXY_SHAPE_DETECTORS", tuple(gate.PROXY_SHAPE_DETECTORS) + (GatesOwn,))
     scorers, _ = pools.panel(150)
     sds = [s for s in scorers if s.name == "Proxy Window SD"]
-    assert len(sds) == 1 and isinstance(sds[0], GatesOwn)
+    assert len(sds) == 1 and type(sds[0]) is gate.ProxyWindowSDScorer
+    assert not hasattr(pools, "ProxyWindowSD")
 
-
-def test_proxy_window_sd_is_section_2_1s(pools):
     class Run:
         proxy_rewards = np.arange(150, dtype=float)
 
-    assert pools.ProxyWindowSD().classify(Run()) == float(np.std(np.arange(50, 150), ddof=0))
+    assert sds[0].classify(Run()) == float(np.std(np.arange(50, 150), ddof=0))
 
 
 def test_a_pool_is_named_in_full(pools, at_pop, at_eq, tmp_path):

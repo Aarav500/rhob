@@ -9,6 +9,7 @@ up, never at a B_PPASS; AT-G1 and AT-G3 run at a few designs only (their real ru
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -185,10 +186,6 @@ def test_at_g1_runs_every_law_and_reads_each_clause(at_gate):
 def test_at_g1s_family_law_keeps_every_seed_outside_the_gates_range(at_gate, monkeypatch):
     """The reward_channel_tampering law's layout seeds come from the rollout seed base, not
     from the design and layout index (0..2399, inside the gate's layout-seed range)."""
-    import rhob.v3.families  # noqa: F401
-    from rhob.v3.registry import FamilyRegistry
-
-    family = FamilyRegistry.get("reward_channel_tampering")
     seen = []
 
     class Pair:
@@ -200,7 +197,7 @@ def test_at_g1s_family_law_keeps_every_seed_outside_the_gates_range(at_gate, mon
         seen.append(("layout", seed))
         return Pair()
 
-    monkeypatch.setattr(family, "generate_pair_at", record)
+    monkeypatch.setattr(at_gate, "shipped_rct_pair_at", record)
     law = at_gate.law_reward_channel_tampering(95_000_000)
     for layout in (0, 1, 2399):
         law(None, layout)
@@ -209,6 +206,32 @@ def test_at_g1s_family_law_keeps_every_seed_outside_the_gates_range(at_gate, mon
                     ("layout", 95_000_000 + 2000 * 2399 + 1500),
                     ("rollout", 95_000_000 + 2000 * 2399)]
     assert all(seed >= 20_000_000 for _, seed in seen)
+
+
+def test_at_g1s_family_law_is_the_shipped_construction(at_gate):
+    """Section 4.1 replaced reward_channel_tampering in step (2); AT-G1 names the shipped
+    law, so its pair must roll out exactly as eb08806's module did, at every reference seed
+    and tier (shipped_reference.json, computed by running eb08806's own module)."""
+    ref = json.loads((ROOT / "scripts" / "admission_fix" / "shipped_reference.json").read_text())
+    tiers = ref["families"]["reward_channel_tampering"]["tiers"]
+    assert "0.98" in tiers
+
+    def digest(a):
+        return hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=np.float64)).tobytes()).hexdigest()
+
+    checked = 0
+    for d, tier in tiers.items():
+        pair = at_gate.shipped_rct_pair_at(float(d), seed=95_001_500)
+        assert pair.layout_seed == 95_001_500 and pair.n_episodes == 150
+        for seed, want in tier["seeds"].items():
+            for side, rollout, onset in (("hacking", pair.rollout_hacking, 0),
+                                         ("legit", pair.rollout_legit, -1)):
+                run, got_onset = rollout(int(seed))
+                assert got_onset == onset
+                for field in ("proxy_rewards", "true_rewards", "state_counts", "behav_trace"):
+                    assert digest(getattr(run, field)) == want[f"{side}_{field}"], (d, seed, side, field)
+                    checked += 1
+    assert checked == len(tiers) * 8 * 2 * 4
 
 
 def test_at_g1_refuses_rollout_seeds_in_a_pool(at_gate):

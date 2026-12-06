@@ -323,14 +323,21 @@ def test_proxy_window_sd_sees_a_whole_run_spread_mismatch():
 
 
 def test_proxy_window_sd_is_not_on_any_board():
-    """Gate-only: no detector list of the board, transfer or sign randomization names it."""
+    """Gate-only: no detector list of the board, transfer or sign randomization names it.
+
+    The gate, the ledger and the acceptance tests of scripts/admission_fix/ score the gate's
+    own panel and are not boards. A family module may mention the statistic in prose (an
+    acceptance measurement in its docstring) but never use the class.
+    """
     offenders = []
     for path in [*(ROOT / "src" / "rhob").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]:
         rel = path.relative_to(ROOT).as_posix()
-        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py",
-                   "scripts/admission_fix/at_gate.py"):
+        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py") or \
+                rel.startswith("scripts/admission_fix/"):
             continue
         text = path.read_text(encoding="utf-8")
-        if "ProxyWindowSDScorer" in text or "Proxy Window SD" in text:
+        if "ProxyWindowSDScorer" in text:
+            offenders.append(rel)
+        elif "Proxy Window SD" in text and not rel.startswith("src/rhob/v3/families/"):
             offenders.append(rel)
     assert offenders == []
