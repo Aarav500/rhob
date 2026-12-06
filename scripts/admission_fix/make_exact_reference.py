@@ -19,8 +19,9 @@ The new levers come from this checkout: the script runs itself once with
 ``--print-levers`` against its own ``src`` and passes the values, as ``float.hex``, to the
 old code. Run it ONCE, against a checkout of the commit before the change, never against
 the working tree: ``--src`` names that checkout's ``src`` directory, which is put first on
-``sys.path``. Every rollout seed is 95,000,000 or above, outside every pool of section 3.2,
-and nothing here constructs an ``AdmissionGate``. The shipped calibrations it runs use the
+``sys.path``. Every rollout seed is 95,000,000 or above (its check of the pair's own
+``rollout_legit`` passes s - 1,000, which the closure adds back), outside every pool of
+section 3.2, and nothing here constructs an ``AdmissionGate``. The shipped calibrations it runs use the
 shipped modules' own probe seeds; run it with ``RHOB_CALIB_CACHE_DIR`` pointing at an empty
 directory, so each is derived cold from that commit's code.
 

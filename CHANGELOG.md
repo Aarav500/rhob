@@ -158,6 +158,9 @@ shipped calibration, and nothing here changes a drawn value.
   formula gives one, whose SE is undefined). The calibration uploads overwrite on a re-run.
   `check-modules` is step (4a)'s module-digest check; `discard` restarts a tier stranded by a
   source change between dispatches, and `discard --rederive` is step (4a)'s re-derivation.
+  After the merge's audit (`739e674`): plan, merge, status, finalize, discard and AT-CAL read
+  past a family step (4) reverted; its committed evaluations stay as the record of its
+  derivation (before, each refused on them, and nothing could remove them).
 - **AT-NUM's paired runs** (`scripts/admission_fix/numerics_probe.py`) are now the rule's:
   pair k's legitimate run is the adapter's paired legitimate run on the hacking run's
   stream, not the gate arm's `rollout_legit`, which is offset by 1,000 seeds; so the digest
@@ -433,7 +436,9 @@ the files are not committed, and the result records a digest of their array cont
 gains of both arms). `make_shipped_reference.py` recorded the reference. A run names its
 pool in full (`--pool`, or all three bases). A run at any size, tolerance or pool other
 than the registered one can neither write under `results/admission_fix/acceptance/` nor
-roll a seed of any section 3.2 pool. Where the document fixes nothing (the AT-EQ seeds,
+roll a seed of any section 3.2 pool; since `739e674` it is also refused below 95,000,000 on
+every side it rolls, so no sum of a layout and a rollout seed reaches a registered run's
+generator. Where the document fixes nothing (the AT-EQ seeds,
 AT-MECH's bootstrap entropy, the per-episode shadow spawn, which tiers AT-POP decides),
 the scripts' choice is listed in `READINGS` and written into every result, for the record
 of section 13.
@@ -561,7 +566,8 @@ them can move a lever by up to about 1e-12. The legitimate arms draw bit for bit
 lever, draws what the new pair draws (`scripts/admission_fix/exact_reference.json`, recorded
 by `make_exact_reference.py` from `3e2bce4`'s modules at rollout seeds 95,000,000 and up,
 two seeds per tier, every one of which the test compares; on a machine whose lever differs
-from the recorded one in its last bits, it skips the hacking comparison and says so).
+from the recorded one in its last bits, it skips the hacking comparison and says so, or
+with `RHOB_REQUIRE_BITWISE_REFERENCES=1` fails).
 
 `pair.params` rounds the levers as it did (`slot_fill_rate` to 4 places, so format camping
 at 0.7 records 0.0011 for 0.0010635; `secondary_accept_rate` to 6; `lexicon_bias` to 4),
@@ -581,7 +587,7 @@ its mean within-run SD reported beside it (the pooled SD carries run-to-run spre
 Reward KDE does not read), on 2 x 24 runs per side from the D-check pool. Both reuse
 `pools.py`'s pool, its argument parsing and its refusals: a run at any other size or pool
 can neither write under `results/admission_fix/acceptance/` nor roll a seed of any section
-3.2 pool.
+3.2 pool, nor (since `739e674`) any seed below 95,000,000.
 
 **Tests.** `tests/test_v3/test_admission_fix_exact.py` recomputes every number above from
 first principles (the grammar propagated in plain Python floats) and holds the four

@@ -644,10 +644,11 @@ that statistic. No construction change is added after this table.
    AT-CAL.
 4. *Sample size.* n = max(2, ceil(1.2 x 32,229 x (1 - rho))) paired runs, with rho the
    correlation of paired run means and sigma_run both taken from a pilot of 256 paired runs
-   (pool k = 0..255) at the shipped parameter, and 32,229 = 2 / 0.00788^2 taken at
-   `design_numbers.json`'s full precision (32,228.876). The factor 1.2 covers pilot error; the
-   floor of two pairs keeps AT-CAL's SE defined (amended 2026-12-06, §13). The pilot decides n for every
-   family under the rule; the sizes in the table below, from the reviews' measurements, are what
+   (pool k = 0..255) at the shipped parameter, and 32,229 = 2 / SE bar^2 taken at
+   `design_numbers.json`'s full precision (SE bar 0.0078776 sigma_run, item 3's 0.00788;
+   coefficient 32,228.876). The factor 1.2 covers pilot error; the floor of two pairs keeps
+   AT-CAL's SE defined (amended 2026-12-06, §13). The pilot decides n for every family under
+   the rule; the sizes in the table below, from the reviews' measurements, are what
    it is expected to reproduce. No second sample.
 
 **Why 0.00788.** A gap delta between two run statistics with SD sigma_run shifts the L0 AUROC
@@ -2330,19 +2331,27 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   compares the legitimate arms everywhere, and skips (with that variable set, fails) only a
   hacking comparison where this machine's lever differs from the recorded one in its last bits.
 
-  Readings made before any draw they govern (none changes a rule, threshold, seed base, sample
-  size or class; §3.5 item 4's floor of two pairs, which does, is an amendment below):
+  Readings made before any draw they govern (none changes a rule, seed base or class; the
+  sizes reading below takes the document's rounded constants at full precision, which can move
+  AT-POP-C's n_C by one run and moves the SE bar, tol and the two bars in their fourth or fifth
+  significant figure; §3.5 item 4's floor of two pairs and its full-precision coefficient are
+  an amendment below):
   - §3.2 and §3.5, common random numbers: a pair k's legitimate run is the legitimate variant
     on the hacking run's own random stream (`adapter.paired_legit`), not the family's
     `rollout_legit`, which offsets its stream by 1,000 so the gate's two arms never share one
     (with that offset rho would be near 0 and n near 38,675). AT-NUM's paired digest uses the
     same paired run, so its 16 pairs are the calibration pool's k = 0..15. Every rule family
     seeds a run's generator with the layout seed plus the rollout seed, so the calibration
-    pairs' generators are 60,000,000 + k, and every acceptance-pool and D-check generator is
-    120,000,000 or above: no acceptance test shares one. Since `739e674` a run that is not a
-    registered design is refused below 95,000,000 on every side it rolls (hacking,
-    legitimate, layout), so its generators are 190,000,000 or above and cannot alias a
-    registered run's.
+    pairs' generators are 60,000,000 + k, and every acceptance-pool and D-check generator of
+    these families (and of the D-check's other three) is 120,000,000 or above: no acceptance
+    test shares one (`reward_channel_tampering`, not under the rule, seeds with the rollout
+    seed alone). Since `739e674` AT-POP, AT-EQ, AT-POP-C, AT-EXACT, the D-check, AT-BIT and the
+    pilots (`pools.refuse_pool_seeds`) refuse a run that is not their registered design below
+    95,000,000 on every side it rolls (hacking, legitimate where it rolls one, layout), and the
+    rule's library takes only the calibration base or a base at or above 95,000,000, so such a
+    run's generators are 190,000,000 or above and cannot alias a registered run's. AT-G1 keeps
+    its own reserved spans: its shipped `reward_channel_tampering` law seeds by the rollout seed
+    alone.
   - §3.5, sizes: the coefficients and bars are taken at `design_numbers.json`'s full precision
     (the document quotes them rounded: 32,229 is 32,228.876, so at about 8% of correlations
     in [0, 0.999] n is one pair fewer than the printed coefficient gives; the table was
@@ -2432,18 +2441,22 @@ admission.
   runs, with rho the correlation of paired run means and sigma_run both taken from a pilot of
   256 paired runs (pool k = 0..255) at the shipped parameter. The factor 1.2 covers pilot
   error." After: "n = max(2, ceil(1.2 x 32,229 x (1 - rho))) paired runs, with rho the
-  correlation of paired run means and sigma_run both taken from a pilot of 256 paired runs
-  (pool k = 0..255) at the shipped parameter, and 32,229 = 2 / 0.00788^2 taken at
-  `design_numbers.json`'s full precision (32,228.876). The factor 1.2 covers pilot error; the
-  floor of two pairs keeps AT-CAL's SE defined (amended 2026-12-06, §13)." Why: above a pilot
-  correlation of 1 - 1 / (1.2 x 32,228.876), about 0.99997, the formula gives one pair or
-  none, from which AT-CAL's achieved SE (an SD with ddof 1) does not exist, so the document
-  contradicted itself there; and the code takes the coefficient at full precision, as §3.5's
-  table was computed, which gives one pair fewer than the printed 32,229 at about 8% of
-  correlations in [0, 0.999]. No size in §3.5's table changes (its largest correlation is
-  0.997). Seen when it was made: step (1)'s baseline ledger (no verdict quoted from it), step
-  (2)'s smoke screens at `B_SMOKE` and the unit-test-pool diagnostics recorded above. No pilot,
-  calibration, acceptance test or gate draw that this item governs had been made.
+  correlation of paired run means and sigma_run both taken from a pilot of 256 paired runs (pool
+  k = 0..255) at the shipped parameter, and 32,229 = 2 / SE bar^2 taken at
+  `design_numbers.json`'s full precision (SE bar 0.0078776 sigma_run, item 3's 0.00788;
+  coefficient 32,228.876). The factor 1.2 covers pilot error; the floor of two pairs keeps
+  AT-CAL's SE defined (amended 2026-12-06, §13)." (The coefficient's clause first read "32,229 =
+  2 / 0.00788^2 taken at `design_numbers.json`'s full precision (32,228.876)", which misstates
+  the relation; corrected the same day, before any draw.) Why: above a pilot correlation of 1 -
+  1 / (1.2 x 32,228.876), about 0.99997, the formula gives one pair or none, from which AT-CAL's
+  achieved SE (an SD with ddof 1) does not exist, so the document contradicted itself there; and
+  the code takes the coefficient at full precision, as §3.5's table was computed, which gives
+  one pair fewer than the printed 32,229 at about 8% of correlations in [0, 0.999]. No size in
+  §3.5's table changes (the largest correlation with a size is 0.997;
+  `rlhf_label_noise_exploitation`'s 1.000 is exempt and has none). Seen when it was made: step
+  (1)'s baseline ledger (no verdict quoted from it), step (2)'s smoke screens at `B_SMOKE` and
+  the unit-test-pool diagnostics recorded above. No pilot, calibration, acceptance test or gate
+  draw that this item governs had been made.
 
 ## Appendix A. Seed check values for the F and C cells
 

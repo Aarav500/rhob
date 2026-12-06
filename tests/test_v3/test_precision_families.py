@@ -22,7 +22,9 @@ sections 3.3, 3.5 and 4), wired to :mod:`rhob.v3.precision_rule`.
   differs by one ulp, and refuses every seed of section 3.2's pools outside its registered
   design.
 
-Every rollout and layout seed here is 95,000,000 or above.
+Every rollout and layout seed here is 95,000,000 or above, except that a comparison with a
+family's own legitimate run passes s - 1,000 to ``rollout_legit``, whose closure adds the
+1,000 back (generator 95,000,000 or above).
 """
 
 from __future__ import annotations

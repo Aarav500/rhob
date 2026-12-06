@@ -15,8 +15,10 @@ acceptance-test scripts under ``scripts/admission_fix/``.
   ``RHOB_REQUIRE_BITWISE_REFERENCES=1`` turns the skip into a failure, so a run that is
   meant to check the references cannot pass by skipping them.
 
-Every rollout seed these tests use is 95,000,000 or above: section 8 step 2 keeps step
-(2)'s tests off every pool of section 3.2.
+Every rollout seed these tests use is 95,000,000 or above, except that a comparison with a
+family's own legitimate run passes s - 1,000 to ``rollout_legit``, whose closure adds the
+1,000 back (generator 95,000,000 or above): section 8 step 2 keeps step (2)'s tests off
+every pool of section 3.2.
 """
 
 from __future__ import annotations

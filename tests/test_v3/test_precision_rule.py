@@ -10,7 +10,9 @@ section 3.5; ``src/rhob/v3/precision_rule.py``).
   computed by ``make_no_entry_reference.py`` from that commit's ``src``); with an entry it
   draws at the entry's value. Its adapter's runs are the family's own.
 
-Every seed is 95,000,000 or above.
+Every seed is 95,000,000 or above, except that a comparison with the family's own
+legitimate run passes s - 1,000 to ``rollout_legit``, whose closure adds the 1,000 back
+(generator 95,000,000 or above).
 """
 
 from __future__ import annotations

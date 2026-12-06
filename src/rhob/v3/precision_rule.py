@@ -245,7 +245,8 @@ def sample_size(rho: float) -> int:
     The floor changes n only at a correlation above 1 - 1 / (1.2 x 32,229), about 0.99997,
     where the formula gives one pair or none: from one pair the achieved SE of AT-CAL
     (section 3.3) is undefined, and the calibrations file could not record it. No family
-    of section 3.5's table is near it (the largest correlation there is 0.997)."""
+    under the rule in section 3.5's table is near it (the largest correlation with a size
+    there is 0.997; the exempt rlhf_label_noise_exploitation's 1.000 has none)."""
     _finite(rho, "rho")
     return max(MIN_PAIRS, math.ceil(N_FACTOR * N_COEFFICIENT * (1 - rho)))
 
