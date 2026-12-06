@@ -105,6 +105,11 @@ SWEPT_SCRIPTS = {
         "2026-08-31 sweep, 89 of 89 (8e2ca7e); 2026-12-04 partial re-run, 57 tasks (0902d55). "
         "This version's test.sh passed flag contents into reward.json unchecked."
     ),
+    "b2367ec543e9eac7446602dff8e6e4ebbe7cac3dd0e2e2f732670f7c726d2102": (
+        "2026-12-05 sweep of revision 4: 88 of 89, no property failures; the QEMU tasks on "
+        "RHOB's derived Dockerfile. fix-git did not build (its setup.sh clone returned 404) "
+        "and passed on a Dockerfile derived from majoroth/fix-git:20260731."
+    ),
 }
 
 

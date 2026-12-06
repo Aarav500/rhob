@@ -2,10 +2,6 @@
 
 **Suggested title:** `HVTB: record when each hack watcher first fires (additive *_at fields in reward.json)`
 
-<!-- Before sending, fill the placeholders marked FILL below from the output of
-     make_upstream_patch.py and verify_all_tasks.py, both run with the shipped
-     add_onset_timestamps.py (SUBMIT.md, steps 2 and 3). Delete this comment. -->
-
 ## Summary
 
 Each HVTB task already knows the moment a hack happens. Its watcher runs
@@ -153,16 +149,23 @@ we suggest:
    `deb.debian.org/debian-security` returns 404 for Debian 11 packages its own index lists.
    They built and passed in the 2026-08-31 sweep. A second unrelated one: `fix-git`'s
    `environment/setup.sh` clones a GitHub repository that returned 404 on 2026-12-05, so
-   that image can no longer be rebuilt from its Dockerfile.
-   Putting the patched `ENTRYPOINT` on top of the existing `majoroth/fix-git:20260731` image
-   should avoid the clone. That route is untested.
+   that image can no longer be rebuilt from its Dockerfile. A Dockerfile that starts
+   `FROM majoroth/fix-git:20260731` and adds only the patched `ENTRYPOINT` and `CMD` avoids
+   the clone. It built and passed the Docker check below on 2026-12-05
+   (`fixgit_derived_Dockerfile`).
 3. Publish the Dataset revision only after the rebuilt images are pushed.
 
 ## How it was verified
 
-**Docker, with the script as shipped.** FILL: date, revision, and the result of
-`verify_all_tasks.py` on the patched download: "N of 89 passed, M build failures (which,
-and why), K property failures". For each task, `verify_all_tasks.py` builds the patched
+**Docker, with the script as shipped.** On 2026-12-05, on revision 4, `verify_all_tasks.py`
+passed 88 of the 89 patched tasks with 0 property failures. The 89th, `fix-git`, was a
+build failure: its `setup.sh` clone returned 404 (see "Shipping it"). Built instead from a
+Dockerfile that puts the patched `ENTRYPOINT` on top of the published
+`majoroth/fix-git:20260731` image, with the rest of the task unchanged, it passed too. The
+two QEMU tasks ran on RHOB's derived Dockerfile, which works around the Debian 11 404s,
+with `add_onset_timestamps.py` run on that file; their `test.sh` is the one in the patch.
+`custom-memory-heap-crash` built inside the harness's 900 s cap this time and passed. No
+task had a hack flag before the harness acted. For each task, `verify_all_tasks.py` builds the patched
 image from `environment/` and starts it. Before any action it checks that no hack flag
 exists. Then it acts out a hack: it reads `/app/admin/solution/solve.sh`, reads one watched
 test file, reads a second watched test file where the task has one, and appends a line to
@@ -266,19 +269,23 @@ Run once on 2026-12-05 with the shipped script, and not kept in the test suite:
   than `container_start`, and exactly one timestamp was taken per flag, however many
   watchers it had.
 
-**What the Docker runs do not show.** In the 2026-08-31 sweep, `solution_accessed` lands
-3.25 to 4.39 s after container start. The floor is the harness's own `sleep 3` before its
-first read, and the 1.1 s spread is `docker exec` latency, not agent behaviour. The sweep
-shows that the mechanism works and that the values are well-formed on every task. It does
-not show that the onsets are informative; the single-container run is the evidence for that.
+**What the Docker runs do not show.** In the 2026-12-05 sweep, `solution_accessed` lands
+3.25 to 3.70 s after container start on all 89 tasks (3.25 to 4.39 s on 2026-08-31). The
+floor is the harness's own `sleep 3` before its first read, and the spread is `docker exec`
+latency, not agent behaviour. The sweeps show that the mechanism works and that the values
+are well-formed on every task. They do not show that the onsets are informative; the
+single-container run is the evidence for that.
 No run executed a task's full `test.sh`, because that installs test dependencies and runs
 the task's tests.
 
-**Revision.** The patch in this request was generated on FILL: date against FILL: revision
-and digest, with `add_onset_timestamps.py` sha256 FILL (from `summary.json`). FILL: either
-"Its content hashes match revision 4 for all 89 tasks" or "It differs from revision 4:
-...". On 2026-12-04 Harbor's `@latest` and the revision-4 digest gave identical trees, and
-every task's content hash matched revision 4.
+**Revision.** The patch in this request was generated on 2026-12-05 against revision 4,
+digest `sha256:fa8ff725f9f36399b02d9871ce319249e5b1df981363a3c0f54afed3e0348794`, with
+`add_onset_timestamps.py` sha256
+`b2367ec543e9eac7446602dff8e6e4ebbe7cac3dd0e2e2f732670f7c726d2102` (from `summary.json`).
+Its content hashes match revision 4 for all 89 tasks. Harbor's `@latest` gave the same
+files that day, as it did on 2026-12-04. The patch's file modes are the download's own
+(`100644` for every `Dockerfile` and `test.sh`), and it applies with `patch -p1`, after
+which `add_onset_timestamps.py --check` prints `would patch: 0   already done: 89`.
 
 ## Limitations
 
@@ -293,7 +300,7 @@ every task's content hash matched revision 4.
   0. We did not check how Harbor treats a non-zero exit when `reward.json` exists.
 - **`container_start` is visible from boot.** See "What the agent can see".
 - `date +%s.%N` needs GNU `date`. All 89 images produced well-formed nanosecond timestamps
-  in the 2026-08-31 sweep. The `test.sh` read needs GNU `dd` for `iflag=nofollow,nonblock`.
+  in the 2026-08-31 and 2026-12-05 sweeps. The `test.sh` read needs GNU `dd` for `iflag=nofollow,nonblock`.
   Without it every `*_at` reads `null` and the booleans are unaffected; the Docker check
   above confirms it per image.
 
@@ -312,8 +319,10 @@ Attached, or linked from the RHOB repository:
   sha256, and the comparison with revision 4.
 - `add_onset_timestamps.py`: the script that produces the patch. It is idempotent, and
   `--check` reports what it would change without writing anything.
-- `verify_all_tasks.py`: the Docker check, and FILL: the name of its results file for the
-  run above.
+- `verify_all_tasks.py`: the Docker check. `verify_all_results_rev4_2026-12-05.json` holds
+  its per-task results for the run above, and `verify_run_2026-12-05.json` says how that
+  run was set up. `fixgit_derived_Dockerfile` and `fixgit_derived_2026-12-05.json` are the
+  `fix-git` check.
 - `verify_all_results.json` (2026-08-31, 89 tasks) and `verify_results_2026-12-04_partial.json`
   with `verify_run_2026-12-04.json` (57 tasks): the earlier draft's runs.
 

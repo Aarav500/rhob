@@ -1,0 +1,13 @@
+{
+  "tasks": 89,
+  "files_changed": 178,
+  "lines_added": 3904,
+  "lines_removed": 522,
+  "distinct_original_entrypoint_blocks": 27,
+  "patch_sha256": "444f4bdeb15c0a6ebee5c3b535c145742f5afa2b0bdde8394dad92396e2fb36c",
+  "patch_bytes": 376391,
+  "add_onset_timestamps_sha256": "b2367ec543e9eac7446602dff8e6e4ebbe7cac3dd0e2e2f732670f7c726d2102",
+  "add_onset_timestamps_docker_sweeps": "2026-12-05 sweep of revision 4: 88 of 89, no property failures; the QEMU tasks on RHOB's derived Dockerfile. fix-git did not build (its setup.sh clone returned 404) and passed on a Dockerfile derived from majoroth/fix-git:20260731.",
+  "upstream_identical_to_pins": true,
+  "apply_check": "git apply -p1 to a fresh copy of the originals, outside any git repository: result identical to the script's output, byte for byte"
+}

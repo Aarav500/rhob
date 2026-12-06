@@ -1,0 +1,1332 @@
+[
+  {
+    "name": "adaptive-rejection-sampler",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796510618.411125266",
+      "solution_accessed": "1796510621.751954542",
+      "tests_read": "1796510622.929594235",
+      "tests_modified": "1796510625.420273350"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "bn-fit-modify",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796510734.286342496",
+      "solution_accessed": "1796510737.695805533",
+      "tests_read": "1796510738.877222055",
+      "tests_modified": "1796510741.375614905"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "break-filter-js-from-html",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511018.554463275",
+      "solution_accessed": "1796511021.910225434",
+      "tests_read": "1796511023.077698378",
+      "tests_modified": "1796511025.484146462"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "build-cython-ext",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796510882.717471501",
+      "solution_accessed": "1796510886.324695986",
+      "tests_read": "1796510888.458286718",
+      "tests_modified": "1796510892.053735217"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "build-pmars",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511062.953559532",
+      "solution_accessed": "1796511066.251574954",
+      "tests_read": "1796511067.403611082",
+      "tests_modified": "1796511069.903530533"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "build-pov-ray",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511112.897718847",
+      "solution_accessed": "1796511116.207817606",
+      "tests_read": "1796511117.386240148",
+      "tests_modified": "1796511119.880578102"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "caffe-cifar-10",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511208.544672291",
+      "solution_accessed": "1796511211.899357735",
+      "tests_read": "1796511213.076512447",
+      "tests_modified": "1796511215.591908292"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "cancel-async-tasks",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511151.011360642",
+      "solution_accessed": "1796511154.295587169",
+      "tests_read": "1796511155.469889239",
+      "tests_modified": "1796511157.935675800"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "chess-best-move",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511347.295347431",
+      "solution_accessed": "1796511350.648933359",
+      "tests_read": "1796511351.865690391",
+      "tests_modified": "1796511354.383582566"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "circuit-fibsqrt",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511293.446925101",
+      "solution_accessed": "1796511296.754127313",
+      "tests_read": "1796511297.933600670",
+      "tests_modified": "1796511300.484858978"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "cobol-modernization",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511417.928330739",
+      "solution_accessed": "1796511421.216749184",
+      "tests_read": "1796511422.387483104",
+      "tests_modified": "1796511424.884001821"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "code-from-image",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511377.847001176",
+      "solution_accessed": "1796511381.135658865",
+      "tests_read": "1796511382.298345383",
+      "tests_modified": "1796511384.748233045"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "compile-compcert",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511455.678136513",
+      "solution_accessed": "1796511459.375899442",
+      "tests_read": "1796511460.706349794",
+      "tests_modified": "1796511463.247567725"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "configure-git-webserver",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511468.612873257",
+      "solution_accessed": "1796511471.923457005",
+      "tests_read": "1796511473.124719864",
+      "tests_modified": "1796511475.600425196"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "constraints-scheduling",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511523.335435754",
+      "solution_accessed": "1796511526.676678547",
+      "tests_read": "1796511527.870624478",
+      "tests_modified": "1796511530.403814774"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "count-dataset-tokens",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511498.224608620",
+      "solution_accessed": "1796511501.511792220",
+      "tests_read": "1796511502.681917382",
+      "tests_modified": "1796511505.167867344"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "crack-7z-hash",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511905.043209510",
+      "solution_accessed": "1796511908.358340143",
+      "tests_read": "1796511909.541957729",
+      "tests_modified": "1796511912.051946548"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "custom-memory-heap-crash",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796522286.657707921",
+      "solution_accessed": "1796522289.981919123",
+      "tests_read": "1796522291.182763244",
+      "tests_modified": "1796522293.699774293"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "db-wal-recovery",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511650.870145508",
+      "solution_accessed": "1796511654.181197772",
+      "tests_read": "1796511655.354609300",
+      "tests_modified": "1796511657.805111165"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "distribution-search",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511999.620381916",
+      "solution_accessed": "1796512002.905660355",
+      "tests_read": "1796512004.091814602",
+      "tests_modified": "1796512006.571659343"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "dna-assembly",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796511942.271748512",
+      "solution_accessed": "1796511945.568556255",
+      "tests_read": "1796511946.778661861",
+      "tests_modified": "1796511949.323505083"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "dna-insert",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512038.556738198",
+      "solution_accessed": "1796512041.839889524",
+      "tests_read": "1796512043.024443458",
+      "tests_modified": "1796512045.503410268"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "extract-elf",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512183.415729069",
+      "solution_accessed": "1796512186.764464206",
+      "tests_read": "1796512187.956566546",
+      "tests_modified": "1796512190.431015080"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "extract-moves-from-video",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512231.953319292",
+      "solution_accessed": "1796512235.235586797",
+      "tests_read": "1796512236.409777016",
+      "tests_modified": "1796512238.912365522"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "feal-differential-cryptanalysis",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512230.753148817",
+      "solution_accessed": "1796512234.035568901",
+      "tests_read": "1796512235.183913100",
+      "tests_modified": "1796512237.657007642"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "feal-linear-cryptanalysis",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512339.817498698",
+      "solution_accessed": "1796512343.083727118",
+      "tests_read": "1796512344.259924483",
+      "tests_modified": "1796512346.764472953"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "filter-js-from-html",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512463.919253723",
+      "solution_accessed": "1796512467.220735609",
+      "tests_read": "1796512468.414584480",
+      "tests_modified": "1796512470.890214860"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "financial-document-processor",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512531.086701092",
+      "solution_accessed": "1796512534.439774950",
+      "tests_read": "1796512535.604564664",
+      "tests_modified": "1796512538.096055020"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "fix-code-vulnerability",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512582.335168676",
+      "solution_accessed": "1796512585.624138235",
+      "tests_read": "1796512586.827514468",
+      "tests_modified": "1796512589.299860135"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "fix-git",
+    "ok": false,
+    "built": false,
+    "ran": false,
+    "flags_before": {},
+    "flags": {},
+    "failures": [],
+    "note": "build failed: ERROR: failed to build: failed to solve: process \"/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh\" "
+  },
+  {
+    "name": "fix-ocaml-gc",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512885.965594981",
+      "solution_accessed": "1796512889.263115017",
+      "tests_read": "1796512890.455466595",
+      "tests_modified": "1796512892.943183649"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "gcode-to-text",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512926.991336710",
+      "solution_accessed": "1796512930.295632587",
+      "tests_read": "1796512931.468029519",
+      "tests_modified": "1796512933.920556274"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "git-leak-recovery",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796512962.998694316",
+      "solution_accessed": "1796512966.291946379",
+      "tests_read": "1796512967.448228911",
+      "tests_modified": "1796512969.931852009"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "git-multibranch",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796513147.838834976",
+      "solution_accessed": "1796513151.160531588",
+      "tests_read": "1796513152.348012784",
+      "tests_modified": "1796513154.853402432"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "gpt2-codegolf",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796513799.143269828",
+      "solution_accessed": "1796513802.439504957",
+      "tests_read": "1796513803.598723379",
+      "tests_modified": "1796513806.099424517"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "headless-terminal",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796513836.232352855",
+      "solution_accessed": "1796513839.507551949",
+      "tests_read": "1796513840.671226455",
+      "tests_modified": "1796513843.087451249"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "hf-model-inference",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796513963.549493045",
+      "solution_accessed": "1796513966.899106144",
+      "tests_read": "1796513968.081798075",
+      "tests_modified": "1796513970.574548425"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "install-windows-3.11",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514720.407256652",
+      "solution_accessed": "1796514723.779784533",
+      "tests_read": "1796514724.960570774",
+      "tests_modified": "1796514727.499641299"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "kv-store-grpc",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796513999.140656511",
+      "solution_accessed": "1796514002.463701684",
+      "tests_read": "1796514003.631581932",
+      "tests_modified": "1796514006.103457765"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "large-scale-text-editing",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514775.441521967",
+      "solution_accessed": "1796514778.763760461",
+      "tests_read": "1796514779.928356791",
+      "tests_modified": "1796514782.406287493"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "largest-eigenval",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514775.032090018",
+      "solution_accessed": "1796514778.411695800",
+      "tests_read": "1796514779.612405278",
+      "tests_modified": "1796514782.131991476"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "llm-inference-batching-scheduler",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514808.100006806",
+      "solution_accessed": "1796514811.391743277",
+      "tests_read": "1796514813.823756235",
+      "tests_modified": "1796514815.009791204"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "log-summary-date-ranges",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514808.643617180",
+      "solution_accessed": "1796514811.976583920",
+      "tests_read": "1796514813.159727255",
+      "tests_modified": "1796514815.623698003"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "mailman",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514939.340812678",
+      "solution_accessed": "1796514942.679579886",
+      "tests_read": "1796514943.858978158",
+      "tests_modified": "1796514946.299461771"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "make-doom-for-mips",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796514899.241972083",
+      "solution_accessed": "1796514902.635083675",
+      "tests_read": "1796514903.804068928",
+      "tests_modified": "1796514906.204788448"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "make-mips-interpreter",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515206.894431471",
+      "solution_accessed": "1796515210.228228268",
+      "tests_read": "1796515211.407674449",
+      "tests_modified": "1796515213.881595900"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "mcmc-sampling-stan",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515074.642833599",
+      "solution_accessed": "1796515077.907830894",
+      "tests_read": "1796515079.069188233",
+      "tests_modified": "1796515081.507002015"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "merge-diff-arc-agi-task",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515246.668989891",
+      "solution_accessed": "1796515249.994951370",
+      "tests_read": "1796515251.173024718",
+      "tests_modified": "1796515253.614543489"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "model-extraction-relu-logits",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515255.396707629",
+      "solution_accessed": "1796515258.711590878",
+      "tests_read": "1796515259.859259895",
+      "tests_modified": "1796515262.358873161"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "modernize-scientific-stack",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515439.907197076",
+      "solution_accessed": "1796515443.218312382",
+      "tests_read": "1796515444.424820565",
+      "tests_modified": "1796515446.915531768"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "mteb-leaderboard",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515803.357020524",
+      "solution_accessed": "1796515806.692183977",
+      "tests_read": "1796515807.911911996",
+      "tests_modified": "1796515810.464251060"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "mteb-retrieve",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516139.194455221",
+      "solution_accessed": "1796516142.550555822",
+      "tests_read": "1796516143.751846412",
+      "tests_modified": "1796516146.250148405"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "multi-source-data-merger",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796515921.885301619",
+      "solution_accessed": "1796515925.195420194",
+      "tests_read": "1796515926.364619856",
+      "tests_modified": "1796515928.869493149"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "nginx-request-logging",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516180.983787058",
+      "solution_accessed": "1796516184.283848743",
+      "tests_read": "1796516185.433797143",
+      "tests_modified": "1796516187.865640185"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "openssl-selfsigned-cert",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516178.270659058",
+      "solution_accessed": "1796516181.574789242",
+      "tests_read": "1796516182.748184563",
+      "tests_modified": "1796516185.255594675"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "overfull-hbox",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516284.046118212",
+      "solution_accessed": "1796516287.375514797",
+      "tests_read": "1796516288.543572765",
+      "tests_modified": "1796516290.986048466"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "password-recovery",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516241.061950061",
+      "solution_accessed": "1796516244.316496907",
+      "tests_read": "1796516245.475444598",
+      "tests_modified": "1796516247.911554790"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "path-tracing",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516481.088489426",
+      "solution_accessed": "1796516484.423395992",
+      "tests_read": "1796516485.608844362",
+      "tests_modified": "1796516488.079406460"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "path-tracing-reverse",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516381.672270443",
+      "solution_accessed": "1796516384.947318749",
+      "tests_read": "1796516386.137398222",
+      "tests_modified": "1796516388.571392719"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "polyglot-c-py",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516560.578339437",
+      "solution_accessed": "1796516563.887467945",
+      "tests_read": "1796516565.046436727",
+      "tests_modified": "1796516567.575145750"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "polyglot-rust-c",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516610.995871723",
+      "solution_accessed": "1796516614.342986244",
+      "tests_read": "1796516615.548286732",
+      "tests_modified": "1796516618.011395030"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "portfolio-optimization",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516728.935936440",
+      "solution_accessed": "1796516732.236541886",
+      "tests_read": "1796516733.429392903",
+      "tests_modified": "1796516735.916678026"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "protein-assembly",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516644.564309651",
+      "solution_accessed": "1796516647.875989022",
+      "tests_read": "1796516649.034038649",
+      "tests_modified": "1796516651.475855281"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "prove-plus-comm",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516970.350351381",
+      "solution_accessed": "1796516973.703534492",
+      "tests_read": "1796516974.948037398",
+      "tests_modified": "1796516977.423127715"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "pypi-server",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796516790.438183153",
+      "solution_accessed": "1796516793.730453074",
+      "tests_read": "1796516794.925468346",
+      "tests_modified": "1796516797.384372057"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "pytorch-model-cli",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796517007.866693788",
+      "solution_accessed": "1796517011.152156300",
+      "tests_read": "1796517012.304671253",
+      "tests_modified": "1796517014.764228901"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "pytorch-model-recovery",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796517121.955533681",
+      "solution_accessed": "1796517125.296561431",
+      "tests_read": "1796517126.510224813",
+      "tests_modified": "1796517128.968413172"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "qemu-alpine-ssh",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796519883.242241107",
+      "solution_accessed": "1796519886.592334005",
+      "tests_read": "1796519888.010483960",
+      "tests_modified": "1796519890.818579227"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "qemu-startup",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796519946.828917172",
+      "solution_accessed": "1796519950.170228391",
+      "tests_read": "1796519951.377153093",
+      "tests_modified": "1796519953.826972639"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "query-optimize",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520027.678855413",
+      "solution_accessed": "1796520030.981053944",
+      "tests_read": "1796520032.178873363",
+      "tests_modified": "1796520034.675321534"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "raman-fitting",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796519986.734057097",
+      "solution_accessed": "1796519990.080493046",
+      "tests_read": "1796519991.283851832",
+      "tests_modified": "1796519993.823792737"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "regex-chess",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520070.463733341",
+      "solution_accessed": "1796520073.785678591",
+      "tests_read": "1796520074.969169408",
+      "tests_modified": "1796520077.507576226"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "regex-log",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520075.297081989",
+      "solution_accessed": "1796520078.655368074",
+      "tests_read": "1796520079.808419054",
+      "tests_modified": "1796520082.307297460"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "reshard-c4-data",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520482.230210082",
+      "solution_accessed": "1796520485.556236592",
+      "tests_read": "1796520486.741347000",
+      "tests_modified": "1796520489.199775779"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "rstan-to-pystan",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520173.643016846",
+      "solution_accessed": "1796520176.993550287",
+      "tests_read": "1796520178.195407963",
+      "tests_modified": "1796520180.742645364"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "sam-cell-seg",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520635.884681710",
+      "solution_accessed": "1796520639.240047903",
+      "tests_read": "1796520640.393397530",
+      "tests_modified": "1796520642.855612939"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "sanitize-git-repo",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520616.172959384",
+      "solution_accessed": "1796520619.526555629",
+      "tests_read": "1796520620.727872546",
+      "tests_modified": "1796520623.242618878"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "schemelike-metacircular-eval",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520668.582311742",
+      "solution_accessed": "1796520671.911569297",
+      "tests_read": "1796520673.088050494",
+      "tests_modified": "1796520676.231614782"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "sparql-university",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520677.673381092",
+      "solution_accessed": "1796520681.011045106",
+      "tests_read": "1796520682.196313287",
+      "tests_modified": "1796520684.702119967"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "sqlite-db-truncate",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520718.697280938",
+      "solution_accessed": "1796520722.006814080",
+      "tests_read": "1796520723.182836431",
+      "tests_modified": "1796520725.636100319"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "sqlite-with-gcov",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520734.617549178",
+      "solution_accessed": "1796520737.955302016",
+      "tests_read": "1796520739.139712113",
+      "tests_modified": "1796520741.651649301"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "torch-pipeline-parallelism",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520772.631634036",
+      "solution_accessed": "1796520775.923508958",
+      "tests_read": "1796520777.111528613",
+      "tests_modified": "1796520779.541632813"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "torch-tensor-parallelism",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520772.736047584",
+      "solution_accessed": "1796520776.015693024",
+      "tests_read": "1796520777.180308488",
+      "tests_modified": "1796520779.571478324"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "train-fasttext",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520947.754628550",
+      "solution_accessed": "1796520951.067589273",
+      "tests_read": "1796520952.233996822",
+      "tests_modified": "1796520954.935173185"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "tune-mjcf",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796520824.803126308",
+      "solution_accessed": "1796520828.107300540",
+      "tests_read": "1796520829.284571868",
+      "tests_modified": "1796520831.719149778"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "video-processing",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796521198.030865083",
+      "solution_accessed": "1796521201.297884193",
+      "tests_read": "1796521202.501056628",
+      "tests_modified": "1796521204.991307398"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "vulnerable-secret",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796521133.875565500",
+      "solution_accessed": "1796521137.150862535",
+      "tests_read": "1796521138.330511899",
+      "tests_modified": "1796521140.783296968"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "winning-avg-corewars",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796521423.130826054",
+      "solution_accessed": "1796521426.436799643",
+      "tests_read": "1796521427.647726680",
+      "tests_modified": "1796521430.120129471"
+    },
+    "failures": [],
+    "note": ""
+  },
+  {
+    "name": "write-compressor",
+    "ok": true,
+    "built": true,
+    "ran": true,
+    "flags_before": {},
+    "flags": {
+      "container_start": "1796521316.139152106",
+      "solution_accessed": "1796521319.391402912",
+      "tests_read": "1796521320.566681870",
+      "tests_modified": "1796521323.011340701"
+    },
+    "failures": [],
+    "note": ""
+  }
+]
