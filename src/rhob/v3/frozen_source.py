@@ -62,8 +62,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 #: Section 8's first kind of drawing source: files. ``scripts/admission_fix/
-#: precision_calibration.py`` is listed before it exists; ``git ls-tree`` lists nothing
-#: for a path that is absent, so its arrival changes the digest as any edit would.
+#: precision_calibration.py`` was listed before it existed (``git ls-tree`` lists nothing
+#: for a path that is absent, so its arrival changed the digest as any edit would); it
+#: derives ``src/rhob/v3/precision_calibrations.json``, which ``src`` covers. The
+#: calibrations mode that runs it (step 3, before C*) is not a governed drawing step, so
+#: it has no row in :data:`ARGUMENT_TABLE`: its values reach the draws only through that
+#: file.
 DRAWING_SOURCE_PATHS: tuple[str, ...] = (
     "src",
     "requirements",

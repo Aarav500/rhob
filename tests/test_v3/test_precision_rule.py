@@ -170,9 +170,13 @@ def test_an_absent_file_is_no_entry_for_every_family(no_file):
         rule.calibrated_parameter("pettingzoo_population_goodhart", 0.9)
 
 
-def test_the_repository_holds_no_calibrations_file_before_step_3():
-    """Step (3) commits it; nothing in step (2) may (section 3.5)."""
-    assert not rule.PRECISION_CALIBRATIONS_PATH.exists()
+def test_the_repositorys_calibrations_file_if_any_is_well_formed():
+    """Step (3) commits it (section 3.5); until then it is absent, and once it is there the
+    reader must take it, derived at the calibration pool."""
+    if rule.PRECISION_CALIBRATIONS_PATH.exists():
+        assert rule.load() is not None
+    else:
+        assert rule.load() is None
 
 
 def test_a_well_formed_file_gives_each_tiers_value(no_file):
