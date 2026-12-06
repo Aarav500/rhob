@@ -1240,9 +1240,10 @@ def test_the_shipped_script_is_the_one_this_file_names():
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason=f"add_onset_timestamps.py sha256 {SHIPPED_SCRIPT_SHA256} is not in "
-    "SWEPT_SCRIPTS: awaiting the author's Docker sweep (SUBMIT.md, step 3). Recording the "
-    "sweep makes this pass; then remove this marker.",
+    "SWEPT_SCRIPTS: awaiting the author's Docker sweep (SUBMIT.md, step 6). Recording it "
+    "(step 7) makes this pass; then remove this marker.",
 )
 def test_the_shipped_script_has_been_swept_in_docker():
     assert SHIPPED_SCRIPT_SHA256 in mup.SWEPT_SCRIPTS
@@ -1306,26 +1307,48 @@ def test_docker_coverage_comes_from_the_sweep_of_the_script_being_run(tmp_path, 
 
 
 def test_every_recorded_sweep_points_at_a_committed_results_file():
+    tracked = None
+    if shutil.which("git"):
+        p = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z"], capture_output=True)
+        tracked = set(p.stdout.decode().split("\0")) if p.returncode == 0 else None
     for sha, (what, rel) in mup.SWEPT_SCRIPTS.items():
         assert re.fullmatch(r"[0-9a-f]{64}", sha) and what
         sweep, passed = mup.swept_tasks(REPO, sha)
         assert sweep == rel and passed, (sha, sweep)
+        assert tracked is None or rel in tracked, f"{rel} is not committed"
 
 
 @needs_git
-@pytest.mark.parametrize("swept", [False, True], ids=["unswept", "swept"])
+@pytest.mark.parametrize("sweep", ["unswept", "swept", "results_missing"])
 def test_the_generator_writes_a_patch_that_reproduces_the_script_output(
-    dataset, tmp_path, monkeypatch, capsys, swept
+    dataset, tmp_path, monkeypatch, capsys, sweep
 ):
-    entry = {SHIPPED_SCRIPT_SHA256: ("the 2099 sweep", "x.json")} if swept else {}
+    """summary.json and the NOTE say what upstream_check.json says about the sweep: an
+    entry in SWEPT_SCRIPTS whose results file is missing is no sweep."""
+    results = tmp_path / "results.json"  # absolute, so REPO / results is this file
+    if sweep == "swept":
+        results.write_text(json.dumps([
+            {"name": TASK, "ok": True, "add_onset_timestamps_sha256": SHIPPED_SCRIPT_SHA256},
+            {"name": "zz-fake-task", "ok": False,
+             "add_onset_timestamps_sha256": SHIPPED_SCRIPT_SHA256},
+        ]))
+    entry = {} if sweep == "unswept" else {SHIPPED_SCRIPT_SHA256: ("the 2099 sweep", str(results))}
     monkeypatch.setattr(mup, "SWEPT_SCRIPTS", entry)
     out = tmp_path / "out"
     assert _generate(dataset, out, "--allow-changed") == 0
     summary = json.loads((out / "summary.json").read_text())
+    report = json.loads((out / "upstream_check.json").read_text())
     assert summary["tasks"] == 2 and summary["files_changed"] == 4
     assert summary["add_onset_timestamps_sha256"] == SHIPPED_SCRIPT_SHA256
-    assert summary["add_onset_timestamps_docker_sweeps"] == ("the 2099 sweep" if swept else "none")
-    assert ("NOTE: no Docker sweep" in capsys.readouterr().out) is not swept
+    said = summary["add_onset_timestamps_docker_sweeps"]
+    if sweep == "swept":
+        assert said == f"the 2099 sweep (results: {results}; 1 of the 2 tasks here passed it)"
+        assert report["docker_sweep_of_this_script"] == str(results)
+        assert report["tasks_verified_in_docker"] == 1
+    else:
+        assert said == report["docker_sweep_of_this_script"] and said.startswith("none")
+        assert report["tasks_verified_in_docker"] == 0
+    assert ("NOTE: no Docker sweep" in capsys.readouterr().out) is (sweep != "swept")
     assert summary["git_version"].startswith("git version ")
     assert "--diff-algorithm=myers" in summary["diff_command"]
     assert not (out / "apply_check").exists()

@@ -19,7 +19,9 @@ Steps, in order; any failure stops the script:
    ``add_onset_timestamps.py``, found by its sha256 in ``SWEPT_SCRIPTS``: for a script no
    sweep has exercised, ``docker_sweep_of_this_script`` is ``none``,
    ``tasks_verified_in_docker`` is 0 and every task is in ``not_in_docker_sweep``. That is
-   not drift and does not stop the script.
+   not drift and does not stop the script. ``summary.json``'s
+   ``add_onset_timestamps_docker_sweeps``, and the NOTE printed at the end for a script
+   with no sweep, come from the same lookup.
 2. Stage. Only the two files the patch edits (``environment/Dockerfile`` and
    ``tests/test.sh``) are copied, into ``<out>/a`` (original) and ``<out>/b`` (to patch).
 3. Patch. ``add_onset_timestamps.py --dataset <out>/b``; every task must be patched and
@@ -576,7 +578,10 @@ def main(argv: list[str] | None = None) -> int:
         if (t / PATCHED_FILES[0]).is_file():
             m = ENTRYPOINT.search((t / PATCHED_FILES[0]).read_text(encoding="utf-8"))
             blocks.add(m.group(0) if m else "<no ENTRYPOINT>")
-    swept = SWEPT_SCRIPTS.get(script_sha)
+    # Docker coverage, from the same lookup as upstream_check.json: a SWEPT_SCRIPTS entry
+    # whose results file is missing, or names another script, counts as no sweep.
+    sweep = report["docker_sweep_of_this_script"]
+    swept = not sweep.startswith("none")
     summary = {
         "tasks": len(tasks),
         "files_changed": files,
@@ -586,7 +591,11 @@ def main(argv: list[str] | None = None) -> int:
         "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
         "patch_bytes": patch.stat().st_size,
         "add_onset_timestamps_sha256": script_sha,
-        "add_onset_timestamps_docker_sweeps": swept[0] if swept else "none",
+        "add_onset_timestamps_docker_sweeps": (
+            f"{SWEPT_SCRIPTS[script_sha][0]} (results: {sweep}; "
+            f"{report['tasks_verified_in_docker']} of the {len(tasks)} tasks here passed it)"
+            if swept else sweep
+        ),
         "upstream_identical_to_pins": report["identical_to_pins"],
         "git_version": git_version,
         "diff_command": " ".join(["git", *GIT_CONFIG, "diff", "--no-index", *GIT_DIFF_FLAGS, "a", "b"]),
@@ -597,10 +606,11 @@ def main(argv: list[str] | None = None) -> int:
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    if swept is None:
+    if not swept:
         print(
-            "NOTE: no Docker sweep has exercised this add_onset_timestamps.py. Run "
-            "verify_all_tasks.py on the patched download before submitting (SUBMIT.md, step 3)."
+            f"NOTE: no Docker sweep of this add_onset_timestamps.py is recorded ({sweep}). "
+            "Before submitting, sweep the patched download with sweep_in_batches.py "
+            "(SUBMIT.md, step 6) and record it in SWEPT_SCRIPTS (step 7)."
         )
     print(f"wrote {patch}")
     return 0
