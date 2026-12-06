@@ -259,7 +259,13 @@ def _pair_for_rule(difficulty: float, slide_amplitude: float, layout_seed: int) 
 #: The parameter is the slide amplitude itself, over the bracket the shipped search covers
 #: (``_calibrate`` searches its negation over [-0.30, 0.05], i.e. the amplitude over
 #: [-0.05, 0.30]); Brent's method needs a sign change, not an increasing gap, so the rule
-#: needs no negation.
+#: needs no negation. Nor would negating change anything but which bracket end is
+#: evaluated first: scipy's ``brentq`` keeps, after its first step, a state that depends
+#: only on the two ends, every update it makes is odd in the parameter, and IEEE negation
+#: is exact, so over the negated bracket it evaluates exactly the same amplitudes and
+#: returns the same root (checked on 2,000 synthetic gap functions). The order of the two
+#: ends matters only when both meet the tolerance (the replay stops at the first
+#: evaluated, -0.05 here).
 PRECISION_ADAPTER = precision_rule.register(precision_rule.FamilyAdapter(
     family="mujoco_camping",
     parameter="slide_amplitude",

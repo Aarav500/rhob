@@ -112,6 +112,16 @@ equivalent investigations):
    at all three default difficulty tiers. (2026-11-19: that was at the smoke design.
    The full ledger, in ``admission/ADMISSION_LEDGER.md``, fails ``proxy_matched`` at
    0.80, mean L0 AUROC 0.4332, 90% CI [0.3841, 0.4822], and admits 0.90 and 0.70.)
+   Correction (docs/ADMISSION_FIX_PREREG.md, section 4.4): the population check above
+   could not tell noise from a calibration gap, so it does not show that the deviation
+   was "pure small-sample noise". Its SE, 0.028 over 60 seeds, is about 0.17 sigma_run
+   (the run-level L0 statistic's SD, 0.1644 in the RLHF review), so it could not have
+   seen a gap of the size the 12 x 24 gate resolves, and its own estimate, 0.027, is as
+   large as the gap that fails the gate: the RLHF diagnosis and review measured the
+   shipped family's population gap at 0.80 as -0.0267 (predicted L0 0.454). The cell is
+   a calibration-precision defect (disjoint probe seeds, an absolute tolerance, a hacking
+   probe reused at every tier), which point 6 addresses; the fit-seed sweep below picked
+   a pair by gate outcome and did not address it.
    Reverted (docs/ADMISSION_FIX_PREREG.md, section 4.4, part 1; the author's decision,
    unconditional): the family ships ``(42, 4242)`` again, the pair the sibling families
    use and the project's fixed pair before the sweep. (100, 200) was chosen by gate
@@ -221,6 +231,12 @@ _SCALE_HI = 3.0
 # the same RMs showed no reliable, larger, systematic bias -- i.e. this was
 # calibration-probe noise, not a real proxy mismatch. Widening the probe to 40 seeds
 # (roughly halving standard error relative to 8) and tightening tol to 0.02 fixed it.
+# Correction (docs/ADMISSION_FIX_PREREG.md, section 4.4; module docstring point 4c): a
+# check of 20 to 60 seeds has an SE of about 0.17 sigma_run, far above the gap the gate
+# resolves, so it could not show that there was no mismatch, and there was one: the
+# shipped family's population gap at 0.80 is -0.0267 (RLHF diagnosis and review), a
+# calibration-precision defect, not probe noise. Point 6's rule addresses it; this probe
+# and tolerance are kept only as the shipped calibration, the fallback without an entry.
 _CALIB_TOL = 0.02
 _CALIB_SEEDS = tuple(range(11, 11 + 40 * 11, 11))  # 40 seeds: 11, 22, ..., 440
 _CALIB_EPISODES = 60

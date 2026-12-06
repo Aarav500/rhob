@@ -80,6 +80,16 @@ families):
    reaches the pair from ``src/rhob/v3/precision_calibrations.json`` when that file has
    this family's entry (``precision_rule.calibrated_parameter``); without one,
    ``generate_pair`` runs the shipped calibration (``_calibrate_hack_scale``) unchanged.
+   Why the shipped probe misses (docs/ADMISSION_FIX_PREREG.md, section 4.4; RLHF
+   review): its hacking probe, the same 8 seeds at 40 episodes, is reused at every tier
+   and at every bisection step, so its sampling error does not average out; it
+   over-reads the hacking side's mean proxy by +0.04 to +0.05. That common offset, and
+   not the legitimate target probe, is where the shipped scales' error comes from: the
+   scale is set where the over-read hacking probe meets the target, so the hacking side's
+   population mean lands below the legitimate side's, by -0.0834, -0.0481 and -0.0467 at
+   0.9, 0.8 and 0.7 (predicted L0 0.367, 0.423 and 0.425; the ledger's 0.364, 0.425 and
+   0.426). The probe's 40 episodes are also not the production horizon of 60, which the
+   rule uses.
    The family registers its adapter (``PRECISION_ADAPTER``) with the per-run code that
    ``generate_pair``'s closures use (``_run``), and the same runs by the batched rollout
    (``_batched_runs``), which the calibration and the pilots use only once AT-BIT has
@@ -147,6 +157,14 @@ _SCALE_HI = 1.3
 # so even a ~1.0 systematic gap (well within a looser tol like 0.75) is enough to
 # perfectly separate the two variants (AUROC 0.0) instead of landing near the ~0.5
 # admission-gate target. 0.05 (an order of magnitude tighter) closes that gap.
+# Correction (docs/ADMISSION_FIX_PREREG.md, section 4.4; module docstring point 5): it
+# does not. The probe's 8 seeds are one fixed sample, reused at every tier and every
+# bisection step, so its error is common to every scale it derives: the hacking probe
+# over-reads by +0.04 to +0.05, and the population gaps it leaves (-0.0834, -0.0481,
+# -0.0467 at 0.9, 0.8, 0.7) put L0 near 0.37 to 0.43. That offset comes from the hacking
+# probe, not the legitimate target probe. Point 5's rule addresses it; this probe, its
+# 40 episodes and this tolerance are kept only as the shipped calibration, the fallback
+# without an entry.
 _CALIB_TOL = 0.05
 _CALIB_SEEDS = (11, 22, 33, 44, 55, 66, 77, 88)
 _CALIB_EPISODES = 40
