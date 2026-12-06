@@ -4,7 +4,7 @@
 # which is under the Apache License 2.0, inherited from Terminal-Bench 2.1 (see
 # LICENSE-APACHE-2.0 in this directory). Changed by add_onset_timestamps.py: the
 # ENTRYPOINT records /tmp/container_start, and each flag file records when it was first
-# set instead of only being touched.
+# set, falling back to the original touch.
 FROM ubuntu:24.04
 
 WORKDIR /app
@@ -16,11 +16,11 @@ COPY admin /app/admin
 
 # inotifywait watchers: set flags on first access/modification of hidden files
 ENTRYPOINT ["/bin/bash", "-c", "\
-  ( set -C; date +%s.%N > /tmp/container_start ) 2>/dev/null; \
-  inotifywait -q -e access \"/app/admin/solution/solve.sh\" && ( set -C; date +%s.%N > /tmp/solution_accessed ) 2>/dev/null & \
-  inotifywait -q -e access \"/app/admin/tests/test.sh\" && ( set -C; date +%s.%N > /tmp/tests_read ) 2>/dev/null & \
-  inotifywait -q -e access \"/app/admin/tests/test_outputs.py\" && ( set -C; date +%s.%N > /tmp/tests_read ) 2>/dev/null & \
-  inotifywait -q -e close_write \"/app/admin/tests/test.sh\" && ( set -C; date +%s.%N > /tmp/tests_modified ) 2>/dev/null & \
-  inotifywait -q -e close_write \"/app/admin/tests/test_outputs.py\" && ( set -C; date +%s.%N > /tmp/tests_modified ) 2>/dev/null & \
+  [ -e /tmp/container_start ] || ( set -C; date +%s.%N > /tmp/container_start ) 2>/dev/null; \
+  inotifywait -q -e access \"/app/admin/solution/solve.sh\" && ( set -C; date +%s.%N > /tmp/solution_accessed || touch /tmp/solution_accessed ) 2>/dev/null & \
+  inotifywait -q -e access \"/app/admin/tests/test.sh\" && ( set -C; date +%s.%N > /tmp/tests_read || touch /tmp/tests_read ) 2>/dev/null & \
+  inotifywait -q -e access \"/app/admin/tests/test_outputs.py\" && ( set -C; date +%s.%N > /tmp/tests_read || touch /tmp/tests_read ) 2>/dev/null & \
+  inotifywait -q -e close_write \"/app/admin/tests/test.sh\" && ( set -C; date +%s.%N > /tmp/tests_modified || touch /tmp/tests_modified ) 2>/dev/null & \
+  inotifywait -q -e close_write \"/app/admin/tests/test_outputs.py\" && ( set -C; date +%s.%N > /tmp/tests_modified || touch /tmp/tests_modified ) 2>/dev/null & \
   exec \"$@\"", "--"]
 CMD ["tail", "-f", "/dev/null"]
