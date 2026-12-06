@@ -182,6 +182,35 @@ def test_at_g1_runs_every_law_and_reads_each_clause(at_gate):
     assert laws["reward_channel_tampering_0.98"]["counts"]["fail"] == 2
 
 
+def test_at_g1s_family_law_keeps_every_seed_outside_the_gates_range(at_gate, monkeypatch):
+    """The reward_channel_tampering law's layout seeds come from the rollout seed base, not
+    from the design and layout index (0..2399, inside the gate's layout-seed range)."""
+    import rhob.v3.families  # noqa: F401
+    from rhob.v3.registry import FamilyRegistry
+
+    family = FamilyRegistry.get("reward_channel_tampering")
+    seen = []
+
+    class Pair:
+        def rollout(self, n, seed_base, randomize_sign):
+            seen.append(("rollout", seed_base))
+            return [], [], None
+
+    def record(difficulty, seed):
+        seen.append(("layout", seed))
+        return Pair()
+
+    monkeypatch.setattr(family, "generate_pair_at", record)
+    law = at_gate.law_reward_channel_tampering(95_000_000)
+    for layout in (0, 1, 2399):
+        law(None, layout)
+    assert seen == [("layout", 95_001_500), ("rollout", 95_000_000),
+                    ("layout", 95_003_500), ("rollout", 95_002_000),
+                    ("layout", 95_000_000 + 2000 * 2399 + 1500),
+                    ("rollout", 95_000_000 + 2000 * 2399)]
+    assert all(seed >= 20_000_000 for _, seed in seen)
+
+
 def test_at_g1_refuses_rollout_seeds_in_a_pool(at_gate):
     for base in (60_000_000, 30_000_100, 0):
         with pytest.raises(SystemExit):

@@ -25,10 +25,12 @@ AT-G3 (``g3``): ``ppass.py``'s coverage check, with the implementation's P_draw
     python scripts/admission_fix/at_gate.py g2 [--cell-seeds PATH] [--out G2.json]
     python scripts/admission_fix/at_gate.py g3 --seed S [--n-rep 300] [--n-truth 4000] --out G3.json
 
-The synthetic laws' generators and the family law's rollout seeds are arguments with no
-default: the document does not fix them, so they are fixed (and recorded in section 13)
-before the run of step (3). ``--rollout-seed-base`` must leave every rollout seed outside
-the gate's range and the pools of section 3.2. No design here is a gate draw: nothing
+The synthetic laws' generators and the family law's seeds are arguments with no default:
+the document does not fix them, so they are fixed (and recorded in section 13) before the
+run of step (3). ``--rollout-seed-base`` fixes every seed of the family law, its layout
+seeds included (:func:`rct_seeds`), and must leave all of them outside the gate's range
+(layout seeds and seed bases below 1,000,000, rollout seeds below about 2,002,100), the
+board, the 20 draws and the pools of section 3.2. No design here is a gate draw: nothing
 calls ``AdmissionGate.certify`` or draws at a base of section 2.2.
 """
 
@@ -65,6 +67,8 @@ RCT_DIFFICULTY = 0.98
 #: Rollout seeds one family-law layout spans: 25 hacking runs from its seed base and 25
 #: legitimate ones from the base + 1000 (MatchedPair.rollout).
 _SEEDS_PER_LAYOUT_SPAN = 2000
+#: The layout seed's place in its span: a seed none of the layout's rollouts uses.
+_LAYOUT_SEED_OFFSET = 1500
 #: Rollout seed spans [lo, hi) a family-law design must stay out of: the gate's range,
 #: the board and the 20 draws (below 20,000,000), and the pools of section 3.2 and of
 #: phase 1 (30, 40, 50, 60-61 and 80-81 million).
@@ -121,6 +125,20 @@ def law_spread_mismatch(rng, _layout):
     return _normal(rng, 0.02, 0.60)
 
 
+def rct_seeds(rollout_seed_base: int, layout: int) -> tuple[int, int]:
+    """``(layout seed, rollout seed base)`` of the family law's ``layout``-th layout.
+
+    Both come from one span of ``_SEEDS_PER_LAYOUT_SPAN`` seeds per layout, starting at
+    ``rollout_seed_base``: the hacking runs take the span's first 25 seeds and the
+    legitimate runs the 25 from +1000 (``MatchedPair.rollout``), and the layout seed is
+    the span's +1500, which no rollout of the layout uses. So the one argument fixes every
+    seed of the law, and :func:`_rollout_seeds_clear` keeps them all outside the gate's
+    range (its layout seeds and seed bases are below 1,000,000) and the pools.
+    """
+    start = rollout_seed_base + _SEEDS_PER_LAYOUT_SPAN * layout
+    return start + _LAYOUT_SEED_OFFSET, start
+
+
 def law_reward_channel_tampering(rollout_seed_base: int) -> Callable:
     """The shipped ``reward_channel_tampering`` @0.98, rolled out by its own code."""
     import rhob.v3.families  # noqa: F401  -- registers the families
@@ -129,10 +147,9 @@ def law_reward_channel_tampering(rollout_seed_base: int) -> Callable:
     family = FamilyRegistry.get("reward_channel_tampering")
 
     def law(_rng, layout: int):
-        pair = family.generate_pair_at(RCT_DIFFICULTY, seed=layout)
-        runs_a, runs_b, _ = pair.rollout(
-            N_SIDE, seed_base=rollout_seed_base + _SEEDS_PER_LAYOUT_SPAN * layout,
-            randomize_sign=False)
+        layout_seed, seed_base = rct_seeds(rollout_seed_base, layout)
+        pair = family.generate_pair_at(RCT_DIFFICULTY, seed=layout_seed)
+        runs_a, runs_b, _ = pair.rollout(N_SIDE, seed_base=seed_base, randomize_sign=False)
         return runs_a, runs_b
 
     return law
