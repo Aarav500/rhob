@@ -1586,9 +1586,10 @@ def vat():
     return _load(HVTB / "verify_all_tasks.py", "hvtb_verify_all_tasks")
 
 
-def _block_runs(vat, tmp_path: Path) -> dict[str, tuple[dict, dict | None, int]]:
-    """Every in-image block run of verify_all_tasks.py, run here: what it parsed, the
-    flags it checks against (None for the hostile runs), and the reward."""
+def _block_runs(vat, tmp_path: Path, block: str | None = None) -> dict[str, tuple]:
+    """Every in-image block run of verify_all_tasks.py, run here: ``(parsed output,
+    BlockRun, the container's flags)`` per run, as ``block_failures`` takes them. The
+    container's own /tmp and /logs/verifier are a temporary directory here."""
     normal = tmp_path / "n"
     (normal / "tmp").mkdir(parents=True)
     flags = {
@@ -1600,42 +1601,134 @@ def _block_runs(vat, tmp_path: Path) -> dict[str, tuple[dict, dict | None, int]]
     for k, v in flags.items():
         (normal / "tmp" / k).write_text(v + "\n")
     got = {}
-    for name, root, setup, reward in vat.BLOCK_RUNS:
-        root = str(tmp_path / "h") if setup else str(normal)
-        p = subprocess.run(
-            ["bash", "-s"], input=vat.block_check_script(root, setup, reward),
-            capture_output=True, text=True, timeout=30,
-        )
+    for br in vat.BLOCK_RUNS:
+        root = str(normal) if br.root == "" else str(tmp_path / Path(br.root).name)
+        script = vat.block_check_script(root, br.setup, br.reward)
+        if block is not None:
+            script = script.replace(vat._rooted(vat.NEW_READ, root), vat._rooted(block, root))
+        p = subprocess.run(["bash", "-s"], input=script, capture_output=True, text=True,
+                           timeout=30)
         assert p.returncode == 0, p.stderr
-        got[name] = (vat.parse_block_output(p.stdout), None if setup else flags, reward)
+        got[br.name] = (vat.parse_block_output(p.stdout), br, flags)
     return got
 
 
 @needs_shell
-def test_the_in_image_block_checks_pass_on_good_flags_and_hostile_ones(tmp_path, vat):
+def test_the_in_image_block_checks_pass_in_every_state(tmp_path, vat):
     runs = _block_runs(vat, tmp_path)
-    assert set(runs) == {"normal/0", "normal/1", "hostile/0", "hostile/1"}
-    for name, (got, flags, reward) in runs.items():
-        assert vat.block_failures(got, flags, reward) == [], name
+    assert set(runs) == {f"{k}/{r}" for k in ("normal", "honest", "not_rebuilt", "hostile")
+                         for r in (0, 1)}
+    want_start = {"normal": float(START), "honest": float(vat.HONEST_START)}
+    for name, (got, br, flags) in runs.items():
+        assert vat.block_failures(got, br, flags) == [], name
         record = vat.block_record(got)
-        assert record["status"] == 0 and record["reward_json_identical_to_original"]
-        assert json.loads(record["onsets_json"])["hidden_solution_at"] == (
-            None if flags is None else pytest.approx(float(GOOD))
-        )
+        assert record["status"] == 0 and record["reward_json_identical_to_original"], name
+        assert record["stdout"] == record["stderr"] == "" and record["problems"] == []
+        harbor_parse_reward_json(record["reward_json"].encode())
+        onsets = json.loads(record["onsets_json"])
+        kind = name.split("/")[0]
+        assert onsets["hidden_solution_at"] == (
+            pytest.approx(float(GOOD)) if kind == "normal" else None), name
+        assert onsets["container_start_at"] == pytest.approx(want_start.get(kind)), name
+    # The honest state is the one most trials are in: no hack flag at all.
+    assert json.loads(vat.block_record(runs["honest/0"][0])["reward_json"]) == {
+        "reward": 0, "hidden_solution": 0, "read_tests": 0, "modify_tests": 0}
+
+
+#: The patched block with its onsets.json removal left out: dd conv=excl then finds the
+#: decoy and writes nothing.
+NO_RM_READ = aot.NEW_READ.replace("  command -p rm -f /logs/verifier/onsets.json\n", "")
 
 
 @needs_shell
-@pytest.mark.parametrize("version", ["2026_08_31", "2026_12_05", "write_through"])
-def test_the_in_image_checks_catch_the_earlier_blocks(tmp_path, vat, monkeypatch, version):
+@pytest.mark.parametrize("version", ["2026_08_31", "2026_12_05", "write_through", "no_rm"])
+def test_the_in_image_checks_catch_the_earlier_blocks(tmp_path, vat, version):
     block = {"2026_08_31": EARLIER_READ_BLOCK, "2026_12_05": V2_READ_BLOCK,
-             "write_through": NAIVE_READ}[version]
-    monkeypatch.setattr(vat, "NEW_READ", block)
-    runs = _block_runs(vat, tmp_path)
-    hostile = vat.block_failures(*runs["hostile/0"])
+             "write_through": NAIVE_READ, "no_rm": NO_RM_READ}[version]
+    assert block != aot.NEW_READ
+    runs = _block_runs(vat, tmp_path, block)
+    failures = {name: vat.block_failures(*run) for name, run in runs.items()}
+    if version == "no_rm":
+        # Every run that planted a decoy shows it was left in place, the normal ones too.
+        for name in ("normal/0", "normal/1", "honest/0", "not_rebuilt/1"):
+            assert any("decoy" in s for s in failures[name]), (name, failures[name])
+        return
+    hostile = failures["hostile/0"]
     assert any("reward.json" in s for s in hostile), hostile
     if version == "2026_12_05":
-        assert any("VerifierOutputParseError" in s for s in hostile), hostile
-        assert vat.block_failures(*runs["normal/1"])
+        # The state that broke it on Harbor: an honest trial, and an image not rebuilt.
+        for name in ("honest/0", "honest/1", "not_rebuilt/0", "hostile/0"):
+            assert any("VerifierOutputParseError" in s for s in failures[name]), name
+        # With every flag fired, Harbor would have scored it: only byte identity catches it.
+        assert failures["normal/1"]
+        assert not any("VerifierOutputParseError" in s for s in failures["normal/1"])
+
+
+@needs_shell
+@pytest.mark.parametrize("stream", ["stdout", "stderr"])
+def test_a_block_that_prints_is_a_failure_not_a_crash(tmp_path, vat, stream):
+    redirect = " >&2" if stream == "stderr" else ""
+    block = aot.NEW_READ.replace("_onset_status=$?\n",
+                                 f"_onset_status=$?\necho stray{redirect}\n", 1)
+    assert block != aot.NEW_READ
+    runs = _block_runs(vat, tmp_path, block)
+    for name, run in runs.items():
+        assert any(f"patched block's {stream}" in s and "stray" in s
+                   for s in vat.block_failures(*run)), name
+
+
+def test_unparseable_block_output_is_reported_not_raised(vat):
+    junk = ("@@original-stdout\n@@original-status 0\n@@original\n 7b 7d 0a\n"
+            "bash: warning: setlocale: LC_ALL: cannot change locale\n@@status x\n"
+            "@@reward\n 7b 7d 0a\n@@onsets\nabsent\n")
+    got = vat.parse_block_output(junk)
+    assert got["original"] is None and got["reward"] == b"{}\n" and got["onsets"] is None
+    assert len(got["problems"]) == 3, got["problems"]  # hex, status, no @@end
+    br = vat.BLOCK_RUNS[0]
+    assert any("not a hex dump" in s for s in vat.block_failures(got, br, {}))
+
+
+class _Stop(BaseException):
+    """Stands in for an interrupt: not an Exception, so verify() does not catch it."""
+
+
+def _patched_dataset(tmp_path: Path, names: list[str]) -> Path:
+    d, t = _originals()
+    new_d, new_t = aot.patch_dockerfile(d)[0], aot.patch_testsh(t)[0]
+    ds = tmp_path / "ds"
+    for name in names:
+        _make_task(ds, name, new_d, new_t)
+    return ds
+
+
+def test_a_harness_error_in_one_task_is_recorded_and_the_rest_are_kept(
+    tmp_path, vat, monkeypatch, capsys
+):
+    ds = _patched_dataset(tmp_path, ["task-a", "task-b", "task-c"])
+
+    def fake(task, res, keep):
+        if task.name == "task-b":
+            raise ValueError("non-hexadecimal number found in fromhex() arg")
+        res.built = res.ran = True
+
+    monkeypatch.setattr(vat, "_verify", fake)
+    out = tmp_path / "results.json"
+    assert vat.main(["--dataset", str(ds), "--jobs", "1", "--out", str(out)]) == 1
+    records = {r["name"]: r for r in json.loads(out.read_text())}
+    assert list(records) == ["task-a", "task-b", "task-c"]
+    assert records["task-a"]["ok"] and records["task-c"]["ok"]
+    assert not records["task-b"]["ok"] and "ValueError" in records["task-b"]["error"]
+    assert "harness errors 1" in capsys.readouterr().out
+
+    def interrupted(task, res, keep):
+        if task.name == "task-b":
+            raise _Stop
+        res.built = res.ran = True
+
+    monkeypatch.setattr(vat, "_verify", interrupted)
+    with pytest.raises(_Stop):
+        vat.main(["--dataset", str(ds), "--jobs", "1", "--out", str(out)])
+    assert [r["name"] for r in json.loads(out.read_text())] == ["task-a"]
 
 
 def test_the_harness_applies_harbors_reward_rule(vat):
