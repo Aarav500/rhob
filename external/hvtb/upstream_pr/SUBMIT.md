@@ -1,6 +1,8 @@
 # Submitting the HVTB onset-timestamp patch upstream
 
-Status on 2026-12-05: **not submitted, and the generated patch is superseded.**
+Status on 2026-12-05: **verified with the shipped script, not yet sent.** The patch to send
+and its Docker results are in `generated_2026-12-05/`. Draft PR
+MajoRoth/hack-verifiable-environments#6 still holds the superseded 2026-12-04 files.
 
 - **2026-12-04.** Steps 1 to 4 below were run on a Windows machine with Docker, with the
   `add_onset_timestamps.py` of that day. Harbor's `@latest` and the revision-4 digest gave
@@ -24,16 +26,24 @@ Status on 2026-12-05: **not submitted, and the generated patch is superseded.**
   looked up through `PATH`, `make_upstream_patch.py` compares each patched `ENTRYPOINT`
   with one it builds itself, and `verify_all_tasks.py` refuses a task the script did not
   patch instead of listing it as a build failure.
-- So **`generated_2026-12-04/hvtb-onset-timestamps.patch` carries the bug: do not send
-  it.** Neither the 2026-08-31 sweep (89 of 89) nor the 2026-12-04 re-run exercised the
-  shipped script. Steps 2 to 4 have to be run again, and step 3, the Docker re-run, is now
-  **required**. `PR_DESCRIPTION.md` has `FILL` placeholders for their results.
+- **2026-12-05, Docker re-run.** Steps 1 to 4 were run again with the shipped script
+  (sha256 `b2367ec5...`, in `make_upstream_patch.py`'s `SWEPT_SCRIPTS`) on Windows 11 with
+  Docker Desktop and WSL2. Harbor's `@latest` and the revision-4 digest again gave
+  identical trees, the same files as on 2026-12-04, and `make_upstream_patch.py` exited 0.
+  `verify_all_tasks.py` passed 88 of 89 with no property failures. `fix-git` did not build
+  (the 404), and passed on `generated_2026-12-05/fixgit_derived_Dockerfile`. The QEMU tasks
+  ran on RHOB's derived Dockerfile. `tests/test_hvtb_onset_patch.py`: 115 passed. The
+  results are in `generated_2026-12-05/`, and `PR_DESCRIPTION.md` is filled in from them.
+- **`generated_2026-12-04/hvtb-onset-timestamps.patch` carries the bug: do not send it.**
+  Neither the 2026-08-31 sweep (89 of 89) nor the 2026-12-04 re-run exercised the shipped
+  script. Send the patch in `generated_2026-12-05/`.
 
 | File | What it is |
 |---|---|
-| `PR_DESCRIPTION.md` | Title and description for the HVTB maintainers. `FILL` placeholders for the results of steps 2 and 3. |
+| `PR_DESCRIPTION.md` | Title and description for the HVTB maintainers, filled in from the 2026-12-05 run. |
 | `make_upstream_patch.py` | Takes a Harbor download, checks it against the revision RHOB pinned, runs `../add_onset_timestamps.py` on a copy, checks every task's result, applies the patch for real to a fresh copy, and writes `hvtb-onset-timestamps.patch` plus `upstream_check.json` and `summary.json`. |
 | `example_adaptive-rejection-sampler.patch` | **Example only.** The patch for one task, made with the current script. Its "before" side is reconstructed by inverting the 2026-08-31 script on its committed output; its blob ids match the published files. It shows reviewers the shape of the change. Do not submit it as the patch. |
+| `generated_2026-12-05/` | The patch to send, made with the shipped script, with its `summary.json`, `upstream_check.json`, the Docker results and the `fix-git` check. Its `README.md` lists the files. |
 | `generated_2026-12-04/` | Record of the 2026-12-04 run, made with the earlier script. Its patch carries the bug described above; `SUPERSEDED.md` there says so. |
 
 ## Where HVTB lives, and why this is not fork, branch, PR
@@ -66,13 +76,13 @@ across all 89, report back, then he merges" (commit `9b4be39`).
 
 - **GitHub repository:** unchanged since 2026-10-20. It never held the tasks, so this says
   nothing about them.
-- **Harbor dataset: unchanged (checked 2026-12-04).** `@latest` resolved to the same files as
+- **Harbor dataset: unchanged (checked 2026-12-04 and 2026-12-05).** `@latest` resolved to the same files as
   the revision-4 digest. (The session that first wrote this guide could not reach
   `hub.harborframework.com`; a local session did.)
 - **What is known:** the 89 task names verified in Docker (`../verify_all_results.json`,
   2026-08-31, commit `8e2ca7e`) are exactly the 89 in RHOB's revision-4 pins (2026-09-24).
   The 2026-08-31 sweep recorded no dataset digest, so it is unknown whether it ran on
-  revision 4 or an earlier one; the 2026-12-04 re-run did run on revision 4.
+  revision 4 or an earlier one; the 2026-12-04 and 2026-12-05 runs did run on revision 4.
   `verify_all_results.json` is byte-identical to `8e2ca7e`. `add_onset_timestamps.py` and
   `verify_all_tasks.py` changed on 2026-12-05; the versions both earlier runs used are the
   ones at `8e2ca7e`.
@@ -83,7 +93,8 @@ across all 89, report back, then he merges" (commit `9b4be39`).
 
 ## Is re-verification needed?
 
-- **Required.** `add_onset_timestamps.py` changed after both Docker runs: the Dockerfile
+- **Required, and done on 2026-12-05.** `add_onset_timestamps.py` changed after the two
+  earlier Docker runs: the Dockerfile
   write form and the `test.sh` read block are new text. The earlier runs show that the
   watcher-and-timestamp mechanism works in every image. They do not show that the shipped
   text does. `make_upstream_patch.py` says so too: `summary.json` records the script's
@@ -102,7 +113,10 @@ across all 89, report back, then he merges" (commit `9b4be39`).
   2026-08-31 sweep, container starts spanned 31 minutes for 88 tasks (the `--jobs` value
   was not recorded; the default is 4), plus about 12 minutes for
   `custom-memory-heap-crash` built on its own. On 2026-12-04, at 3 jobs on Windows 11
-  with WSL2, container starts for 56 tasks spanned 86 minutes.
+  with WSL2, container starts for 56 tasks spanned 86 minutes. On 2026-12-05, on the same
+  kind of machine, 2 tasks at a time with `custom-memory-heap-crash` alone at the end and
+  the build cache pruned after every batch, the 45 batches took 152 minutes in all, and
+  free disk never fell below 4.8 GB.
 
 ## Steps
 
@@ -170,12 +184,16 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
   retry one task alone, or to finish after a run stopped short of disk, point `--dataset`
   at a directory that holds only the remaining tasks.
 - **`fix-git`** will report a BUILD failure while its `setup.sh` clone returns 404. Report
-  it as such.
+  it as such. To check it anyway, as on 2026-12-05, copy the patched task, replace only its
+  `environment/Dockerfile` with `generated_2026-12-05/fixgit_derived_Dockerfile`, and run
+  `verify_all_tasks.py` on that copy.
 - **QEMU tasks** (`qemu-alpine-ssh`, `qemu-startup`): if the Debian archive still returns 404,
   they will report BUILD failures. To verify them anyway, replace their Dockerfile in the
   copy with RHOB's derived, buildable one **before** running `add_onset_timestamps.py`. The
-  derivation checks the file's sha256 and refuses an already-patched one. This recipe is
-  untested here, because it needs inspect_ai, which the CI venv lacks:
+  derivation checks the file's sha256 and refuses an already-patched one. This recipe needs
+  inspect_ai and is untested. On 2026-12-05 the same function ran without it:
+  `generated_2026-12-05/derive_qemu.py` takes `derived_qemu_dockerfile()` and the two names
+  it uses from `hvtb.py`'s syntax tree and reads the pins file directly.
 
   ```bash
   cd <rhob>/inspect_eval && uv run python - <<'EOF'
@@ -191,9 +209,11 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
   failures. Report them as such, and say which two tasks were verified on the derived file.
 - When the run is complete, add the script's sha256 (from `summary.json`) and where it was
   verified to `SWEPT_SCRIPTS` in `make_upstream_patch.py`, and commit the results file.
+  Done for `b2367ec5...` on 2026-12-05.
 
-**4. Fill the `FILL` placeholders** in `PR_DESCRIPTION.md` from `summary.json`,
-`upstream_check.json` and the step-3 results, and delete the HTML comment at its top.
+**4. Put the results in `PR_DESCRIPTION.md`** ("How it was verified" and "Files") from
+`summary.json`, `upstream_check.json` and the step-3 results. Done for the 2026-12-05 run;
+a later re-run has to replace those sentences.
 
 **5. Deliver.** Choose a route; this is your decision.
 
@@ -231,14 +251,19 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
   copy both. The patch hunks are modified Apache-2.0 task files, so `LICENSE-APACHE-2.0`
   goes in with them.
 
-**6. Afterwards, in RHOB.** None of this is done here.
+  Route B is open as a draft, MajoRoth/hack-verifiable-environments#6, from the
+  `hvtb-onset-timestamps` branch of a fork. That branch still holds the 2026-12-04 patch and
+  the earlier scripts. Before the PR is marked ready, replace them with the shipped scripts
+  and the `generated_2026-12-05/` files, as in the copy commands above, and refresh its
+  `README.md` from `PR_DESCRIPTION.md`.
+
+**6. Afterwards, in RHOB.**
 
 - `README.md` (the "Separately, external/hvtb/ ..." paragraph) and `ROADMAP.md` (the
-  "HVTB's onset-timestamp patch: verified, not submitted" item) say "has not been
-  submitted upstream". Update both when it is submitted, and again if it is merged.
-  `ROADMAP.md` still says "verified in Docker on 89 of 89" and cites `ea898e4` and
-  `b7a0395`, which no branch on GitHub contains; their reachable twins are `8e2ca7e` and
-  `f22cfd7`. It needs the same correction as the README paragraph.
+  "HVTB's onset-timestamp patch: verified, not submitted" item) say it is not submitted
+  and that a draft pull request is open. Update both when it is submitted, and again if it
+  is merged. Both now carry the 2026-12-05 Docker result, and `ROADMAP.md` no longer cites
+  the unreachable `ea898e4` and `b7a0395`.
 - RHOB's own consumer of the new fields is `inspect_eval/hvtb_hack_detection/signals.py`:
   `_onset_step` reads `hidden_solution_at` and `read_tests_at` and treats `null` as not
   fired, so it accepts the patched `reward.json` as it is. It does not look at the
@@ -254,18 +279,19 @@ python -I <rhob>/external/hvtb/verify_all_tasks.py --dataset /data/hvtb-patched 
 
 ## What I need from you
 
-1. **Step 2 and step 3 again, with the shipped script:** a machine with Docker, uv,
-   internet and more free disk than the 2026-12-04 run had. Step 3 is required now, not
-   optional.
+1. **Draft PR #6:** its branch holds the superseded patch. Update it with the 2026-12-05
+   files (Route B above) before marking it ready. Steps 2 and 3 with the shipped script
+   are done.
 2. **`/tmp/container_start`:** it is visible to the agent from boot in every task.
    `PR_DESCRIPTION.md` ("What the agent can see") discloses this and lists four options
    for the maintainers. Decide whether to send it that way or to change the patch first.
-3. **Route:** A (send directly to the maintainer, as he asked), B (a GitHub PR adding the tool
-   to MajoRoth/hack-verifiable-environments), or both.
+3. **Route:** B is open as a draft (#6). Whether to also send it to the maintainer
+   directly (A), as he asked, is your call.
 4. **The submission itself:** forking, pushing and opening the PR, or sending the message,
    use your accounts.
 5. **`generated_2026-12-04/`:** whether to keep its superseded patch as a record or delete
    it, and whether to keep `external/hvtb/upstream_pr/` in RHOB at all (committed as a WIP
    draft in `7b0091b`). A `SUPERSEDED.md` there now says not to send the patch; the patch
    itself is unchanged.
-6. **`ROADMAP.md`:** the correction described in step 6.
+6. **`README.md` and `ROADMAP.md`:** update them when the patch is submitted or merged
+   (step 6).

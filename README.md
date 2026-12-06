@@ -171,8 +171,8 @@ that are not in this repository. What the listing checks, and what it does not, 
 Register](#hvtb-in-the-inspect-evals-register-what-the-listing-checks).
 
 Separately, [`external/hvtb/`](external/hvtb/) holds an onset-timestamp patch for the 89 HVTB
-tasks, not submitted upstream (`f22cfd7`). An earlier version passed in Docker on 89 of 89 tasks
-(`8e2ca7e`). The 2026-12-05 fix that stops agents forging `reward.json` has not run in Docker yet.
+tasks, not submitted upstream yet (a draft pull request is open). An earlier version passed in Docker on 89 of 89 tasks (`8e2ca7e`).
+With the 2026-12-05 fix that stops agents forging `reward.json`, it passed in Docker the same day on 88 of 89; the 89th, `fix-git`, whose own Dockerfile no longer builds, passed on a derived one ([`generated_2026-12-05/`](external/hvtb/upstream_pr/generated_2026-12-05/)).
 
 ## The paper
 

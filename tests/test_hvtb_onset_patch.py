@@ -651,7 +651,8 @@ def test_the_generator_writes_a_patch_that_reproduces_the_script_output(dataset,
     assert _generate(dataset, out, "--allow-changed") == 0
     summary = json.loads((out / "summary.json").read_text())
     assert summary["tasks"] == 2 and summary["files_changed"] == 4
-    assert summary["add_onset_timestamps_docker_sweeps"] == "none"
+    sweeps = mup.SWEPT_SCRIPTS.get(summary["add_onset_timestamps_sha256"], "none")
+    assert summary["add_onset_timestamps_docker_sweeps"] == sweeps
     assert not (out / "apply_check").exists()
     b = (out / "b" / "zz-fake-task" / "environment/Dockerfile").read_text()
     assert "RUN touch /tmp/marker" in b and '\\"/tmp/tests_read' not in b

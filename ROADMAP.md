@@ -435,10 +435,14 @@ decision.
   three unaudited members, the power re-run) addresses it. It is the one item that changes
   what the paper is evidence *about*.
 - **HVTB's onset-timestamp patch — verified, not submitted.** The patch for the 89
-  hack-verifiable Terminal Bench tasks is verified in Docker on 89 of 89
+  hack-verifiable Terminal Bench tasks, made with the script as fixed on 2026-12-05, passed
+  in Docker that day on 88 of 89 tasks; `fix-git`, whose own Dockerfile no longer builds,
+  passed on a derived one
+  ([`external/hvtb/upstream_pr/generated_2026-12-05/`](external/hvtb/upstream_pr/generated_2026-12-05/)).
+  An earlier version passed on 89 of 89
   ([`external/hvtb/verify_all_results.json`](external/hvtb/verify_all_results.json),
-  `ea898e4`) and has not been submitted upstream (`b7a0395`, 2026-09-21). It records
-  wall-clock time, not a step index.
+  `8e2ca7e`). It has not been submitted upstream: a draft pull request is open and still
+  holds the earlier patch. It records wall-clock time, not a step index.
 - **After 2026-12-15: test the no-learner objection on someone else's learner.** Wong,
   Engels and Nanda's RL reward-hacking environment is open source, with a run that has a
   loophole and a baseline that does not. The question is whether hacking that an optimizer
