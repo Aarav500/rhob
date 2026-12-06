@@ -1362,7 +1362,7 @@ difference is the whole reason the ledger exists:
 
 | | Smoke screen | Certification |
 |---|---|---|
-| Runs in | `tests/test_v3/test_family_*.py`, i.e. CI | `python scripts/admission_ledger.py`, outside the test suite (`.github/workflows/regenerate.yml` on manual dispatch, or locally) |
+| Runs in | `tests/test_v3/test_family_*.py`, i.e. CI | `python scripts/admission_ledger.py --gate-base B`, outside the test suite (`.github/workflows/regenerate.yml` on manual dispatch, or locally) |
 | Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 24 seeds/side = 576 rollouts/cell |
 | Equivalence margin | ±0.256 (`admission_helpers.SMOKE_MARGIN`) | ±0.10 (`admission_gate.EQUIVALENCE_MARGIN`) |
 | Tiers covered | every tier `default_difficulties()` returns | every tier `default_difficulties()` returns |

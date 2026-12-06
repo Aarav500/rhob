@@ -626,9 +626,11 @@ def _provenance_summary(provenance: Any) -> dict:
 def _uniform_provenance(inputs: list[tuple[Path, dict]], allow_dirty: bool = False) -> dict:
     """Refuse to merge inputs that are not one clean run's; return their shared summary.
 
-    Mirrors ``scripts/admission_ledger.py --merge-shards``: every input must come from
-    the same commit, Python, package versions, numerics pins and numpy dispatch targets,
-    and from a tree known to be clean (``git.dirty`` exactly ``False``). The committed
+    Mirrors the ledger's shard merge (``scripts/merge_ledger_shards.py``, until step (2) of
+    docs/ADMISSION_FIX_PREREG.md ``scripts/admission_ledger.py --merge-shards``): every
+    input must come from the same commit, Python, package versions, numerics pins and
+    numpy dispatch targets, and from a tree known to be clean (``git.dirty`` exactly
+    ``False``). The committed
     2026-08-03 artifact is the counter-example this exists for: it was merged from files
     made at a dirty tree, at a commit that is not in this repository's history.
     ``allow_dirty`` admits a dirty or unknown tree for a local smoke run; it never admits

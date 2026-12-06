@@ -1448,7 +1448,7 @@ strengths. Do not mistake one for the other.
 
 | | **Smoke screen** (`tests/test_v3/`) | **Certification** (the ledger) |
 |---|---|---|
-| Where it runs | your family's pytest file, in CI | `python scripts/admission_ledger.py`, locally or in the `regenerate` workflow |
+| Where it runs | your family's pytest file, in CI | `python scripts/admission_ledger.py --gate-base B`, locally or in the `regenerate` workflow |
 | Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 24 seeds/side = 576 rollouts/cell |
 | Equivalence margin | ±0.256 | **±0.10** — the benchmark's published claim |
 | Cost | minutes | hours over the full grid; too slow for the per-PR suite, so the `regenerate` workflow runs it as one job per cell |

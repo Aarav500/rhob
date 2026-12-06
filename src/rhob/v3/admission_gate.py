@@ -1344,7 +1344,7 @@ def _check_proxy_distribution_matched(
     changes how many detectors the verdict rests on.
 
     The informativeness guard is checked before any of that, and outranks even a FAIL.
-    It is a statement about the stream all three detectors read: if the proxy is a
+    It is a statement about the stream every detector of the panel reads: if the proxy is a
     constant to within numerical dust then a detector that "separates" the variants
     separated rounding error, and calling that a measured distributional gap would send
     someone to fix a family whose proxy has nothing in it to fix.

@@ -297,7 +297,10 @@ To get certified, run the family through the ledger and commit the artifact:
 ```bash
 # Write somewhere else first -- the default --out-dir is admission/, and a
 # single-family run would replace the committed multi-family ledger with yours.
-python scripts/admission_ledger.py --families my_family --out-dir /tmp/rhob-admission
+# --gate-base is required (there is no default seed); 73700 is the development base,
+# B_DEV (docs/ADMISSION_FIX_PREREG.md, section 2.2).
+python scripts/admission_ledger.py --families my_family --gate-base 73700 \
+    --out-dir /tmp/rhob-admission
 ```
 
 Screen and certify the difficulties `default_difficulties()` actually returns. A

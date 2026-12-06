@@ -369,16 +369,20 @@ excluded: they stay in the L0 mean, and whether they should is an open question
 |---|---|
 | `schema` | `"rhob.admission_ledger/1"` |
 | `provenance` | git commit + dirty flag, Python, platform and CPU, package versions, `numerics` (§7; written since 2026-11-27, so the committed ledger has none), `argv`, scope, gate configuration; a ledger merged from single-cell shards sets `platform`, `cpu` and `numerics.cpu` to null and lists the shards' distinct platforms, CPU model strings and (since 2026-11-27) CPU vendors under `sharding` (shard count, time span, `platforms`, `cpus`, `cpu_vendors`, CI run); the other `numerics.cpu` fields (family, model number, stepping, ISA flags) are not kept. The merge refuses shards whose `numerics.env` or (since 2026-12) `numerics.numpy_dispatch` differ |
-| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power |
+| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power; identical in every cell. Since step (2) of `docs/ADMISSION_FIX_PREREG.md`, `gate_base` and `gate_seed_derivation` (`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`) in place of the committed ledger's `rng_seed` |
 | `summary` | `n_cells`, `n_admitted`, `n_degenerate`, `n_not_admitted`, `n_failed_by_criterion`, `n_degenerate_by_criterion`, `n_not_established_by_criterion`, `degenerate_families` |
-| `results` | one record per (family, difficulty): `family`, `difficulty`, `passed`, `status`, `criteria`, `outcomes`, `degenerate_criteria`, `details`, `metrics`, `design`, `error` |
+| `results` | one record per (family, difficulty): `family`, `difficulty`, `passed`, `status`, `criteria`, `outcomes`, `degenerate_criteria`, `details`, `metrics`, `design`, `error`; since step (2), also `gate_seed` (`{"base", "entropy"}`, the cell's own generator, which the merge recomputes), `layout_aurocs` (each criterion's per-layout AUROCs, per statistic) and `p_draw` (a conservative bound `[lo, hi]` on the cell's pass probability, section 2.3, not a 90% interval; `null` in a replicate ledger; `p_pass_plugin_biased_low` is a plug-in biased low on equal-law cells and is printed nowhere) |
 | `timing_seconds` | wall clock per family (in a merged ledger, the sum of its cells' wall clock on separate machines); not reproducible |
 
-`results` reproduces byte-for-byte on the same commit and CPU model at the gate's fixed
-root seed `12345`; a cell certified on a different CPU model can differ in its last
-digits, and the committed ledger was merged from cells certified on seven
-(`provenance.sharding.cpus`). Failing **and** degenerate cells are recorded, never
-filtered — the ledger is the falsifiable form of the negative control.
+`results` reproduces byte-for-byte on the same commit and CPU model. The committed ledger
+was drawn at the gate's old fixed root seed `12345`, re-seeded for every cell; a ledger
+drawn since step (2) of `docs/ADMISSION_FIX_PREREG.md` names its gate base
+(`scripts/admission_ledger.py --gate-base`, required), and each cell draws from its own
+generator, which depends only on the base, the family and the difficulty. A cell
+certified on a different CPU model can differ in its last digits, and the committed
+ledger was merged from cells certified on seven (`provenance.sharding.cpus`). Failing
+**and** degenerate cells are recorded, never filtered — the ledger is the falsifiable
+form of the negative control.
 
 "Last digits" understates it in two measured places, both re-certified on another CPU
 model on the same lock: `eval_probe_sandbagging` moved a Reward KDE AUROC by 3.6e-4, and

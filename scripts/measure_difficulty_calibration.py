@@ -155,17 +155,26 @@ Usage
 -----
 ::
 
-    # the cheap groups, at the gate's own design
-    python scripts/measure_difficulty_calibration.py --families tabular,continuous
+    # the cheap groups, at the gate's own design and the development base B_DEV
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 \
+        --families tabular,continuous --out-dir /tmp/calib
 
     # add another group later, into the same artifact (already-measured families are
     # skipped, so this resumes rather than repeats)
-    python scripts/measure_difficulty_calibration.py --families sequence
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 --families sequence \
+        --out-dir /tmp/calib
 
     # groups run as separate concurrent processes, then folded into one artifact
-    python scripts/measure_difficulty_calibration.py --families rlhf --out-dir /tmp/rlhf
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 --families rlhf \
+        --out-dir /tmp/rlhf
     python scripts/measure_difficulty_calibration.py --merge-from /tmp/rlhf/difficulty_calibration.json \
-        --render-only
+        --render-only --out-dir /tmp/calib
+
+    # step (5)'s governed run (docs/ADMISSION_FIX_PREREG.md, section 8): the argument
+    # table's row, nothing else, with an --out-dir outside the tree so that the artifact
+    # it writes does not leave the tree dirty for the next provenance stamp
+    python scripts/measure_difficulty_calibration.py --gate-base 73100 --governed \
+        --out-dir /tmp/difficulty-calibration
 
     # re-render the Markdown from the JSON without measuring anything
     python scripts/measure_difficulty_calibration.py --render-only

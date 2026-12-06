@@ -85,8 +85,10 @@ jobs:
     # magnitude, and expect this job to stay long.
     #
     # This is the *screen*, not certification: the +/-0.10 matched-proxy claim comes from
-    # `python scripts/admission_ledger.py`, which is run by hand and committed to
-    # `admission/`.
+    # `scripts/admission_ledger.py --gate-base B`, run one cell per job by regenerate.yml's
+    # ledger mode and committed to `admission/` (docs/ADMISSION_FIX_PREREG.md, section 2.2,
+    # for the bases). The screen draws at its own base, B_SMOKE (73300), so it never shows
+    # part of a ledger's draw before it is certified.
     #
     # 240 minutes. A cold run on a slow runner, the first on the CI lock (43836925199,
     # 2026-11-16), took 153 and passed. Main's first nightly after PR #2 merges will be
