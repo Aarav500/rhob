@@ -134,6 +134,32 @@ def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
         assert 'if dispatch != ["X86_V3"]:' in body, job
 
 
+def test_the_numerics_check_mode_runs_16_jobs_from_an_empty_cache():
+    """AT-NUM (docs/ADMISSION_FIX_PREREG.md, section 3.3): 16 parallel jobs, none restoring
+    a calibration tarball, each running the probe; then a summary of the pass rule."""
+    text = REGENERATE.read_text(encoding="utf-8")
+    jobs = _jobs(text)
+    body = "\n".join(jobs["numerics-check"])
+    replicas = re.search(r"replica: \[([0-9, ]+)\]", body)
+    assert replicas and [int(x) for x in replicas.group(1).split(",")] == list(range(1, 17))
+    assert "calibration-cache" not in body and "actions/cache" not in body
+    assert "RHOB_CALIB_CACHE_DIR: ${{ runner.temp }}/calibration-cold" in body
+    assert "scripts/admission_fix/numerics_probe.py probe" in body
+    summary = "\n".join(jobs["numerics-check-summary"])
+    assert "numerics_probe.py summarize" in summary and "--expect-jobs 16" in summary
+    assert "numerics-check" in re.search(r"options: \[(.*?)\]", text).group(1)
+    # Its own concurrency queue, and no calibrate job (nothing to share).
+    assert '"numerics-check": "numerics-check"' in text
+    assert 'calibrate = "false" if from_run or mode == "numerics-check" else "true"' in text
+
+
+def test_the_calibrate_job_writes_prints_and_uploads_its_manifest():
+    body = "\n".join(_jobs(REGENERATE.read_text(encoding="utf-8"))["calibrate"])
+    assert "scripts/warm_calibration_cache.py" in body and "--manifest" in body
+    assert "sha256sum" in body
+    assert "name: calibration-manifest" in body
+
+
 def _jobs(text: str) -> dict[str, list[str]]:
     """Each top-level job's lines, keyed by job id (text parsing; see the module docstring)."""
     lines = text.splitlines()

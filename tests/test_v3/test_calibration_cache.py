@@ -584,6 +584,63 @@ def test_a_shipped_mujoco_family_hashes_the_helpers_it_calibrates_with():
     assert not [m for m in reached if not m.startswith("rhob.")], "only rhob's own source is hashed"
 
 
+# ------------------------------------------------------- what a process looked up
+
+
+@pytest.fixture
+def _fresh_record():
+    cc.clear_looked_up()
+    yield
+    cc.clear_looked_up()
+
+
+def _stored_digest(path: Path) -> str:
+    import hashlib  # noqa: PLC0415
+
+    blob = json.loads(path.read_text(encoding="utf-8"))["value"]
+    text = json.dumps(blob, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_every_lookup_is_noted_with_its_key_and_the_digest_of_its_stored_value(_isolated_cache):
+    """What ``warm_calibration_cache.py --manifest`` writes: a miss (derived, written) and
+    the hit that reads it back are one entry, under the file's own key, with the digest of
+    what the file stores."""
+    calibrate, calls = _counting_fn()
+    calibrate(3)
+    (entry,) = list(_isolated_cache.glob("*.json"))
+    assert cc.looked_up() == {entry.stem: _stored_digest(entry)}
+
+    calibrate.cache_clear()
+    calibrate(3)
+    assert calls["n"] == 1, "precondition: the second call was a disk hit"
+    assert cc.looked_up() == {entry.stem: _stored_digest(entry)}
+
+    calibrate(4)
+    assert len(cc.looked_up()) == 2
+    cc.clear_looked_up()
+    assert cc.looked_up() == {}
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_a_lookup_with_the_disk_layer_off_has_no_key_and_is_not_noted(monkeypatch):
+    monkeypatch.setenv("RHOB_CALIB_CACHE", "0")
+    calibrate, _ = _counting_fn()
+    calibrate(3)
+    assert cc.looked_up() == {}
+
+
+def test_the_value_digest_tells_values_apart_to_the_bit():
+    x = 0.20312
+    assert cc.value_digest(x) == cc.value_digest(float(np.float64(x)))
+    assert cc.value_digest(x) != cc.value_digest(float(np.nextafter(x, 1.0)))
+    assert cc.value_digest(0.0) != cc.value_digest(-0.0)
+    assert cc.value_digest(np.array([1.5])) != cc.value_digest(np.array([1.5], dtype=np.float32))
+    assert cc.value_digest((1.0, 2.0)) != cc.value_digest((2.0, 1.0))
+    assert cc.value_digest({"a": 1}) == "unencodable"
+
+
 # --------------------------------------------------------------- against a real family
 
 

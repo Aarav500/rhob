@@ -29,6 +29,16 @@ name: regenerate artifacts
 #               and is never written.
 #   signrand    docs/figures/sign_randomization_impact.json and .md: one job, the published
 #               design end to end (`measure_sign_randomization.py ci`).
+#   numerics-check
+#               commits nothing: AT-NUM of docs/ADMISSION_FIX_PREREG.md (section 3.3). 16
+#               jobs side by side, each from an EMPTY calibration cache, each running
+#               scripts/admission_fix/numerics_probe.py: numpy's enabled dispatch targets,
+#               the job's CPU, the transfer experiment's L0 rollouts digest and the np.exp
+#               grid hash (as run 47503007476's probe computed them), the digest of the
+#               calibration manifest it derived cold, and two paired-run digests. A
+#               summary job applies the pass rule: every job ["X86_V3"], each digest one
+#               value, and CPUs without and with AVX-512, AMD and Intel among the jobs; a
+#               run that lacks a CPU kind is reported as DISPATCH AGAIN, not as a failure.
 #
 # `from_run` (replicated and redraw) merges the artifacts of an earlier run of this workflow
 # instead of drawing again, after the merge itself was fixed. The plan job checks that the
@@ -75,7 +85,7 @@ on:
       artifacts:
         description: "Which artifacts to regenerate (`both` is board + ledger)"
         type: choice
-        options: [both, board, ledger, replicated, redraw, transfer, signrand]
+        options: [both, board, ledger, replicated, redraw, transfer, signrand, numerics-check]
         default: both
       detectors:
         description: "replicated only: comma-separated detector names to re-score"
@@ -144,14 +154,14 @@ env:
 # both share the board and ledger; replicated and redraw share the replicates, and redraw
 # also writes the board), so a second dispatch queues instead of computing for hours and
 # then losing the rebase to the first. transfer and signrand write files nothing else
-# writes, so each has its own queue and can run beside a board or a redraw. A group holds
-# one running and one waiting run: a third dispatch replaces the waiting one, which GitHub
-# then shows as cancelled.
+# writes, so each has its own queue and can run beside a board or a redraw; numerics-check
+# writes nothing and has its own queue too. A group holds one running and one waiting run:
+# a third dispatch replaces the waiting one, which GitHub then shows as cancelled.
 concurrency:
   group: >-
     regenerate-${{ github.ref }}-${{ fromJSON('{"both": "boards", "board": "boards",
     "ledger": "boards", "replicated": "boards", "redraw": "boards", "transfer": "transfer",
-    "signrand": "signrand"}')[inputs.artifacts || 'both'] }}
+    "signrand": "signrand", "numerics-check": "numerics-check"}')[inputs.artifacts || 'both'] }}
   cancel-in-progress: false
 
 jobs:
@@ -227,7 +237,8 @@ jobs:
               spec.loader.exec_module(module)
               return module
 
-          modes = ["both", "board", "ledger", "replicated", "redraw", "transfer", "signrand"]
+          modes = ["both", "board", "ledger", "replicated", "redraw", "transfer", "signrand",
+                   "numerics-check"]
           if mode not in modes:
               fail(f"artifacts must be one of {modes}, got {mode!r}")
 
@@ -374,7 +385,9 @@ jobs:
               print(f"::error::{e}")
           if errors:
               sys.exit(1)
-          calibrate = "false" if from_run else "true"
+          # numerics-check derives every calibration cold in each of its own jobs (AT-NUM),
+          # so there is no tarball to share and no calibrate job.
+          calibrate = "false" if from_run or mode == "numerics-check" else "true"
           with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"mode={mode}\nsource_sha={source_sha}\nsource_run_url={source_run_url}\n"
                         f"calibrate={calibrate}\nwarm_families={warm}\n")
@@ -427,7 +440,11 @@ jobs:
         id: calib
         uses: ./.github/actions/calibration-cache
       # Prints, per family, what it derived and what was already warm, so a run that
-      # unexpectedly recomputes everything is visible in this log.
+      # unexpectedly recomputes everything is visible in this log. The calibration manifest
+      # (one line per entry looked up: its key and the SHA-256 of its value) is written
+      # even if a family fails, its SHA-256 printed here and below, and uploaded: the
+      # governed dispatches' manifests are compared entry by entry
+      # (docs/ADMISSION_FIX_PREREG.md, section 8, step 4b).
       - name: Warm the calibration cache
         id: warm
         timeout-minutes: 130
@@ -435,8 +452,28 @@ jobs:
         env:
           FAMILIES: ${{ needs.plan.outputs.warm_families }}
         run: |
+          mkdir -p "$RUNNER_TEMP/calibration-manifest"
           # shellcheck disable=SC2086  # FAMILIES is a space-separated list of family names
-          python -u scripts/warm_calibration_cache.py ${FAMILIES:+--families $FAMILIES}
+          python -u scripts/warm_calibration_cache.py ${FAMILIES:+--families $FAMILIES} \
+            --manifest "$RUNNER_TEMP/calibration-manifest/calibration_manifest.txt"
+      - name: The calibration manifest's digest
+        if: ${{ always() }}
+        run: |
+          manifest="$RUNNER_TEMP/calibration-manifest/calibration_manifest.txt"
+          if [ ! -f "$manifest" ]; then echo "::warning::no calibration manifest was written"; exit 0; fi
+          digest=$(sha256sum "$manifest" | cut -d' ' -f1)
+          # The job's CPU beside the manifest, which step 4b's record names.
+          python -c 'import json; from rhob.v3.provenance import cpu_info; print(json.dumps(cpu_info()))' \
+            > "$RUNNER_TEMP/calibration-manifest/cpu.json"
+          echo "calibration manifest: $(wc -l < "$manifest") entries, sha256 $digest"
+          echo "calibration manifest sha256 \`$digest\` ($(wc -l < "$manifest") entries)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-manifest
+          path: ${{ runner.temp }}/calibration-manifest/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Save calibration cache
         if: ${{ always() && steps.calib.outputs.key != '' }}
         uses: actions/cache/save@v6
@@ -1220,3 +1257,108 @@ jobs:
           FILES: docs/figures/sign_randomization_impact.json docs/figures/sign_randomization_impact.md
           WHAT: the sign-randomization measurement
         run: bash .github/workflows/regenerate-commit.sh
+
+  numerics-check:
+    # AT-NUM (docs/ADMISSION_FIX_PREREG.md, section 3.3): the same probe on 16 hosted runners
+    # at once, under the workflow's pins, so that the jobs land on CPUs of both classes
+    # (with and without AVX-512) and both vendors. No calibration cache is restored: each
+    # job starts from an empty one (a directory that does not exist yet) and derives its
+    # calibrations cold, so the manifests compare derivations, not one restored tarball.
+    # Commits nothing; each job uploads its row and its manifest.
+    needs: plan
+    if: ${{ needs.plan.result == 'success' && needs.plan.outputs.mode == 'numerics-check' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    name: numerics-check ${{ matrix.replica }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The probe refuses a cache directory that already holds entries; the repository's
+      # default one must not exist either, since nothing restored it.
+      - name: Derive cold and probe
+        timeout-minutes: 130
+        env:
+          RHOB_CALIB_CACHE_DIR: ${{ runner.temp }}/calibration-cold
+          REPLICA: ${{ matrix.replica }}
+        run: |
+          if [ -e .rhob_cache ] || [ -e "$RHOB_CALIB_CACHE_DIR" ]; then
+            echo "::error::a calibration cache exists before the cold derivation"; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/numerics-check"
+          python -u scripts/admission_fix/numerics_probe.py probe \
+            --manifest "$RUNNER_TEMP/numerics-check/calibration_manifest.txt" \
+            --out "$RUNNER_TEMP/numerics-check/row_${REPLICA}.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: numerics-check-${{ matrix.replica }}
+          path: ${{ runner.temp }}/numerics-check/
+          if-no-files-found: error
+          retention-days: 90
+
+  numerics-check-summary:
+    # The pass rule over the jobs' rows. PASS and FAIL are this job's success and failure.
+    # A run whose jobs lack a CPU kind the rule needs is DISPATCH AGAIN: a warning, not a
+    # failure, and not a pass. Fewer rows than jobs (a job that failed or was lost) fails
+    # as INCOMPLETE, for "Re-run failed jobs".
+    needs: [plan, numerics-check]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.mode == 'numerics-check' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      verdict: ${{ steps.rule.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: numerics-check-*
+          path: ${{ runner.temp }}/numerics-check
+      - name: AT-NUM's pass rule
+        id: rule
+        run: |
+          set +e
+          python scripts/admission_fix/numerics_probe.py summarize "$RUNNER_TEMP/numerics-check" \
+            --expect-jobs 16 > "$RUNNER_TEMP/at-num.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/at-num.txt"
+          verdict=$(sed -n 's/^AT-NUM: //p' "$RUNNER_TEMP/at-num.txt")
+          echo "verdict=${verdict:-none}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### AT-NUM: ${verdict:-no verdict}"
+            echo '```'
+            cat "$RUNNER_TEMP/at-num.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) exit 0 ;;
+            3) echo "::warning::AT-NUM: DISPATCH AGAIN (a required CPU kind is missing): not a failure, not a pass"; exit 0 ;;
+            *) echo "::error::AT-NUM: ${verdict:-the summary did not finish} (exit $code)"; exit 1 ;;
+          esac

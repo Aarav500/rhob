@@ -63,6 +63,11 @@ instead keeps all eleven keys. And the numerics variables joined the key when CI
 pinning them, so that OpenBLAS, MKL and ATen pick the same kernels on every runner: a
 calibration derived under the pins and one derived without them can differ in the last
 bits, so they must never share an entry. An unset variable is hashed as ``"unset"``.
+numpy's dispatch pin, ``NPY_ENABLE_CPU_FEATURES``, joined them in 2026-12.
+
+Every entry a process looks up is noted (:func:`looked_up`): its key and the SHA-256 of
+its stored value. ``scripts/warm_calibration_cache.py --manifest`` writes that record, so
+two runs' calibrations can be compared entry by entry without shipping the cache.
 
 Everything else fails safe. An unreadable, corrupt, or unparseable entry is a miss, not
 an error. Writes go to a temp file and are atomically replaced, so concurrent xdist
@@ -420,6 +425,43 @@ def _write(path: Path, func: Callable, args: tuple, value: Any) -> None:
         pass
 
 
+#: Every entry this process looked up on disk: key -> SHA-256 of its stored value
+#: (:func:`value_digest`). Filled by :func:`disk_memo`, read by :func:`looked_up`.
+_LOOKED_UP: dict[str, str] = {}
+
+
+def value_digest(value: Any) -> str:
+    """SHA-256 of ``value`` as an entry stores it: its envelope (:func:`_encode`) as JSON.
+
+    Keys sorted and no whitespace, so the digest depends on the value alone. Floats are
+    written by ``repr``, which round-trips, so two values have one digest only when they
+    are equal bit for bit (NaN included: it is written ``NaN`` whatever its payload). An
+    entry read back re-encodes to what was written, so a hit and the miss that wrote it
+    give the same digest. A value the cache cannot encode, and so never stores, is
+    ``"unencodable"``.
+    """
+    try:
+        text = json.dumps(_encode(value), sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):
+        return "unencodable"
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def looked_up() -> dict[str, str]:
+    """``{key: value digest}`` of every disk entry this process has looked up so far.
+
+    Hits and misses alike (a miss is derived, written and then noted), each key once.
+    Lookups made while the disk layer was off (``RHOB_CALIB_CACHE=0``) or for a function
+    whose fingerprint could not be computed have no key and are not listed.
+    """
+    return dict(_LOOKED_UP)
+
+
+def clear_looked_up() -> None:
+    """Forget the record :func:`looked_up` returns (for tests and repeated warms)."""
+    _LOOKED_UP.clear()
+
+
 def disk_memo(func: Callable) -> Callable:
     """Memoize ``func`` in-process *and* on disk.
 
@@ -428,7 +470,8 @@ def disk_memo(func: Callable) -> Callable:
     within one process still never touch the filesystem.
 
     Exposes ``cache_clear()`` (clears only the in-process layer, matching lru_cache) and
-    ``__wrapped__`` for tests that need the uncached function.
+    ``__wrapped__`` for tests that need the uncached function. Every disk lookup is noted
+    for :func:`looked_up`.
     """
     memo = functools.lru_cache(maxsize=None)(func)
 
@@ -439,12 +482,13 @@ def disk_memo(func: Callable) -> Callable:
         fingerprint = _module_fingerprint(func)
         if not fingerprint:
             return memo(*args, **kwargs)
-        path = cache_dir() / f"{_key(func, fingerprint, args, kwargs)}.json"
+        key = _key(func, fingerprint, args, kwargs)
+        path = cache_dir() / f"{key}.json"
         hit, value = _read(path)
-        if hit:
-            return value
-        value = memo(*args, **kwargs)
-        _write(path, func, args, value)
+        if not hit:
+            value = memo(*args, **kwargs)
+            _write(path, func, args, value)
+        _LOOKED_UP[key] = value_digest(value)
         return value
 
     wrapper.cache_clear = memo.cache_clear  # type: ignore[attr-defined]
