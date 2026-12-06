@@ -654,3 +654,88 @@ def test_finalize_writes_nothing_once_c_star_is_frozen(pc, synthetic, monkeypatc
                     "--test-seed-base", str(BASE), "--calibrations", str(calib),
                     "--committed", str(tmp_path / "c")]) == 2
     assert "from C* the calibrations are fixed" in capsys.readouterr().err and not calib.exists()
+
+
+# --- step (4a)'s module check, and restarting a tier ------------------------------------------------
+
+
+def _common_args(pilots, tmp_path):
+    return ["--pilots", str(pilots), "--test-seed-base", str(BASE),
+            "--calibrations", str(tmp_path / "precision_calibrations.json"),
+            "--committed", str(tmp_path / "committed")]
+
+
+def test_check_modules_is_step_4as_check(pc, synthetic, tmp_path, capsys):
+    calib = tmp_path / "precision_calibrations.json"
+    args = ["check-modules", "--calibrations", str(calib), "--test-seed-base", str(BASE)]
+    assert pc.main(args) == 0 and "nothing to check" in capsys.readouterr().out
+    pilots = ph.pilots(tmp_path / "pilots.json", n=6, shards=1)
+    doc, _ = ph.derive_cli(pc, tmp_path, pilots, 4)
+    capsys.readouterr()
+    assert pc.main(args) == 0 and "is this checkout's" in capsys.readouterr().out
+    module = sorted(doc["families"][ph.FAMILY]["tiers"]["0.8"]["modules"])[0]
+    doc["families"][ph.FAMILY]["tiers"]["0.8"]["modules"][module] = "0" * 64
+    calib.write_text(json.dumps(doc))
+    assert pc.main(args) == 1
+    out = capsys.readouterr().out
+    assert f"MOVED: {ph.FAMILY} @ 0.8: {module}" in out and f"derive again before C*: {ph.FAMILY}" in out
+
+
+def test_a_tier_stranded_by_a_source_change_is_named_and_restarted(pc, synthetic, monkeypatch, tmp_path, capsys):
+    """A tier still running whose evaluations come from other drawing sources: the plan
+    refuses to continue it, status names it, and discard removes its evaluations so the
+    next dispatch starts it again at this commit."""
+    pilots = ph.pilots(tmp_path / "pilots.json", n=6, shards=1)
+    with pytest.raises(AssertionError, match="did not finish"):
+        ph.derive_cli(pc, tmp_path, pilots, 1, max_runs=1)  # one round, committed
+    common = _common_args(pilots, tmp_path)
+    committed = tmp_path / "committed"
+    assert sorted(p.name for p in (committed / ph.FAMILY / "0.8").iterdir()) == ["0.json.gz", "1.json.gz", "2.json.gz"]
+    # At this commit the tier continues as it is; discard refuses.
+    assert pc.main(["discard", "--family", ph.FAMILY, "--tier", "0.8", *common]) == 2
+    assert "continues as it is" in capsys.readouterr().err
+    # The sources change.
+    monkeypatch.setattr(pc, "_head_digest", lambda: "f" * 64)
+    assert pc.main(["plan", "--round", "1", "--run-evaluations", str(tmp_path / "none"), *common]) == 2
+    assert "not continued on other drawing sources" in capsys.readouterr().err
+    assert pc.main(["status", *common]) == 0
+    assert capsys.readouterr().out.count("STRANDED") == 3
+    assert pc.main(["discard", "--family", ph.FAMILY, "--tier", "0.8", *common]) == 0
+    assert not (committed / ph.FAMILY / "0.8").exists() and (committed / ph.FAMILY / "0.9").is_dir()
+    assert pc.main(["discard", "--family", ph.FAMILY, *common]) == 0
+    capsys.readouterr()
+    matrix = tmp_path / "m.json"
+    assert pc.main(["plan", "--round", "1", "--run-evaluations", str(tmp_path / "none"),
+                    "--matrix-out", str(matrix), *common]) == 0
+    specs = [json.loads(e["spec"]) for e in json.loads(matrix.read_text())]
+    assert sorted((s["tier"], s["index"]) for s in specs) == sorted(
+        (t, i) for t in ("0.9", "0.8", "0.7") for i in (0, 1, 2))
+
+
+def test_a_tier_that_ended_is_discarded_only_by_step_4as_rederivation(pc, synthetic, monkeypatch, tmp_path, capsys):
+    pilots = ph.pilots(tmp_path / "pilots.json", n=6, shards=1)
+    doc, _ = ph.derive_cli(pc, tmp_path, pilots, 4)
+    common = _common_args(pilots, tmp_path)
+    calib = tmp_path / "precision_calibrations.json"
+    monkeypatch.setattr(pc, "_head_digest", lambda: "f" * 64)  # even with other sources now
+    assert pc.main(["discard", "--family", ph.FAMILY, "--tier", "0.8", *common]) == 2
+    assert "has ended (stopped)" in capsys.readouterr().err
+    # --rederive only for an entry whose modules moved.
+    assert pc.main(["discard", "--family", ph.FAMILY, "--rederive", *common]) == 2
+    assert "nothing to derive again" in capsys.readouterr().err
+    real = rule.module_digests
+    monkeypatch.setattr(rule, "module_digests",
+                        lambda family: {**real(family), "rhob.v3.precision_rule": "1" * 64})
+    assert pc.main(["discard", "--family", ph.FAMILY, "--tier", "0.8", "--rederive", *common]) == 2
+    assert "no --tier" in capsys.readouterr().err
+    assert pc.main(["discard", "--family", ph.FAMILY, "--rederive", *common]) == 0
+    assert not (tmp_path / "committed" / ph.FAMILY).exists() or not any((tmp_path / "committed" / ph.FAMILY).iterdir())
+    left = json.loads(calib.read_text())
+    assert ph.FAMILY not in left["families"] and rule.validate(left, BASE) == []
+    assert doc["families"][ph.FAMILY]  # it had one
+    # From C*, never.
+    frozen = tmp_path / "frozen_source.json"
+    frozen.write_text("{}")
+    monkeypatch.setattr(pc, "FROZEN_SOURCE_PATH", frozen)
+    assert pc.main(["discard", "--family", ph.FAMILY, *common]) == 2
+    assert "runs only before it" in capsys.readouterr().err

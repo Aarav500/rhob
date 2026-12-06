@@ -64,6 +64,15 @@ equivalence run's k < 64 are drawn here; the pilots' k < 256 are ``pilots.py``'s
         --run-evaluations DIR [--copy-to results/admission_fix/calibrations] [--equivalence]
     python scripts/admission_fix/precision_calibration.py derive-local --equivalence
     python scripts/admission_fix/precision_calibration.py status --committed ...
+    python scripts/admission_fix/precision_calibration.py check-modules
+    python scripts/admission_fix/precision_calibration.py discard --family F [--tier D | --rederive]
+
+``status`` names a running tier whose evaluations were drawn from other drawing sources
+(a source changed between dispatches): the plan will not continue it, and ``discard``
+removes its evaluations so it starts again at this commit. ``check-modules`` is step
+(4a)'s check of the file's module digests; a family it names is derived again with
+``discard --rederive`` (its evaluations and entry removed) and a calibrations dispatch.
+Both run only before C*.
 
 This file is a drawing source (section 8): it imports only ``src/`` and the standard and
 numerical libraries, never another script, so nothing outside the drawing sources reaches
@@ -146,7 +155,25 @@ READINGS: dict[str, str] = {
         "commits its evaluations); every one records the drawing-source digest of its "
         "commit, a tier's must agree, and a tier still running must agree with the "
         "continuing commit's. The numerics blocks are held equal (CPU aside) within an "
-        "evaluation's shards, as section 3.5 says, not across runs"
+        "evaluation's shards, as section 3.5 says, not across runs. This is stricter than "
+        "section 3.5, which only refuses mixed commits within an evaluation: a source change "
+        "between dispatches strands the tiers still running, and the procedure is to restart "
+        "them (discard removes their evaluations; status names them); a tier that ended keeps "
+        "its evaluations, and step (4a)'s re-derivation (discard --rederive) applies only to a "
+        "family whose entry records a module that moved"
+    ),
+    "sample_size_floor": (
+        "n is at least two pairs: at a pilot correlation above about 0.99997 the formula gives "
+        "one or none, from which the achieved SE AT-CAL bounds is undefined"
+    ),
+    "local_derivation": (
+        "derive-local at the calibration pool draws only the equivalence run (k < 64); the "
+        "main sample is derived only by the calibrations mode on CI"
+    ),
+    "tip_and_c_star": (
+        "a counting calibrations run starts only when its commit is the branch tip (a dispatch "
+        "queued behind a running one is created before that one commits); the mode, finalize "
+        "and discard run only before C* (admission/frozen_source.json)"
     ),
     "equivalence": (
         "the equivalence run derives rlhf_sparse_coverage_gaming @0.8 at n = 64 on pairs "
@@ -1022,9 +1049,8 @@ def cmd_finalize(args) -> int:
                 raise CalibrationError(f"a test derivation does not write {name} {real}")
     # From C* until step (5) ends precision_calibrations.json, a drawing source, cannot
     # change (section 3.5); regenerate.yml's plan job refuses the mode then too.
-    if not args.equivalence and FROZEN_SOURCE_PATH.exists():
-        raise CalibrationError(f"{FROZEN_SOURCE_PATH} exists: from C* the calibrations are fixed, and "
-                               "the calibrations mode runs only before it")
+    if not args.equivalence:
+        _refuse_after_c_star("the calibrations mode")
     _, design_list, evaluations = _run_state(args)
     sts = states(design_list, evaluations)
     for st in sts:
@@ -1061,9 +1087,130 @@ def cmd_finalize(args) -> int:
 
 
 def cmd_status(args) -> int:
+    """Every tier's state at this commit; a running tier drawn from other drawing sources
+    is reported as stranded (``discard`` restarts it)."""
     _, design_list, evaluations = _run_state(args)
-    for st in states(design_list, evaluations):
-        print(st.summary())
+    states(design_list, evaluations)  # the evaluations' own consistency, every tier
+    head = _head_digest()
+    for d in design_list:
+        try:
+            print(tier_state(d, evaluations.get((d.family, d.tier_key), {}), head).summary())
+        except CalibrationError as exc:
+            print(f"{d.family} @ {d.tier_key}: STRANDED: {exc}")
+    return 0
+
+
+def _refuse_after_c_star(what: str) -> None:
+    if FROZEN_SOURCE_PATH.exists():
+        raise CalibrationError(f"{FROZEN_SOURCE_PATH} exists: from C* the calibrations are fixed, and "
+                               f"{what} runs only before it")
+
+
+def cmd_check_modules(args) -> int:
+    """Step (4a)'s check (section 3.5): every module digest the calibrations file records
+    against this checkout's code. Exit 1 when a module moved: that family is derived again
+    (``discard --rederive``, then a calibrations dispatch), and its AT-CAL and AT-POP-C re-run,
+    before C*."""
+    try:
+        data = rule.load(args.calibrations, args.test_seed_base)
+        refusals = rule.module_digest_refusals(args.calibrations, args.test_seed_base)
+    except rule.PrecisionCalibrationsError as exc:
+        raise CalibrationError(str(exc)) from exc
+    if data is None:
+        print(f"no {args.calibrations}: no entry, nothing to check")
+        return 0
+    for line in refusals:
+        print(f"MOVED: {line}")
+    if refusals:
+        families = sorted({line.split(" @ ")[0] for line in refusals})
+        print(f"derive again before C*: {', '.join(families)}")
+        return 1
+    print(f"every module digest of {len(data['families'])} families' entries is this checkout's")
+    return 0
+
+
+def cmd_discard(args) -> int:
+    """Remove committed evaluations so a tier starts again from this commit.
+
+    Two cases, and nothing else:
+
+    - a tier still running whose evaluations were drawn from other drawing sources than
+      this commit's (a source changed between dispatches): the plan refuses to continue it
+      ("a tier is not continued on other drawing sources"), and its evaluations are
+      removed so the next dispatch starts it again here;
+    - with ``--rederive``, step (4a)'s re-derivation (section 3.5): a family whose entry
+      records a module that has moved since its derivation (``check-modules``). Its
+      evaluations at every tier and its entry are removed, so it draws with its shipped
+      calibration until the next dispatches derive it again.
+
+    A tier that ended (stopped, or failed AT-CAL) is never discarded otherwise: its
+    evaluations are the record behind its entry or its failure. The removal is a change
+    to the working tree for a person to commit.
+    """
+    if args.test_seed_base is not None:
+        for name, path, real in (("--calibrations", args.calibrations, rule.PRECISION_CALIBRATIONS_PATH),
+                                 ("--committed", args.committed, CALIBRATIONS_DIR)):
+            if Path(path).resolve() == real.resolve():
+                raise CalibrationError(f"a test does not discard from {name} {real}")
+    _refuse_after_c_star("discard")
+    _, design_list, evaluations = _run_state(args)
+    chosen = [d for d in design_list if d.family == args.family
+              and (args.tier is None or abs(d.tier - args.tier) < 1e-9)]
+    if not chosen:
+        raise CalibrationError(f"no tier of the design is {args.family}"
+                               + ("" if args.tier is None else f" @ {args.tier}"))
+    if args.rederive:
+        if args.tier is not None:
+            raise CalibrationError("--rederive derives a whole family again: no --tier")
+        try:
+            data = rule.load(args.calibrations, args.test_seed_base)
+            moved = [r for r in rule.module_digest_refusals(args.calibrations, args.test_seed_base)
+                     if r.startswith(f"{args.family} @ ")]
+        except rule.PrecisionCalibrationsError as exc:
+            raise CalibrationError(str(exc)) from exc
+        if data is None or args.family not in data["families"]:
+            raise CalibrationError(f"{args.family} has no entry in {args.calibrations}: only an entry "
+                                   "whose modules moved is derived again (step 4a)")
+        if not moved:
+            raise CalibrationError(f"every module {args.family}'s entry records is this checkout's: "
+                                   "nothing to derive again")
+    else:
+        head = _head_digest()
+        chosen = [d for d in chosen if evaluations.get((d.family, d.tier_key))]
+        if not chosen:
+            raise CalibrationError(f"{args.family}" + ("" if args.tier is None else f" @ {args.tier}")
+                                   + " has no committed evaluation")
+        for d in chosen:
+            evs = evaluations[(d.family, d.tier_key)]
+            st = tier_state(d, evs)
+            if st.terminal:
+                raise CalibrationError(
+                    f"{d.family} @ {d.tier_key} has ended ({st.status}): its evaluations are the record "
+                    "behind its entry or its failure; only step (4a)'s --rederive removes them")
+            digests = {ev["drawing_source_digest"] for ev in evs.values()}
+            if digests == {head}:
+                raise CalibrationError(f"{d.family} @ {d.tier_key} was drawn from this commit's drawing "
+                                       "sources: it continues as it is")
+    removed = 0
+    for d in chosen:
+        for index in sorted(evaluations.get((d.family, d.tier_key), {})):
+            path = evaluation_path(args.committed, d.family, d.tier_key, index)
+            path.unlink()
+            removed += 1
+        tier_dir = Path(args.committed) / d.family / d.tier_key
+        if tier_dir.is_dir() and not any(tier_dir.iterdir()):
+            tier_dir.rmdir()
+        print(f"discarded {d.family} @ {d.tier_key}: it starts again at the next dispatch", flush=True)
+    if args.rederive:
+        doc = dict(data)
+        doc["families"] = {f: e for f, e in data["families"].items() if f != args.family}
+        problems = rule.validate(doc, args.test_seed_base)
+        if problems:
+            raise CalibrationError("the calibrations file would be malformed: " + "; ".join(problems))
+        write_document(doc, Path(args.calibrations))
+        print(f"removed {args.family}'s entry from {args.calibrations}: it draws with its shipped "
+              "calibration until it is derived again", flush=True)
+    print(f"{removed} evaluations removed from {args.committed}; commit the removal", flush=True)
     return 0
 
 
@@ -1132,6 +1279,16 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     p.add_argument("--copy-to", type=Path, default=None)
     p = sub.add_parser("status", help="every tier's state")
     _common(p)
+    p = sub.add_parser("check-modules", help="step (4a): the calibrations file's module digests against the code")
+    p.add_argument("--calibrations", type=Path, default=rule.PRECISION_CALIBRATIONS_PATH)
+    p.add_argument("--test-seed-base", type=int, default=None,
+                   help="TEST ONLY: read a file derived at this base (>= 95,000,000)")
+    p = sub.add_parser("discard", help="remove a stranded tier's evaluations, or re-derive a family (step 4a)")
+    _common(p)
+    p.add_argument("--family", required=True)
+    p.add_argument("--tier", type=float, default=None)
+    p.add_argument("--rederive", action="store_true",
+                   help="step (4a): a family whose entry records a module that moved")
     p = sub.add_parser("derive-local", help="the single-process derivation")
     _common(p)
     p.add_argument("--family", default=None)
@@ -1144,7 +1301,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     if getattr(args, "allow_dirty", False) and args.test_seed_base is None:
         raise SystemExit("--allow-dirty is a test option: only with --test-seed-base")
     command = {"plan": cmd_plan, "shard": cmd_shard, "merge": cmd_merge, "finalize": cmd_finalize,
-               "status": cmd_status, "derive-local": cmd_derive_local}[args.command]
+               "status": cmd_status, "derive-local": cmd_derive_local, "check-modules": cmd_check_modules,
+               "discard": cmd_discard}[args.command]
     try:
         return command(args)
     except (CalibrationError, rule.PrecisionRuleError) as exc:
