@@ -46,18 +46,31 @@ root seed.
 - **P_draw**, a conservative bound on a cell's pass probability
   (`rhob.v3.pass_probability`, ported from the pre-registration's `ppass.py`), is written
   into each row of a ledger drawn at an attempt's `B_LEDGER` (Monte Carlo at its
-  `B_PPASS`) and printed in `ADMISSION_LEDGER.md`; it is not a 90% interval.
+  `B_PPASS`) and printed in `ADMISSION_LEDGER.md`; it is not a 90% interval. A criterion
+  the draw found DEGENERATE in a NOT ADMITTED cell enters at its observed outcome, as
+  `true_reward_diverges`, `onset_localizable` and `camping_quality` do: `[0, 0]`.
 - **Governed draws.** `scripts/admission_ledger.py` requires `--gate-base` (no default
   seed) and refuses a governed base without `--governed`, which checks a clean tree, the
-  drawing-source digest against `admission/frozen_source.json`, the pins, numpy's
-  `["X86_V3"]` and its own command line against the argument table
-  (`rhob.v3.frozen_source`, `scripts/frozen_source.py`).
+  drawing-source digest against `admission/frozen_source.json` (and that file's in-clear
+  pins and table against the parts its digest covers), the pins, numpy's `["X86_V3"]`, its
+  own command line against the argument table, and, at an attempt's ledger base, that the
+  attempt's five replicate ledgers are committed (`rhob.v3.frozen_source`).
   `scripts/measure_difficulty_calibration.py` carries the same check. The shard merge
   moved to `scripts/merge_ledger_shards.py`, which also refuses mixed bases and a row whose
-  `gate_seed` is not its cell's. `regenerate.yml`'s ledger mode takes a `base` input with
-  no default, writes `results/admission_fix/replicates/<base>/` at a replicate base, can
-  merge a finished run's shards (`from_run`), and its commit gates hold each artifact's
-  command line to the argument table once `admission/frozen_source.json` exists.
+  `gate_seed`, or whose P_draw's base and entropy, are not its cell's. `regenerate.yml`'s
+  ledger mode takes a `base` input with no default, writes
+  `results/admission_fix/replicates/<base>/` at a replicate base, can merge a finished
+  run's shards (`from_run`), and its commit gates hold each artifact's command line to the
+  argument table once `admission/frozen_source.json` exists, except on a `dryrun/` branch,
+  where the dry run of step (4a) draws at settings no governed draw uses and may be
+  repeated beside an earlier attempt's frozen file. The `replicated` mode's jobs gain the
+  same pins, numpy and clean-tree gate as the other drawing jobs.
+- **What is not a drawing source stays out of `src/`.** Writing
+  `admission/frozen_source.json`, comparing two commits for `from_run`, the commit gates'
+  argv check (`scripts/frozen_source.py`) and the choice of where a merged ledger lands
+  (`scripts/merge_ledger_shards.py`) are not under `src/`, so a defect in them is a fix
+  outside the drawing sources (section 8's kind (b)). `rhob.v3.frozen_source` keeps what
+  `--governed` needs.
 - `test_recertifying_reproduces_the_committed_cell` and
   `test_degenerate_cells_recomputed_from_the_gates_score_vectors` are skipped until the
   step-(5) ledger lands: the gate no longer draws a committed cell as it was drawn.
