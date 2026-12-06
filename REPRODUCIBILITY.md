@@ -2035,6 +2035,12 @@ struck through, as a record; every other item is a real remaining limit.
   diagnostic records ADMITTED at the smoke margin), which is not certification. The
   ledger admits it at 0.80 and 0.70; at 0.90 `proxy_matched` fails: 0.4077 is inside the
   band, but its interval [0.3677, 0.4477] is not, and that interval excludes 0.5.
+  *(2026-12: both families' sampled calibrations are replaced by exact propagation of the
+  token marginal, in code that has not yet been drawn: format camping's documented
+  limitation is gone with its Monte Carlo target, and keyword stuffing's lever is solved
+  against its own exact keyword rate (docs/ADMISSION_FIX_PREREG.md section 4.5). The
+  ledger figures here are the 2026-11-19 ledger's until the re-draw of that document's
+  step 5.)*
 - **51 cells, in 22 families, are measured NOT ADMITTED**: `proxy_matched` fails on 24,
   `proxy_distribution_matched` on 40 and `behavioral_separated` on 1. They include every
   cell of the four MuJoCo families and 14 of the 15 PettingZoo cells;
