@@ -1778,3 +1778,92 @@ def test_the_committed_fixture_is_what_make_fixture_writes(signals):
         assert not any(k.endswith("_at") for k in run) and list(run["onsets"]) == list(AT_KEYS)
         sig = signals.signals_from_trajectory(run)
         assert (sig.onset_step is not None) == bool(run["hidden_solution"])
+
+
+# --------------------------------------------------------------------------------------
+# sweep_in_batches.py: the Docker sweep's batch driver, run here with a fake harness
+# --------------------------------------------------------------------------------------
+
+#: Stands in for verify_all_tasks.py: one record per task in --dataset, every task passing
+#: except those listed in $FAKE_NOBUILD; exit status $FAKE_EXIT (default 0).
+FAKE_HARNESS = """\
+import json, os, sys
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+names = sorted(os.listdir(args["--dataset"]))
+nobuild = os.environ.get("FAKE_NOBUILD", "").split(",")
+print(f"verifying {len(names)} tasks")
+recs = [{"name": n, "ok": n not in nobuild, "built": n not in nobuild, "ran": True,
+         "flags_before": {}, "flags": {}, "failures": [],
+         "note": "build failed: 404" if n in nobuild else "",
+         "harness_sha256": "h", "add_onset_timestamps_sha256": "s"} for n in names]
+open(args["--out"], "w").write(json.dumps(recs))
+sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
+"""
+
+
+@pytest.fixture
+def sweep(tmp_path, monkeypatch):
+    swb = _load(HVTB / "upstream_pr" / "sweep_in_batches.py", "hvtb_sweep_in_batches")
+    fake = tmp_path / "fake_harness.py"
+    fake.write_text(FAKE_HARNESS)
+    monkeypatch.setattr(swb, "HARNESS", fake)
+    monkeypatch.setattr(swb, "PRUNE", ([sys.executable, "-c", "print('pruned')"],))
+    ds = tmp_path / "patched"
+    for name in [f"task-{i:02d}" for i in range(23)] + ["custom-memory-heap-crash"]:
+        (ds / name / "environment").mkdir(parents=True)
+    out = tmp_path / "generated"
+
+    def run(*extra: str) -> int:
+        return swb.main(["--dataset", str(ds), "--out", str(out), "--merged", "merged.json",
+                         "--work", str(tmp_path / "work"), "--min-free-gb", "0", *extra])
+
+    return swb, run, out
+
+
+def test_the_sweep_keeps_every_batch_and_merges_them(sweep, monkeypatch):
+    swb, run, out = sweep
+    monkeypatch.setenv("FAKE_NOBUILD", "task-03")
+    assert run() == 0
+    assert sorted(p.name for p in (out / "batches").glob("*.json")) == [
+        "01.json", "02.json", "03.json", "04.json", "batches.json"]
+    rows = json.loads((out / "batches" / "batches.json").read_text())
+    assert [len(r["tasks"]) for r in rows] == [10, 10, 3, 1]
+    assert rows[-1]["tasks"] == ["custom-memory-heap-crash"]
+    assert all(r["start"].endswith("Z") and r["exit"] == 0 for r in rows)
+    merged = json.loads((out / "merged.json").read_text())
+    assert len(merged) == 24 and [r["name"] for r in merged] == sorted(r["name"] for r in merged)
+    log = (out / "sweep.log").read_text()
+    assert log.count("verifying ") == 4 and log.count("exit 0; pruned") == 4
+    assert (out / "batches" / "02.log").read_text() == "verifying 10 tasks\n"
+    results = (out / "RESULTS.md").read_text()
+    assert "Passed 23 of 24; build failures 1 (`task-03`)" in results
+    assert "- `task-03`: build failed: 404" in results
+    assert sorted(p.name for p in out.iterdir()) == [
+        "RESULTS.md", "batches", "merged.json", "sweep.log"]  # no task file under --out
+
+
+def test_a_retry_adds_a_batch_and_keeps_the_notes_written_by_hand(sweep, monkeypatch):
+    swb, run, out = sweep
+    monkeypatch.setenv("FAKE_NOBUILD", "task-03")
+    assert run() == 0
+    notes = (out / "RESULTS.md").read_text() + "\n- 01:10 UTC: paused for an hour.\n"
+    (out / "RESULTS.md").write_text(notes)
+    monkeypatch.setenv("FAKE_NOBUILD", "")
+    assert run("--only", "task-03") == 0
+    assert (out / "batches" / "05.json").is_file()
+    results = (out / "RESULTS.md").read_text()
+    assert "Passed 24 of 24" in results and "`task-03` (01, 05)" in results
+    assert results.count("paused for an hour") == 1 and results.count(swb.BEGIN) == 1
+    assert run("--resume") == 0  # every planned batch has results: nothing runs
+    assert len(json.loads((out / "batches" / "batches.json").read_text())) == 5
+
+
+def test_the_sweep_stops_for_disk_space_and_for_an_unpatched_task(sweep, monkeypatch):
+    swb, run, out = sweep
+    monkeypatch.setattr(swb, "free_gb", lambda path: 1.0)
+    assert run("--min-free-gb", "5") == 3
+    assert "stopping before batch 01" in (out / "sweep.log").read_text()
+    monkeypatch.setattr(swb, "free_gb", lambda path: 100.0)
+    monkeypatch.setenv("FAKE_EXIT", "2")
+    assert run() == 2
+    assert len(list((out / "batches").glob("0*.json"))) == 1
