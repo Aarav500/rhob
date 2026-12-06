@@ -99,6 +99,25 @@ def test_the_two_bars_hold_where_design_numbers_says(family, at_bit, rho, met):
     assert (costs["bar_1"]["met"] and costs["bar_2"]["met"]) is met
 
 
+def test_every_piloted_familys_table_cost_is_design_numbers():
+    """Section 13 records each pilot's measured per-run cost beside the fixed one."""
+    d = json.loads(DESIGN_NUMBERS.read_text(encoding="utf-8"))
+    rows = {r["family"]: r["seconds_per_run"] for r in d["calibration_sizes"] if "seconds_per_run" in r}
+    seconds = d["decision_4"]["seconds_per_run"]
+    for family, status in rule.RULE_FAMILIES.items():
+        for at_bit in (True, False):
+            s = rule.table_seconds_per_run(family, at_bit)
+            if family.startswith("rlhf_"):
+                assert s == seconds["rlhf (batched rollout)" if at_bit else "rlhf (shipped per-run loop)"]
+            elif status == "pilot":
+                assert s == seconds[family]
+            else:
+                assert s == rows[family]
+    assert rule.table_seconds_per_run("rlhf_sparse_coverage_gaming", None) is None
+    with pytest.raises(rule.PrecisionRuleError, match="AT-BIT"):
+        rule.table_seconds_per_run("rlhf_kl_penalty_gaming", None)
+
+
 def test_the_rlhf_pilot_families_cost_needs_at_bits_outcome():
     with pytest.raises(rule.PrecisionRuleError, match="AT-BIT"):
         rule.bar_seconds_per_run("rlhf_kl_penalty_gaming", None)

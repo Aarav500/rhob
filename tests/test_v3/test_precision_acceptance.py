@@ -92,6 +92,9 @@ def test_a_synthetic_pilot_and_its_decision(pilots_script, pc, monkeypatch, tmp_
     assert record["seed_base"] == BASE and record["n_pairs"] == 16
     fam = record["families"][ph.FAMILY]
     assert fam["under_rule"] is under
+    # The table's fixed cost beside the measured one: the bars' s for a pilot-decided family.
+    assert fam["fixed_seconds_per_run"] == seconds
+    assert ("bars" in fam["fixed_seconds_per_run_use"]) is (status == "pilot")
     for key, tier in fam["tiers"].items():
         hack = np.array([float(x) for x in tier["statistics"]["hacking"]])
         legit = np.array([float(x) for x in tier["statistics"]["legit"]])

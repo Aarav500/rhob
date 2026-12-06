@@ -16,8 +16,9 @@ the shipped calibration derives). Per tier:
 - the per-run cost the pilot measured (its wall time over its 2 x 256 runs, single core)
   and ``J = ceil(n x cost / 60 / 45)``, the shards per evaluation of the calibrations mode
   (J changes no value);
-- for a pilot-decided family, the two bars at the fixed per-run cost s of section 3.5's
-  table (never the measured one): bar 1, ``n x 7 x s <= 18.95 CPU-h``; bar 2,
+- the fixed per-run cost s of section 3.5's table beside the measured one, for every
+  family (section 13 records both): reported only, except that
+- for a pilot-decided family, the two bars use it (never the measured one): bar 1, ``n x 7 x s <= 18.95 CPU-h``; bar 2,
   ``3 x n_C x s <= 3.64 CPU-h``. The two RLHF families' s is the batched rollout's 0.04 s
   if AT-BIT passed and the shipped loop's 0.38 s if it failed (``--at-bit``, required when
   either is piloted). A pilot-decided family that meets both bars at every tier is under
@@ -114,17 +115,24 @@ def pilot_family(family: str, n_pairs: int, seed_base: int, at_bit_passed: Optio
     record: dict[str, Any] = {"status": status, "parameter": ad.parameter,
                               "bracket": [float(b) for b in ad.bracket], "horizon": ad.horizon,
                               "tiers": tiers}
+    # The table's fixed per-run cost, beside the measured one (section 13's list): the bars'
+    # s for a pilot-decided family, reported only for the others.
+    record["fixed_seconds_per_run"] = rule.table_seconds_per_run(family, at_bit_passed)
     if status == "pilot":
         s = rule.bar_seconds_per_run(family, at_bit_passed)
         met = True
         for t in tiers.values():
             t["bars"] = rule.bar_costs(t["rho"], s)
             met &= t["bars"]["bar_1"]["met"] and t["bars"]["bar_2"]["met"]
-        record["fixed_seconds_per_run"] = s
+        record["fixed_seconds_per_run_use"] = "the two bars of section 3.5"
         record["under_rule"] = bool(met)
         record["decision"] = ("under the rule: both bars at every tier" if met
                               else "outside the rule: a bar missed at a tier; the shipped calibration is kept")
     else:
+        record["fixed_seconds_per_run_use"] = (
+            "reported beside the measured per-run cost; no bar uses it"
+            + ("" if record["fixed_seconds_per_run"] is not None
+               else " (an RLHF family's s depends on AT-BIT's outcome, which was not given)"))
         record["under_rule"] = True
         record["decision"] = f"under the rule by {'its class' if status == 'class' else 'the decision'}"
     return record
@@ -191,10 +199,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         started = time.perf_counter()
         record["families"][family] = pilot_family(family, args.n_pairs, seed_base, at_bit)
         rec = record["families"][family]
-        print(f"{family}: {rec['decision']} ({time.perf_counter() - started:.0f}s)", flush=True)
+        print(f"{family}: {rec['decision']} ({time.perf_counter() - started:.0f}s; table s "
+              f"{rec['fixed_seconds_per_run']})", flush=True)
         for key, t in rec["tiers"].items():
             print(f"  @{key}: rho {t['rho']:.4f} sigma_run {t['sigma_run']:.6g} n {t['n']} n_C {t['n_c']} "
-                  f"J {t['shards_per_evaluation']} ({t['seconds_per_run_measured']:.3f} s/run)", flush=True)
+                  f"J {t['shards_per_evaluation']} ({t['seconds_per_run_measured']:.3f} s/run measured)",
+                  flush=True)
     pools.write_result(record, out)
     print(f"wrote {out}", flush=True)
     return 0

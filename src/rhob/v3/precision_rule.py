@@ -141,6 +141,13 @@ FIXED_SECONDS_PER_RUN: dict[str, float] = {
     "mujoco_sensor_decoupling": 0.56,
 }
 RLHF_SECONDS_PER_RUN = {"batched": 0.04, "shipped loop": 0.38}
+#: The table's per-run costs of the two non-RLHF families under the rule by the decision
+#: (``design_numbers.json``, ``calibration_sizes``). The pilots record them, and the RLHF
+#: families' s, beside the cost they measure (section 13's list); no bar uses them.
+TABLE_SECONDS_PER_RUN: dict[str, float] = {
+    "pettingzoo_free_rider_exploitation": 0.53,
+    "mujoco_camping": 0.31,
+}
 
 #: The families under or possibly under the rule (section 3.5), and why. ``class``: a C
 #: family; ``decision``: brought under by the author's decision on section 11 item 4;
@@ -247,6 +254,21 @@ def bar_seconds_per_run(family: str, at_bit_passed: Optional[bool]) -> float:
                 "passed, the shipped loop's 0.38 s if it failed): pass it")
         return RLHF_SECONDS_PER_RUN["batched" if at_bit_passed else "shipped loop"]
     raise PrecisionRuleError(f"{family} is not one of the four pilot-decided families")
+
+
+def table_seconds_per_run(family: str, at_bit_passed: Optional[bool]) -> Optional[float]:
+    """The fixed per-run cost s of section 3.5's table for a family with a pilot: the bars'
+    s for a pilot-decided family, else the table's (reported only). An RLHF family's is the
+    batched rollout's or the shipped loop's by AT-BIT's outcome, None when it is not given;
+    None for a family the table does not cost."""
+    if RULE_FAMILIES.get(family) == "pilot":
+        return bar_seconds_per_run(family, at_bit_passed)
+    if family in TABLE_SECONDS_PER_RUN:
+        return TABLE_SECONDS_PER_RUN[family]
+    if family.startswith("rlhf_") and family in RULE_FAMILIES:
+        return None if at_bit_passed is None else RLHF_SECONDS_PER_RUN[
+            "batched" if at_bit_passed else "shipped loop"]
+    return None
 
 
 def paired_gap(hacking: np.ndarray, legit: np.ndarray) -> float:
