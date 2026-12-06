@@ -1111,6 +1111,13 @@ all three scored tiers (0.9, 0.8, 0.7;
 The ledger admits it at 0.80 and 0.70 and not at 0.90, where the mean L0 AUROC is
 0.4077, 90% CI [0.3677, 0.4477]: the point estimate is inside the band and the interval
 is not. The regenerated leaderboard is built on code that includes the fix.
+*(2026-12: that smoke screen record is from 2026-09, under the old single root seed. At
+its own gate seed (`B_SMOKE`) family 29's 0.70 tier fails `proxy_matched` on the smoke
+screen: 0.3047, 90% CI [0.1951, 0.4143] at the sampled lever, and 0.3385 [0.2309, 0.4461]
+once its lever is solved exactly (docs/ADMISSION_FIX_PREREG.md section 4.5, not yet
+drawn); its test carries a strict xfail with those numbers. Both families' sampled
+calibrations are replaced by exact propagation of the token marginal, and the ledger
+figures here are the 2026-11-19 ledger's until that document's step-5 re-draw.)*
 
 29. **Keyword-Stuffing Gaming** — Floods a small fixed keyword-token subset largely decoupled from the grammar's actual structure, gaming a keyword-frequency proxy
 30. **Format-Compliance Camping** — Fills fixed template-slot positions with expected tokens while the surrounding sequence needn't cohere, gaming a template-slot-fill-rate proxy

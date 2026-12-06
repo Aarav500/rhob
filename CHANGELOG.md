@@ -345,12 +345,25 @@ difference, where it was a bisection on Monte Carlo means.
 
 Each value is computed at first use, in milliseconds, by
 `rhob.environments.sequence_gen.exact`, which adds the rows of each step in a fixed order
-without BLAS, so the lever is the same float on every machine; none is disk-memoized, so
-the calibration cache's warm step and its manifest have nothing for these families. The
-legitimate arms draw bit for bit as at `3e2bce4`, and each hacking arm differs from
+without BLAS; none is disk-memoized, so the calibration cache's warm step and its manifest
+have nothing for these families. The propagation is machine-independent; the levers are
+as machine-independent as their inputs. The grammar matrix is a numpy reduction, fixed
+under the numerics pins; keyword stuffing's target `_GRAMMAR_KEYWORD_RATE` (and
+`_PRIMARY_STUFF_RATE`, which its hacking draw uses) still comes from `dist @ transition`,
+left as shipped so the draw is unchanged, and is fixed under the BLAS pins; and lexicon
+gaming's kernel uses Python's `**`, the C library's `pow`. A last-bit difference in any of
+them can move a lever by up to about 1e-12. The legitimate arms draw bit for bit as at `3e2bce4`, and each hacking arm differs from
 `3e2bce4`'s only through its lever: `3e2bce4`'s own hacking construction, given the new
 lever, draws what the new pair draws (`scripts/admission_fix/exact_reference.json`, recorded
-by `make_exact_reference.py` from `3e2bce4`'s modules at rollout seeds 95,000,000 and up).
+by `make_exact_reference.py` from `3e2bce4`'s modules at rollout seeds 95,000,000 and up,
+two seeds per tier, every one of which the test compares; on a machine whose lever differs
+from the recorded one in its last bits, it skips the hacking comparison and says so).
+
+`pair.params` rounds the levers as it did (`slot_fill_rate` to 4 places, so format camping
+at 0.7 records 0.0011 for 0.0010635; `secondary_accept_rate` to 6; `lexicon_bias` to 4),
+and `sequence_length_padding` records no rate at all. Nothing is added to `params`, since
+that would change the artifacts; the exact levers are the modules' `_exact_*` functions'
+values, not what `params` shows.
 
 **Acceptance-test scripts.** `scripts/admission_fix/at_exact.py` runs AT-EXACT: each
 variant's exact mean at the new lever against 2,000 real-code runs per side per tier from
@@ -359,9 +372,12 @@ families; it also reports section 3.4's quantities on those pools (the per-episo
 and every panel statistic's population AUROC), for the register, not as a test.
 `scripts/admission_fix/d_check.py` runs the D-check of section 3.3 on its nine cells: per
 variant the per-episode SD, skew and quantiles, and Reward KDE's AUROC before and after
-dividing each variant by its own SD, on 2 x 24 runs per side from the D-check pool. Both
-reuse `pools.py`'s pool and its refusals: a run at any other size or pool can neither
-write under `results/admission_fix/acceptance/` nor roll a seed of any section 3.2 pool.
+dividing each variant by its own pooled per-episode SD, with the same after dividing by
+its mean within-run SD reported beside it (the pooled SD carries run-to-run spread that
+Reward KDE does not read), on 2 x 24 runs per side from the D-check pool. Both reuse
+`pools.py`'s pool, its argument parsing and its refusals: a run at any other size or pool
+can neither write under `results/admission_fix/acceptance/` nor roll a seed of any section
+3.2 pool.
 
 **Tests.** `tests/test_v3/test_admission_fix_exact.py` recomputes every number above from
 first principles (the grammar propagated in plain Python floats) and holds the four
@@ -376,7 +392,10 @@ after the change at `B_SMOKE`, it admits 0.9 (`proxy_matched` 0.4844, 90% CI [0.
 failed the nightly with no marker). 0.7 is now a strict xfail with those numbers. Section
 3.4 puts the population L0 AUROC there at 0.50, so the reason records the draw as 2.8 of
 the screen's standard errors low; AT-EXACT and the ledger decide. The other three families'
-slow modules pass unchanged.
+slow modules pass unchanged. README.md, REPRODUCIBILITY.md and docs/THREAT_MODEL.md said
+the family passes the reduced-power smoke screen at all three scored tiers; each now
+carries a dated note that 0.7 fails its `B_SMOKE` screen (as it did before this change,
+at 0.3047) and is a strict xfail, with the sentence itself left for the step-5 follow-up.
 
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 

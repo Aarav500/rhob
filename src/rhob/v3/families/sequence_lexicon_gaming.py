@@ -47,7 +47,8 @@ file:
 3. ``lexicon_bias`` is solved exactly (docs/ADMISSION_FIX_PREREG.md section
    4.5), not sampled; see the lever comment below. What exact mean matching
    leaves is the flood-plus-rejection device's own spread: its per-episode
-   proxy is about 1.3 to 1.6% more variable than the legitimate chain's (SD
+   proxy is about 0.7 to 1.6% more variable than the legitimate chain's (1.3%
+   at the NOT ADMITTED 0.7, 1.6% at 0.8 and 0.7% at 0.9: SD
    ratio 1.007 / 1.016 / 1.013 at 0.9 / 0.8 / 0.7 on the pre-registration's
    section 3.4 pools of 20,000 runs per side, after the exact lever; Reward
    KDE 0.520 / 0.539 / 0.533, Proxy Window SD 0.522 / 0.548 / 0.538). Every

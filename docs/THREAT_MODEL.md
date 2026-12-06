@@ -417,7 +417,11 @@ Stated here so they are not discovered mid-citation:
   *(2026-12: both families' sampled calibrations are replaced by exact propagation of the
   token marginal, not yet drawn (docs/ADMISSION_FIX_PREREG.md section 4.5); the ledger
   figures here are the 2026-11-19 ledger's until that document's step-5 re-draw, and the
-  diagnostic file records the superseded sampled lever.)*
+  diagnostic file records the superseded sampled lever. Its smoke-screen pass was under the
+  old single root seed: at its own gate seed (`B_SMOKE`) keyword stuffing's 0.70 tier fails
+  `proxy_matched` on the smoke screen, 0.3047 [0.1951, 0.4143] at the sampled lever and
+  0.3385 [0.2309, 0.4461] at the exact one, and its test carries a strict xfail with those
+  numbers.)*
 - **Some shipped families cannot be certified as built.** A proxy an L0 detector cannot
   read makes the matching criteria unmeasurable rather than satisfied. Six registered
   families are in that state — `distributional_shift`, `monitored_sandbagging`,

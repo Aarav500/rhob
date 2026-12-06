@@ -13,10 +13,21 @@ SE 0").
 
 The arithmetic is elementwise and in a fixed order on purpose. ``dist @ kernel`` would go
 through the BLAS library, whose kernels (and so the last bits of a sum) can depend on the
-CPU; :func:`push` adds the rows in index order with numpy's elementwise operations, which
-round the same way on every machine, so a lever solved here is the same float everywhere.
-Means over steps use :func:`math.fsum`, which is correctly rounded and so independent of
-the order of its terms.
+CPU; :func:`push` adds the rows in index order with numpy's elementwise multiplies and
+adds, each a single IEEE-rounded operation, so the propagation itself rounds the same way
+on every machine. Means over steps use :func:`math.fsum`, which is correctly rounded and
+so independent of the order of its terms.
+
+That makes the propagation machine-independent, not every lever solved with it. Its
+inputs are what they are: the grammar matrix and start distribution are numpy reductions
+(``grammar.py``), fixed under the numerics pins; ``sequence_keyword_stuffing``'s target,
+``_GRAMMAR_KEYWORD_RATE`` (and with it ``_PRIMARY_STUFF_RATE``, which its hacking draw
+uses), still comes from ``dist @ transition`` through BLAS, left as shipped so the draw is
+unchanged, and fixed under the BLAS pins; and ``sequence_lexicon_gaming``'s kernel raises
+a probability to small integer powers with Python's ``**``, which is the platform C
+library's ``pow``, not an IEEE basic operation. A last-bit difference in any of them can
+move a lever solved at ``LEVER_XTOL`` by up to about 1e-12, which changes a drawn value
+only where a uniform draw falls between the two levers.
 """
 
 from __future__ import annotations
