@@ -1719,9 +1719,9 @@ kernels where the CPU had them; CI run 47503007476,
 `NPY_ENABLE_CPU_FEATURES=X86_V3`, holds it to numpy's `X86_V3` kernels on every runner.
 The merge refuses shards whose pins or whose numpy targets (`numerics.numpy_dispatch`)
 differ, and the merge job commits the ledger only when they are the workflow's pins and
-`["X86_V3"]`. What no pin reaches can still differ between runners: glibc's `libm`, which picks
-some functions' variants by CPU feature at run time, and float32 torch fits, which split
-by CPU vendor under the pins. The committed ledger (2026-11-19) was certified before the
+`["X86_V3"]`. What no pin reaches can still differ between runners: glibc's `libm`,
+which picks some functions' variants by CPU feature at run time, and float32 torch fits,
+which split by CPU vendor under the pins. The committed ledger (2026-11-19) was certified before the
 workflow set any pin and records no `numerics` block, so the next `ledger` or `both`
 dispatch certifies under pins the committed one was not certified under. Its four
 `continuous_camping` cells also hold the camper each cell's runner trained, which depends
