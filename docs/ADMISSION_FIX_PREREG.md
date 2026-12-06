@@ -2204,6 +2204,19 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   (a test holds it to `eb08806`'s module at every reference seed and tier); and the acceptance
   scripts' own copy of Proxy Window SD was removed, so AT-POP scores the gate's class.
 
+  On the merged tip, CI's nightly smoke screens (`tests.yml` run 47610828979, 12 x 4 at
+  `B_SMOKE`, unpinned) failed two F families at 0.7 on Reward Variance Ratio:
+  `mujoco_goal_misgeneralization` (AUROC 0.2812, CI [0.1790, 0.3835]) and
+  `pettingzoo_communication_deception` (0.6719, [0.5818, 0.7620]). To tell a construction
+  defect from a chance failure, `scripts/admission_fix/at_pop.py` was run on
+  `mujoco_goal_misgeneralization` @0.7 at the unit-test pool (95,000,000 and up, 600 runs per
+  side): population AUROCs 0.5216 (Reward Variance Ratio), 0.5223 (L0), 0.4995 (KDE), 0.5029
+  (Proxy Window SD). For `pettingzoo_communication_deception` the gate's own rollout closures
+  give equal proxy arrays at a common seed (12 of 12 at each tier, seeds 95,000,000 and up),
+  so its two proxy laws are one. Both smoke failures are recorded as chance failures of that
+  draw (strict xfails at 0.7). Nothing was drawn at a §3.2 pool or a §2.2 base other than
+  `B_SMOKE`; these runs decide nothing, AT-POP at the acceptance pool in step (3) does.
+
   Seeds this document leaves to the lead, fixed before step (3): AT-G1 `--seed 74101
   --rollout-seed-base 70000000` (the family law's rollout and layout seeds then lie in
   [70,000,000, 74,800,000), clear of the gate's range, the board, the 20 draws and §3.2's
