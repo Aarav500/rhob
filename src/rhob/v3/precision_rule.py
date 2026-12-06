@@ -177,11 +177,21 @@ class PrecisionCalibrationsError(ValueError):
 # --------------------------------------------------------------------------------------
 
 
+#: The fewest pairs n can be: the SE that AT-CAL bounds is an SD of the paired differences,
+#: which needs two of them.
+MIN_PAIRS = 2
+
+
 def sample_size(rho: float) -> int:
     """n = ceil(1.2 x 32,229 x (1 - rho)) paired runs (section 3.5, item 4), as
-    ``design_numbers.py`` computes it."""
+    ``design_numbers.py`` computes it, and at least :data:`MIN_PAIRS`.
+
+    The floor changes n only at a correlation above 1 - 1 / (1.2 x 32,229), about 0.99997,
+    where the formula gives one pair or none: from one pair the achieved SE of AT-CAL
+    (section 3.3) is undefined, and the calibrations file could not record it. No family
+    of section 3.5's table is near it (the largest correlation there is 0.997)."""
     _finite(rho, "rho")
-    return max(1, math.ceil(N_FACTOR * N_COEFFICIENT * (1 - rho)))
+    return max(MIN_PAIRS, math.ceil(N_FACTOR * N_COEFFICIENT * (1 - rho)))
 
 
 def at_pop_c_size(rho: float) -> int:

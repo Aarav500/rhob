@@ -1059,7 +1059,15 @@ def cmd_status(args) -> int:
 
 
 def cmd_derive_local(args) -> int:
+    """The single-process derivation. At the calibration pool only the equivalence run's
+    (k < 64, step 3's local value) is drawn here: the main sample's derivation is the
+    calibrations mode's, on CI, and a local one would be an unregistered run at the pool."""
     pilots = load_pilots(args.pilots, args.test_seed_base)
+    if int(pilots["seed_base"]) == rule.CALIBRATION_SEED_BASE and not args.equivalence:
+        raise CalibrationError(
+            "derive-local at the calibration pool draws only the equivalence run (--equivalence, "
+            f"k < {rule.EQUIVALENCE_PAIRS}); the main sample (k >= {rule.MAIN_SAMPLE_START}) is "
+            "derived by regenerate.yml's calibrations mode, never locally (section 3.5)")
     design_list = designs(pilots, equivalence=args.equivalence)
     if args.family is not None:
         design_list = [d for d in design_list

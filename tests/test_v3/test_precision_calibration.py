@@ -596,3 +596,46 @@ def test_a_reverted_familys_record_is_kept_and_it_is_derived_no_more(pc, synthet
     calib.write_text(json.dumps(doc))
     with pytest.raises(pc.CalibrationError, match="no family under the rule"):
         pc.designs(pc.load_pilots(pilots, BASE), reverted=pc._reverted_records(calib, BASE))
+
+
+def test_at_a_correlation_near_one_n_is_two_and_the_document_is_written(pc, synthetic, tmp_path):
+    """The formula gives one pair or none above a correlation of about 0.99997; n is then two,
+    so the achieved SE is defined and the file can be written (one pair would make it NaN,
+    and a NaN refuses the whole document, every other family's entries with it)."""
+    floor = 1 - 1 / (rule.N_FACTOR * rule.N_COEFFICIENT)
+    for rho in (1.0, 0.999999, floor + 1e-9):
+        assert rule.sample_size(rho) == rule.MIN_PAIRS == 2
+    assert rule.sample_size(floor - 1e-6) == 2  # the formula's own 2
+    assert rule.sample_size(0.997) == 117
+    pilots = ph.pilots(tmp_path / "pilots.json", n=2, shards=1)
+    record = json.loads(pilots.read_text())
+    for tier in record["families"][ph.FAMILY]["tiers"].values():
+        tier["rho"] = 0.99999
+    pilots.write_text(json.dumps(record))
+    doc, _ = ph.derive_cli(pc, tmp_path, pilots, 4)
+    for tier in doc["families"][ph.FAMILY]["tiers"].values():
+        assert tier["n"] == 2 and np.isfinite(tier["achieved_se"])
+    assert rule.validate(doc, BASE) == []
+
+
+def test_derive_local_draws_only_the_equivalence_run_at_the_calibration_pool(pc, synthetic, monkeypatch,
+                                                                             tmp_path, capsys):
+    """The main sample is derived on CI; a local derive-local at the pool is refused before any
+    draw. Nothing here is drawn: the derivation itself is replaced by a recorder."""
+    monkeypatch.setattr(pc, "EQUIVALENCE_FAMILY", ph.FAMILY)
+    pilots = ph.pilots(tmp_path / "pilots.json", base=rule.CALIBRATION_SEED_BASE)
+    calls = []
+
+    def no_draw(design, evaluate=None):
+        calls.append((design.seed_base, design.k_start, design.n, design.equivalence))
+        return {"status": "failed", "failure": "not drawn in a test", "evaluations": []}
+
+    monkeypatch.setattr(pc, "derive_single_process", no_draw)
+    monkeypatch.setattr(rule, "statistics", lambda *a, **k: pytest.fail("a pool seed was drawn"))
+    assert pc.main(["derive-local", "--pilots", str(pilots)]) == 2
+    assert "only the equivalence run" in capsys.readouterr().err and calls == []
+    assert pc.main(["derive-local", "--pilots", str(pilots), "--family", ph.FAMILY]) == 2
+    assert calls == []
+    # The equivalence run passes the refusal (k = 0..63; step 3's local value).
+    assert pc.main(["derive-local", "--equivalence", "--pilots", str(pilots)]) == 0
+    assert calls == [(rule.CALIBRATION_SEED_BASE, 0, rule.EQUIVALENCE_PAIRS, True)]
