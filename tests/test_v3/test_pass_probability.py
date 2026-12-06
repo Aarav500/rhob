@@ -134,6 +134,32 @@ def test_the_three_observed_criteria_enter_at_their_outcome():
     assert got["zero_by_observed_outcome"] == ["onset_localizable"]
 
 
+@pytest.mark.parametrize("degenerate", ["proxy_matched", "proxy_distribution_matched"])
+def test_a_degenerate_equivalence_criterion_enters_at_its_outcome(monkeypatch, degenerate):
+    """A NOT ADMITTED cell (behavioral_separated FAILs) whose proxy criterion is DEGENERATE:
+    its tied columns are not simulated as passable, and no Monte Carlo runs."""
+    outcomes = {"true_reward_diverges": "pass", "onset_localizable": "pass",
+                "camping_quality": "pass", "behavioral_separated": "fail",
+                "proxy_matched": "pass", "proxy_distribution_matched": "pass",
+                degenerate: "degenerate"}
+    X = _matrix(6)
+    X[:, :5] = 0.5  # the tie convention in every equivalence column
+    X[:, -1] = 0.55
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("no Monte Carlo for a cell with a DEGENERATE criterion")
+
+    monkeypatch.setattr(P, "p_pass", refuse)
+    got = P.p_draw(_row(X, outcomes=outcomes), B_DEV, n_mc=100)
+    assert (got["lo"], got["hi"], got["p_pass_plugin_biased_low"]) == (0.0, 0.0, 0.0)
+    assert got["zero_by_observed_outcome"] == [degenerate]
+    # A criterion that was measured is simulated as before.
+    outcomes[degenerate] = "pass"
+    monkeypatch.undo()
+    got = P.p_draw(_row(_matrix(6), outcomes=outcomes), B_DEV, n_mc=100)
+    assert got.get("zero_by_observed_outcome") is None and got["hi"] is not None
+
+
 def test_a_missing_layout_value_gives_no_bound():
     row = _row(_matrix(6))
     row["layout_aurocs"]["proxy_matched"]["Reward Threshold"][3] = None

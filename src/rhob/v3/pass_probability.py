@@ -32,6 +32,14 @@ and is printed nowhere.
 ``true_reward_diverges``, ``onset_localizable`` and ``camping_quality`` enter at their
 observed outcome: if any of them did not PASS, the bound is ``[0, 0]``. A DEGENERATE cell,
 or a cell whose certification raised, has no P(pass).
+
+A NOT ADMITTED cell can also have an equivalence criterion that is DEGENERATE (a FAIL
+elsewhere outranks it in the cell's status): an uninformative proxy, or a statistic that
+cannot resolve the proxy. Its per-layout AUROCs are then ties or dust, and simulating them
+as fresh AUROCs around 0.5 would make that column pass where a fresh draw would be
+DEGENERATE again. Such a criterion enters at its observed outcome as the three above do,
+so the bound is ``[0, 0]`` and no Monte Carlo runs. Section 2.3 does not address the case;
+this reading follows its rule for the criteria it does not simulate.
 """
 
 from __future__ import annotations
@@ -61,6 +69,10 @@ CONFIDENCE = 0.90
 
 #: The three criteria that enter P_draw at their observed outcome.
 OBSERVED_CRITERIA = ("true_reward_diverges", "onset_localizable", "camping_quality")
+
+#: The equivalence criteria, simulated by P_draw unless this draw found them DEGENERATE,
+#: in which case they too enter at their observed outcome.
+EQUIVALENCE_CRITERIA = ("proxy_matched", "proxy_distribution_matched")
 
 #: The label every P_draw carries.
 NOTE = (
@@ -214,6 +226,9 @@ def p_draw(row: dict[str, Any], base: int, n_mc: int = N_MC) -> dict[str, Any]:
     )
     outcomes = row.get("outcomes") or {}
     not_passed = [c for c in OBSERVED_CRITERIA if outcomes.get(c) != "pass"]
+    # An equivalence criterion this draw could not measure is not simulated as if it could:
+    # a fresh draw would find it DEGENERATE again, and the cell not ADMITTED.
+    not_passed += [c for c in EQUIVALENCE_CRITERIA if outcomes.get(c) == "degenerate"]
     if not_passed:
         # They enter at their observed outcome: a criterion that did not pass here is not
         # expected to pass in a fresh draw, so neither is the cell.
