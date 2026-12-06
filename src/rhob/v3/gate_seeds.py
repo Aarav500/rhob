@@ -151,6 +151,17 @@ def p_draw_base_for(gate_base: int) -> int | None:
     return int(gate_base)
 
 
-def replicate_dir_name(base: int) -> str:
-    """``results/admission_fix/replicates/<base>/``'s last component."""
-    return str(int(base))
+#: Where step (4b)'s replicate ledgers are committed, one folder per base.
+REPLICATES_DIR = "results/admission_fix/replicates"
+
+
+def ledger_output_relpath(base: int) -> str:
+    """Where a merged ledger drawn at ``base`` is written, relative to the repository.
+
+    ``admission/`` for an attempt's ledger base (and for a development base, as before);
+    ``results/admission_fix/replicates/<base>/`` for a replicate base (section 8, steps 2
+    and 4b).
+    """
+    if is_confirm_base(base):
+        return f"{REPLICATES_DIR}/{int(base)}"
+    return "admission"
