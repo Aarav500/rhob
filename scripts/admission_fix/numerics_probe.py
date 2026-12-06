@@ -490,6 +490,9 @@ def summarize(
     for replica, members in sorted(claimed.items()):
         if len(members) > 1:
             failures.append(f"replica {replica} has {len(members)} rows: {', '.join(members)}")
+        if not 1 <= replica <= expect_jobs:
+            failures.append(f"replica {replica} ({', '.join(members)}) is not one of the "
+                            f"{expect_jobs} jobs")
 
     for name in DIGESTS:
         groups: dict[Any, list[str]] = {}

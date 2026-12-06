@@ -600,6 +600,10 @@ def test_two_rows_for_one_replica_fail(probe):
     verdict, lines = probe.summarize(rows, pins=_PINS)
     assert verdict == probe.FAIL
     assert any("replica 5 has 2 rows" in line for line in lines)
+    rows["numerics-check-4/row_4.json"]["replica"] = 17
+    verdict, lines = probe.summarize(rows, pins=_PINS)
+    assert verdict == probe.FAIL
+    assert any("replica 17" in line and "not one of the 16 jobs" in line for line in lines)
 
 
 def test_a_job_outside_the_pins_or_at_another_commit_fails(probe):
