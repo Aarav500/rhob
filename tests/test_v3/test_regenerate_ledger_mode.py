@@ -9,6 +9,7 @@ is read from the workflow as text (PyYAML is not in the locked environment).
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -56,13 +57,14 @@ def _inline_script(job: str, marker: str) -> str:
     raise AssertionError(f"{job} has no inline script with {marker!r}")
 
 
+@functools.lru_cache(maxsize=1)
 def _grid_size() -> int:
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("_grid", ROOT / "scripts" / "admission_ledger.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return len(module.ledger_grid())
+    """The grid's size as the workflow computes it, in a fresh process: other test modules
+    register mock families into this process's registry."""
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "admission_ledger.py"),
+                           "--list-cells"], capture_output=True, text=True, check=True,
+                          timeout=300, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    return len(json.loads(proc.stdout))
 
 
 def _frozen(attempt: int = 1) -> dict:
