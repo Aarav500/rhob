@@ -93,7 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     import numpy  # noqa: PLC0415
 
     import rhob.v3.families  # noqa: F401,PLC0415 -- registration side effects
+    from rhob.v3.provenance import numerics_block  # noqa: PLC0415
 
+    families = {name: family_record(name) for name in args.families}
     record = {
         "schema": "rhob.admission_fix.no_entry_reference/1",
         "document": "docs/ADMISSION_FIX_PREREG.md section 3.5 (a family without an entry draws as before)",
@@ -102,7 +104,11 @@ def main(argv: list[str] | None = None) -> int:
         "rollout_seeds": list(ROLLOUT_SEEDS),
         "python": platform.python_version(),
         "numpy": numpy.__version__,
-        "families": {name: family_record(name) for name in args.families},
+        # What selected the kernels: a run on a machine whose numpy or BLAS kernels differ
+        # (unpinned, another CPU class) can differ in the last bits, as for
+        # shipped_reference.json; this names the environment the digests hold for.
+        "numerics": numerics_block(),
+        "families": families,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
