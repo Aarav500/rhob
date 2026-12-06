@@ -142,8 +142,8 @@ def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
         assert 'if dispatch != ["X86_V3"]:' in body, job
         assert 'pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}' in body, job
     ledger = "\n".join(jobs["merge-ledger"])
-    assert ledger.index("--merge-shards") < ledger.index('if dispatch != ["X86_V3"]:') < (
-        ledger.index("regenerate-commit.sh"))
+    assert ledger.index("scripts/merge_ledger_shards.py") < ledger.index(
+        'if dispatch != ["X86_V3"]:') < ledger.index("regenerate-commit.sh")
 
 
 def _gate_script(job: str) -> str:
@@ -184,6 +184,7 @@ def test_the_merged_ledger_is_committed_only_under_the_pins_with_numpy_at_x86_v3
     env = {k: v for k, v in os.environ.items() if k not in CONTRACT}
     env.update(CONTRACT)
     env["PYTHONPATH"] = str(ROOT / "src")
+    env["OUT"] = "admission"  # the merged ledger's folder, as merge-ledger passes it
     proc = subprocess.run([sys.executable, "-"], input=_gate_script("merge-ledger"),
                           text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
     if refused is None:
