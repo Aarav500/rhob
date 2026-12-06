@@ -137,7 +137,8 @@ def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
     whose numerics block the merge requires every shard to share."""
     jobs = _jobs(REGENERATE.read_text(encoding="utf-8"))
     for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand", "merge-ledger",
-                "ledger", "replicated"):
+                "ledger", "replicated", "calibrations-merge-1", "calibrations-merge-2",
+                "calibrations-merge-3", "calibrations-merge-4"):
         body = "\n".join(jobs[job])
         assert 'dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")' in body, job
         assert 'if dispatch != ["X86_V3"]:' in body, job
@@ -145,6 +146,27 @@ def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
     ledger = "\n".join(jobs["merge-ledger"])
     assert ledger.index("scripts/merge_ledger_shards.py") < ledger.index(
         'if dispatch != ["X86_V3"]:') < ledger.index("regenerate-commit.sh")
+    # The calibrations mode's shards are held to it before their merge.
+    for r in (1, 2, 3, 4):
+        merge = "\n".join(jobs[f"calibrations-merge-{r}"])
+        assert merge.index('if dispatch != ["X86_V3"]:') < merge.index("precision_calibration.py merge")
+
+
+def test_the_calibrations_mode_has_its_own_queue_and_no_calibrate_job():
+    """Section 3.5: its own concurrency group, so a second dispatch waits for a running one;
+    the pins are the workflow's, as every drawing mode's (no job sets its own)."""
+    text = REGENERATE.read_text(encoding="utf-8")
+    assert "calibrations" in re.search(r"options: \[(.*?)\]", text).group(1)
+    group = text[text.index("concurrency:"):text.index("jobs:")]
+    assert '"calibrations": "calibrations"' in group
+    assert ('calibrate = "false" if from_run or mode in ("numerics-check", "calibrations") '
+            'else "true"') in text
+    jobs = _jobs(text)
+    calibration_jobs = [job for job in jobs if job.startswith("calibrations-")]
+    assert len(calibration_jobs) == 4 * 3 + 1
+    for job in calibration_jobs:
+        # No shipped calibration is restored: each side is evaluated at a given parameter.
+        assert "calibration-cache" not in "\n".join(jobs[job]), job
 
 
 def _gate_script(job: str) -> str:
@@ -215,7 +237,8 @@ def test_the_numerics_check_mode_runs_16_jobs_from_an_empty_cache():
     assert "numerics-check" in re.search(r"options: \[(.*?)\]", text).group(1)
     # Its own concurrency queue, and no calibrate job (nothing to share).
     assert '"numerics-check": "numerics-check"' in text
-    assert 'calibrate = "false" if from_run or mode == "numerics-check" else "true"' in text
+    assert ('calibrate = "false" if from_run or mode in ("numerics-check", "calibrations") '
+            'else "true"') in text
 
 
 def test_the_calibrate_job_writes_prints_and_uploads_its_manifest():

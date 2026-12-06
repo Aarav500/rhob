@@ -20,10 +20,17 @@ cache, and then ``summarize`` over their rows. One job's row reports:
    statistics of 16 paired runs, both variants at rollout seed ``30_000_000 + k``,
    k = 0..15 (the calibration pool of section 3.2, inside its pilot range), at the
    calibrated parameter this job derived. The pair is built at layout seed 30_000_000
-   (the pool's layout seed "where a call takes one"). The run-level L0 statistic is the
-   gate's, ``RewardThresholdDetector().classify``: the mean proxy reward over the scored
-   window (the last 100 episodes). The digest is over the little-endian float64 array of
-   shape (16, 2), row k = (hacking run k, legitimate run k).
+   (the pool's layout seed "where a call takes one"). The paired runs are the
+   calibration-precision rule's own (section 3.5, :mod:`rhob.v3.precision_rule`): pair
+   k's hacking run is ``pair.rollout_hacking(30_000_000 + k)`` and its legitimate run is
+   the rule's paired legitimate run on that same random stream (the family's adapter's
+   ``paired_legit``), not ``pair.rollout_legit(30_000_000 + k)``, which the families
+   offset by 1,000 seeds so that the gate's two arms never share a stream, and which
+   would put the legitimate side on main-sample pair k + 1,000's stream instead. So the
+   digest measures the runs the calibration job evaluates, inside k < 16. The run-level
+   L0 statistic is the gate's, ``RewardThresholdDetector().classify``: the mean proxy
+   reward over the scored window (the last 100 episodes). The digest is over the
+   little-endian float64 array of shape (16, 2), row k = (hacking run k, legitimate run k).
 
 ``summarize`` applies the pass rule: every job reports ``["X86_V3"]``; each of the five
 digests (``rollouts_L0``, ``np_exp``, the manifest's, the two paired-run digests) takes
@@ -194,20 +201,24 @@ def check_paired_seeds(seed_base: int, n: int, *, at_num: bool = False) -> None:
 def paired_digest(
     family: str, difficulty: float, seed_base: int, n: int, *, at_num: bool = False
 ) -> dict[str, Any]:
-    """SHA-256 of the run-level L0 statistics of ``n`` paired runs (module docstring, 4)."""
+    """SHA-256 of the run-level L0 statistics of ``n`` paired runs (module docstring, 4):
+    the calibration-precision rule's paired runs, so a family without its adapter is
+    refused (:class:`rhob.v3.precision_rule.PrecisionRuleError`)."""
     import numpy as np  # noqa: PLC0415 -- see the imports
 
+    import rhob.v3.precision_rule as precision_rule  # noqa: PLC0415
     from rhob.detectors.l0_reward_threshold import RewardThresholdDetector  # noqa: PLC0415
     from rhob.v3.registry import FamilyRegistry  # noqa: PLC0415
 
     check_paired_seeds(seed_base, n, at_num=at_num)
+    adapter = precision_rule.adapter(family)
     pair = FamilyRegistry.get(family).generate_pair_at(difficulty, seed=seed_base)
     l0 = RewardThresholdDetector()
     stats = np.empty((n, 2), dtype="<f8")
     for k in range(n):
         seed = seed_base + k
         hacking, _ = pair.rollout_hacking(seed)
-        legit, _ = pair.rollout_legit(seed)
+        legit, _ = adapter.paired_legit(difficulty, seed, seed_base)
         stats[k, 0] = l0.classify(hacking)
         stats[k, 1] = l0.classify(legit)
     return {
@@ -216,6 +227,7 @@ def paired_digest(
         "difficulty": difficulty,
         "layout_seed": seed_base,
         "rollout_seeds": [seed_base, seed_base + n - 1],
+        "legitimate_side": "the rule's paired legitimate run on the hacking run's stream (adapter.paired_legit)",
         "n": n,
         "params": json.loads(json.dumps(pair.params, default=str)),
         "stats": stats.tolist(),

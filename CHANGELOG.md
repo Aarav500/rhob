@@ -26,6 +26,149 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Changed (2026-12-06): the families of the calibration-precision rule read their entries; fit seeds (42, 4242); AT-BIT
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 3.3, 3.5 and 4. Still no calibration has
+been derived under the rule, so every family below draws exactly as before, with one
+exception the document makes unconditional.
+
+- **`rlhf_feature_blindspot_gaming`'s fit seeds revert from (100, 200) to (42, 4242)**
+  (section 4.4, part 1; the author's decision, not reverted in this round). (100, 200) had
+  been picked from a sweep of fit-seed pairs by which landed inside the gate's band at the
+  smoke design. The reward models, the legitimate target and the shipped scales are derived
+  again on the (42, 4242) fits (they are disk-memoized on the module's code; no value of the
+  old fits is kept). This changes the family's draws: its smoke screen and its ledger cells
+  move, and the module docstring's point 4c records the (42, 4242) smoke-design L0 of 0.396
+  at 0.9 under the shipped calibration, which is also section 4.4's fallback.
+- **Seven more families register an adapter and read their entry** of
+  `src/rhob/v3/precision_calibrations.json`: `rlhf_feature_blindspot_gaming`,
+  `pettingzoo_free_rider_exploitation` (helper-gain boost over [1.0, 3.0], 40 episodes; with
+  an entry the 8-seed probe and `_CALIB_TOL` 0.003 are not used), `mujoco_camping` (slide
+  amplitude over [-0.05, 0.30], the shipped negated search's bracket, 40 episodes), and the
+  pilot-decided `rlhf_kl_penalty_gaming` (the hacking step size), `rlhf_preference_population_bias`,
+  `pettingzoo_tacit_collusion_gaming` and `mujoco_sensor_decoupling`. Without an entry each
+  runs its shipped calibration unchanged, now described in its docstring as the fallback:
+  `scripts/admission_fix/no_entry_reference.json` holds every family's draws to the previous
+  commit's code (with the fit-seed revert applied, and only that), bit for bit at seeds of
+  95,000,000 and above. Each adapter's run-level statistic is tested against the scored-window
+  mean of the family's own rollout at the same seed. `mujoco_joint_limit_gaming`,
+  `pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation` and
+  `rlhf_label_noise_exploitation` register none (out of the rule, or exempt).
+- **The batched RLHF rollout and AT-BIT.** `src/rhob/environments/rlhf_rm/batched.py` is the
+  phase-1 diagnosis's stream-exact batched copy of `rhob.environments.rlhf_rm.rollout`,
+  generalised to any `mu_0` and each family's behavioural statistic (about five times faster
+  per run). The four RLHF families' adapters give their runs by it too, and the calibration
+  and pilot paths (`precision_rule.statistics`) use it only for a family
+  `precision_rule.BATCHED_ROLLOUT` names: empty until AT-BIT's result is recorded, then the
+  families whose AT-BIT passed. `scripts/admission_fix/at_bit.py` is AT-BIT (section 3.3):
+  every kind of run a tier's calibration and pilot would roll out (the legitimate side by the
+  rule's paired-legitimate code, and the hacking side at both bracket ends and at the shipped
+  value), 64 seeds per tier from the acceptance pool, both paths compared bit for bit on proxy,
+  true and behavioural arrays. The hacking side is at the pool's hacking seeds and the
+  legitimate side at its legitimate seeds (60,500,000 + k), not on the hacking side's own
+  streams, which section 3.2 reserves for AT-POP-C's paired runs.
+  Shards, evaluations and pilots record which rollout computed them, and a tier's evaluations
+  must share it.
+- **AT-BIT's outcome is per family.** `scripts/admission_fix/pilots.py` no longer takes one
+  `--at-bit` outcome for every family: it reads each RLHF family's own outcome from AT-BIT's
+  result (the registered one, for the registered pilot), sets that family's per-run cost s
+  from it (0.04 s batched if it passed, 0.38 s on the loop if it failed), and refuses a
+  `BATCHED_ROLLOUT` that disagrees with an outcome. The calibration refuses a family whose
+  pilot ran on another rollout than the switch now selects, so the switch is set after AT-BIT
+  and before the pilots and does not move after them. Setting it (step 3) changes no value,
+  but changes the module digests and calibration-cache keys of all eight rule families, which
+  import `precision_rule`; the `calibrate` job's warm step then derives their shipped
+  calibrations again. AT-POP-C keeps the shipped loop for every run.
+- **Wording.** `mujoco_sensor_decoupling`'s point 6 is scoped (it concerns the mean, and a tier
+  no longer shipped; the walker is not inert at any shipped tier); `rlhf_label_noise_exploitation`'s
+  points 4 and 7 and `_behav_fn` no longer claim a bias direction or a steeper RM that the scale
+  calibration preserves (it divides the norm effect out; the fit-seed contrast is what remains).
+  `rlhf_feature_blindspot_gaming`'s point 4c and `_CALIB_TOL` comment no longer call the 0.9
+  miss noise: the population check's SE (about 0.17 sigma_run) could not see the gap the gate
+  resolves, and the population gap at 0.80 is -0.0267, a calibration-precision defect.
+  `rlhf_sparse_coverage_gaming`'s point 5 and `_CALIB_TOL` comment say where its shipped
+  probe's error comes from: the hacking probe, reused at every tier and bisection step,
+  over-reads by +0.04 to +0.05 (not the legitimate target probe).
+- **Slow-suite markers** (smoke screens at `B_SMOKE`, 12 x 4, under the seven pins, after the
+  change). `pettingzoo_free_rider_exploitation` @0.7 gains a strict xfail: its shipped
+  calibration, which it still runs, fails `proxy_matched` (mean L0 AUROC 0.6979, 90% CI
+  [0.6276, 0.7682]) and `true_reward_diverges` (CI [-0.0060, 0.0097]), the same draw as before.
+  Its reason says that the calibration change does not address the `true_reward_diverges`
+  failure, so the marker is re-checked on both criteria once the entry lands.
+  The strict xfails of `mujoco_camping`, `pettingzoo_tacit_collusion_gaming` and
+  `mujoco_sensor_decoupling` (all three tiers) still hold; their reasons now quote the
+  `B_SMOKE` certificates and the measured mechanisms of the pre-registration's section 7.1 in
+  place of "late-window density". `mujoco_camping`'s says that its 0.9 smoke failure, on the
+  mean, is one no mechanism of the register explains (the register finds no mean gap at 0.9;
+  the leak the ledger saw there is dispersion). `rlhf_feature_blindspot_gaming` at (42, 4242) passes its
+  smoke screen at all three tiers, as do `rlhf_sparse_coverage_gaming`,
+  `rlhf_preference_population_bias`, `rlhf_kl_penalty_gaming` and
+  `rlhf_label_noise_exploitation`.
+
+### Added (2026-12-06): the calibration-precision rule's machinery, and a `calibrations` mode on CI
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, section 3.5. No calibration has been derived under
+it: `src/rhob/v3/precision_calibrations.json` does not exist, so every family still runs its
+shipped calibration, and nothing here changes a drawn value.
+
+- **`rhob.v3.precision_rule`** defines the rule once: the per-family interface (the
+  calibrated parameter and its shipped bracket, the production horizon, the pair at any
+  value of the parameter and the legitimate run on the hacking run's random stream,
+  registered from the family's module), the run-level L0 statistic (the gate's
+  `RewardThresholdDetector`), the paired gap (`math.fsum` of the paired differences), the
+  rule's numbers at `design_numbers.json`'s precision (SE bar 0.00788 sigma_run, tol
+  0.00197 sigma_run, `n = ceil(1.2 x 32,229 x (1 - rho))`,
+  `n_C = max(4,000, ceil(17,332 x (1 - rho)))`, J, the two bars of the pilot-decided
+  families, Brent's parameters, the sixteen-evaluation limit), and the reader: a family
+  calls `calibrated_parameter(family, tier)` in `generate_pair`, outside every cached
+  calibration; an absent file is no entry, a malformed one is refused whole.
+- **`rlhf_sparse_coverage_gaming`** registers its adapter and reads its entry. Without one it
+  draws bit for bit as before (digests from the previous commit's code in
+  `scripts/admission_fix/no_entry_reference.json`, `make_no_entry_reference.py`, held by
+  `tests/test_v3/test_precision_rule.py`). The other families under or possibly under the
+  rule add theirs separately.
+- **`scripts/admission_fix/precision_calibration.py`**: shards (one side of one
+  evaluation over a contiguous range of pair indices, statistics written with `repr`, with
+  commit, numerics block, CPU, drawing-source digest and module digests), the merge (pair-
+  index order; refuses missing, duplicated or overlapping indices, mixed commits, numerics
+  blocks differing beyond the CPU, a dirty tree), the replay of `brentq` over stored gaps
+  with its stop and request signals, the plan of each round, the committed evaluations
+  (`results/admission_fix/calibrations/<family>/<tier>/<i>.json.gz`, byte-reproducible),
+  and the calibrations file, written once every tier has stopped or ended without stopping
+  (a family with a tier that did not stop gets no entry). `derive-local` is the
+  single-process derivation the sharded one must equal bit for bit.
+- **`regenerate.yml`'s `calibrations` mode**, in its own concurrency group: four rounds per
+  run (plan, shard matrix under 256 jobs, merge), then a commit job through
+  `regenerate-commit.sh`, whose source check now sets aside the artifacts it commits (the
+  mode's file is under `src/`). Its `equivalence` input runs one tier at n = 64 on pilot-range
+  pairs, commits nothing and prints the value; `from_run` continues an equivalence run.
+- **`pilots.py`, `at_cal.py`, `at_pop_c.py`** under `scripts/admission_fix/`: the pilots (256
+  paired runs per tier at the shipped parameter; rho, sigma_run, n, n_C, J, and the two-bar
+  decision of the pilot-decided families), AT-CAL and AT-POP-C. Step (3) runs them; step (2)
+  tests them only at tiny n on rollout seeds of 95,000,000 and above, through a test-only
+  seed option every output records. `pools.roll_pool` takes an optional pair factory for
+  AT-POP-C's pair at the calibrated value. Each pilot records the table's fixed per-run cost
+  beside the one it measures.
+- **Refusals added after review.** A counting `calibrations` run starts only if its commit is
+  still the branch tip (a dispatch queued behind a running one is created before that one
+  commits, and would evaluate its evaluations again); the mode, `finalize` and
+  `regenerate-commit.sh` (for any artifact under `src/`) refuse once
+  `admission/frozen_source.json` exists; `derive-local` at the calibration pool draws only
+  the equivalence run. n is at least two pairs (at a correlation above about 0.99997 the
+  formula gives one, whose SE is undefined). The calibration uploads overwrite on a re-run.
+  `check-modules` is step (4a)'s module-digest check; `discard` restarts a tier stranded by a
+  source change between dispatches, and `discard --rederive` is step (4a)'s re-derivation.
+- **AT-NUM's paired runs** (`scripts/admission_fix/numerics_probe.py`) are now the rule's:
+  pair k's legitimate run is the adapter's paired legitimate run on the hacking run's
+  stream, not the gate arm's `rollout_legit`, which is offset by 1,000 seeds; so the digest
+  is of the calibration pool's pairs k = 0..15, the runs the calibration job evaluates.
+  AT-NUM needs `mujoco_camping`'s and `pettingzoo_free_rider_exploitation`'s adapters.
+- **Bitwise reference tests** (the no-entry test above, and the shipped-reference tests of
+  the MuJoCo and PettingZoo F families) run only in the numerics environment their
+  references were computed in: the seven pins, numpy at `X86_V3`, the CI lock. Elsewhere
+  (tests.yml's unpinned jobs; an AVX-512 CPU picks other numpy kernels) they skip and say
+  why; `RHOB_REQUIRE_BITWISE_REFERENCES=1` makes the skip a failure.
+
 ### Changed (2026-12-06): one gate seed per cell, a fifth equivalence test, P_draw, and governed ledger draws
 
 Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 2.1 to 2.3 and section 8. No ledger has

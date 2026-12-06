@@ -122,11 +122,21 @@ def _replicate_ledger(where: Path, base: int, complete: bool = True) -> None:
 def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str = "main",
           dryrun: str = "", mismatch: str = "0", frozen: int | None = None,
           edit_frozen=None, replicates: dict[int, bool] | None = None,
+          equivalence: bool = False, pilots: bool = False, from_run: str = "",
+          remote: str | None = None,
           ) -> tuple[int, str, dict[str, str]]:
     """Run the plan job's input check in a scratch repository; ``frozen`` is the attempt
     of an ``admission/frozen_source.json`` written for its commit and committed after it,
-    ``edit_frozen`` a change made to that file's content before it is committed."""
+    ``edit_frozen`` a change made to that file's content before it is committed;
+    ``pilots`` puts a ``results/admission_fix/pilots.json`` in the tree (the calibrations
+    mode reads its design from it). ``remote`` gives the checkout an ``origin`` holding
+    ``branch``: ``"tip"`` at the run's commit (then ``GITHUB_SHA``), ``"ahead"`` one commit
+    past it (a run queued behind another that has since committed)."""
     work = _workdir(tmp_path)
+    if pilots and not (work / "results" / "admission_fix" / "pilots.json").exists():
+        (work / "results" / "admission_fix").mkdir(parents=True, exist_ok=True)
+        (work / "results" / "admission_fix" / "pilots.json").write_text("{}")
+        _commit(work, "the pilots")
     if frozen is not None:
         payload = _tool().frozen_payload("HEAD", frozen, work)
         if edit_frozen is not None:
@@ -139,13 +149,27 @@ def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str =
                           complete)
     if replicates:
         _commit(work, "the replicate ledgers")
+    sha = "c" * 40
+    if remote is not None:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        origin = tmp_path / "origin.git"
+        if not origin.exists():
+            _git(tmp_path, "init", "-q", "--bare", str(origin))
+            _git(work, "remote", "add", "origin", str(origin))
+        if remote == "ahead":
+            (work / "results" / "admission_fix" / "calibrations").mkdir(parents=True, exist_ok=True)
+            (work / "results" / "admission_fix" / "calibrations" / "landed").write_text("x")
+            _commit(work, "an earlier run's evaluations")
+        _git(work, "push", "-q", "-f", "origin", f"HEAD:refs/heads/{branch}")
     out = tmp_path / "github_output"
     out.write_text("")
     env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
     env.update(
-        MODE=mode, DETECTORS="", ALLOW="", ALLOW_FAMILIES="", KEEP="false", FROM_RUN="",
+        MODE=mode, DETECTORS="", ALLOW="", ALLOW_FAMILIES="", KEEP="false", FROM_RUN=from_run,
         MISMATCH=mismatch, BASE=base, DRYRUN=dryrun, BRANCH=branch, GH_TOKEN="",
-        GITHUB_OUTPUT=str(out), GITHUB_SHA="c" * 40, GITHUB_REPOSITORY="o/r",
+        EQUIVALENCE="true" if equivalence else "false",
+        GITHUB_OUTPUT=str(out), GITHUB_SHA=sha, GITHUB_REPOSITORY="o/r",
         GITHUB_RUN_ID="1", PYTHONPATH=str(ROOT / "src"),
     )
     proc = subprocess.run([sys.executable, "-"], input=_inline_script("plan", "def fail(msg)"),
@@ -191,6 +215,23 @@ CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: Tru
      "its numerics are not commit"),
     ({"base": "73001", "frozen": 1, "edit_frozen": lambda d: d.update(digest="f" * 64)},
      "its digest is not commit"),
+    # The calibrations mode (docs/ADMISSION_FIX_PREREG.md, section 3.5).
+    ({"mode": "calibrations"}, "the pilots of docs/ADMISSION_FIX_PREREG.md section 3.5 come first"),
+    ({"mode": "ledger", "base": "73700", "branch": "dryrun/x", "equivalence": True},
+     "equivalence is read only by artifacts=calibrations"),
+    ({"mode": "calibrations", "pilots": True, "from_run": "123"}, "continues an equivalence run"),
+    ({"mode": "calibrations", "pilots": True, "base": "73001"}, "base is read only by artifacts=ledger"),
+    ({"mode": "calibrations", "pilots": True, "branch": "dryrun/x", "dryrun": "smoke"},
+     "read only by artifacts=ledger, not calibrations"),
+    ({"mode": "calibrations", "pilots": True, "mismatch": "1"}, "read only by artifacts=redraw"),
+    # A counting run starts only at the branch tip (a dispatch queued behind a running one
+    # was created before that one committed), and the mode runs only before C*.
+    ({"mode": "calibrations", "pilots": True, "remote": "ahead"}, "is no longer the tip of 'main'"),
+    ({"mode": "calibrations", "pilots": True}, "cannot read the tip of 'main'"),
+    ({"mode": "calibrations", "pilots": True, "remote": "tip", "frozen": 1},
+     "artifacts=calibrations runs only before C*"),
+    ({"mode": "calibrations", "pilots": True, "equivalence": True, "frozen": 1},
+     "artifacts=calibrations runs only before C*"),
 ])
 def test_the_plan_refuses(tmp_path, kwargs, message):
     code, log, _ = _plan(tmp_path, **kwargs)
@@ -230,6 +271,34 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
     code, log, out = _plan(tmp_path, mode="redraw")
     assert code == 0, log
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
+
+
+@pytest.mark.parametrize("equivalence", [False, True])
+def test_the_calibrations_mode_is_planned_without_a_calibrate_job(tmp_path, equivalence):
+    # A counting run at the branch tip; an equivalence run reads nothing committed, so it
+    # needs no tip.
+    code, log, out = _plan(tmp_path, mode="calibrations", pilots=True, equivalence=equivalence,
+                           remote=None if equivalence else "tip")
+    assert code == 0, log
+    assert (out["mode"], out["calibrate"], out["equivalence"]) == (
+        "calibrations", "false", "true" if equivalence else "false")
+    assert out["base"] == ""
+
+
+def test_an_equivalence_run_is_planned_when_the_branch_has_moved(tmp_path):
+    """It reads no committed evaluation, so it does not need its commit to be the tip."""
+    code, log, out = _plan(tmp_path, mode="calibrations", pilots=True, equivalence=True,
+                           remote="ahead")
+    assert code == 0, log
+    assert out["equivalence"] == "true"
+
+
+def test_the_tip_check_reads_the_remote_not_the_checkout(tmp_path):
+    """The run's commit at the tip is accepted; once the remote moves past it, refused."""
+    code, log, _ = _plan(tmp_path, mode="calibrations", pilots=True, remote="tip")
+    assert code == 0, log
+    code, log, _ = _plan(tmp_path, mode="calibrations", pilots=True, remote="ahead")
+    assert code != 0 and "dispatch again" in log, log
 
 
 @pytest.mark.parametrize("attempt", [1, 2])

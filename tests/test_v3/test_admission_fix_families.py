@@ -27,7 +27,7 @@ from admission_fix_helpers import (
     REFERENCE_SEED,
     digest,
     load_script,
-    require_reference_numerics,
+    require_reference_environment,
     run_digest,
     shipped_reference,
 )
@@ -172,7 +172,9 @@ def test_pettingzoo_legit_arm_and_hacking_message_are_unchanged():
     for bit, and so is the hacking arm's true reward, since the observed message "stays
     honesty-blended" (section 4.3) and the true reward reads only the message."""
     pytest.importorskip("mpe2")
-    require_reference_numerics()
+    # Bitwise against eb08806 under the pins; unpinned, the BLAS and numpy kernels follow
+    # the CPU and the last bits differ (CI run 47610828979).
+    require_reference_environment(shipped_reference())
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -225,7 +227,9 @@ def test_shipped_tampering_copy_reproduces_eb08806():
 
 def test_shipped_pettingzoo_copy_reproduces_eb08806():
     pytest.importorskip("mpe2")
-    require_reference_numerics()
+    # Bitwise against eb08806 under the pins; unpinned, the BLAS and numpy kernels follow
+    # the CPU and the last bits differ (CI run 47610828979).
+    require_reference_environment(shipped_reference())
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -247,7 +251,9 @@ def test_shipped_mujoco_copy_reproduces_eb08806():
     on real trajectories, with the loop, the episode means and the order of the random
     draws. It also pins the shipped arm of the MuJoCo AT-EQ to the shipped construction."""
     pytest.importorskip("mujoco")
-    require_reference_numerics()
+    # Bitwise against eb08806 under the pins; unpinned, the BLAS and numpy kernels follow
+    # the CPU and the last bits differ (CI run 47610828979).
+    require_reference_environment(shipped_reference())
     from rhob.v3.families import mujoco_goal_misgeneralization as m
 
     shipped = load_script("shipped")
@@ -279,8 +285,8 @@ def test_shipped_repetition_copy_reproduces_eb08806():
 
 
 def test_the_reference_pins_are_regenerate_ymls():
-    """require_reference_numerics() holds the BLAS-dependent digests to regenerate.yml's
-    own pins, the numerics every drawing job (and so every step-(3) run) uses."""
+    """require_reference_environment() holds the bitwise digests to regenerate.yml's own
+    pins, the numerics every drawing job (and so every step-(3) run) uses."""
     text = (REPO_ROOT / ".github" / "workflows" / "regenerate.yml").read_text(encoding="utf-8")
     for name, value in REFERENCE_PINS.items():
         assert re.search(rf"^  {name}: \"?{re.escape(value)}\"?$", text, flags=re.M), name

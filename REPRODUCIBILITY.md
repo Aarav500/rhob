@@ -840,6 +840,54 @@ and upload only on success, since a partial cell or re-score is never usable. Th
 workflow certifies the admission ledger one cell per runner (see
 [The Admission Ledger](#the-admission-ledger)).
 
+**The calibration-precision rule** (docs/ADMISSION_FIX_PREREG.md, section 3.5;
+`src/rhob/v3/precision_rule.py`). A family under the rule reads its calibrated parameter
+from `src/rhob/v3/precision_calibrations.json` when that file has its entry, and runs its
+shipped calibration unchanged when it has none (the file does not exist until step 3 of
+that document). The values are derived on CI by `regenerate.yml`'s `calibrations` mode,
+in its own concurrency group: four rounds per run (`scripts/admission_fix/
+precision_calibration.py` `plan`, one `shard` job per contiguous range of pair indices,
+`merge`), then a commit job that commits the run's evaluations under
+`results/admission_fix/calibrations/` and, once every tier of every family under the rule
+has stopped or ended without stopping, writes the file. Each tier's value is the root of
+the paired gap of the run-level L0 statistic (both sides on rollout seeds
+`30_000_000 + k`, k from 256, n pairs from the family's pilot,
+`scripts/admission_fix/pilots.py`), found by `scipy.optimize.brentq` replayed over the
+stored gaps, stopping at `|gap| <= 0.00197 sigma_run`. The derivation does not depend on
+how the shards are split or how rounds fall into runs: `derive-local` computes the same
+value in one process, and the mode's `equivalence` input runs one tier at n = 64 on CI
+for that comparison, committing nothing. `scripts/admission_fix/at_cal.py` and
+`at_pop_c.py` are the acceptance tests of the derived values. Every job of a counting run
+reads the committed evaluations at the run's commit, so the plan job refuses a run whose
+commit is no longer the branch tip (dispatch it again), and the mode runs only before
+`admission/frozen_source.json` exists. A tier's evaluations must come from one set of
+drawing sources: after a source change between dispatches, `precision_calibration.py
+status` names the tiers still running that it stranded and `discard` restarts them;
+`check-modules` compares the file's module digests with the code (step 4a), and `discard
+--rederive` removes a family whose modules moved so it is derived again.
+
+Eight families read an entry (`rlhf_feature_blindspot_gaming`, `rlhf_sparse_coverage_gaming`,
+`pettingzoo_free_rider_exploitation`, `mujoco_camping`, and the pilot-decided
+`rlhf_kl_penalty_gaming`, `rlhf_preference_population_bias`,
+`pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling`); the four outside the rule
+or exempt read none. The four RLHF families' calibration and pilot runs may use a
+stream-exact batched copy of the shipped rollout (`src/rhob/environments/rlhf_rm/batched.py`),
+but only once AT-BIT has shown it equal to the shipped loop bit for bit
+(`scripts/admission_fix/at_bit.py`, 64 seeds per tier at the acceptance pool) and only for
+the families `precision_rule.BATCHED_ROLLOUT` names; it is empty until then, so every
+family runs the shipped loop. Every shard and pilot records which rollout computed it.
+AT-BIT decides each family on its own: `scripts/admission_fix/pilots.py` reads each RLHF
+family's outcome from AT-BIT's result (by default the registered
+`results/admission_fix/acceptance/at_bit/at_bit.json`), prices that family at the batched
+rollout's 0.04 s or the loop's 0.38 s accordingly, and refuses a switch that disagrees
+with an outcome; the calibration refuses a family whose pilot ran on another rollout. So
+in step (3) the switch is set after AT-BIT and before the pilots, and not moved after them.
+
+Tests that compare with a bitwise reference recorded under the pins
+(`scripts/admission_fix/no_entry_reference.json`, `shipped_reference.json`) skip, saying
+why, in a process without the seven pins, numpy's `["X86_V3"]` or the CI lock's packages;
+set `RHOB_REQUIRE_BITWISE_REFERENCES=1` to make that a failure where they must run.
+
 ### The sampling caveat that governs every cell
 
 This is the single most important thing to know before quoting a leaderboard

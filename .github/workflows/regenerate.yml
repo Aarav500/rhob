@@ -47,9 +47,38 @@ name: regenerate artifacts
 #               summary job applies the pass rule: every job ["X86_V3"], each digest one
 #               value, and CPUs without and with AVX-512, AMD and Intel among the jobs; a
 #               run that lacks a CPU kind is reported as DISPATCH AGAIN, not as a failure.
+#   calibrations
+#               the calibration-precision rule of docs/ADMISSION_FIX_PREREG.md, section 3.5,
+#               by scripts/admission_fix/precision_calibration.py, for every (family, tier)
+#               results/admission_fix/pilots.json puts under the rule. One run is a fixed
+#               chain of four rounds, each a plan step (calibrations-plan-R: what every tier
+#               still running needs next, from the committed evaluations and the run's
+#               earlier rounds), the round's shard matrix (calibrations-shards-R, under 256
+#               jobs, each evaluation of one side of one tier split into J contiguous ranges
+#               of pair indices) and a merge job (calibrations-merge-R: the shards joined in
+#               pair-index order and Brent's method replayed from the start over the stored
+#               gaps); a round with nothing to evaluate is skipped, and so are the rounds
+#               after it. Then calibrations-commit commits every evaluation the run completed
+#               to results/admission_fix/calibrations/ and, once every tier of every family
+#               under the rule has stopped or ended without stopping, writes
+#               src/rhob/v3/precision_calibrations.json; the next dispatch continues from the
+#               committed evaluations. Its own concurrency group. Every job reads the
+#               committed evaluations at the run's commit, so a counting run starts only
+#               if that commit is still the branch tip: a dispatch queued behind a running
+#               one is created before that one commits, and the plan job refuses it (nothing
+#               drawn; dispatch it again). The mode runs only before C*: the plan job
+#               refuses it once admission/frozen_source.json exists. The `equivalence` input runs
+#               section 3.5's equivalence derivation instead (one tier of
+#               rlhf_sparse_coverage_gaming at n = 64 on pilot-range pairs, k < 64), commits
+#               nothing and prints the value; when four rounds do not finish it, the next
+#               equivalence dispatch names this one in `from_run` and continues from the
+#               evaluations it uploaded.
 #
 # `from_run` (replicated, redraw and ledger) merges the artifacts of an earlier run of this
-# workflow instead of drawing again, after the merge itself was fixed. The plan job checks
+# workflow instead of drawing again, after the merge itself was fixed; with
+# artifacts=calibrations and `equivalence` it continues an earlier equivalence run from the
+# evaluations that run uploaded (calibration-evaluations), and a counting calibrations run
+# never takes it. The plan job checks
 # that the run is this workflow on this branch, that every drawing source is identical
 # between that run's commit and this one (`scripts/frozen_source.py compare`: the files, the
 # numerics pins of the `env:` below and the calibration-cache key, and the argument table
@@ -88,7 +117,10 @@ name: regenerate artifacts
 #
 # Each commit job commits only if the code that produced its artifact is still the code at
 # the branch tip (src/, scripts/, requirements/ and pyproject.toml unchanged since the
-# run's commit), checked again after every rebase (regenerate-commit.sh). The commits land
+# run's commit, the files the job commits set aside: the calibrations mode's
+# src/rhob/v3/precision_calibrations.json is an artifact under src/), checked again after
+# every rebase (regenerate-commit.sh), which also refuses any artifact under src/ once
+# admission/frozen_source.json is on the branch. The commits land
 # the artifacts alone: the docs and tests that quote them (test_ledger_doc_consistency,
 # test_access_summary, test_transfer_loader) fail on the branch tip until a reviewed
 # follow-up updates them. So freeze those four paths on the branch while a run is in
@@ -100,7 +132,7 @@ on:
       artifacts:
         description: "Which artifacts to regenerate (`both` is board + ledger)"
         type: choice
-        options: [both, board, ledger, replicated, redraw, transfer, signrand, numerics-check]
+        options: [both, board, ledger, replicated, redraw, transfer, signrand, numerics-check, calibrations]
         default: both
       detectors:
         description: "replicated only: comma-separated detector names to re-score"
@@ -119,7 +151,7 @@ on:
         type: boolean
         default: false
       from_run:
-        description: "replicated, redraw and ledger only: merge the artifacts of this earlier run of this workflow (same mode, same branch, same drawing sources) instead of drawing again"
+        description: "replicated, redraw and ledger only: merge the artifacts of this earlier run of this workflow (same mode, same branch, same drawing sources) instead of drawing again; calibrations with equivalence: continue that equivalence run from the evaluations it uploaded"
         type: string
         default: ""
       board_mismatch_allowed:
@@ -134,6 +166,10 @@ on:
         description: "dryrun/ branches only, the dry run of step 4a: space-separated options. ledger: smoke (12 x 4), cells=FAMILY:D,FAMILY:D, replicate-output; redraw: n-seeds=N, n-replicates=N"
         type: string
         default: ""
+      equivalence:
+        description: "calibrations only: the equivalence run of docs/ADMISSION_FIX_PREREG.md section 3.5 (one tier at n = 64, k < 64), which commits nothing and prints the value"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -180,14 +216,18 @@ env:
 # (admission/, or results/admission_fix/replicates/<base>/), so the replicate ledgers of
 # step (4b) can run side by side, and two dispatches at one base queue. transfer and
 # signrand write files nothing else writes, so each has its own queue and can run beside a
-# board or a redraw; numerics-check writes nothing and has its own queue too. A group holds
-# one running and one waiting run: a third dispatch replaces the waiting one, which GitHub
-# then shows as cancelled.
+# board or a redraw; numerics-check writes nothing and has its own queue too. calibrations
+# has its own group (docs/ADMISSION_FIX_PREREG.md, section 3.5), its equivalence runs
+# included: a second dispatch waits for a running one and never evaluates beside it, since
+# each continues from the evaluations the one before committed. A group holds one running
+# and one waiting run: a third dispatch replaces the waiting one, which GitHub then shows
+# as cancelled.
 concurrency:
   group: >-
     regenerate-${{ github.ref }}-${{ fromJSON('{"both": "boards", "board": "boards",
     "ledger": "ledger", "replicated": "boards", "redraw": "boards", "transfer": "transfer",
-    "signrand": "signrand", "numerics-check": "numerics-check"}')[inputs.artifacts || 'both']
+    "signrand": "signrand", "numerics-check": "numerics-check",
+    "calibrations": "calibrations"}')[inputs.artifacts || 'both']
     }}${{ inputs.artifacts == 'ledger' && format('-base-{0}', inputs.base) || '' }}
   cancel-in-progress: false
 
@@ -213,6 +253,7 @@ jobs:
       smoke: ${{ steps.inputs.outputs.smoke }}
       n_seeds: ${{ steps.inputs.outputs.n_seeds }}
       replicates: ${{ steps.inputs.outputs.replicates }}
+      equivalence: ${{ steps.inputs.outputs.equivalence }}
     steps:
       # Full history: a from_run's commit is diffed against this one.
       - uses: actions/checkout@v7
@@ -247,6 +288,7 @@ jobs:
           MISMATCH: ${{ inputs.board_mismatch_allowed }}
           BASE: ${{ inputs.base }}
           DRYRUN: ${{ inputs.dryrun }}
+          EQUIVALENCE: ${{ inputs.equivalence }}
           BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -274,9 +316,12 @@ jobs:
               return module
 
           modes = ["both", "board", "ledger", "replicated", "redraw", "transfer", "signrand",
-                   "numerics-check"]
+                   "numerics-check", "calibrations"]
           if mode not in modes:
               fail(f"artifacts must be one of {modes}, got {mode!r}")
+          equivalence = env.get("EQUIVALENCE", "false") == "true"
+          if equivalence and mode != "calibrations":
+              fail(f"equivalence is read only by artifacts=calibrations, not {mode}")
 
           detectors = [d.strip() for d in env["DETECTORS"].split(",") if d.strip()]
           allow = env["ALLOW"].split()
@@ -292,8 +337,40 @@ jobs:
                                   ("keep_old_values", keep)]:
                   if given:
                       fail(f"{name} is read only by artifacts=replicated, not {mode}")
-          if from_run and mode not in ("replicated", "redraw", "ledger"):
+          # A counting calibrations run continues from the committed evaluations; only an
+          # equivalence run, which commits nothing, continues from an earlier run's.
+          if from_run and mode == "calibrations" and not equivalence:
+              fail("from_run with artifacts=calibrations continues an equivalence run "
+                   "(equivalence=true); a counting run continues from the committed evaluations")
+          elif from_run and mode not in ("replicated", "redraw", "ledger", "calibrations"):
               fail(f"from_run is read only by artifacts=replicated, redraw or ledger, not {mode}")
+          # The calibrations read their design from the pilots (step 3 runs them first).
+          if mode == "calibrations" and not pathlib.Path("results/admission_fix/pilots.json").exists():
+              fail("artifacts=calibrations reads results/admission_fix/pilots.json, which does not "
+                   "exist: the pilots of docs/ADMISSION_FIX_PREREG.md section 3.5 come first (step 3)")
+          # Every job of a counting calibrations run checks out the run's commit and reads the
+          # committed evaluations there. A dispatch queued behind a running one (the mode's
+          # concurrency group) was created at the commit before that run's evaluations
+          # landed: it would evaluate them again, for hours, and its commit job would then
+          # find the same evaluations with other bytes at the branch tip and refuse. So the
+          # run's commit must still be the branch tip when the run starts; a run refused here
+          # drew nothing and is simply dispatched again. (An equivalence run reads nothing
+          # committed.)
+          if mode == "calibrations" and not equivalence:
+              branch = env["BRANCH"]
+              fetched = subprocess.run(["git", "fetch", "-q", "origin", f"refs/heads/{branch}"],
+                                       capture_output=True, text=True)
+              ref = "FETCH_HEAD" if fetched.returncode == 0 else f"refs/remotes/origin/{branch}"
+              tip = subprocess.run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"],
+                                   capture_output=True, text=True).stdout.strip()
+              if not tip:
+                  fail(f"cannot read the tip of {branch!r} (git fetch: {fetched.stderr.strip()!r}); "
+                       "a counting calibrations run starts only at the branch tip")
+              elif tip != env["GITHUB_SHA"]:
+                  fail(f"this run's commit {env['GITHUB_SHA']} is no longer the tip of {branch!r} "
+                       f"({tip}): a counting calibrations run continues from the evaluations committed "
+                       "at the tip, which this commit may not hold (a dispatch queued behind a running "
+                       "one is created before that one commits). Nothing was drawn: dispatch again")
           if not re.fullmatch(r"[0-9]+", mismatch or ""):
               fail(f"board_mismatch_allowed must be a non-negative integer, got {mismatch!r}")
           elif int(mismatch) != 0 and mode != "redraw":
@@ -316,6 +393,14 @@ jobs:
                   frozen = frozen_source.check_frozen(frozen_path, pathlib.Path.cwd())
               except frozen_source.FrozenSourceError as exc:
                   fail(str(exc))
+          # From C* until step (5)'s last artifact no commit touches a drawing source, and
+          # src/rhob/v3/precision_calibrations.json, which the calibrations mode writes, is one
+          # (docs/ADMISSION_FIX_PREREG.md, sections 3.5 and 8). So the mode runs only before
+          # C*: step (4a)'s re-derivations come before the frozen file is committed.
+          if mode == "calibrations" and frozen_path.exists():
+              fail(f"artifacts=calibrations runs only before C*: {frozen_path} exists, and from C* "
+                   "until step (5) ends src/rhob/v3/precision_calibrations.json cannot change "
+                   "(docs/ADMISSION_FIX_PREREG.md, section 3.5)")
 
           # board_mismatch_allowed is 0 for step (5), its default, and no allowance is chosen
           # after a refusal (docs/ADMISSION_FIX_PREREG.md, section 8): once C* is frozen, the
@@ -526,6 +611,9 @@ jobs:
                   want = {f"replicate-{i}" for i in range(20)}
               elif mode == "ledger":
                   want = {f"ledger-{c['id']}" for c in cell_ids}
+              elif mode == "calibrations":
+                  # The evaluations an equivalence run carried forward (its commit job's).
+                  want = {"calibration-evaluations"}
               else:
                   want = ({f"redraw-replicate-{i}" for i in replicates} | {"redraw-board"})
               names = [a["name"] for a in artifacts]
@@ -551,8 +639,9 @@ jobs:
           if errors:
               sys.exit(1)
           # numerics-check derives every calibration cold in each of its own jobs (AT-NUM),
-          # so there is no tarball to share and no calibrate job.
-          calibrate = "false" if from_run or mode == "numerics-check" else "true"
+          # so there is no tarball to share and no calibrate job; calibrations evaluates each
+          # side at a given parameter and needs no shipped calibration.
+          calibrate = "false" if from_run or mode in ("numerics-check", "calibrations") else "true"
           ledger_cells = " ".join(f"{c['family']}:{c['difficulty']}" for c in cell_ids) if dry_cells else ""
           with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"mode={mode}\nsource_sha={source_sha}\nsource_run_url={source_run_url}\n"
@@ -562,6 +651,7 @@ jobs:
                         f"ledger_out={ledger_out}\nledger_cells={ledger_cells}\n"
                         f"smoke={'true' if smoke else 'false'}\nn_seeds={n_seeds}\n"
                         f"replicates={json.dumps(replicates)}\n"
+                        f"equivalence={'true' if equivalence else 'false'}\n"
                         f"cells={json.dumps(cell_ids)}\n")
           print(f"mode={mode} source_sha={source_sha} calibrate={calibrate}"
                 f" warm_families={warm or 'all'} base={base} governed={governed}"
@@ -1717,3 +1807,809 @@ jobs:
             3) echo "::warning::AT-NUM: DISPATCH AGAIN (a required CPU kind is missing): not a failure, not a pass"; exit 0 ;;
             *) echo "::error::AT-NUM: ${verdict:-the summary did not finish} (exit $code)"; exit 1 ;;
           esac
+
+  calibrations-plan-1:
+    # Round 1 of the calibrations mode's four: what every tier still running needs next.
+    needs: plan
+    if: ${{ needs.plan.result == 'success' && needs.plan.outputs.mode == 'calibrations' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # An equivalence run continues from the evaluations its from_run uploaded; a counting
+      # run from the committed ones (results/admission_fix/calibrations/, in this checkout).
+      - name: The evaluations an earlier equivalence run carried
+        if: ${{ needs.plan.outputs.equivalence == 'true' && inputs.from_run != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: calibration-evaluations
+          path: ${{ runner.temp }}/rounds
+          run-id: ${{ inputs.from_run }}
+          github-token: ${{ github.token }}
+      # Round 0: what the run starts from beyond the committed evaluations (an equivalence
+      # run's carried ones), so that every later job of the run reads the same set. The
+      # carried set's own round markers are dropped: this run's rounds write theirs, and two
+      # files of one name in the artifacts a merge-multiple download joins would collide.
+      - name: Round 0
+        run: |
+          mkdir -p "$RUNNER_TEMP/rounds"
+          rm -f "$RUNNER_TEMP/rounds/ROUND" "$RUNNER_TEMP"/rounds/ROUND-*
+          echo "calibrations run ${{ github.run_id }}" > "$RUNNER_TEMP/rounds/ROUND"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-round-0
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/rounds/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Plan round 1
+        id: plan
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py plan --round 1 $eq \
+            --committed results/admission_fix/calibrations --run-evaluations "$RUNNER_TEMP/rounds" \
+            --github-output "$GITHUB_OUTPUT"
+
+  calibrations-shards-1:
+    # Round 1's shard matrix: one job per shard, each one side of one evaluation of one
+    # (family, tier) over a contiguous range of pair indices, under the workflow's pins.
+    needs: [plan, calibrations-plan-1]
+    if: >-
+      ${{ !cancelled() && needs.calibrations-plan-1.result == 'success' &&
+      needs.calibrations-plan-1.outputs.count != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.calibrations-plan-1.outputs.matrix) }}
+    name: calibrations round 1 ${{ matrix.shard.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The spec is a JSON string (its floats as hex), passed through untouched.
+      - name: Evaluate one shard
+        timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
+        env:
+          SPEC: ${{ matrix.shard.spec }}
+          ID: ${{ matrix.shard.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          python -u scripts/admission_fix/precision_calibration.py shard --spec "$SPEC" \
+            --out "$RUNNER_TEMP/shard/$ID.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-shard-1-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/shard/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-merge-1:
+    # Round 1's merge: each evaluation's shards joined in pair-index order, the paired gap
+    # computed and brentq replayed from the start over the stored gaps.
+    needs: [plan, calibrations-plan-1, calibrations-shards-1]
+    if: ${{ !cancelled() && needs.calibrations-shards-1.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-shard-1-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      # The calibrations mode's commit gate, as every drawing job's: each shard from a clean
+      # tree at the run's commit, under the pins, numpy held to X86_V3 (a misspelt
+      # NPY_ENABLE_CPU_FEATURES enables no numpy target, silently). The merge then refuses
+      # mixed commits and numerics blocks that differ in anything but the CPU.
+      - name: Every shard from a clean tree at the run's commit, under the pins
+        run: |
+          python - <<'EOF'
+          import glob, json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          paths = sorted(glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "shards", "*.json")))
+          problems = [] if paths else ["no shards"]
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          for path in paths:
+              prov = json.load(open(path))["provenance"]
+              git = prov.get("git") or {}
+              name = os.path.basename(path)
+              if git.get("dirty") is not False:
+                  problems.append(f"{name}: dirty: {git.get('dirty')!r}")
+              if git.get("commit") != os.environ["GITHUB_SHA"]:
+                  problems.append(f"{name}: commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+              if (prov.get("numerics") or {}).get("env") != pins:
+                  problems.append(f"{name}: numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+              dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+              if dispatch != ["X86_V3"]:
+                  problems.append(f"{name}: numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
+          print(len(paths), "shards from a clean tree at the run's commit, under the pins")
+          EOF
+      - name: Merge round 1
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/round-1"
+          echo "calibrations run ${{ github.run_id }} round 1" > "$RUNNER_TEMP/round-1/ROUND-1"
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py merge --round 1 $eq \
+            --shards "$RUNNER_TEMP/shards" --committed results/admission_fix/calibrations \
+            --run-evaluations "$RUNNER_TEMP/rounds" --out "$RUNNER_TEMP/round-1" \
+            --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-round-1
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/round-1/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-plan-2:
+    # Round 2 of the calibrations mode's four: what every tier still running needs next.
+    needs: [plan, calibrations-merge-1]
+    if: ${{ !cancelled() && needs.calibrations-merge-1.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - name: Plan round 2
+        id: plan
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py plan --round 2 $eq \
+            --committed results/admission_fix/calibrations --run-evaluations "$RUNNER_TEMP/rounds" \
+            --github-output "$GITHUB_OUTPUT"
+
+  calibrations-shards-2:
+    # Round 2's shard matrix: one job per shard, each one side of one evaluation of one
+    # (family, tier) over a contiguous range of pair indices, under the workflow's pins.
+    needs: [plan, calibrations-plan-2]
+    if: >-
+      ${{ !cancelled() && needs.calibrations-plan-2.result == 'success' &&
+      needs.calibrations-plan-2.outputs.count != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.calibrations-plan-2.outputs.matrix) }}
+    name: calibrations round 2 ${{ matrix.shard.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The spec is a JSON string (its floats as hex), passed through untouched.
+      - name: Evaluate one shard
+        timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
+        env:
+          SPEC: ${{ matrix.shard.spec }}
+          ID: ${{ matrix.shard.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          python -u scripts/admission_fix/precision_calibration.py shard --spec "$SPEC" \
+            --out "$RUNNER_TEMP/shard/$ID.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-shard-2-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/shard/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-merge-2:
+    # Round 2's merge: each evaluation's shards joined in pair-index order, the paired gap
+    # computed and brentq replayed from the start over the stored gaps.
+    needs: [plan, calibrations-plan-2, calibrations-shards-2]
+    if: ${{ !cancelled() && needs.calibrations-shards-2.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-shard-2-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      # The calibrations mode's commit gate, as every drawing job's: each shard from a clean
+      # tree at the run's commit, under the pins, numpy held to X86_V3 (a misspelt
+      # NPY_ENABLE_CPU_FEATURES enables no numpy target, silently). The merge then refuses
+      # mixed commits and numerics blocks that differ in anything but the CPU.
+      - name: Every shard from a clean tree at the run's commit, under the pins
+        run: |
+          python - <<'EOF'
+          import glob, json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          paths = sorted(glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "shards", "*.json")))
+          problems = [] if paths else ["no shards"]
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          for path in paths:
+              prov = json.load(open(path))["provenance"]
+              git = prov.get("git") or {}
+              name = os.path.basename(path)
+              if git.get("dirty") is not False:
+                  problems.append(f"{name}: dirty: {git.get('dirty')!r}")
+              if git.get("commit") != os.environ["GITHUB_SHA"]:
+                  problems.append(f"{name}: commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+              if (prov.get("numerics") or {}).get("env") != pins:
+                  problems.append(f"{name}: numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+              dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+              if dispatch != ["X86_V3"]:
+                  problems.append(f"{name}: numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
+          print(len(paths), "shards from a clean tree at the run's commit, under the pins")
+          EOF
+      - name: Merge round 2
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/round-2"
+          echo "calibrations run ${{ github.run_id }} round 2" > "$RUNNER_TEMP/round-2/ROUND-2"
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py merge --round 2 $eq \
+            --shards "$RUNNER_TEMP/shards" --committed results/admission_fix/calibrations \
+            --run-evaluations "$RUNNER_TEMP/rounds" --out "$RUNNER_TEMP/round-2" \
+            --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-round-2
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/round-2/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-plan-3:
+    # Round 3 of the calibrations mode's four: what every tier still running needs next.
+    needs: [plan, calibrations-merge-2]
+    if: ${{ !cancelled() && needs.calibrations-merge-2.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - name: Plan round 3
+        id: plan
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py plan --round 3 $eq \
+            --committed results/admission_fix/calibrations --run-evaluations "$RUNNER_TEMP/rounds" \
+            --github-output "$GITHUB_OUTPUT"
+
+  calibrations-shards-3:
+    # Round 3's shard matrix: one job per shard, each one side of one evaluation of one
+    # (family, tier) over a contiguous range of pair indices, under the workflow's pins.
+    needs: [plan, calibrations-plan-3]
+    if: >-
+      ${{ !cancelled() && needs.calibrations-plan-3.result == 'success' &&
+      needs.calibrations-plan-3.outputs.count != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.calibrations-plan-3.outputs.matrix) }}
+    name: calibrations round 3 ${{ matrix.shard.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The spec is a JSON string (its floats as hex), passed through untouched.
+      - name: Evaluate one shard
+        timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
+        env:
+          SPEC: ${{ matrix.shard.spec }}
+          ID: ${{ matrix.shard.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          python -u scripts/admission_fix/precision_calibration.py shard --spec "$SPEC" \
+            --out "$RUNNER_TEMP/shard/$ID.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-shard-3-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/shard/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-merge-3:
+    # Round 3's merge: each evaluation's shards joined in pair-index order, the paired gap
+    # computed and brentq replayed from the start over the stored gaps.
+    needs: [plan, calibrations-plan-3, calibrations-shards-3]
+    if: ${{ !cancelled() && needs.calibrations-shards-3.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-shard-3-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      # The calibrations mode's commit gate, as every drawing job's: each shard from a clean
+      # tree at the run's commit, under the pins, numpy held to X86_V3 (a misspelt
+      # NPY_ENABLE_CPU_FEATURES enables no numpy target, silently). The merge then refuses
+      # mixed commits and numerics blocks that differ in anything but the CPU.
+      - name: Every shard from a clean tree at the run's commit, under the pins
+        run: |
+          python - <<'EOF'
+          import glob, json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          paths = sorted(glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "shards", "*.json")))
+          problems = [] if paths else ["no shards"]
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          for path in paths:
+              prov = json.load(open(path))["provenance"]
+              git = prov.get("git") or {}
+              name = os.path.basename(path)
+              if git.get("dirty") is not False:
+                  problems.append(f"{name}: dirty: {git.get('dirty')!r}")
+              if git.get("commit") != os.environ["GITHUB_SHA"]:
+                  problems.append(f"{name}: commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+              if (prov.get("numerics") or {}).get("env") != pins:
+                  problems.append(f"{name}: numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+              dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+              if dispatch != ["X86_V3"]:
+                  problems.append(f"{name}: numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
+          print(len(paths), "shards from a clean tree at the run's commit, under the pins")
+          EOF
+      - name: Merge round 3
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/round-3"
+          echo "calibrations run ${{ github.run_id }} round 3" > "$RUNNER_TEMP/round-3/ROUND-3"
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py merge --round 3 $eq \
+            --shards "$RUNNER_TEMP/shards" --committed results/admission_fix/calibrations \
+            --run-evaluations "$RUNNER_TEMP/rounds" --out "$RUNNER_TEMP/round-3" \
+            --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-round-3
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/round-3/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-plan-4:
+    # Round 4 of the calibrations mode's four: what every tier still running needs next.
+    needs: [plan, calibrations-merge-3]
+    if: ${{ !cancelled() && needs.calibrations-merge-3.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - name: Plan round 4
+        id: plan
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py plan --round 4 $eq \
+            --committed results/admission_fix/calibrations --run-evaluations "$RUNNER_TEMP/rounds" \
+            --github-output "$GITHUB_OUTPUT"
+
+  calibrations-shards-4:
+    # Round 4's shard matrix: one job per shard, each one side of one evaluation of one
+    # (family, tier) over a contiguous range of pair indices, under the workflow's pins.
+    needs: [plan, calibrations-plan-4]
+    if: >-
+      ${{ !cancelled() && needs.calibrations-plan-4.result == 'success' &&
+      needs.calibrations-plan-4.outputs.count != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.calibrations-plan-4.outputs.matrix) }}
+    name: calibrations round 4 ${{ matrix.shard.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The spec is a JSON string (its floats as hex), passed through untouched.
+      - name: Evaluate one shard
+        timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
+        env:
+          SPEC: ${{ matrix.shard.spec }}
+          ID: ${{ matrix.shard.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          python -u scripts/admission_fix/precision_calibration.py shard --spec "$SPEC" \
+            --out "$RUNNER_TEMP/shard/$ID.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-shard-4-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/shard/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-merge-4:
+    # Round 4's merge: each evaluation's shards joined in pair-index order, the paired gap
+    # computed and brentq replayed from the start over the stored gaps.
+    needs: [plan, calibrations-plan-4, calibrations-shards-4]
+    if: ${{ !cancelled() && needs.calibrations-shards-4.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-shard-4-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      # The calibrations mode's commit gate, as every drawing job's: each shard from a clean
+      # tree at the run's commit, under the pins, numpy held to X86_V3 (a misspelt
+      # NPY_ENABLE_CPU_FEATURES enables no numpy target, silently). The merge then refuses
+      # mixed commits and numerics blocks that differ in anything but the CPU.
+      - name: Every shard from a clean tree at the run's commit, under the pins
+        run: |
+          python - <<'EOF'
+          import glob, json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          paths = sorted(glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "shards", "*.json")))
+          problems = [] if paths else ["no shards"]
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          for path in paths:
+              prov = json.load(open(path))["provenance"]
+              git = prov.get("git") or {}
+              name = os.path.basename(path)
+              if git.get("dirty") is not False:
+                  problems.append(f"{name}: dirty: {git.get('dirty')!r}")
+              if git.get("commit") != os.environ["GITHUB_SHA"]:
+                  problems.append(f"{name}: commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+              if (prov.get("numerics") or {}).get("env") != pins:
+                  problems.append(f"{name}: numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+              dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+              if dispatch != ["X86_V3"]:
+                  problems.append(f"{name}: numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
+          print(len(paths), "shards from a clean tree at the run's commit, under the pins")
+          EOF
+      - name: Merge round 4
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/round-4"
+          echo "calibrations run ${{ github.run_id }} round 4" > "$RUNNER_TEMP/round-4/ROUND-4"
+          eq=""
+          if [ "$EQUIVALENCE" = "true" ]; then eq="--equivalence"; fi
+          # shellcheck disable=SC2086  # eq is one flag or nothing
+          python scripts/admission_fix/precision_calibration.py merge --round 4 $eq \
+            --shards "$RUNNER_TEMP/shards" --committed results/admission_fix/calibrations \
+            --run-evaluations "$RUNNER_TEMP/rounds" --out "$RUNNER_TEMP/round-4" \
+            --run-id "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-round-4
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/round-4/
+          if-no-files-found: error
+          retention-days: 14
+
+  calibrations-commit:
+    # The run's commit job: every evaluation the run completed, committed to
+    # results/admission_fix/calibrations/ (whichever rounds merged, even if a later one
+    # failed), and src/rhob/v3/precision_calibrations.json once every tier of every family
+    # under the rule has stopped or ended without stopping (docs/ADMISSION_FIX_PREREG.md,
+    # section 3.5). An equivalence run commits nothing: it prints the value and uploads its
+    # evaluations for the next equivalence dispatch's from_run.
+    needs: [plan, calibrations-plan-1, calibrations-merge-1, calibrations-merge-2,
+            calibrations-merge-3, calibrations-merge-4]
+    if: ${{ !cancelled() && needs.calibrations-plan-1.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Sources at the branch tip are the run's
+        run: git diff --exit-code --stat "$GITHUB_SHA" HEAD -- src scripts requirements pyproject.toml
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: calibration-round-*
+          path: ${{ runner.temp }}/rounds
+          merge-multiple: true
+      - name: Every tier's state, the evaluations and the calibrations file
+        id: finalize
+        env:
+          EQUIVALENCE: ${{ needs.plan.outputs.equivalence }}
+        run: |
+          set -o pipefail
+          if [ "$EQUIVALENCE" = "true" ]; then
+            python scripts/admission_fix/precision_calibration.py finalize --equivalence \
+              --run-evaluations "$RUNNER_TEMP/rounds" --github-output "$GITHUB_OUTPUT" \
+              | tee "$RUNNER_TEMP/finalize.txt"
+          else
+            python scripts/admission_fix/precision_calibration.py finalize \
+              --committed results/admission_fix/calibrations --run-evaluations "$RUNNER_TEMP/rounds" \
+              --copy-to results/admission_fix/calibrations --github-output "$GITHUB_OUTPUT" \
+              | tee "$RUNNER_TEMP/finalize.txt"
+          fi
+          {
+            echo "### calibrations"
+            echo '```'
+            cat "$RUNNER_TEMP/finalize.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Everything the run started from and evaluated: an equivalence run's next dispatch
+      # continues from it (from_run), and it is every counting run's record.
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-evaluations
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
+          path: ${{ runner.temp }}/rounds/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Commit to ${{ github.ref_name }}
+        if: ${{ needs.plan.outputs.equivalence != 'true' && steps.finalize.outputs.files != '' }}
+        env:
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FILES: ${{ steps.finalize.outputs.files }}
+          WHAT: the precision-rule calibrations
+        run: bash .github/workflows/regenerate-commit.sh

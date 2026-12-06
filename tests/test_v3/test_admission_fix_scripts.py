@@ -425,7 +425,9 @@ def test_the_shipped_reference_is_eb08806s(tmp_path):
         assert blobs[path] == blob, path
 
 
-@pytest.mark.parametrize("name", ["pools", "at_pop", "at_eq", "shipped", "make_shipped_reference"])
+@pytest.mark.parametrize("name", ["pools", "at_pop", "at_eq", "shipped", "make_shipped_reference",
+                                  "precision_calibration", "pilots", "at_cal", "at_pop_c",
+                                  "make_no_entry_reference", "at_bit"])
 def test_each_script_puts_its_own_src_first(name):
     """tests/test_scripts_run_their_own_checkout.py's rule, for this subdirectory: a script
     that imports ``rhob`` at module level puts its own checkout's ``src`` first, before."""

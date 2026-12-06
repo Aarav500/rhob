@@ -6,8 +6,14 @@ acceptance-test scripts under ``scripts/admission_fix/``.
 - :func:`digest` is the array digest ``make_shipped_reference.py`` recorded the shipped
   families' outputs with, so a test can compare a run with ``eb08806``'s bit for bit.
 - :func:`shipped_reference` is that record.
-- :func:`require_reference_numerics` skips a test whose digests hold only under the
-  numerics the reference was recorded in.
+- :func:`require_reference_environment` skips a test that compares with a bitwise
+  reference (``shipped_reference.json``, ``no_entry_reference.json``) in a process that
+  cannot reproduce it: one without the seven numerics pins, whose numpy did not dispatch
+  to the reference's targets, or whose packages are not the CI lock's. Unpinned, on a CPU
+  with AVX-512, numpy picks other kernels and the families' runs differ in the last bits
+  (tests.yml's unpinned matrix and its admission-slow job run there).
+  ``RHOB_REQUIRE_BITWISE_REFERENCES=1`` turns the skip into a failure, so a run that is
+  meant to check the references cannot pass by skipping them.
 
 Every rollout seed these tests use is 95,000,000 or above: section 8 step 2 keeps step
 (2)'s tests off every pool of section 3.2.
@@ -21,11 +27,12 @@ import json
 import os
 import sys
 from functools import lru_cache
+from importlib import metadata
 from pathlib import Path
 from types import ModuleType
+from typing import Any, Optional
 
 import numpy as np
-import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "scripts" / "admission_fix"
@@ -64,12 +71,8 @@ def shipped_reference() -> dict:
     return json.loads((SCRIPTS / "shipped_reference.json").read_text(encoding="utf-8"))
 
 
-#: The BLAS and thread pins of ``.github/workflows/regenerate.yml`` (the six of 2026-11-27),
-#: under which ``make_shipped_reference.py`` recorded the MuJoCo and PettingZoo arms. Both
-#: go through OpenBLAS (``np.linalg.norm`` in the MuJoCo step's rewards, mpe2's physics),
-#: whose kernel otherwise follows the CPU, so their last bits, and so their digests, hold
-#: only under these. ``tests/test_admission_fix_families.py`` checks that regenerate.yml
-#: sets each of them.
+#: The seven numerics pins the bitwise references were computed under (regenerate.yml's
+#: workflow-level env; tests/test_numerics_pins.py's CONTRACT).
 REFERENCE_PINS = {
     "OPENBLAS_CORETYPE": "Haswell",
     "OPENBLAS_NUM_THREADS": "1",
@@ -77,23 +80,65 @@ REFERENCE_PINS = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
+REFERENCE_NUMPY_DISPATCH = ["X86_V3"]
+#: Set to 1 where the references must be checked: a skip is then a failure.
+REQUIRE_BITWISE_REFERENCES = os.environ.get("RHOB_REQUIRE_BITWISE_REFERENCES") == "1"
 
 
-def require_reference_numerics() -> None:
-    """Skip unless this process runs the numerics the shipped reference was recorded in.
+@lru_cache(maxsize=1)
+def _lock_pins() -> dict[str, str]:
+    spec = importlib.util.spec_from_file_location("_check_ci_lock_for_references",
+                                                  REPO / "scripts" / "check_ci_lock.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.lock_pins()
 
-    That is the pins above and the reference's numpy. Every drawing job of regenerate.yml
-    runs under them, which is where the shipped arms are used (step (3)); tests.yml sets
-    no pin and installs the newest releases, and there a MuJoCo or PettingZoo digest
-    differs in its last bits without anything being wrong (CI run 47610828979). A
-    comparison that does not depend on BLAS (the tampering and repetition arms) runs
-    everywhere and does not call this.
+
+def reference_environment_problems(reference: Optional[dict[str, Any]] = None) -> list[str]:
+    """Why this process may not reproduce a bitwise reference ([] if it may).
+
+    ``reference``'s ``numerics`` block (env pins and numpy's dispatch targets), ``numpy``
+    and ``python`` are used where it records them; otherwise the seven pins, ``["X86_V3"]``
+    and the CI lock (requirements/ci-admission-linux-py312.txt, CPython 3.12), which every
+    reference of step (2) was computed under.
     """
-    unset = [f"{k}={v}" for k, v in REFERENCE_PINS.items() if os.environ.get(k) != v]
-    if unset:
-        pytest.skip("the shipped reference's BLAS-dependent digests hold only under "
-                    f"regenerate.yml's pins; not set here: {' '.join(unset)}")
-    want = shipped_reference()["numpy"]
-    if np.__version__ != want:
-        pytest.skip(f"the shipped reference was recorded with numpy {want}, not {np.__version__}")
+    from rhob.v3.provenance import numpy_dispatch  # noqa: PLC0415
+
+    reference = reference or {}
+    numerics = reference.get("numerics") or {}
+    pins = numerics.get("env") or REFERENCE_PINS
+    problems = []
+    here = {name: os.environ.get(name) for name in pins}
+    if here != pins:
+        problems.append(f"numerics pins {here}, not the reference's {pins}")
+    want_dispatch = numerics.get("numpy_dispatch", REFERENCE_NUMPY_DISPATCH)
+    if numpy_dispatch() != want_dispatch:
+        problems.append(f"numpy dispatches to {numpy_dispatch()}, not the reference's {want_dispatch}")
+    python = reference.get("python", "3.12")
+    if sys.version_info[:2] != tuple(int(x) for x in python.split(".")[:2]):
+        problems.append(f"Python {sys.version.split()[0]}, not the reference's {python}")
+    if "numpy" in reference and np.__version__ != reference["numpy"]:
+        problems.append(f"numpy {np.__version__}, not the reference's {reference['numpy']}")
+    for name, version in sorted(_lock_pins().items()):
+        try:
+            installed = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            continue  # a test that needs it imports it, and skips without it
+        if installed != version:
+            problems.append(f"{name} {installed}, not the CI lock's {version}")
+    return problems
+
+
+def require_reference_environment(reference: Optional[dict[str, Any]] = None) -> None:
+    """Skip (or, with RHOB_REQUIRE_BITWISE_REFERENCES=1, fail) a bitwise-reference test in a
+    process that cannot reproduce the reference (:func:`reference_environment_problems`)."""
+    import pytest  # noqa: PLC0415
+
+    problems = reference_environment_problems(reference)
+    if problems:
+        reason = "a bitwise reference is reproduced only in its numerics environment: " + "; ".join(problems)
+        if REQUIRE_BITWISE_REFERENCES:
+            pytest.fail(reason)
+        pytest.skip(reason)

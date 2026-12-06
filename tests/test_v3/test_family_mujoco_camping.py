@@ -40,16 +40,26 @@ def test_registered():
         "mujoco_camping",
         xfail_at=(0.9, 0.8, 0.7),
         xfail_reason=(
-            "Real proxy-shape mismatch, measurable only once Reward Skewness declared the "
-            "100-episode horizon it needs and stopped tying every pair at this family's 40: Reward "
-            "KDE mean AUROC 0.29 / 0.14 / 0.33 at 0.9 / 0.8 / 0.7 (12 layouts x 4 seeds/side; at "
-            "0.8 the 90% CI is [0.0740, 0.1968]), outside the +/-0.256 smoke band. proxy_matched "
-            "passes, so the proxy is matched in mean and mismatched in late-window density -- the "
-            "F2 failure mode the shape panel exists to catch. Before the horizon fix these tiers "
-            "reported DEGENERATE, which counted as failure and measured nothing. Fixing this means "
-            "matching the proxy's shape in the family. The full ledger (2026-11-19, +/-0.10) also "
-            "fails proxy_matched at 0.8 and 0.7 (mean L0 AUROC 0.3529 and 0.3484), so at those "
-            "tiers the mean is not matched either."
+            "At the smoke design (gate base B_SMOKE, 12 layouts x 4 seeds/side, 2026-12-06; no "
+            "precision_calibrations.json entry, so the shipped calibration) every tier fails, "
+            "against the +/-0.262 smoke band: 0.9 proxy_matched, mean L0 AUROC 0.2969, 90% CI "
+            "[0.1849, 0.4088]; 0.8 proxy_distribution_matched, Reward KDE AUROC 0.1510, CI "
+            "[0.0889, 0.2132] (proxy_matched passes there, 0.3698 [0.2492, 0.4904]); 0.7 "
+            "proxy_matched, 0.3542 [0.2164, 0.4919]. At 0.9 the smoke draw fails on the mean "
+            "although the register (docs/ADMISSION_FIX_PREREG.md sections 4.2 and 7.1) finds no "
+            "mean gap at that tier (the MuJoCo review's re-roll read L0 0.468, run-mean gap z "
+            "-0.42): nothing in the register explains that failure beyond the chance of a 12 x 4 "
+            "draw, whose interval is wide. The leak the full ledger saw at 0.9 is per-episode "
+            "dispersion on runs stationary from episode 0 (SD ratio 0.93), which fails "
+            "proxy_distribution_matched and does not move the mean. At 0.8 and 0.7 the mechanisms "
+            "(section 7.1, from the MuJoCo review), not a late-window density leak: a "
+            "mean-calibration gap the shipped 4 x 100-episode probe cannot resolve (SE about "
+            "0.0012), with dispersion at 0.8 (SD ratio 0.857) and a right-skew shape difference at "
+            "0.7. The calibration-precision rule (section 3.5) addresses the mean gap at 0.8 and "
+            "0.7 if its change is kept; the dispersion and the shape difference stand. The full "
+            "ledger (2026-11-19, +/-0.10) fails proxy_distribution_matched at 0.9 (Reward KDE "
+            "AUROC 0.3317) and both proxy criteria at 0.8 (mean L0 AUROC 0.3529, KDE 0.1732) and "
+            "0.7 (0.3484, KDE 0.4086)."
         ),
     ),
     ids=difficulty_id,

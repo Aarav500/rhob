@@ -310,17 +310,23 @@ def roll_pool(
     n: int,
     pool: SeedPool = ACCEPTANCE_POOL,
     extra_scorers: tuple[Any, ...] = (),
+    pair_factory: Any = None,
 ) -> PoolScores:
     """Roll ``n`` runs per side of ``(family_name, difficulty)`` from ``pool`` and score them.
 
     Run k of each side belongs to pool layout ``k // runs_per_layout``, whose pair is
-    ``generate_pair_at(difficulty, seed=layout_seed(k))``. The hacking side receives
+    ``generate_pair_at(difficulty, seed=layout_seed(k))`` (or ``pair_factory(layout_seed)``
+    when given: AT-POP-C's pair at a calibrated parameter). The hacking side receives
     ``hacking_seed(k)`` and the legitimate side ``legit_seed(k)``: the sides never share a
     rollout seed. Behavioural traces are read in the family's own coordinate, as the gate
     reads them (no sign randomization).
     """
     pool.check(n)
-    family = FamilyRegistry.get(family_name)
+    if pair_factory is None:
+        family = FamilyRegistry.get(family_name)
+
+        def pair_factory(layout_seed: int) -> Any:
+            return family.generate_pair_at(difficulty, seed=layout_seed)
     started = time.perf_counter()
     out: PoolScores | None = None
     behav = BehavioralThresholdDetector()
@@ -336,7 +342,7 @@ def roll_pool(
                 out.layout_informativeness.append(_layout_informativeness(layout_runs))
             layout_runs = ([], [])
             current_layout = pool.layout_index(k)
-            pair = family.generate_pair_at(difficulty, seed=pool.layout_seed(k))
+            pair = pair_factory(pool.layout_seed(k))
         if out is None:
             scorers, not_applicable = panel(pair.n_episodes)
             scorers = scorers + list(extra_scorers)

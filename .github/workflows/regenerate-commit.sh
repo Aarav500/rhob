@@ -48,12 +48,31 @@ reviewed follow-up.
 EOF
 ours=$(git rev-parse HEAD)
 
+# The artifacts themselves are set aside in the sources check: the calibrations mode's
+# src/rhob/v3/precision_calibrations.json is an artifact under src/ (a drawing input that
+# docs/ADMISSION_FIX_PREREG.md section 3.5 derives on CI). Every other path there must still
+# be the run's. No other mode writes under these paths, so for them this sets aside nothing.
+excludes=()
+for f in $FILES; do excludes+=(":(exclude)$f"); done
+
 for attempt in 1 2 3; do
   if git pull -q --rebase origin "$BRANCH"; then
-    if ! git diff --exit-code --stat "$GITHUB_SHA" HEAD -- src scripts requirements pyproject.toml; then
+    if ! git diff --exit-code --stat "$GITHUB_SHA" HEAD -- src scripts requirements pyproject.toml "${excludes[@]}"; then
       echo "sources on $BRANCH changed since $GITHUB_SHA; not committing these artifacts"
       exit 1
     fi
+    # From C* (admission/frozen_source.json) until step (5) ends no commit touches a drawing
+    # source (docs/ADMISSION_FIX_PREREG.md, section 8), and an artifact under src/ is one.
+    for f in $FILES; do
+      case "$f" in
+        src/*)
+          if git cat-file -e "HEAD:admission/frozen_source.json" 2>/dev/null; then
+            echo "admission/frozen_source.json is on $BRANCH: $f is a drawing source and cannot change from C*; not committing"
+            exit 1
+          fi
+          ;;
+      esac
+    done
     # A rebase can fold someone else's edit to the same artifact into ours without a
     # conflict; what is pushed must be exactly what this run wrote.
     # shellcheck disable=SC2086
