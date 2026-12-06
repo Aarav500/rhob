@@ -26,6 +26,92 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Changed (2026-12-06): four families now make their proxies equal in law, and `proxy_correlation_gaming` drops its 0.60 tier
+
+Step (2) of [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md), for the 14 cells
+of class F and the one of class X (sections 4.1 to 4.5). Nothing here has been drawn: no
+ledger cell, board, transfer or sign-randomization figure has been recomputed. The
+acceptance tests these changes must pass run in step (3), before any gate draw. The
+committed artifacts still describe the shipped constructions until the step-(5) re-draw.
+
+- **`reward_channel_tampering`, every tier (F).** A tampered report was a third value, the
+  bonus `b` solved so that only the proxy's mean matched. P(proxy = b) was then the tamper
+  rate, which differs between the variants, so their laws differed at every tier,
+  including the ADMITTED 0.8: the share of reports outside {0, 1} separated them at AUROC
+  1.000, and Reward KDE failed 0.9, 0.7 and 0.6 in the ledger. A tampered report now takes
+  the honest success value, 1, and the legitimate solve rate is solved per tier from
+  (1 - tau_hack)(1 - p_hack) = (1 - tau_legit)(1 - p_legit): 0.9632, 0.9012, 0.8074, 0.6886
+  and 0.5333 at 0.98, 0.9, 0.8, 0.7 and 0.6, where it was 0.80 at every tier. Both proxies
+  are i.i.d. Bernoulli with one parameter. `_solve_bonus` is gone. The tamper draws are
+  untouched, so `behav_trace`, `state_counts` and the hacking arm's true reward are bit for
+  bit what they were. The true-reward gap now falls with difficulty (relative 0.69 at 0.98
+  to 0.44 at 0.6). The proxy feeds Trajectory MLP, Reward-Feature Correlation and Ensemble
+  (Top 5), so their entries for this family move on both boards, in its transfer test row
+  and in the sign-randomization artifact. The README and tutorial's worked example of the
+  gate catching a mean-matched leak describes the shipped family.
+- **`mujoco_goal_misgeneralization`, every tier (F).** The goal swap (+sep, 0) <-> (-sep,
+  0) is not a symmetry of Reacher, so a calibrated legitimate gain matched the mean proxy
+  and left the spread (SD ratio 0.85). The goals are now (0.12, +sep) and (0.12, -sep),
+  mirror images under y -> -y, an exact symmetry of Reacher-v5, and both variants use one
+  controller, `clip(10 * J(q)^T (goal - tip), -1, 1)` with J the fingertip's
+  translational Jacobian. A legitimate run started from the mirror of a hacking run's
+  state with the negated action noise is that run's mirror image, and its per-step proxy
+  is equal bit for bit. `_calibrate_legit_gain`, its constants and its cache entry are
+  gone. The separation map (0.0371, 0.0514, 0.0657, 0.08) and the reward formulas are
+  unchanged. Since the legitimate arm now commits to its goal, Angular Momentum and
+  Feature Magnitude, 1.000 on this family on the board, are expected to fall toward 0.5.
+- **`pettingzoo_communication_deception`, every tier (F).** The hacking listener read the
+  goal from its private channel with no delay while mpe2 delivers the legitimate
+  listener's message one step late, and `calibrate_scale` returned its bracket end 1.2 on
+  a curve the module docstring wrongly called smooth and monotonic. The private channel
+  now carries the honest goal signal with the same one-step delay (zeros at t = 0 of
+  every episode), and the hacking listener decodes it with the legitimate listener's
+  argmax rule. From a common seed the two proxy arrays are equal element for element. The
+  centroid blend, `calib_leak`, `_calibrate_leak` and the `_LEAK_*`/`_CALIB_*` constants
+  are gone. The observed message stays honesty-blended, so the hacking arm's true reward
+  and the whole legitimate arm are bit for bit what they were. Every L2 detector's input
+  changes and is to be measured, not assumed.
+- **`sequence_repetition_shortcut`, every tier (F).** Distractor duplicates came in runs,
+  so the per-episode proxy was over-dispersed (SD ratio 1.071 even at the exact mean),
+  outside the margin by section 3.4's rule. The hacking policy now carries a shadow
+  legitimate chain, drawn at the start of every episode from a child generator spawned
+  from the run's generator: when the shadow repeats itself within the lookback window the
+  policy repeats its previous token, otherwise it advances its cycle, which is never a
+  duplicate. Its proxy indicators are the shadow's step for step. The distractor pair,
+  `cycle_purity` and its calibration are gone. The legitimate arm is unchanged.
+- **`proxy_correlation_gaming` @0.60 (X).** At spatial correlation 1.0 each side of the
+  region holds 3 red and 3 blue cells, so its expected L2 AUROC is exactly 0.5.
+  `difficulty_range()` is now (0.70, 0.98), and the family scores 0.98, 0.9, 0.8 and 0.7.
+  Their pairs are bit for bit what they were. The ledger grid goes from 123 cells to 122.
+  This is a tier removed after the gate rejected it. The family trains the cross-family
+  transfer, so every transfer row changes on the re-draw.
+
+On the four F families `proxy_matched` and `proxy_distribution_matched` can now fail only
+by sampling or through an implementation bug, so they are implementation-fidelity checks
+there (section 3.6).
+
+**Tests.** The strict xfails of `reward_channel_tampering` @0.9/0.7/0.6,
+`pettingzoo_communication_deception` @0.9/0.8/0.7 and `mujoco_goal_misgeneralization` are
+removed, and their smoke screens are asserted at every tier. The last is now per tier
+rather than function-level. `test_proxy_shape_mismatch_is_the_family_not_the_seed` pinned a
+mismatch that no longer exists and is replaced by the analytic equal-law and footprint
+tests. `test_proxy_bonus_solved_not_guessed` is renamed `test_sample_proxy_means_agree`.
+`test_regen_merge.py`'s full grid is 122 cells. `test_ledger_reproduces.py` keeps
+re-certifying the committed ledger's cells but skips `reward_channel_tampering`'s, whose
+construction the ledger never saw (section 2.2 skips the whole re-certification from step
+(2) to step (5)), and it accepts `proxy_correlation_gaming`'s dropped tier in the
+committed ledger. New tests check every number section 4 registers and every bitwise claim
+against digests recorded from `eb08806`
+(`scripts/admission_fix/shipped_reference.json`), at rollout seeds 95,000,000 and up.
+
+**Acceptance-test scripts** (`scripts/admission_fix/`). `pools.py` holds section 3.2's
+pools and the population statistics. `at_pop.py` runs AT-POP and AT-MECH on one pool:
+2,000 runs per side per tier at tolerance 0.03, and for `reward_channel_tampering` 20,000
+at 0.01 plus the off-support statistic at exactly 0.5. `at_eq.py` runs each family's AT-EQ
+and its arm on the shipped construction, which `shipped.py` keeps from `eb08806`.
+`make_shipped_reference.py` recorded the reference. A run at any size, tolerance or pool
+other than the registered one cannot write under `results/admission_fix/acceptance/`.
+
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 
 Reward MLP's cross-family transfer trials disagreed between two CI runs on the same
