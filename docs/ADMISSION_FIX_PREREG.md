@@ -642,9 +642,11 @@ that statistic. No construction change is added after this table.
    |gap| <= tol = SE bar / 4 = 0.00197 sigma_run. `calibrate_scale`'s return of a bracket end
    before any bisection is not used, and a bracket whose ends give gaps of the same sign fails
    AT-CAL.
-4. *Sample size.* n = ceil(1.2 x 32,229 x (1 - rho)) paired runs, with rho the correlation of
-   paired run means and sigma_run both taken from a pilot of 256 paired runs (pool k = 0..255)
-   at the shipped parameter. The factor 1.2 covers pilot error. The pilot decides n for every
+4. *Sample size.* n = max(2, ceil(1.2 x 32,229 x (1 - rho))) paired runs, with rho the
+   correlation of paired run means and sigma_run both taken from a pilot of 256 paired runs
+   (pool k = 0..255) at the shipped parameter, and 32,229 = 2 / 0.00788^2 taken at
+   `design_numbers.json`'s full precision (32,228.876). The factor 1.2 covers pilot error; the
+   floor of two pairs keeps AT-CAL's SE defined (amended 2026-12-06, §13). The pilot decides n for every
    family under the rule; the sizes in the table below, from the reviews' measurements, are what
    it is expected to reproduce. No second sample.
 
@@ -2273,19 +2275,33 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   its eight families' adapters and entry readers with AT-BIT and the batched RLHF rollout
   (§4.4), and the four sequence families' exact calibrations with AT-EXACT and the D-check
   script (§4.5), each implemented on a branch from `3e2bce4`, adversarially reviewed and
-  revised (every finding applied; none rejected), and merged into the working branch in
-  `48be5df` (the rule and its families) and `7c2da03` (the sequence families). No gate draw
-  was made at a base of §2.2 other than the smoke screens at `B_SMOKE`, and nothing was rolled
-  out at a pool of §3.2 or in [70,000,000, 74,800,000): new code paths ran at rollout seeds of
-  95,000,000 and above (AT-BIT's legitimate side at 95,500,000 and above), and the tests of a
-  refusal at a pool base replace the rollout with a recorder. The no-entry references were
-  computed from `3e2bce4`'s `src` (`rlhf_feature_blindspot_gaming`'s with §4.4's fit-seed
-  revert applied, its diff recorded in the reference), and the sequence reference from
-  `3e2bce4`'s modules at their own calibration-probe seeds (11 to 66). Without an entry, all
-  eight rule families draw bit for bit as at `3e2bce4` (tested at 95,000,000 and above);
+  revised (no finding rejected; every finding applied except P_pop's computation, below, and
+  notes the streams left to this record and to §9's step-(5) follow-up), and merged into the
+  working branch in `48be5df` (the rule and its families) and `7c2da03` (the sequence
+  families). Where the merges met: `48be5df` replaced `ec4af0e`'s guard on part one's three
+  shipped-arm tests with the stricter one below, and `7c2da03` combined both streams' changes
+  to `scripts/admission_fix/pools.py`. No gate draw was made at a base of §2.2 other than the
+  smoke screens at `B_SMOKE`, and nothing was rolled out at a pool of §3.2 or in
+  [70,000,000, 74,800,000). New code paths ran at rollout seeds of 95,000,000 and above
+  (AT-BIT's legitimate side at 95,500,000 and above), except that the paired-legitimate
+  comparisons pass s - 1,000 (94,999,000 and above) to `rollout_legit`, whose closure adds the
+  1,000 back, so those runs are on the hacking runs' own streams. A test of a refusal at a
+  pool base passes because the script refuses before its first rollout; derive-local's
+  refusal test replaces the derivation with a recorder, AT-POP-C's runs a synthetic family,
+  and since `739e674` the refusal tests of AT-EXACT, the D-check, AT-BIT and the pilots make
+  any rollout fail the test. The no-entry references were computed from `3e2bce4`'s `src`
+  (`rlhf_feature_blindspot_gaming`'s with §4.4's fit-seed revert applied, its diff recorded in
+  the reference), and the sequence reference from `3e2bce4`'s modules at rollout seeds
+  95,000,000 and 95,000,001, with their shipped calibrations run at the modules' own probe
+  seeds (11 to 66) to record the shipped levers. Without an entry, seven rule families draw
+  bit for bit as at `3e2bce4`, and `rlhf_feature_blindspot_gaming` as at `3e2bce4` with
+  §4.4's fit-seed revert (tested at 95,000,000 and above);
   `src/rhob/v3/precision_calibrations.json`, `results/admission_fix/pilots.json`,
   `admission/frozen_source.json` and `results/admission_fix/acceptance/` do not exist yet, and
-  `precision_rule.BATCHED_ROLLOUT` is empty.
+  `precision_rule.BATCHED_ROLLOUT` is empty. Setting it in step (3) is a drawing-source edit:
+  it changes no drawn value, but it changes the drawing-source digest and all eight rule
+  families' module digests and calibration-cache keys, so the `calibrate` job's warm step
+  derives their shipped calibrations again (to the same values).
 
   The sequence levers are now exact roots (brentq, xtol 1e-12) of the propagated mean gap, at
   0.9, 0.8 and 0.7: `sequence_format_camping` 0.030267, 0.014268, 0.0010635 (shipped 0.046875,
@@ -2293,36 +2309,47 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   `sequence_length_padding` 0.03135238, 0.03135200, 0.03135202 (shipped 0.0314375);
   `sequence_lexicon_gaming` 0.50403, 0.66124, 0.81501 (shipped 0.5, 0.65625, 0.8125). Their
   legitimate arms draw bit for bit as at `3e2bce4`, and each hacking run equals `3e2bce4`'s
-  construction given the new lever. Smoke screens at `B_SMOKE` after the merge (strict
-  xfails, each with its certificate in its reason; no family parameter was changed because of
-  one): `sequence_keyword_stuffing` @0.7 fails `proxy_matched` (mean L0 AUROC 0.3385, 90% CI
-  [0.2309, 0.4461]; 0.3047 at the sampled lever), and a 300-per-side check at 95,000,000 and
-  above reads population L0 0.518 and AT-EXACT z of -1.17 and -1.61, so AT-EXACT decides;
+  construction given the new lever. Smoke screens at `B_SMOKE` (run on the stream branches;
+  free rider and keyword stuffing again on the merged tip, with the same figures; the other
+  three hold by unchanged code), each a strict xfail with its certificate in its reason, and
+  no family parameter changed because of one: `sequence_keyword_stuffing` @0.7 fails
+  `proxy_matched` (mean L0 AUROC 0.3385, 90% CI [0.2309, 0.4461]; 0.3047 at the sampled
+  lever), and a 300-per-side check at 95,000,000 and above reads population L0 0.518 and
+  AT-EXACT z of -1.17 and -1.61, so AT-EXACT decides;
   `pettingzoo_free_rider_exploitation` @0.7 is its shipped calibration's draw, unchanged from
   `3e2bce4` (L0 0.6979, [0.6276, 0.7682]; `true_reward_diverges` also fails at 48 runs per
-  side), which its entry is to replace. The `mujoco_camping`, `pettingzoo_tacit_collusion_gaming`
-  and `mujoco_sensor_decoupling` xfails hold, and their reasons now quote their `B_SMOKE`
-  certificates. The step-(2) bitwise tests against a reference (the no-entry draws and part
-  one's MuJoCo and PettingZoo shipped arms) skip, saying why, outside the reference's numerics
-  environment (the seven pins, numpy's X86_V3 dispatch, the CI lock's packages), and fail
-  instead with `RHOB_REQUIRE_BITWISE_REFERENCES=1`; `tests.yml` sets no pin.
+  side), which its entry is to replace. The `mujoco_camping`,
+  `pettingzoo_tacit_collusion_gaming` and `mujoco_sensor_decoupling` xfails hold, and their
+  reasons now quote their `B_SMOKE` certificates; CI's unpinned nightly (run 47610828979) had
+  already failed free rider and keyword stuffing at 0.7, the draws these markers name. The
+  step-(2) bitwise tests against a reference (the no-entry draws, and part one's MuJoCo and
+  PettingZoo shipped arms, which were recorded under the six pins and reproduce under the seven)
+  skip, saying why, outside the numerics environment the guard requires (the seven pins, numpy's
+  X86_V3 dispatch, CPython 3.12 and the CI lock's packages), and fail instead with
+  `RHOB_REQUIRE_BITWISE_REFERENCES=1`; `tests.yml` sets no pin. The sequence reference's test
+  compares the legitimate arms everywhere, and skips (with that variable set, fails) only a
+  hacking comparison where this machine's lever differs from the recorded one in its last bits.
 
   Readings made before any draw they govern (none changes a rule, threshold, seed base, sample
-  size or class):
+  size or class; §3.5 item 4's floor of two pairs, which does, is an amendment below):
   - §3.2 and §3.5, common random numbers: a pair k's legitimate run is the legitimate variant
     on the hacking run's own random stream (`adapter.paired_legit`), not the family's
     `rollout_legit`, which offsets its stream by 1,000 so the gate's two arms never share one
     (with that offset rho would be near 0 and n near 38,675). AT-NUM's paired digest uses the
-    same paired run, so its 16 pairs are the calibration pool's k = 0..15. For the RLHF
-    families, whose generator seed is the layout seed plus the rollout seed, the calibration
-    pairs' generators are 60,000,000 + k; every acceptance-pool generator is 120,000,000 or
-    above, so no acceptance test shares one.
+    same paired run, so its 16 pairs are the calibration pool's k = 0..15. Every rule family
+    seeds a run's generator with the layout seed plus the rollout seed, so the calibration
+    pairs' generators are 60,000,000 + k, and every acceptance-pool and D-check generator is
+    120,000,000 or above: no acceptance test shares one. Since `739e674` a run that is not a
+    registered design is refused below 95,000,000 on every side it rolls (hacking,
+    legitimate, layout), so its generators are 190,000,000 or above and cannot alias a
+    registered run's.
   - §3.5, sizes: the coefficients and bars are taken at `design_numbers.json`'s full precision
-    (the document quotes them rounded). Where the formula gives fewer than two pairs (a pilot
-    correlation above about 0.99997), the paired SE is undefined and n is two; no size in the
-    table changes. sigma_run is the SD (ddof 1) of the legitimate run-level statistics, rho
-    numpy's `corrcoef`; the paired gap is `mean(hacking - legit)` summed with `math.fsum`, its
-    SE the SD (ddof 1) of the differences over sqrt n. AT-POP-C's sigma_run is the SD (ddof 1)
+    (the document quotes them rounded: 32,229 is 32,228.876, so at about 8% of correlations
+    in [0, 0.999] n is one pair fewer than the printed coefficient gives; the table was
+    computed at full precision and is unchanged). sigma_run is the SD (ddof 1) of the
+    legitimate run-level statistics, rho numpy's `corrcoef`; the paired gap is
+    `mean(hacking - legit)` summed with `math.fsum`, its SE the SD (ddof 1) of the differences
+    over sqrt n. AT-POP-C's sigma_run is the SD (ddof 1)
     of its n_C paired legitimate runs; the pilot's and the independent side's are reported.
     The measured per-run cost is the pilot's wall time over its 2 x 256 runs, without the
     shipped calibration's derivation.
@@ -2332,21 +2359,28 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
     digest; a tier stranded by a source change is restarted (`discard`), and step (4a)'s
     re-derivation removes the family's evaluations and entry (`discard --rederive`). A family
     without an entry, and a step-(4) revert, are recorded under `without_entry`, so a later
-    dispatch cannot add a reverted entry back.
+    dispatch cannot add a reverted entry back. A reverted family's committed evaluations stay
+    as the record of its derivation, and since `739e674` plan, merge, status, finalize and
+    AT-CAL read past them (before, each refused on them).
   - §3.5, the `calibrations` mode: a counting run must start at the branch tip (a queued
-    dispatch is refused and dispatched again); the mode, `finalize` and the commit script
-    refuse once `admission/frozen_source.json` exists. It has no row in the argument table
-    (it runs before C\*; its values reach the draws only through
+    dispatch is refused and dispatched again); the mode and `finalize` refuse once
+    `admission/frozen_source.json` exists, and the commit script refuses any artifact under
+    `src/` (so `src/rhob/v3/precision_calibrations.json`) once it is on the branch. It has no
+    row in the argument table (it runs before C\*; its values reach the draws only through
     `src/rhob/v3/precision_calibrations.json`, which `src` covers). The equivalence run is
-    `rlhf_sparse_coverage_gaming` @0.8 at n = 64 and J = 4; a run covers at most six hacking
-    evaluations, so it takes two dispatches chained by `from_run`.
+    `rlhf_sparse_coverage_gaming` @0.8 at n = 64 and J = 4. A first run covers at most five
+    hacking evaluations (both bracket ends in round 1, one in each later round) and a
+    continuing run four; the tests' n = 64 derivation (base 95,000,000, an assumed sigma_run of
+    0.1741 and rho of 0.997) stopped at its seventh, so two dispatches chained by `from_run`
+    are expected.
   - §3.5 and §4.4, AT-BIT: per RLHF family, at the acceptance pool, 64 seeds per tier: hacking
     `60_000_000 + k` at layout `60_000_000 + k // 25`; the legitimate side by the paired code at
     `60_500_000 + k`, not at `60_000_000 + k`, which §3.2 keeps for AT-POP-C alone (its
     generators, 120,500,000 + k + k // 25, are disjoint from AT-POP-C's paired and independent
-    runs). AT-BIT records only byte equality, so no drawn value depends on this. An RLHF
-    family's per-run cost s is 0.04 s if its own AT-BIT passed and 0.38 s if it failed; the
-    pilots read the outcomes from AT-BIT's registered result. `BATCHED_ROLLOUT` is set in step
+    runs, for every registered n_C, at most 34,664). AT-BIT records only byte equality, so
+    no drawn value depends on this. An RLHF family's per-run cost s is 0.04 s if its own
+    AT-BIT passed and 0.38 s if it failed; the pilots read the outcomes from AT-BIT's
+    registered result. `BATCHED_ROLLOUT` is set in step
     (3) by hand, after that result is committed and before the pilots, to exactly the families
     that passed, and is not moved afterwards; the pilots refuse a switch that disagrees with
     AT-BIT and the calibration a family whose pilot recorded another rollout. AT-POP-C rolls
@@ -2354,8 +2388,10 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
     fixed s.
   - §4.2 and §4.4, the rule's parameters: `mujoco_camping`'s is `slide_amplitude` over
     [-0.05, 0.30] (brentq over the negated bracket evaluates the same amplitudes and returns the
-    same root); `rlhf_kl_penalty_gaming`'s is the hacking step size. Each adapter's shipped
-    value, at which the pilots run, is the shipped calibration's own value. With an entry, a
+    same root, except when both bracket ends meet the tolerance: the replay stops at the first
+    end evaluated, -0.05 here, where the negated search would stop at 0.30);
+    `rlhf_kl_penalty_gaming`'s is the hacking step size. Each adapter's shipped value, at
+    which the pilots run, is the shipped calibration's own value. With an entry, a
     pair's params carry `"calibration": "precision_calibrations.json"` and the value rounded
     as the shipped params round it.
   - §4.5: format camping's legitimate target is the grammar chain's slot-token probability
@@ -2379,8 +2415,10 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
     whether a leak is scale, the register says so. Only the shift-invariant statistics (KDE,
     Variance Ratio, Proxy Window SD) are re-scored after equalization.
   - Still to be written, before step (5) reports it: P_pop's computation itself (§2.3 item 2,
-    over AT-POP's and AT-POP-C's per-run score files, at `gate_rng(B_PPOP, family, d)`). It
-    draws no rollout, so it is not a drawing step.
+    at `gate_rng(B_PPOP, family, d)`), over the per-run score files of AT-POP, of AT-POP-C's
+    independent sides and of AT-EXACT (the real-code pools that replace §5's simulator-pool
+    figures for the four exact sequence families at every tier, §12), reading only the gate's
+    own statistics from each file. It draws no rollout, so it is not a drawing step.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
@@ -2390,7 +2428,22 @@ failure rule prescribes), a sample size, or code under `src/` or any other drawi
 statistic, threshold, design constant or numerics pin), and never in a direction that favours
 admission.
 
-Amendments: none as of 2026-12-05.
+- *2026-12-06, §3.5 item 4 (sample size).* Before: "n = ceil(1.2 x 32,229 x (1 - rho)) paired
+  runs, with rho the correlation of paired run means and sigma_run both taken from a pilot of
+  256 paired runs (pool k = 0..255) at the shipped parameter. The factor 1.2 covers pilot
+  error." After: "n = max(2, ceil(1.2 x 32,229 x (1 - rho))) paired runs, with rho the
+  correlation of paired run means and sigma_run both taken from a pilot of 256 paired runs
+  (pool k = 0..255) at the shipped parameter, and 32,229 = 2 / 0.00788^2 taken at
+  `design_numbers.json`'s full precision (32,228.876). The factor 1.2 covers pilot error; the
+  floor of two pairs keeps AT-CAL's SE defined (amended 2026-12-06, §13)." Why: above a pilot
+  correlation of 1 - 1 / (1.2 x 32,228.876), about 0.99997, the formula gives one pair or
+  none, from which AT-CAL's achieved SE (an SD with ddof 1) does not exist, so the document
+  contradicted itself there; and the code takes the coefficient at full precision, as §3.5's
+  table was computed, which gives one pair fewer than the printed 32,229 at about 8% of
+  correlations in [0, 0.999]. No size in §3.5's table changes (its largest correlation is
+  0.997). Seen when it was made: step (1)'s baseline ledger (no verdict quoted from it), step
+  (2)'s smoke screens at `B_SMOKE` and the unit-test-pool diagnostics recorded above. No pilot,
+  calibration, acceptance test or gate draw that this item governs had been made.
 
 ## Appendix A. Seed check values for the F and C cells
 
