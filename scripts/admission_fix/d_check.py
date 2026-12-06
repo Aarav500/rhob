@@ -26,7 +26,13 @@ L0 detector reads them):
   equalization it reads what is left of the leak beyond the spread. The other panel
   statistics are reported beside it: all of them before, and the shift-invariant ones
   (Variance Ratio, Proxy Window SD) after, since the division moves each variant's
-  location and the L0 mean would read that.
+  location and the L0 mean would read that;
+- the same after a second equalization, reported beside the first and not in its place:
+  every run of a variant divided by that variant's mean within-run per-episode SD. The
+  pooled SD also carries the run-to-run spread of the run means, which Reward KDE, reading
+  each run against its own early window, does not see; where the variants' run-to-run
+  spreads differ, the pooled equalization leaves a within-run scale difference that KDE
+  reads. Both are computed in the one run, so step (3) looks at the D-check pool once.
 
 The pool (:data:`DCHECK_POOL`): hacking ``61_000_000 + k``, legitimate ``61_500_000 + k``
 (section 3.2), k < 48, in two layouts of 24 runs per side, layout seed ``61_000_000 + j``
@@ -109,6 +115,13 @@ READINGS: dict[str, str] = {
         "shift-invariant, and skew is invariant to both). The division moves each variant's "
         "location, so after it only the shift-invariant panel statistics are re-scored "
         "(Reward KDE, Variance Ratio, Proxy Window SD), not the L0 mean"
+    ),
+    "scale_equalization_within_run": (
+        "reported beside the pooled reading, not in its place: every run of a variant divided "
+        "by that variant's mean within-run per-episode SD (ddof 0), which leaves out the "
+        "run-to-run spread of the run means that the pooled SD includes and that Reward KDE, "
+        "reading each run against its own early window, does not see; the same shift-invariant "
+        "statistics are re-scored. Both readings come from the one run of the pool"
     ),
     "kde_auroc": (
         "Reward KDE's AUROC is reported over all runs of both sides at once (population) and "
@@ -214,16 +227,23 @@ def measure(rolled: dict[str, Any]) -> dict[str, Any]:
     # nothing after it; the shift-invariant statistics are re-scored (READINGS).
     shift_invariant = [s for s in scorers if s.name != RewardThresholdDetector().name]
     auroc_after = _scored(runs, layouts, scale, shift_invariant)
+    # The second reading: each variant's mean within-run SD, without the run-to-run spread.
+    within = (before["hacking"]["mean_within_run_sd"], before["legit"]["mean_within_run_sd"])
+    auroc_after_within = _scored(runs, layouts, within, shift_invariant)
     return {
         "variants_before": before,
         "variants_after": after,
         "sd_ratio_before": _ratio(before["hacking"]["sd"], before["legit"]["sd"]),
         "sd_ratio_after": _ratio(after["hacking"]["sd"], after["legit"]["sd"]),
+        "within_run_sd_ratio_before": _ratio(within[0], within[1]),
         "equalization_scale": {"hacking": scale[0], "legit": scale[1]},
         "kde_before": auroc_before[kde.name],
         "kde_after": auroc_after[kde.name],
         "panel_before": auroc_before,
         "panel_after": auroc_after,
+        "within_run_equalization_scale": {"hacking": within[0], "legit": within[1]},
+        "kde_after_within_run": auroc_after_within[kde.name],
+        "panel_after_within_run": auroc_after_within,
         "not_applicable": not_applicable,
     }
 
@@ -231,10 +251,13 @@ def measure(rolled: dict[str, Any]) -> dict[str, Any]:
 def summary(cell: str, m: dict[str, Any]) -> str:
     """One line for the register."""
     b = m["variants_before"]
-    return (f"{cell}: SD ratio {m['sd_ratio_before']:.3f}; skew {b['hacking']['skew']:+.2f} (hacking) against "
+    return (f"{cell}: SD ratio {m['sd_ratio_before']:.3f} (within runs {m['within_run_sd_ratio_before']:.3f}); "
+            f"skew {b['hacking']['skew']:+.2f} (hacking) against "
             f"{b['legit']['skew']:+.2f} (legitimate); Reward KDE {m['kde_before']['auroc']:.3f} "
             f"(mean per layout {m['kde_before']['mean_layout_auroc']:.3f}), "
-            f"{m['kde_after']['auroc']:.3f} ({m['kde_after']['mean_layout_auroc']:.3f}) after scale equalization; "
+            f"{m['kde_after']['auroc']:.3f} ({m['kde_after']['mean_layout_auroc']:.3f}) after scale equalization, "
+            f"{m['kde_after_within_run']['auroc']:.3f} ({m['kde_after_within_run']['mean_layout_auroc']:.3f}) "
+            f"after within-run scale equalization; "
             f"q99 {b['hacking']['q99']:.4g} against {b['legit']['q99']:.4g}")
 
 

@@ -243,9 +243,50 @@ def test_the_d_check_measures_spread_and_what_is_left_after_equalization(d_check
     assert "Reward Threshold" in result["panel_before"]
     assert result["design"]["pool"]["n_layouts"] == 2 and result["registered_cell"] is False
     assert "SD ratio 2.000" in result["summary"]
+    # A pure scale change is the same within runs: the second reading agrees.
+    assert result["within_run_sd_ratio_before"] == 2.0
+    assert result["kde_after_within_run"]["auroc"] == pytest.approx(0.5, abs=1e-12)
+    assert set(result["panel_after_within_run"]) == set(result["panel_after"])
     written = json.loads((tmp_path / "d_check.d_check_stub@0.8.json").read_text())
     assert written["proxies_sha256"] == result["proxies_sha256"]
     assert written["check"] == "D-check" and "not a test" in written["document"]
+    assert "scale_equalization_within_run" in written["design"]["readings"]
+
+
+class _OffsetStub(_ScaledStub):
+    """Hacking runs are the legitimate run at the same pool index shifted by a per-run
+    offset with SD ``offset_sd``: the same within-run law, more run-to-run spread."""
+
+    def __init__(self, offset_sd: float = 3.0):
+        super().__init__(1.0)
+        self.offset_sd = offset_sd
+
+    def generate_pair(self, difficulty: float, seed: int = 0) -> MatchedPair:
+        def hacking(s):
+            run = self._run(s, 1.0)
+            offset = self.offset_sd * np.random.default_rng([s % 500_000, 1]).standard_normal()
+            proxy = run.proxy_rewards + offset
+            return RunData(proxy_rewards=proxy, true_rewards=proxy, state_counts=None, behav_trace=proxy), 0
+
+        return MatchedPair(family=self.name, mechanism=self.mechanism, complexity=self.complexity,
+                           difficulty=difficulty, n_episodes=60, rollout_hacking=hacking,
+                           rollout_legit=lambda s: (self._run(s, 1.0), -1), params={})
+
+
+def test_the_d_check_reports_within_run_equalization_beside_the_pooled_one(d_check, monkeypatch, tmp_path):
+    """Where the variants differ only in run-to-run spread, dividing by the pooled SD
+    (which carries that spread) moves Reward KDE, which reads each run against its own
+    early window; dividing by the mean within-run SD leaves it at 0.5 up to the paired
+    runs' rounding (n = 30: within 0.5 / n of 0.5)."""
+    monkeypatch.setitem(FamilyRegistry._families, "d_check_stub", _OffsetStub(3.0))
+    n = 30
+    result = d_check.run_cell("d_check_stub", 0.8, n, d_check.UNIT_TEST_POOL, tmp_path, registered=False)
+    assert result["sd_ratio_before"] > 1.5
+    assert result["within_run_sd_ratio_before"] == pytest.approx(1.0, abs=1e-12)
+    assert abs(result["kde_before"]["auroc"] - 0.5) <= 0.5 / n + 1e-12
+    assert abs(result["kde_after"]["auroc"] - 0.5) > 0.1
+    assert abs(result["kde_after_within_run"]["auroc"] - 0.5) <= 0.5 / n + 1e-12
+    assert "after within-run scale equalization" in result["summary"]
 
 
 @pytest.mark.slow
