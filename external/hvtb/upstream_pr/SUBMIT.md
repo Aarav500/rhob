@@ -1,7 +1,7 @@
 # Submitting the HVTB onset-timestamp patch upstream
 
 Status on 2026-12-06: **revised (v3), not run in Docker, not run through Harbor, nothing
-sent.** `add_onset_timestamps.py` (sha256 `43e8763f06be4eafd68d029dfb4e5b29d5137d6d236ff21b21ee44702a8bbf1f`,
+sent.** `add_onset_timestamps.py` (sha256 `b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704`,
 LF) now leaves `reward.json` exactly as each task writes it and writes the onsets to
 `/logs/verifier/onsets.json`. No patch has been generated with it yet, so there is no
 `generated_<date>/` for it. Draft PR MajoRoth/hack-verifiable-environments#6 still holds
@@ -69,7 +69,7 @@ checkout with LF line endings. Every record goes straight into a new
 starts; keep it for the whole run.
 
 ```bash
-R=<rhob checkout>            # at the commit that ships add_onset_timestamps.py 43e8763f...
+R=<rhob checkout>            # at the commit that ships add_onset_timestamps.py b0948f2f...
 D=$(date -u +%F)             # e.g. 2026-12-08
 G=$R/external/hvtb/upstream_pr/generated_$D
 W=/data/hvtb-$D              # must not exist yet; nothing in it is committed
@@ -80,7 +80,7 @@ mkdir -p "$G" && mkdir "$W"
 
 ```bash
 python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read().replace(b"\r\n",b"\n")).hexdigest())' \
-  "$R/external/hvtb/add_onset_timestamps.py"      # 43e8763f06be4eaf...
+  "$R/external/hvtb/add_onset_timestamps.py"      # b0948f2f5a30d36b...
 cd "$R" && PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_hvtb_onset_patch.py 2>&1 | tail -3 | tee "$G/unit_tests.log"
 ```
 
@@ -166,7 +166,7 @@ python -I "$R/external/hvtb/upstream_pr/sweep_in_batches.py" --dataset "$W/patch
 - Exit 2 from a batch: a task does not hold this script's text; nothing was built. Start
   again from step 3.
 - Every record names the sha256 of `verify_all_tasks.py` and `add_onset_timestamps.py`;
-  the second must be `43e8763f...`.
+  the second must be `b0948f2f...`.
 
 **5. `fix-git` on its published image.** Its own Dockerfile fails at its `git clone` (a
 GitHub repository that has returned 404 since at least 2026-12-05). Check the patched
@@ -295,7 +295,7 @@ s = json.loads((t / "summary.json").read_text())
 lf = lambda p: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 assert hashlib.sha256((t / "hvtb-onset-timestamps.patch").read_bytes()).hexdigest() == s["patch_sha256"]
 assert lf(t / "add_onset_timestamps.py") == s["add_onset_timestamps_sha256"] == \
-    "43e8763f06be4eafd68d029dfb4e5b29d5137d6d236ff21b21ee44702a8bbf1f"
+    "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704"
 assert s["add_onset_timestamps_docker_sweeps"] != "none"
 assert not any('read_at() { [ -s "$1" ]' in p.read_text(errors="replace") for p in t.rglob("*") if p.is_file())
 print("ok:", s["patch_sha256"])
@@ -306,7 +306,7 @@ git commit -m "HVTB onsets: write them to onsets.json and leave reward.json as t
 git push origin hvtb-onset-timestamps    # no --force; if it is rejected, the branch moved: fetch and look
 git fetch origin
 git show "origin/hvtb-onset-timestamps:$T/hvtb-onset-timestamps.patch" | sha256sum   # = summary.json patch_sha256
-git show "origin/hvtb-onset-timestamps:$T/add_onset_timestamps.py" | sha256sum       # = 43e8763f...
+git show "origin/hvtb-onset-timestamps:$T/add_onset_timestamps.py" | sha256sum       # = b0948f2f...
 ```
 
 Then, on GitHub (or `gh pr edit 6 --repo MajoRoth/hack-verifiable-environments --title

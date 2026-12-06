@@ -7,7 +7,7 @@
 # 458fe4e) equal the a-side ids for this task in
 # generated_2026-12-04/hvtb-onset-timestamps.patch, which was made from the Harbor
 # revision-4 download, so the reconstruction matches the published files byte for byte.
-# The "b/" side is what the current add_onset_timestamps.py (sha256 43e8763f06be...)
+# The "b/" side is what the current add_onset_timestamps.py (sha256 b0948f2f5a30...)
 # produces from it, made with make_upstream_patch.py --allow-changed on a dataset that
 # holds only this task.
 #

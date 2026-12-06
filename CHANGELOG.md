@@ -39,7 +39,7 @@ never ran Harbor's verifier, so nothing caught it. Nothing had been submitted: d
 still holds the 2026-12-04 patch, which lets an agent forge its reward
 (`generated_2026-12-04/SUPERSEDED.md`).
 
-**Version 3** (`add_onset_timestamps.py` sha256 `43e8763f...`, LF):
+**Version 3** (`add_onset_timestamps.py` sha256 `b0948f2f...`, LF):
 
 - `test.sh`: the original flag block is untouched and is the only writer of
   `reward.json`, which keeps the same bytes in every flag state. An appended block writes

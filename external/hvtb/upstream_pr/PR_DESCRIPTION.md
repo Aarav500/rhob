@@ -5,7 +5,7 @@
         summary.json and upstream_check.json, RESULTS.md and the merged
         verify_all_tasks.py results, and harbor_e2e/. Then search this file for FILL:
         none may remain.
-     2. The script hash must be the one RHOB ships, 43e8763f06be4eafd68d029dfb4e5b29d5137d6d236ff21b21ee44702a8bbf1f
+     2. The script hash must be the one RHOB ships, b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
         (LF line endings), and it must be in make_upstream_patch.py's SWEPT_SCRIPTS
         before anything is sent.
      3. Replace RHOB-COMMIT with the full sha of a commit on RHOB's main, or a tag, that

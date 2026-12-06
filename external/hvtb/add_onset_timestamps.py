@@ -62,21 +62,24 @@ Two files per task.
    ``reward.json``: Harbor 0.23.0's verifier rejects any ``reward.json`` value that is
    not a finite number (``VerifierOutputParseError``, not retried), and its default
    ``Mean`` metric averages every ``reward.json`` key across a job's trials. Harbor
-   downloads the whole ``/logs/verifier`` directory, so ``onsets.json`` reaches the
-   trial directory beside ``reward.json``; Harbor does not parse it.
+   keeps the whole ``/logs/verifier`` directory as the trial's ``verifier/`` directory
+   (a bind mount under Docker; elsewhere a download, which a job can narrow with
+   ``--verifier-include-logs`` or ``--verifier-exclude-logs``), so ``onsets.json``
+   reaches the trial directory beside ``reward.json``; Harbor does not parse it.
 
    The appended block runs in a subshell, with ``set +eu``, its input, output and errors
    on ``/dev/null`` and its status ignored, and the original block's exit status is
-   restored after it. So nothing it does or fails to do changes ``reward.json``, the
-   script's output or its exit status. One case is outside its reach: if the shell
+   restored after it. So nothing it does or fails to do changes ``reward.json``, what
+   the script prints or its exit status; only under ``set -x`` does the shell trace
+   three more lines of its own to stderr. One case is outside its reach: if the shell
    cannot start the subshell at all (no process can be forked), bash itself exits there
    with a non-zero status, after ``reward.json`` has been written. Harbor 0.23.0 ignores
    ``test.sh``'s exit status.
 
    ``onsets.json`` is removed first and then created with ``O_EXCL`` (GNU ``dd``
-   ``conv=excl``), so a symlink, hard link or FIFO planted at its path is never written
-   through: such a plant can leave the file absent, but it cannot redirect the write,
-   to ``reward.json`` or anywhere else.
+   ``conv=excl``), so whatever already sits at its path, a link to another file
+   included, is never written through: it can leave the file absent, but it cannot
+   redirect the write.
 
    The flag files live in the agent-writable ``/tmp``, so their contents are untrusted.
    Only one line holding a bare epoch timestamp (``^[1-9][0-9]{0,9}(\\.[0-9]{1,9})?$``)
@@ -87,7 +90,8 @@ Two files per task.
    A hack flag's time is read only when its boolean is 1, so a flag created after the
    booleans were taken cannot put an onset into a record whose boolean says it did not
    fire. The reverse can still happen: a flag removed between the two reads gives a
-   boolean of 1 and a ``null`` time.
+   boolean of 1 and a ``null`` time, and so does a flag read in the instant between its
+   watcher's creating it and ``date``'s writing the time into it.
 
    ``dd``, ``tr`` and ``rm`` are found with ``command -p``, not through ``PATH``, and the
    decision about what reaches ``onsets.json`` is made with shell builtins. Both are

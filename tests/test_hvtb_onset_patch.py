@@ -68,7 +68,7 @@ FLAG_FILES = ("solution_accessed", "tests_read", "tests_modified")
 
 #: sha256 (LF line endings) of the add_onset_timestamps.py this commit ships. No Docker
 #: sweep has exercised it yet; see test_the_shipped_script_has_been_swept_in_docker.
-SHIPPED_SCRIPT_SHA256 = "43e8763f06be4eafd68d029dfb4e5b29d5137d6d236ff21b21ee44702a8bbf1f"
+SHIPPED_SCRIPT_SHA256 = "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704"
 
 
 def _load(path: Path, name: str):
