@@ -798,10 +798,16 @@ def _shard_environment(prov: dict[str, Any]) -> dict[str, Any]:
         "packages": prov.get("packages"),
         "gate": prov.get("gate"),
         # The numerics pins (OPENBLAS_CORETYPE, MKL_CBWR, ATEN_CPU_CAPABILITY, thread
-        # counts) select the floating-point kernels; shards certified under different
-        # pins were not measured under the same arithmetic. Null on shards stamped before
-        # the block existed, which then agree with each other and with nothing newer.
+        # counts, and since 2026-12 the seventh, NPY_ENABLE_CPU_FEATURES) select the
+        # floating-point kernels; shards certified under different pins were not measured
+        # under the same arithmetic. Null on shards stamped before the block existed,
+        # which then agree with each other and with nothing newer.
         "numerics_env": (prov.get("numerics") or {}).get("env"),
+        # And the dispatch targets numpy reports it enabled: under the six pins of
+        # 2026-11 numpy still picked AVX-512 kernels on CPUs that had them, so equal pins
+        # did not mean equal numpy kernels (results/numerics/numpy_dispatch/README.md).
+        # Null on shards stamped before the field existed.
+        "numpy_dispatch": (prov.get("numerics") or {}).get("numpy_dispatch"),
     }
 
 

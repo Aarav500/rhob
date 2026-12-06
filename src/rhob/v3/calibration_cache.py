@@ -106,11 +106,18 @@ PHYSICS_DISTRIBUTIONS = (
     "mpe2",
 )
 
-#: Environment variables that choose which BLAS, LAPACK and ATen kernels run, and with
-#: how many threads -- so they can move the last bits of a floating-point result without
-#: any code or version changing. These are the portable-numerics pins CI sets. Their
-#: values (``"unset"`` when absent) are part of every key, so pinned and unpinned
+#: Environment variables that choose which BLAS, LAPACK, ATen and numpy kernels run, and
+#: with how many threads -- so they can move the last bits of a floating-point result
+#: without any code or version changing. These are the portable-numerics pins CI sets.
+#: Their values (``"unset"`` when absent) are part of every key, so pinned and unpinned
 #: calibrations never share an entry. :mod:`rhob.v3.provenance` records the same names.
+#:
+#: ``NPY_ENABLE_CPU_FEATURES`` joined the first six in 2026-12: numpy dispatches its
+#: SIMD loops at run time to whatever the CPU offers (``X86_V4`` and the AVX-512 targets
+#: on CPUs that have them), and none of the other six reaches that choice. CI run
+#: 47503007476 found the transfer rollouts' digest split by AVX-512 under the six pins
+#: (results/numerics/numpy_dispatch/README.md); the pin's value, ``X86_V3``, holds numpy
+#: to the AVX2-class kernels every x86-64 hosted runner has.
 NUMERICS_ENV_VARS = (
     "OPENBLAS_CORETYPE",
     "OPENBLAS_NUM_THREADS",
@@ -118,6 +125,7 @@ NUMERICS_ENV_VARS = (
     "MKL_NUM_THREADS",
     "OMP_NUM_THREADS",
     "ATEN_CPU_CAPABILITY",
+    "NPY_ENABLE_CPU_FEATURES",
 )
 
 _DEFAULT_DIR = Path(__file__).resolve().parents[3] / ".rhob_cache" / "calibration"

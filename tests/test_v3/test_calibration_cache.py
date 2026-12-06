@@ -466,6 +466,7 @@ _CI_PINS = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 

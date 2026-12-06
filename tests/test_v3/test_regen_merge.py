@@ -243,15 +243,42 @@ def test_a_differing_machine_is_recorded_not_refused(tmp_path, ledger_script):
 
 
 _PINS = {"OPENBLAS_CORETYPE": "Haswell", "OPENBLAS_NUM_THREADS": "1", "MKL_CBWR": "COMPATIBLE",
-         "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "ATEN_CPU_CAPABILITY": "avx2"}
+         "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "ATEN_CPU_CAPABILITY": "avx2",
+         "NPY_ENABLE_CPU_FEATURES": "X86_V3"}
 
 
 def _with_numerics(i: int, shard: dict, vendor: str = "GenuineIntel") -> None:
     shard["provenance"]["numerics"] = {
         "env": dict(_PINS),
         "cpu": {"vendor": vendor, "model": f"{vendor} model"},
+        "numpy_dispatch": ["X86_V3"],
         "torch_imported": True, "torch_cpu_capability": "AVX2", "blas": [],
     }
+
+
+def test_shards_whose_numpy_dispatch_differs_are_refused(tmp_path, ledger_script):
+    """Equal pins did not mean equal numpy kernels under the six pins: numpy picked its
+    AVX-512 targets on the runners that had them (results/numerics/numpy_dispatch/). A
+    cell certified with other numpy kernels is not merged with the rest."""
+    def mutate(i, s):
+        _with_numerics(i, s)
+        if i == 3:
+            s["provenance"]["numerics"]["numpy_dispatch"] = [
+                "X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]
+    _write_ledger_shards(tmp_path, ledger_script, mutate)
+    with pytest.raises(ledger_script.ShardError, match="numpy_dispatch differs"):
+        ledger_script.merge_shards(tmp_path, families=FAMILIES)
+
+
+def test_shards_with_and_without_numpys_report_are_refused(tmp_path, ledger_script):
+    """A shard stamped before the field existed did not show which numpy kernels ran."""
+    def mutate(i, s):
+        _with_numerics(i, s)
+        if i == 5:
+            s["provenance"]["numerics"].pop("numpy_dispatch")
+    _write_ledger_shards(tmp_path, ledger_script, mutate)
+    with pytest.raises(ledger_script.ShardError, match="numpy_dispatch differs"):
+        ledger_script.merge_shards(tmp_path, families=FAMILIES)
 
 
 def test_shards_under_different_numerics_pins_are_refused(tmp_path, ledger_script):
@@ -275,6 +302,8 @@ def test_the_reference_shards_cpu_is_not_published_as_the_ledgers(tmp_path, ledg
     numerics = payload["provenance"]["numerics"]
     assert numerics["cpu"] is None
     assert numerics["env"] == _PINS
+    # Checked equal across shards, so it stays, as the pins do.
+    assert numerics["numpy_dispatch"] == ["X86_V3"]
     assert payload["provenance"]["sharding"]["cpu_vendors"] == ["AuthenticAMD", "GenuineIntel"]
 
 

@@ -8,7 +8,12 @@ them against each other at run time:
   artifact;
 - the calibration-cache key folds them in (``environment_token``) and so does the
   composite action's tarball key (``.github/actions/calibration-cache/action.yml``);
-- ``provenance.numerics.env`` records them.
+- ``provenance.numerics.env`` records them, and ``.github/workflows/regenerate-commit.sh``
+  writes them into every regenerated artifact's commit message.
+
+The seventh, ``NPY_ENABLE_CPU_FEATURES=X86_V3`` (2026-12), is numpy's; because a misspelt
+value enables no dispatch target without an error, every drawing job's commit gate also
+holds numpy's own report (``provenance.numerics.numpy_dispatch``) to ``["X86_V3"]``.
 
 A variable added to one and not the others would let a pinned and an unpinned run share
 a cache entry, or publish an artifact whose provenance does not name a pin that was in
@@ -36,6 +41,9 @@ CONTRACT = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    # The seventh pin (2026-12): numpy's run-time dispatch, which the first six do not
+    # reach (results/numerics/numpy_dispatch/README.md).
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 
@@ -80,6 +88,50 @@ def test_the_cache_actions_tarball_key_hashes_the_same_variables():
     assert match, "the action no longer lists the numerics variables in a for loop"
     listed = match.group(1).replace("\\", " ").split()
     assert tuple(listed) == NUMERICS_ENV_VARS
+
+
+COMMIT_SCRIPT = ROOT / ".github" / "workflows" / "regenerate-commit.sh"
+
+
+def test_every_regenerated_commit_message_names_every_pin():
+    """regenerate-commit.sh writes the pins in force into each artifact's commit message."""
+    text = COMMIT_SCRIPT.read_text(encoding="utf-8")
+    match = re.search(r"for v in (.*?); do", text, flags=re.S)
+    assert match, "regenerate-commit.sh no longer lists the numerics variables in a for loop"
+    assert tuple(match.group(1).replace("\\", " ").split()) == NUMERICS_ENV_VARS
+
+
+def test_numpys_disable_list_is_set_nowhere():
+    """numpy refuses to import when both of its variables are set, and a disable list
+    would leave on any dispatch target a later numpy adds: the pin is an enable list."""
+    offenders = []
+    for path in sorted((ROOT / ".github").rglob("*")):
+        if not path.is_file() or path.suffix not in (".yml", ".yaml", ".sh"):
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"(?<![A-Za-z0-9_])NPY_DISABLE_CPU_FEATURES\s*[:=]", line):
+                offenders.append(f"{path.relative_to(ROOT)}:{n}: {line.strip()}")
+    assert offenders == []
+
+
+def test_numpys_pin_is_explained_where_it_is_set():
+    """The workflow-level ``env:`` comment says why the seventh pin exists, and why the
+    checks read numpy's own report rather than the variable."""
+    lines = REGENERATE.read_text(encoding="utf-8").splitlines()
+    comment = "\n".join(lines[: lines.index("env:")][-30:])
+    for phrase in ("NPY_ENABLE_CPU_FEATURES", "47503007476", "NPY_DISABLE_CPU_FEATURES",
+                   "numpy_dispatch"):
+        assert phrase in comment, phrase
+
+
+def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
+    """Each drawing job's gate before a commit (or merge) checks numpy's report: a
+    misspelt pin enables no target, silently, and the env check alone passes it."""
+    jobs = _jobs(REGENERATE.read_text(encoding="utf-8"))
+    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand"):
+        body = "\n".join(jobs[job])
+        assert 'dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")' in body, job
+        assert 'if dispatch != ["X86_V3"]:' in body, job
 
 
 def _jobs(text: str) -> dict[str, list[str]]:

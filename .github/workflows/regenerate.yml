@@ -105,16 +105,32 @@ on:
 permissions:
   contents: read
 
-# The portable-numerics pins, for every job of every mode. Without them OpenBLAS, MKL and
-# PyTorch pick kernels by the CPU the runner happens to have, and threaded reductions sum in
-# a thread-count-dependent order, so two hosted runners can disagree in the last bits of
-# one fit; the 20 draws and the board of a redraw run on 21 different machines. Haswell and
-# avx2 are the newest kernels every x86-64 hosted runner has, Intel or AMD; one thread
-# makes every reduction's order fixed. The names are read by rhob.v3.calibration_cache
-# (they are part of every calibration key, so pinned and unpinned calibrations never share
-# an entry) and recorded by rhob.v3.provenance in every artifact's `numerics` block, which
-# scripts/check_redraw.py and aggregate_replication.py --require-single-source require to
-# agree across a set. tests.yml's admission-slow job does not set them.
+# The portable-numerics pins, for every job of every mode. Without them OpenBLAS, MKL,
+# PyTorch and numpy pick kernels by the CPU the runner happens to have, and threaded
+# reductions sum in a thread-count-dependent order, so two hosted runners can disagree in
+# the last bits of one fit; the 20 draws and the board of a redraw run on 21 different
+# machines. OPENBLAS_CORETYPE and ATEN_CPU_CAPABILITY hold OpenBLAS and ATen to their
+# Haswell and avx2 kernels, the newest every x86-64 hosted runner has, Intel or AMD; one
+# thread makes every reduction's order fixed. The names are read by
+# rhob.v3.calibration_cache (they are part of every calibration key, so pinned and unpinned
+# calibrations never share an entry) and recorded by rhob.v3.provenance in every artifact's
+# `numerics` block, which scripts/check_redraw.py and aggregate_replication.py
+# --require-single-source require to agree across a set. tests.yml's admission-slow job
+# does not set them.
+#
+# The seventh pin, NPY_ENABLE_CPU_FEATURES (2026-12), is numpy's: none of the first six
+# reaches numpy's own run-time dispatch, which picked X86_V4 and AVX-512 kernels on the
+# runners whose CPUs have them. CI run 47503007476 found the transfer rollouts' digest and
+# an np.exp grid split exactly by AVX-512 under the six pins
+# (results/numerics/numpy_dispatch/README.md). X86_V3 is the AVX2-class target every
+# x86-64 hosted runner has, so numpy enables exactly it everywhere, and on a CPU without
+# it numpy refuses to import instead of drawing with other kernels. An enable list, not a
+# disable list: numpy skips an unknown name in either variable with an ImportWarning the
+# default filters hide, and a disable list would leave on any target a later numpy adds.
+# NPY_DISABLE_CPU_FEATURES must not be set anywhere: numpy refuses to import when both
+# are. A misspelt value (x86_v3) enables nothing, silently, and the np.exp hash cannot
+# tell, so the commit gates and check_redraw.py hold numpy's own report,
+# provenance.numerics.numpy_dispatch, to ["X86_V3"], not only the variable.
 env:
   OPENBLAS_CORETYPE: Haswell
   OPENBLAS_NUM_THREADS: "1"
@@ -122,6 +138,7 @@ env:
   MKL_NUM_THREADS: "1"
   OMP_NUM_THREADS: "1"
   ATEN_CPU_CAPABILITY: avx2
+  NPY_ENABLE_CPU_FEATURES: X86_V3
 
 # One run at a time per branch for the modes that commit the same files (board, ledger and
 # both share the board and ledger; replicated and redraw share the replicates, and redraw
@@ -501,6 +518,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if problems:
               sys.exit("not committing: " + "; ".join(problems))
           print(len(board["results"]), "detectors,", board["families"], "families")
@@ -808,6 +829,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if cells.get("provenance") != prov:
               problems.append("the cells sidecar is not this board's")
           if problems:
@@ -882,6 +907,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if problems:
               sys.exit("not merging: " + "; ".join(problems))
           print(len(rep["results"]), "detectors drawn at", rep.get("layout_seed"), rep.get("seed_base"))
@@ -1052,6 +1081,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if art.get("published_design") is not True:
               problems.append(f"published_design is {art.get('published_design')!r}")
           if art.get("n_trials") != 5:
@@ -1168,6 +1201,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if "transfer" not in art:
               problems.append("no transfer block (the Space's transfer panel reads it)")
           if not open("docs/figures/sign_randomization_impact.md", encoding="utf-8").read().strip():
