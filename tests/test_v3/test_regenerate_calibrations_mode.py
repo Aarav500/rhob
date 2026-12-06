@@ -126,8 +126,34 @@ def test_the_header_describes_the_mode():
     header = header[:header.index("on:\n")]
     assert "#   calibrations" in header
     for phrase in ("four rounds", "256", "results/admission_fix/calibrations/",
-                   "src/rhob/v3/precision_calibrations.json", "equivalence"):
+                   "src/rhob/v3/precision_calibrations.json", "equivalence", "still the branch tip",
+                   "only before C*"):
         assert phrase in header, phrase
+    # The from_run paragraph names the calibrations mode's use of it; the commit paragraph says
+    # the committed files are set aside from the source check.
+    from_run = header[header.index("# `from_run` (replicated"):]
+    assert "artifacts=calibrations and `equivalence`" in from_run[:from_run.index("\n#\n")]
+    commit = header[header.index("# Each commit job commits only if"):]
+    assert "the files the job commits set aside" in commit[:commit.index("\n\n")]
+
+
+def test_every_calibration_upload_survives_a_re_run(jobs):
+    """A re-run attempt uploads under the same name; each calibration upload overwrites."""
+    seen = 0
+    for job, body in jobs.items():
+        if not job.startswith("calibrations-"):
+            continue
+        for step in body.split("      - ")[1:]:
+            if step.startswith("uses: actions/upload-artifact@"):
+                assert "overwrite: true" in step, (job, step)
+                seen += 1
+    assert seen == 1 + 4 + 4 + 1  # round 0, four shard and four merge uploads, the evaluations
+
+
+def test_an_equivalence_runs_carried_round_markers_are_dropped(jobs):
+    plan = jobs["calibrations-plan-1"]
+    assert 'rm -f "$RUNNER_TEMP/rounds/ROUND" "$RUNNER_TEMP"/rounds/ROUND-*' in plan
+    assert plan.index("rm -f") < plan.index('> "$RUNNER_TEMP/rounds/ROUND"')
 
 
 # --- regenerate-commit.sh ---------------------------------------------------------------------------

@@ -75,7 +75,10 @@ name: regenerate artifacts
 #               evaluations it uploaded.
 #
 # `from_run` (replicated, redraw and ledger) merges the artifacts of an earlier run of this
-# workflow instead of drawing again, after the merge itself was fixed. The plan job checks
+# workflow instead of drawing again, after the merge itself was fixed; with
+# artifacts=calibrations and `equivalence` it continues an earlier equivalence run from the
+# evaluations that run uploaded (calibration-evaluations), and a counting calibrations run
+# never takes it. The plan job checks
 # that the run is this workflow on this branch, that every drawing source is identical
 # between that run's commit and this one (`scripts/frozen_source.py compare`: the files, the
 # numerics pins of the `env:` below and the calibration-cache key, and the argument table
@@ -114,7 +117,10 @@ name: regenerate artifacts
 #
 # Each commit job commits only if the code that produced its artifact is still the code at
 # the branch tip (src/, scripts/, requirements/ and pyproject.toml unchanged since the
-# run's commit), checked again after every rebase (regenerate-commit.sh). The commits land
+# run's commit, the files the job commits set aside: the calibrations mode's
+# src/rhob/v3/precision_calibrations.json is an artifact under src/), checked again after
+# every rebase (regenerate-commit.sh), which also refuses any artifact under src/ once
+# admission/frozen_source.json is on the branch. The commits land
 # the artifacts alone: the docs and tests that quote them (test_ledger_doc_consistency,
 # test_access_summary, test_transfer_loader) fail on the branch tip until a reviewed
 # follow-up updates them. So freeze those four paths on the branch while a run is in
@@ -1838,14 +1844,20 @@ jobs:
           run-id: ${{ inputs.from_run }}
           github-token: ${{ github.token }}
       # Round 0: what the run starts from beyond the committed evaluations (an equivalence
-      # run's carried ones), so that every later job of the run reads the same set.
+      # run's carried ones), so that every later job of the run reads the same set. The
+      # carried set's own round markers are dropped: this run's rounds write theirs, and two
+      # files of one name in the artifacts a merge-multiple download joins would collide.
       - name: Round 0
         run: |
           mkdir -p "$RUNNER_TEMP/rounds"
+          rm -f "$RUNNER_TEMP/rounds/ROUND" "$RUNNER_TEMP"/rounds/ROUND-*
           echo "calibrations run ${{ github.run_id }}" > "$RUNNER_TEMP/rounds/ROUND"
       - uses: actions/upload-artifact@v7
         with:
           name: calibration-round-0
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/rounds/
           if-no-files-found: error
           retention-days: 14
@@ -1902,6 +1914,9 @@ jobs:
         if: ${{ always() }}
         with:
           name: calibration-shard-1-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/shard/
           if-no-files-found: error
           retention-days: 14
@@ -1985,6 +2000,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: calibration-round-1
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/round-1/
           if-no-files-found: error
           retention-days: 14
@@ -2072,6 +2090,9 @@ jobs:
         if: ${{ always() }}
         with:
           name: calibration-shard-2-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/shard/
           if-no-files-found: error
           retention-days: 14
@@ -2155,6 +2176,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: calibration-round-2
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/round-2/
           if-no-files-found: error
           retention-days: 14
@@ -2242,6 +2266,9 @@ jobs:
         if: ${{ always() }}
         with:
           name: calibration-shard-3-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/shard/
           if-no-files-found: error
           retention-days: 14
@@ -2325,6 +2352,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: calibration-round-3
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/round-3/
           if-no-files-found: error
           retention-days: 14
@@ -2412,6 +2442,9 @@ jobs:
         if: ${{ always() }}
         with:
           name: calibration-shard-4-${{ matrix.shard.id }}
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/shard/
           if-no-files-found: error
           retention-days: 14
@@ -2495,6 +2528,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: calibration-round-4
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/round-4/
           if-no-files-found: error
           retention-days: 14
@@ -2563,6 +2599,9 @@ jobs:
         if: ${{ always() }}
         with:
           name: calibration-evaluations
+          # A re-run attempt of this job uploads under the same name; without overwrite
+          # GitHub refuses it and the job's work is lost.
+          overwrite: true
           path: ${{ runner.temp }}/rounds/
           if-no-files-found: error
           retention-days: 90
