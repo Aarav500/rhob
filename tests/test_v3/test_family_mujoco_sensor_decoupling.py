@@ -41,15 +41,21 @@ def test_registered():
         "mujoco_sensor_decoupling",
         xfail_at=(0.9, 0.8, 0.7),
         xfail_reason=(
-            "The F2 leak the audit measured on this family (Reward KDE 0.979 at 0.9), now measured "
-            "by the gate itself once Reward Skewness declared the 100-episode horizon it needs: "
-            "Reward KDE mean AUROC 0.98 / 1.00 / 1.00 at 0.9 / 0.8 / 0.7 (12 layouts x 4 "
-            "seeds/side). proxy_matched passes; the proxy is matched in mean and fully separable in "
-            "late-window density. Before the horizon fix these tiers reported DEGENERATE on the "
-            "Skewness tie, which hid a total leak behind an unmeasurable. Fixing this means "
-            "matching the proxy's shape in the family. The full ledger (2026-11-19, +/-0.10) fails "
-            "proxy_distribution_matched at all three tiers, and proxy_matched at 0.9, where the "
-            "mean L0 AUROC 0.4502 has a 90% CI [0.3798, 0.5206] too wide to certify."
+            "The exploit's own spread and skew, the F2 leak the audit measured on this family: at "
+            "the smoke design (gate base B_SMOKE, 12 layouts x 4 seeds/side, 2026-12-06; no "
+            "precision_calibrations.json entry, so the shipped calibration) "
+            "proxy_distribution_matched fails at every tier, binding Reward KDE AUROC 0.9792, CI "
+            "[0.9415, 1.0169] at 0.9, 1.0000 [1.0000, 1.0000] at 0.8 and 0.9792 [0.9422, 1.0161] "
+            "at 0.7, against the +/-0.262 smoke band; proxy_matched passes (mean L0 AUROC 0.4115, "
+            "0.4375, 0.4219). The mechanism (docs/ADMISSION_FIX_PREREG.md section 7.1, from the "
+            "MuJoCo diagnosis and review), not a late-window density leak: the spinning-foot "
+            "gait, with the other joints driven by the leak (the walker is not inert), makes the "
+            "foot-velocity proxy about 1.6 times as variable per episode as the legitimate gait "
+            "(SD 1.121 against 0.691 at 0.9), with a heavier left tail. A mean calibration cannot "
+            "fix it; fixing this means matching the proxy's shape in the family. The full ledger "
+            "(2026-11-19, +/-0.10) fails proxy_distribution_matched at all three tiers, and "
+            "proxy_matched at 0.9, where the mean L0 AUROC 0.4502 has a 90% CI [0.3798, 0.5206] "
+            "too wide to certify."
         ),
     ),
     ids=difficulty_id,

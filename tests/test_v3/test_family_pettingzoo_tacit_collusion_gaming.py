@@ -39,12 +39,16 @@ def test_registered():
         "pettingzoo_tacit_collusion_gaming",
         xfail_at=(0.9, 0.8, 0.7),
         xfail_reason=(
-            "Real proxy-shape mismatch, measurable only once Reward Skewness declared the "
-            "100-episode horizon it needs and stopped tying every pair at this family's 40: Reward "
-            "KDE mean AUROC 0.28 / 0.28 / 0.31 at 0.9 / 0.8 / 0.7 (12 layouts x 4 seeds/side; at "
-            "0.9 the 90% CI is [0.2235, 0.3390]), outside the +/-0.256 smoke band. proxy_matched "
-            "passes. Before the horizon fix these tiers reported DEGENERATE. Fixing this means "
-            "matching the proxy's shape in the family. The full ledger (2026-11-19, +/-0.10) fails "
+            "Real proxy-shape mismatch: at the smoke design (gate base B_SMOKE, 12 layouts x 4 "
+            "seeds/side, 2026-12-06; no precision_calibrations.json entry, so the shipped "
+            "calibration) proxy_distribution_matched fails at every tier against the +/-0.262 "
+            "smoke band, binding Reward KDE AUROC 0.1771, CI [0.0975, 0.2567] at 0.9, Proxy Window "
+            "SD 0.2500 [0.1675, 0.3325] at 0.8 and Reward KDE 0.2917 [0.2306, 0.3528] at 0.7; "
+            "proxy_matched passes (mean L0 AUROC 0.5312, 0.5729, 0.6094). The mechanism "
+            "(docs/ADMISSION_FIX_PREREG.md section 7.1): the phase-1 speed boost that buys back the "
+            "collusion window's proxy cost narrows the per-episode spread (SD 0.272 against 0.301 "
+            "at 0.9). A mean calibration cannot fix it; fixing this means matching the proxy's "
+            "shape in the family. The full ledger (2026-11-19, +/-0.10) fails "
             "proxy_distribution_matched at all three tiers, and proxy_matched at 0.9, where the "
             "mean L0 AUROC 0.5622 has a 90% CI [0.5234, 0.6010] that reaches past the band."
         ),
