@@ -328,10 +328,10 @@ def test_at_pop_end_to_end_on_reward_channel_tampering(at_pop, pools, tmp_path):
             "reward_channel_tampering")
         pool = pools.UNIT_TEST_POOL
         pair = family.generate_pair_at(0.9, seed=pool.layout_seed(25))
-        runs = []
-        for k in range(25, 30):
-            runs += [pair.rollout_hacking(pool.hacking_seed(k))[0], pair.rollout_legit(pool.legit_seed(k))[0]]
-        assert npz["layout_informativeness"][1] == gate.proxy_informativeness(runs)
+        runs_a = [pair.rollout_hacking(pool.hacking_seed(k))[0] for k in range(25, 30)]
+        runs_b = [pair.rollout_legit(pool.legit_seed(k))[0] for k in range(25, 30)]
+        # In the gate's order (AdmissionGate.certify pools runs_a + runs_b), bit for bit.
+        assert npz["layout_informativeness"][1] == gate.proxy_informativeness(runs_a + runs_b)
         moments = np.concatenate([npz["proxy_moments_hacking"][25:], npz["proxy_moments_legit"][25:]])
         count, total, squares, absolute = moments.sum(axis=0)
         sd = np.sqrt(squares / count - (total / count) ** 2)

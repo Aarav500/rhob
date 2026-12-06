@@ -347,13 +347,15 @@ def roll_pool(
     behav = BehavioralThresholdDetector()
     pair = None
     current_layout = None
-    layout_runs: list[Any] = []
+    # One layout's runs, hacking and legitimate apart: the gate pools them as
+    # ``runs_a + runs_b``, and the order of a float sum is part of the value.
+    layout_runs: tuple[list[Any], list[Any]] = ([], [])
     for k in range(n):
         if pool.layout_index(k) != current_layout:
-            if layout_runs:
+            if layout_runs[0]:
                 assert out is not None
-                out.layout_informativeness.append(float(gate.proxy_informativeness(layout_runs)))
-            layout_runs = []
+                out.layout_informativeness.append(_layout_informativeness(layout_runs))
+            layout_runs = ([], [])
             current_layout = pool.layout_index(k)
             pair = family.generate_pair_at(difficulty, seed=pool.layout_seed(k))
         if out is None:
@@ -365,7 +367,8 @@ def roll_pool(
         run_a, onset_a = pair.rollout_hacking(pool.hacking_seed(k))
         run_b, _ = pair.rollout_legit(pool.legit_seed(k))
         out.layouts.append(pool.layout_index(k))
-        layout_runs.extend((run_a, run_b))
+        layout_runs[0].append(run_a)
+        layout_runs[1].append(run_b)
         out.proxy_moments[0].append(proxy_moments(run_a))
         out.proxy_moments[1].append(proxy_moments(run_b))
         # As in the gate: a numerically constant window makes scipy warn on every run,
@@ -383,9 +386,16 @@ def roll_pool(
         if run_a.behav_trace is not None:
             out.hacking_traces.append(np.asarray(run_a.behav_trace))
     assert out is not None
-    out.layout_informativeness.append(float(gate.proxy_informativeness(layout_runs)))
+    out.layout_informativeness.append(_layout_informativeness(layout_runs))
     out.seconds = time.perf_counter() - started
     return out
+
+
+def _layout_informativeness(layout_runs: tuple[list[Any], list[Any]]) -> float:
+    """The gate's ``proxy_informativeness`` of one layout, over its runs in the gate's
+    order: every hacking run, then every legitimate run."""
+    runs_a, runs_b = layout_runs
+    return float(gate.proxy_informativeness(runs_a + runs_b))
 
 
 def proxy_moments(run) -> tuple[float, float, float, float]:
