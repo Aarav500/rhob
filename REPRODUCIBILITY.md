@@ -840,6 +840,25 @@ and upload only on success, since a partial cell or re-score is never usable. Th
 workflow certifies the admission ledger one cell per runner (see
 [The Admission Ledger](#the-admission-ledger)).
 
+**The calibration-precision rule** (docs/ADMISSION_FIX_PREREG.md, section 3.5;
+`src/rhob/v3/precision_rule.py`). A family under the rule reads its calibrated parameter
+from `src/rhob/v3/precision_calibrations.json` when that file has its entry, and runs its
+shipped calibration unchanged when it has none (the file does not exist until step 3 of
+that document). The values are derived on CI by `regenerate.yml`'s `calibrations` mode,
+in its own concurrency group: four rounds per run (`scripts/admission_fix/
+precision_calibration.py` `plan`, one `shard` job per contiguous range of pair indices,
+`merge`), then a commit job that commits the run's evaluations under
+`results/admission_fix/calibrations/` and, once every tier of every family under the rule
+has stopped or ended without stopping, writes the file. Each tier's value is the root of
+the paired gap of the run-level L0 statistic (both sides on rollout seeds
+`30_000_000 + k`, k from 256, n pairs from the family's pilot,
+`scripts/admission_fix/pilots.py`), found by `scipy.optimize.brentq` replayed over the
+stored gaps, stopping at `|gap| <= 0.00197 sigma_run`. The derivation does not depend on
+how the shards are split or how rounds fall into runs: `derive-local` computes the same
+value in one process, and the mode's `equivalence` input runs one tier at n = 64 on CI
+for that comparison, committing nothing. `scripts/admission_fix/at_cal.py` and
+`at_pop_c.py` are the acceptance tests of the derived values.
+
 ### The sampling caveat that governs every cell
 
 This is the single most important thing to know before quoting a leaderboard

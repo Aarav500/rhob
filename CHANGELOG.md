@@ -26,6 +26,50 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Added (2026-12-06): the calibration-precision rule's machinery, and a `calibrations` mode on CI
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, section 3.5. No calibration has been derived under
+it: `src/rhob/v3/precision_calibrations.json` does not exist, so every family still runs its
+shipped calibration, and nothing here changes a drawn value.
+
+- **`rhob.v3.precision_rule`** defines the rule once: the per-family interface (the
+  calibrated parameter and its shipped bracket, the production horizon, the pair at any
+  value of the parameter and the legitimate run on the hacking run's random stream,
+  registered from the family's module), the run-level L0 statistic (the gate's
+  `RewardThresholdDetector`), the paired gap (`math.fsum` of the paired differences), the
+  rule's numbers at `design_numbers.json`'s precision (SE bar 0.00788 sigma_run, tol
+  0.00197 sigma_run, `n = ceil(1.2 x 32,229 x (1 - rho))`,
+  `n_C = max(4,000, ceil(17,332 x (1 - rho)))`, J, the two bars of the pilot-decided
+  families, Brent's parameters, the sixteen-evaluation limit), and the reader: a family
+  calls `calibrated_parameter(family, tier)` in `generate_pair`, outside every cached
+  calibration; an absent file is no entry, a malformed one is refused whole.
+- **`rlhf_sparse_coverage_gaming`** registers its adapter and reads its entry. Without one it
+  draws bit for bit as before (digests from the previous commit's code in
+  `scripts/admission_fix/no_entry_reference.json`, `make_no_entry_reference.py`, held by
+  `tests/test_v3/test_precision_rule.py`). The other families under or possibly under the
+  rule add theirs separately.
+- **`scripts/admission_fix/precision_calibration.py`**: shards (one side of one
+  evaluation over a contiguous range of pair indices, statistics written with `repr`, with
+  commit, numerics block, CPU, drawing-source digest and module digests), the merge (pair-
+  index order; refuses missing, duplicated or overlapping indices, mixed commits, numerics
+  blocks differing beyond the CPU, a dirty tree), the replay of `brentq` over stored gaps
+  with its stop and request signals, the plan of each round, the committed evaluations
+  (`results/admission_fix/calibrations/<family>/<tier>/<i>.json.gz`, byte-reproducible),
+  and the calibrations file, written once every tier has stopped or ended without stopping
+  (a family with a tier that did not stop gets no entry). `derive-local` is the
+  single-process derivation the sharded one must equal bit for bit.
+- **`regenerate.yml`'s `calibrations` mode**, in its own concurrency group: four rounds per
+  run (plan, shard matrix under 256 jobs, merge), then a commit job through
+  `regenerate-commit.sh`, whose source check now sets aside the artifacts it commits (the
+  mode's file is under `src/`). Its `equivalence` input runs one tier at n = 64 on pilot-range
+  pairs, commits nothing and prints the value; `from_run` continues an equivalence run.
+- **`pilots.py`, `at_cal.py`, `at_pop_c.py`** under `scripts/admission_fix/`: the pilots (256
+  paired runs per tier at the shipped parameter; rho, sigma_run, n, n_C, J, and the two-bar
+  decision of the pilot-decided families), AT-CAL and AT-POP-C. Step (3) runs them; step (2)
+  tests them only at tiny n on rollout seeds of 95,000,000 and above, through a test-only
+  seed option every output records. `pools.roll_pool` takes an optional pair factory for
+  AT-POP-C's pair at the calibrated value.
+
 ### Changed (2026-12-06): one gate seed per cell, a fifth equivalence test, P_draw, and governed ledger draws
 
 Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 2.1 to 2.3 and section 8. No ledger has
