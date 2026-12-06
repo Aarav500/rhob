@@ -56,6 +56,14 @@ def d_check():
 # --- AT-EXACT -------------------------------------------------------------------------------
 
 
+def _no_rollout(monkeypatch, *targets):
+    """Make each (module, name) fail the test if called: a refusal test at a pool base then
+    cannot pass by rolling the pool first and failing later."""
+    for module, name in targets:
+        monkeypatch.setattr(module, name,
+                            lambda *a, _n=name, **k: pytest.fail(f"{_n} ran: a pool seed would be rolled"))
+
+
 def test_at_exact_is_the_registered_design(at_exact, pools):
     assert at_exact.REGISTERED_N == 2_000 and at_exact.Z_BAR == 3.5 and at_exact.TIERS == TIERS
     assert sorted(at_exact.REGISTERED) == sorted(FAMILIES)
@@ -84,7 +92,8 @@ def test_at_exact_comparison_can_fail(at_exact):
     assert bad["passed"] is False and bad["z"] < -3.5
 
 
-def test_at_exact_refuses_pool_seeds_outside_the_registered_design(at_exact, tmp_path):
+def test_at_exact_refuses_pool_seeds_outside_the_registered_design(at_exact, tmp_path, monkeypatch):
+    _no_rollout(monkeypatch, (at_exact, "run_cell"), (at_exact.pools, "roll_pool"))
     out = ["--out-dir", str(tmp_path)]
     with pytest.raises(SystemExit, match="acceptance, hacking"):
         at_exact.main(["sequence_keyword_stuffing", "--pool", "acceptance", "--n", "2", *out])
@@ -181,7 +190,8 @@ def test_the_d_check_names_its_pool_through_pools_py(d_check, pools):
     assert by_bases == pools.UNIT_TEST_POOL and by_bases.runs_per_layout == 25
 
 
-def test_the_d_check_refuses_pool_seeds_outside_the_registered_design(d_check, tmp_path):
+def test_the_d_check_refuses_pool_seeds_outside_the_registered_design(d_check, tmp_path, monkeypatch):
+    _no_rollout(monkeypatch, (d_check, "run_cell"), (d_check, "roll"))
     out = ["--out-dir", str(tmp_path)]
     with pytest.raises(SystemExit, match="D-check, hacking"):
         d_check.main(["pettingzoo_tacit_collusion_gaming", "--difficulties", "0.8", "--pool", "d-check", "--n", "2",

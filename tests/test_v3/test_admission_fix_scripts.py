@@ -186,7 +186,12 @@ def test_section_3_2_pools_are_refused_outside_the_registered_design(pools, at_p
     # A span that starts below a pool and runs into it.
     with pytest.raises(SystemExit, match="calibration"):
         pools.refuse_pool_seeds(pools.SeedPool(29_999_990, 95_500_000, 95_000_000), 20, registered=False)
-    pools.refuse_pool_seeds(pools.SeedPool(29_999_990, 95_500_000, 95_000_000), 10, registered=False)
+    # Below the unit-test pool, even clear of every pool: its generators could alias a pool's.
+    for bases in ((29_999_990, 95_500_000, 95_000_000), (95_000_000, 95_500_000, 0),
+                  (0, 95_500_000, 95_000_000), (95_000_000, 12_345, 95_000_000)):
+        with pytest.raises(SystemExit, match="unit-test pool"):
+            pools.refuse_pool_seeds(pools.SeedPool(*bases), 10, registered=False)
+    pools.refuse_pool_seeds(pools.UNIT_TEST_POOL, 10, registered=False)
     # AT-EQ rolls no legitimate-pool seed, so its legitimate base is not checked.
     pools.refuse_pool_seeds(pools.SeedPool(95_000_000, 60_500_000, 95_000_000), 3, registered=False, legit=False)
     # The registered design is exactly what may roll the acceptance pool.

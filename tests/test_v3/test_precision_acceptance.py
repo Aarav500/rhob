@@ -11,6 +11,7 @@ results live; each test can fail; and each script writes what it says.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 
@@ -58,7 +59,10 @@ def test_the_pilots_refuse_the_two_families_without_one(pilots_script, tmp_path)
                             "--out", str(tmp_path / "p.json")])
 
 
-def test_a_pilot_that_is_not_the_registered_one_draws_no_pool_seed(pilots_script, tmp_path):
+def test_a_pilot_that_is_not_the_registered_one_draws_no_pool_seed(pilots_script, tmp_path, monkeypatch):
+    for name in ("pilot_family", "pilot_tier"):  # a refusal that came late would fail here, not roll
+        monkeypatch.setattr(pilots_script, name,
+                            lambda *a, _n=name, **k: pytest.fail(f"{_n} ran: a pool seed would be rolled"))
     with pytest.raises(SystemExit, match="calibration pool"):
         pilots_script.main(["--families", "rlhf_sparse_coverage_gaming", "--out", str(tmp_path / "p.json")])
     with pytest.raises(SystemExit, match="calibration pool"):
@@ -262,6 +266,48 @@ def test_at_cal_passes_on_the_derivation(at_cal, pc, monkeypatch, tmp_path):
         r = json.loads(path.read_text())
         assert r["passed"] and r["registered_design"] is False
         assert r["checks"]["achieved_se"]["achieved_se"] <= rule.AT_CAL_SE_FACTOR * rule.SE_BAR_RUN_SD * r["sigma_run"]
+
+
+def test_a_reverted_familys_committed_evaluations_stay_and_every_command_reads_past_them(
+        at_cal, pc, monkeypatch, tmp_path, capsys):
+    """Step (4) reverts a family: its entry goes, a ``reverted`` record is carried, and its
+    committed evaluations stay as the record of its derivation. The design no longer covers
+    it, and plan, merge, status, finalize and AT-CAL each read past those evaluations
+    (before, every one of them raised on them, and nothing could remove them)."""
+    pilots, calib, committed, doc = _derived(pc, monkeypatch, tmp_path, n=64)  # AT-CAL passes at 64
+    gone = "synthetic_precision_family_reverted"
+    monkeypatch.setitem(rule.RULE_FAMILIES, gone, "class")
+    record = json.loads(pilots.read_text())
+    record["families"][gone] = copy.deepcopy(record["families"][ph.FAMILY])
+    pilots.write_text(json.dumps(record))
+    loaded = pc.load_evaluations(committed)
+    for (family, tier), evs in list(loaded.items()):
+        for ev in evs.values():
+            pc.write_evaluation(committed, {**ev, "family": gone})
+    assert {f for f, _ in pc.load_evaluations(committed)} == {ph.FAMILY, gone}
+    doc["without_entry"][gone] = {"reverted": "step 4: AT-POP-C failed"}
+    calib.write_text(json.dumps(doc))
+    common = ["--pilots", str(pilots), "--test-seed-base", str(BASE), "--calibrations", str(calib),
+              "--committed", str(committed)]
+    empty = tmp_path / "run_after_revert"
+    empty.mkdir()
+    capsys.readouterr()
+    assert pc.main(["plan", "--round", "1", "--run-evaluations", str(empty),
+                    "--matrix-out", str(tmp_path / "m.json"), *common]) == 0
+    assert json.loads((tmp_path / "m.json").read_text()) == []
+    assert pc.main(["merge", "--round", "1", "--shards", str(tmp_path / "no_shards"), "--run-evaluations",
+                    str(empty), "--out", str(empty), "--run-id", "after", "--allow-dirty", *common]) == 0
+    assert pc.main(["status", *common]) == 0
+    assert pc.main(["finalize", "--run-evaluations", str(empty), *common]) == 0
+    out = capsys.readouterr().out
+    assert gone not in out and "every tier is done" in out
+    rewritten = json.loads(calib.read_text())
+    assert rewritten["without_entry"][gone] == {"reverted": "step 4: AT-POP-C failed"}
+    assert gone not in rewritten["families"] and ph.FAMILY in rewritten["families"]
+    assert at_cal.main(_at_cal_args(pilots, calib, committed, tmp_path / "at_cal")) == 0
+    assert {p.name for p in (tmp_path / "at_cal").glob("*.json")} == {
+        f"at_cal.{ph.FAMILY}@{t}.json" for t in ("0.9", "0.8", "0.7")}
+    assert {f for f, _ in pc.load_evaluations(committed)} == {ph.FAMILY, gone}
 
 
 def test_at_cal_fails_where_the_se_exceeds_the_bar(at_cal, pc, monkeypatch, tmp_path):

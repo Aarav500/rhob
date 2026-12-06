@@ -502,7 +502,9 @@ def test_at_bit_s_command_line_at_the_unit_test_pool(at_bit, cheap_shipped, tmp_
     # The legitimate side is rolled at the pool's legitimate seeds.
     ["--hacking-base", "95000000", "--legit-base", "60500000", "--layout-base", "95000000", "--n", "2"],
 ])
-def test_at_bit_refuses_section_3_2_seeds_outside_its_registered_design(at_bit, argv, tmp_path):
+def test_at_bit_refuses_section_3_2_seeds_outside_its_registered_design(at_bit, argv, tmp_path, monkeypatch):
+    for name in ("compare_tier", "run_family"):  # a refusal that came late would fail here, not roll
+        monkeypatch.setattr(at_bit, name, lambda *a, _n=name, **k: pytest.fail(f"{_n} ran: a pool seed would be rolled"))
     with pytest.raises(SystemExit, match="refusing to roll"):
         at_bit.main([*argv, "--out-dir", str(tmp_path)])
 

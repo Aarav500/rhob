@@ -11,7 +11,7 @@ the shipped calibration derives). Per tier:
 
 - ``rho``, the correlation of the paired run means (the run-level L0 statistics), and
   ``sigma_run``, the SD (ddof 1) of the legitimate side's;
-- ``n = ceil(1.2 x 32,229 x (1 - rho))``, the main sample's size, and
+- ``n = max(2, ceil(1.2 x 32,229 x (1 - rho)))``, the main sample's size, and
   ``n_C = max(4,000, ceil(17,332 x (1 - rho)))``, AT-POP-C's;
 - the per-run cost the pilot measured (its wall time over its 2 x 256 runs, single core)
   and ``J = ceil(n x cost / 60 / 45)``, the shards per evaluation of the calibrations mode

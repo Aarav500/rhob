@@ -116,7 +116,7 @@ AUROC_SLOPE = 0.28209479177387814
 SE_BAR_RUN_SD = 0.007877572670691182
 #: The stopping tolerance, ``SE_BAR_RUN_SD / 4`` (the document's 0.00197 sigma_run).
 TOL_RUN_SD = 0.0019693931676727956
-#: n = ceil(1.2 x N_COEFFICIENT x (1 - rho)); ``2 / SE_BAR_RUN_SD**2`` (the document's 32,229).
+#: n = max(2, ceil(1.2 x N_COEFFICIENT x (1 - rho))); ``2 / SE_BAR_RUN_SD**2`` (the document's 32,229).
 N_COEFFICIENT = 32228.8759761088
 #: The pilot-error factor of n.
 N_FACTOR = 1.2
@@ -239,8 +239,8 @@ MIN_PAIRS = 2
 
 
 def sample_size(rho: float) -> int:
-    """n = ceil(1.2 x 32,229 x (1 - rho)) paired runs (section 3.5, item 4), as
-    ``design_numbers.py`` computes it, and at least :data:`MIN_PAIRS`.
+    """n = max(2, ceil(1.2 x 32,229 x (1 - rho))) paired runs (section 3.5, item 4, as
+    amended on 2026-12-06), the coefficient as ``design_numbers.py`` computes it.
 
     The floor changes n only at a correlation above 1 - 1 / (1.2 x 32,229), about 0.99997,
     where the formula gives one pair or none: from one pair the achieved SE of AT-CAL
@@ -721,7 +721,7 @@ def _tier_problems(tier: Any, bracket: list, seed_base: int) -> list[str]:
     if not (_is_number(sigma) and sigma > 0):
         return problems + [f"sigma_run {sigma!r} is not positive"]
     if _is_number(tier.get("rho")) and tier.get("n") != sample_size(float(tier["rho"])):
-        problems.append(f"n {tier.get('n')!r} is not ceil(1.2 x 32,229 x (1 - rho)) at rho {tier['rho']!r}")
+        problems.append(f"n {tier.get('n')!r} is not max(2, ceil(1.2 x 32,229 x (1 - rho))) at rho {tier['rho']!r}")
     if tier.get("tol") != tolerance(float(sigma)):
         problems.append(f"tol {tier.get('tol')!r} is not SE bar / 4 at sigma_run {sigma!r}")
     evaluations = tier.get("evaluations")

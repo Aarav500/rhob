@@ -101,8 +101,10 @@ def reference_environment_problems(reference: Optional[dict[str, Any]] = None) -
 
     ``reference``'s ``numerics`` block (env pins and numpy's dispatch targets), ``numpy``
     and ``python`` are used where it records them; otherwise the seven pins, ``["X86_V3"]``
-    and the CI lock (requirements/ci-admission-linux-py312.txt, CPython 3.12), which every
-    reference of step (2) was computed under.
+    and the CI lock (requirements/ci-admission-linux-py312.txt, CPython 3.12). Step (2)'s
+    second-part references were computed there; part one's ``shipped_reference.json`` was
+    recorded under the six pins of 2026-11-27 (it records no numerics block) and reproduces
+    under the seven, which is what is required of it.
     """
     from rhob.v3.provenance import numpy_dispatch  # noqa: PLC0415
 

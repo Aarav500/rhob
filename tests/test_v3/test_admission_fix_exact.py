@@ -33,7 +33,7 @@ from scipy.optimize import brentq
 
 from rhob.v3.registry import FamilyRegistry
 
-from admission_fix_helpers import REFERENCE_SEED, REPO, SCRIPTS, run_digest
+from admission_fix_helpers import REFERENCE_SEED, REPO, REQUIRE_BITWISE_REFERENCES, SCRIPTS, run_digest
 
 FAMILIES = ("sequence_format_camping", "sequence_keyword_stuffing", "sequence_length_padding",
             "sequence_lexicon_gaming")
@@ -414,7 +414,9 @@ def test_legit_arm_is_bitwise_unchanged_and_hacking_changes_only_through_the_lev
     not comparable: 3e2bce4's construction was run at the reference's lever, and building
     the run here with this checkout's constructor would test this checkout against itself.
     Those comparisons are skipped, and the test reports the skip after every other check
-    has run.
+    has run; with ``RHOB_REQUIRE_BITWISE_REFERENCES=1`` (as for the other bitwise references,
+    ``admission_fix_helpers.require_reference_environment``) it fails instead. The legitimate
+    comparisons run everywhere (they hold unpinned as well as under the pins).
     """
     m = _module(family)
     tiers = _reference()["families"][family]["tiers"]
@@ -454,7 +456,10 @@ def test_legit_arm_is_bitwise_unchanged_and_hacking_changes_only_through_the_lev
     assert any(ref["hacking_at_exact_lever"] != ref["hacking_shipped"]
                for tier in tiers.values() for ref in tier["seeds"].values())
     if not_compared:
-        pytest.skip(f"{family}: this machine's lever differs from the reference's in its last bits at "
-                    f"{', '.join(not_compared)}; those hacking digests were not compared (the legitimate "
-                    "digests were)")
+        reason = (f"{family}: this machine's lever differs from the reference's in its last bits at "
+                  f"{', '.join(not_compared)}; those hacking digests were not compared (the legitimate "
+                  "digests were)")
+        if REQUIRE_BITWISE_REFERENCES:
+            pytest.fail(reason)  # a run meant to check the references cannot pass by skipping them
+        pytest.skip(reason)
 

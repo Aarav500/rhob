@@ -885,8 +885,14 @@ in step (3) the switch is set after AT-BIT and before the pilots, and not moved 
 
 Tests that compare with a bitwise reference recorded under the pins
 (`scripts/admission_fix/no_entry_reference.json`, `shipped_reference.json`) skip, saying
-why, in a process without the seven pins, numpy's `["X86_V3"]` or the CI lock's packages;
-set `RHOB_REQUIRE_BITWISE_REFERENCES=1` to make that a failure where they must run.
+why, in a process without the seven pins, numpy's `["X86_V3"]`, CPython 3.12 or the CI
+lock's packages; set `RHOB_REQUIRE_BITWISE_REFERENCES=1` to make that a failure where they
+must run. (`shipped_reference.json` was recorded under the six pins of 2026-11-27 and
+reproduces under the seven.) The sequence families' reference,
+`scripts/admission_fix/exact_reference.json`, is compared differently: its legitimate arms
+everywhere, pinned or not, and a hacking run only where this machine's exact lever equals
+the recorded one to the last bit; a hacking comparison it cannot make is a skip, or with
+`RHOB_REQUIRE_BITWISE_REFERENCES=1` a failure.
 
 ### The sampling caveat that governs every cell
 

@@ -109,7 +109,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     pilots = pc.load_pilots(args.pilots, args.test_seed_base)
     reverted = {f for f, r in doc["without_entry"].items() if "reverted" in r}
     design_list = pc.designs(pilots, reverted=reverted)
-    evaluations = pc.load_evaluations(args.committed)
+    evaluations = pc.drop_reverted(pc.load_evaluations(args.committed), reverted)
     all_passed = True
     for state in pc.states(design_list, evaluations):
         d = state.design

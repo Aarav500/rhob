@@ -226,7 +226,14 @@ def refuse_pool_seeds(pool: SeedPool, n: int, registered: bool, legit: bool = Tr
     section 3.2 pool: its hacking seeds, its legitimate seeds (when it rolls that side)
     or its layout seeds. Those seeds belong to step (3)'s registered runs alone; a
     smaller or differently configured run there would be a look at the pool before the
-    test."""
+    test.
+
+    Such a run is also refused below the unit-test pool (:data:`UNIT_TEST_BASE`). Many
+    families seed a run's generator with the layout seed plus the rollout seed, so bases
+    outside every pool could still sum to a registered run's generator: layout 0 with
+    rollout seed 120,000,000 draws the generator of the acceptance pool's hacking run 0
+    (layout 60,000,000, rollout 60,000,000). With every base at 95,000,000 or above every
+    such sum is 190,000,000 or above, past every registered run's."""
     if registered:
         return
     spans = {
@@ -241,6 +248,12 @@ def refuse_pool_seeds(pool: SeedPool, n: int, registered: bool, legit: bool = Tr
             raise SystemExit(
                 f"refusing to roll {side} seeds {lo}..{hi - 1}: they reach section 3.2's "
                 f"{hit} pool, and this run is not the registered design"
+            )
+        if lo < UNIT_TEST_BASE:
+            raise SystemExit(
+                f"refusing to roll {side} seeds {lo}..{hi - 1}: a run that is not the registered "
+                f"design rolls at {UNIT_TEST_BASE:,} and above (the unit-test pool), where no sum of a "
+                "layout and a rollout seed reaches a section 3.2 pool's generators"
             )
 
 

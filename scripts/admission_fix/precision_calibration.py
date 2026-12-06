@@ -309,7 +309,7 @@ def designs(pilots: dict[str, Any], equivalence: bool = False,
             rho, sigma, n = float(t["rho"]), float(t["sigma_run"]), int(t["n"])
             if n != rule.sample_size(rho):
                 raise CalibrationError(f"{family} @ {d}: the pilots' n {n} is not "
-                                       f"ceil(1.2 x 32,229 x (1 - rho)) = {rule.sample_size(rho)}")
+                                       f"max(2, ceil(1.2 x 32,229 x (1 - rho))) = {rule.sample_size(rho)}")
             shards = int(t["shards_per_evaluation"])
             if shards != rule.shards_per_evaluation(n, float(t["seconds_per_run_measured"])):
                 raise CalibrationError(f"{family} @ {d}: J {shards} is not the pilot's measured cost's")
@@ -1004,12 +1004,25 @@ def _reverted_records(path: Path, test_seed_base: Optional[int] = None) -> dict[
     return {f: r for f, r in data["without_entry"].items() if "reverted" in r}
 
 
+def drop_reverted(evaluations: Evaluations, reverted: Iterable[str]) -> Evaluations:
+    """``evaluations`` without those of the families step (4) reverted. A reverted
+    family's committed evaluations stay in the tree as the record of its derivation, but
+    the design no longer covers it, so every command that checks evaluations against the
+    design (plan, merge, finalize, status, discard, AT-CAL) reads them past it."""
+    reverted = set(reverted)
+    return {key: tier for key, tier in evaluations.items() if key[0] not in reverted}
+
+
+def _reverted_families(args) -> dict[str, dict[str, Any]]:
+    return {} if args.equivalence else _reverted_records(args.calibrations, args.test_seed_base)
+
+
 def _run_state(args) -> tuple[dict[str, Any], list[TierDesign], Evaluations]:
     pilots = load_pilots(args.pilots, args.test_seed_base)
-    reverted = {} if args.equivalence else _reverted_records(args.calibrations, args.test_seed_base)
+    reverted = _reverted_families(args)
     design_list = designs(pilots, equivalence=args.equivalence, reverted=reverted)
     roots = [args.run_evaluations] if args.equivalence else [args.committed, args.run_evaluations]
-    return pilots, design_list, load_evaluations(*roots)
+    return pilots, design_list, drop_reverted(load_evaluations(*roots), reverted)
 
 
 def _github_output(path: Optional[str], **values: str) -> None:
@@ -1056,8 +1069,9 @@ def cmd_merge(args) -> int:
         print(f"merged {ev['family']} @ {ev['tier']} evaluation {ev['index']} ({ev['side']}"
               f"{'' if ev['parameter'] is None else ' at ' + repr(ev['parameter'])}): "
               f"{len(ev['shards'])} shards", flush=True)
-    evaluations = load_evaluations(*([args.run_evaluations, args.out] if args.equivalence
-                                     else [args.committed, args.run_evaluations, args.out]))
+    evaluations = drop_reverted(load_evaluations(*([args.run_evaluations, args.out] if args.equivalence
+                                                   else [args.committed, args.run_evaluations, args.out])),
+                                _reverted_families(args))
     for st in states(design_list, evaluations):
         print(st.summary(), flush=True)
     return 0
