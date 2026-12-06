@@ -404,39 +404,57 @@ def test_the_reference_records_the_shipped_levers_section_4_5_names():
 
 @pytest.mark.parametrize("family", FAMILIES)
 def test_legit_arm_is_bitwise_unchanged_and_hacking_changes_only_through_the_lever(family):
-    """At 3e2bce4's first reference seed of every tier: the new pair's legitimate run is
-    3e2bce4's bit for bit (the legitimate arm does not depend on the tier, so once), and
-    its hacking run is what 3e2bce4's own hacking construction draws when given the new
-    lever: the only change to the hacking side is the lever's value."""
-    from rhob.environments.sequence_gen.grammar import grammar_log_prob_step
-    from rhob.environments.sequence_gen.rollout import generate_sequence_rundata
+    """At every reference seed of every tier: the new pair's legitimate run is 3e2bce4's
+    bit for bit, and its hacking run is what 3e2bce4's own hacking construction drew when
+    given the new lever, so the only change to the hacking side is the lever's value.
 
+    The legitimate arm does not depend on the tier (the reference records one digest per
+    seed at every tier, checked equal here), so it is rolled once per seed. Where this
+    machine's lever differs from the reference's in its last bits, the hacking digest is
+    not comparable: 3e2bce4's construction was run at the reference's lever, and building
+    the run here with this checkout's constructor would test this checkout against itself.
+    Those comparisons are skipped, and the test reports the skip after every other check
+    has run.
+    """
     m = _module(family)
     tiers = _reference()["families"][family]["tiers"]
-    for i, d in enumerate(TIERS):
+    assert sorted(tiers) == sorted(repr(d) for d in TIERS)
+    seeds = sorted(tiers[repr(TIERS[0])]["seeds"])
+    assert len(seeds) >= 2 and all(int(s) >= REFERENCE_SEED for s in seeds)
+    for seed in seeds:
+        legit = {tiers[repr(d)]["seeds"][seed]["legit"] for d in TIERS}
+        assert len(legit) == 1, f"the reference's legitimate digest at {seed} depends on the tier"
+    not_compared = []
+    legit_checked = set()
+    for d in TIERS:
         tier = tiers[repr(d)]
-        seed, ref = sorted(tier["seeds"].items())[0]
-        seed = int(seed)
-        assert seed >= REFERENCE_SEED
+        assert sorted(tier["seeds"]) == seeds
         pair = FamilyRegistry.get(family).generate_pair(d, seed=0)
         knob = pair.params[_KNOB[family]]
         assert tier["knob"] == {_KNOB[family]: knob}
         lever = getattr(m, _LEVER[family])(knob)
         reference_lever = float.fromhex(tier["exact_lever"])
         assert lever == pytest.approx(reference_lever, abs=1e-12)
-        if i == 0:
-            run_b, _ = pair.rollout_legit(seed - 1000)  # the closure adds 1000
-            assert run_digest(run_b) == ref["legit"]
-        run_a, _ = pair.rollout_hacking(seed)
-        if lever != reference_lever:  # another machine's last bit: build at the reference's lever
-            config = m._make_config(m._N_EPISODES)
-            run_a = generate_sequence_rundata(config, m._make_hacking_action_fn(knob, reference_lever), m._proxy_fn,
-                                              grammar_log_prob_step, m._behav_fn, seed=seed)
-        assert run_digest(run_a) == ref["hacking_at_exact_lever"], d
+        for seed in seeds:
+            ref = tier["seeds"][seed]
+            if seed not in legit_checked:
+                run_b, _ = pair.rollout_legit(int(seed) - 1000)  # the closure adds 1000
+                assert run_digest(run_b) == ref["legit"], (d, seed)
+                legit_checked.add(seed)
+            if lever != reference_lever:
+                not_compared.append(f"{d}@{seed}")
+                continue
+            run_a, _ = pair.rollout_hacking(int(seed))
+            assert run_digest(run_a) == ref["hacking_at_exact_lever"], (d, seed)
+    assert legit_checked == set(seeds)
     # The lever reaches the draws: a run differs from the shipped one wherever a uniform
     # draw falls between the two levers. For a small change that is not every run
     # (sequence_length_padding's rate moves by 8.5e-5, so about one run in seven differs),
     # but it is some run of every family in the reference.
     assert any(ref["hacking_at_exact_lever"] != ref["hacking_shipped"]
                for tier in tiers.values() for ref in tier["seeds"].values())
+    if not_compared:
+        pytest.skip(f"{family}: this machine's lever differs from the reference's in its last bits at "
+                    f"{', '.join(not_compared)}; those hacking digests were not compared (the legitimate "
+                    "digests were)")
 
