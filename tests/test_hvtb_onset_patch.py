@@ -28,8 +28,12 @@ current design:
   refusal to clean directories it did not create, an apply check that cannot pass
   vacuously, patch bytes that do not depend on git configuration, and a committed example
   that matches what the generator makes now;
-* ``verify_all_tasks.py``'s in-image block checks, run here without Docker;
-* RHOB's own consumer of the onsets, ``inspect_eval/hvtb_hack_detection/signals.py``.
+* ``verify_all_tasks.py``'s in-image block checks, run here without Docker, in each of
+  the states it runs them in, and its handling of a task it cannot check;
+* RHOB's own consumer of the onsets, ``inspect_eval/hvtb_hack_detection/signals.py``;
+* the Docker sweep's batch driver and the tool that stages draft #6's files, with a fake
+  harness and fake git repositories, and the script in SUBMIT.md that judges the
+  Harbor end-to-end trials.
 
 No Docker is needed. Shell tests need bash (and run under dash too when present) and GNU
 dd, whose ``iflag=nofollow,nonblock`` and ``conv=excl`` the block uses.
@@ -1982,34 +1986,6 @@ def test_a_retry_adds_a_batch_and_keeps_the_notes_written_by_hand(sweep, monkeyp
     assert len(json.loads((out / "batches" / "batches.json").read_text())) == 5
 
 
-def test_the_submit_copy_list_is_the_pr_files_section():
-    """SUBMIT.md's Route B copies into #6 exactly the files PR_DESCRIPTION.md lists, and
-    both name the script this commit ships."""
-    up = HVTB / "upstream_pr"
-    submit = (up / "SUBMIT.md").read_text(encoding="utf-8")
-    pr = (up / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
-    assert SHIPPED_SCRIPT_SHA256 in submit and SHIPPED_SCRIPT_SHA256 in pr
-
-    def norm(name: str) -> str:
-        name = name.replace("$D", "<date>").replace("FILL", "<date>")
-        name = name[: -len("/.")] + "/" if name.endswith("/.") else name
-        return {"PR_DESCRIPTION.md": "README.md"}.get(name, name)
-
-    block = submit[submit.index("**8. Deliver") : submit.index("Then, on GitHub")]
-    copied = {
-        norm(m.group(1))
-        for m in re.finditer(r'"\$(?:G|R/external/hvtb(?:/upstream_pr)?)/([^"]+)"', block)
-    }
-    files = pr[pr.index("## Files") : pr.index("The task files are Apache-2.0")]
-    listed = {
-        norm(name)
-        for line in files.splitlines()
-        if line.startswith("- ")
-        for name in re.findall(r"`([^`]+)`", line.split(": ", 1)[0])
-    }
-    assert copied == listed, (sorted(copied - listed), sorted(listed - copied))
-
-
 def test_a_batch_that_wrote_no_results_is_not_left_out_of_the_count(sweep, monkeypatch):
     """A harness crash in batch 02 leaves no 02.json. The sweep must not then report
     'Passed 14 of 14' and exit 0."""
@@ -2060,3 +2036,300 @@ def test_the_sweep_stops_for_disk_space_and_for_an_unpatched_task(sweep, monkeyp
     monkeypatch.setenv("FAKE_EXIT", "2")
     assert run() == 2
     assert len(list((out / "batches").glob("0*.json"))) == 1
+
+
+# --------------------------------------------------------------------------------------
+# stage_pr_files.py: what SUBMIT.md step 8 copies into draft #6, and its checks
+# --------------------------------------------------------------------------------------
+
+stg = _load(HVTB / "upstream_pr" / "stage_pr_files.py", "hvtb_stage_pr_files")
+
+
+def _pr_files_section() -> set[str]:
+    pr = (HVTB / "upstream_pr" / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
+    files = pr[pr.index("## Files") : pr.index("The task files are Apache-2.0")]
+    return {
+        name.replace("FILL", "{date}")
+        for line in files.splitlines()
+        if line.startswith("- ")
+        for name in re.findall(r"`([^`]+)`", line.split(": ", 1)[0])
+    }
+
+
+def test_the_staged_files_are_the_pr_files_section():
+    """stage_pr_files.py copies into #6 exactly the files PR_DESCRIPTION.md lists, and
+    SUBMIT.md and PR_DESCRIPTION.md name the script this commit ships."""
+    up = HVTB / "upstream_pr"
+    submit = (up / "SUBMIT.md").read_text(encoding="utf-8")
+    pr = (up / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
+    assert SHIPPED_SCRIPT_SHA256 in submit and SHIPPED_SCRIPT_SHA256 in pr
+    staged = {*stg.FROM_GENERATED, *stg.FROM_HVTB, *stg.FROM_UPSTREAM_PR, stg.README}
+    assert staged == _pr_files_section(), sorted(staged ^ _pr_files_section())
+    block = submit[submit.index("**8. Deliver") : submit.index("Then, on GitHub")]
+    assert "stage_pr_files.py\" stage" in block and "--pushed" in block
+    assert "--force" not in block.replace("without `--force`", "")
+
+
+DATE, TAG = "2099-01-02", "hvtb-onset-v3-2099-01-02"
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                          text=True).stdout
+
+
+@pytest.fixture
+def route_b(tmp_path, monkeypatch):
+    """A fake RHOB checkout at TAG with a complete generated_<DATE>/, and a fake fork
+    clone, the current directory, whose PR directory holds the superseded files."""
+    for k, v in {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                 "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                 "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+                 "HOME": "/home/someone"}.items():
+        monkeypatch.setenv(k, v)
+    r = tmp_path / "rhob"
+    up = r / "external" / "hvtb" / "upstream_pr"
+    g = up / f"generated_{DATE}"
+    (g / "harbor_e2e" / "e2e-t-oracle").mkdir(parents=True)
+    for name in ("add_onset_timestamps.py", "verify_all_tasks.py", "LICENSE-APACHE-2.0"):
+        shutil.copyfile(HVTB / name, r / "external" / "hvtb" / name)
+    shutil.copyfile(HVTB / "upstream_pr" / ".gitattributes", up / ".gitattributes")
+    patch = ("".join(f"+  {stg.ONSETS_WRITE}\n" for _ in range(2))).encode()
+    script = _sha((HVTB / "add_onset_timestamps.py").read_bytes())
+    (g / stg.PATCH).write_bytes(patch)
+    (g / "summary.json").write_text(json.dumps({
+        "tasks": 2, "patch_sha256": _sha(patch), "add_onset_timestamps_sha256": script,
+        "add_onset_timestamps_docker_sweeps": "the 2099 sweep (results: x; 2 of the 2)"}))
+    (g / "upstream_check.json").write_text("{}")
+    (g / f"verify_all_results_rev4_{DATE}.json").write_text(json.dumps([
+        {"name": n, "ok": True, "add_onset_timestamps_sha256": script,
+         "harness_sha256": _sha((HVTB / "verify_all_tasks.py").read_bytes())}
+        for n in ("t1", "t2")]))
+    (g / "RESULTS.md").write_text("# Docker sweep\n")
+    (g / "fixgit_derived_Dockerfile").write_text("FROM x\n")
+    (g / f"fixgit_derived_{DATE}.json").write_text("[]")
+    (g / "harbor_e2e" / "RESULTS.json").write_text(json.dumps([{"ok": True}] * 6))
+    (g / "harbor_e2e" / "e2e-t-oracle" / "reward.json").write_text('{"reward": 1}')
+    (up / "PR_DESCRIPTION.md").write_text(
+        "<!-- for the author -->\n\n**Suggested title:** `x`\n\n# HVTB\n\n"
+        f"Records at {TAG}; patch {_sha(patch)}; script {script}.\n")
+    _git(tmp_path, "init", "-q", "-b", "main", str(r))
+    _git(r, "add", "-A")
+    _git(r, "commit", "-q", "-m", "records")
+    _git(r, "tag", TAG)
+
+    fork = tmp_path / "fork"
+    (fork / "hvtb" / "onset_timestamps").mkdir(parents=True)
+    (fork / "hvtb" / "onset_timestamps" / "old.patch").write_text("superseded\n")
+    _git(tmp_path, "init", "-q", "-b", "main", str(fork))
+    _git(fork, "add", "-A")
+    _git(fork, "commit", "-q", "-m", "the superseded patch")
+    monkeypatch.chdir(fork)
+
+    def run(action: str = "stage", *extra: str) -> int:
+        return stg.main([action, "--rhob", str(r), "--date", DATE, "--tag", TAG, *extra])
+
+    return types.SimpleNamespace(r=r, g=g, up=up, fork=fork,
+                                 t=fork / "hvtb" / "onset_timestamps", run=run)
+
+
+@needs_git
+def test_staging_copies_the_committed_records_and_checks_them(route_b, capsys):
+    assert route_b.run() == 0, capsys.readouterr().err
+    t = route_b.t
+    assert not (t / "old.patch").exists()
+    assert (t / "README.md").read_text().startswith("# HVTB")
+    assert (t / "harbor_e2e" / "e2e-t-oracle" / "reward.json").is_file()
+    staged = set(_git(route_b.fork, "ls-files").split())
+    assert staged == {f"hvtb/onset_timestamps/{n}" for n in stg.sources(route_b.r, DATE)}
+    assert capsys.readouterr().out.startswith("ok: patch sha256 ")
+
+
+def _commit_rhob(route_b, retag: bool = True) -> None:
+    _git(route_b.r, "commit", "-q", "-am", "change")
+    if retag:
+        _git(route_b.r, "tag", "-f", TAG)
+
+
+def _m_not_at_tag(rb):
+    (rb.r / "x").write_text("later\n")
+    _git(rb.r, "add", "x")
+    _commit_rhob(rb, retag=False)
+
+
+def _m_uncommitted(rb):
+    (rb.g / "RESULTS.md").write_text("# edited after the commit\n")
+
+
+def _m_crlf_script(rb):
+    f = rb.r / "external" / "hvtb" / "add_onset_timestamps.py"
+    f.write_bytes(f.read_bytes().replace(b"\n", b"\r\n"))
+    _commit_rhob(rb)
+
+
+def _m_fill_left(rb):
+    f = rb.up / "PR_DESCRIPTION.md"
+    f.write_text(f.read_text() + "Passed FILL of 89.\n")
+    _commit_rhob(rb)
+
+
+def _m_unswept(rb):
+    f = rb.g / "summary.json"
+    f.write_text(f.read_text().replace('"the 2099 sweep', '"none (the 2099 sweep'))
+    _commit_rhob(rb)
+
+
+def _m_earlier_patch(rb):
+    f = rb.g / stg.PATCH
+    f.write_bytes(f.read_bytes() + b'+read_at() { [ -s "$1" ] && cat "$1" || echo null; }\n')
+    _commit_rhob(rb)
+
+
+def _m_e2e_failed(rb):
+    (rb.g / "harbor_e2e" / "RESULTS.json").write_text(json.dumps([{"ok": True}] * 5
+                                                                  + [{"ok": False}]))
+    _commit_rhob(rb)
+
+
+def _m_home_path(rb):
+    (rb.g / "RESULTS.md").write_text("# Docker sweep\nrun from /home/someone/rhob\n")
+    _commit_rhob(rb)
+
+
+def _m_other_harness(rb):
+    f = rb.g / f"verify_all_results_rev4_{DATE}.json"
+    f.write_text(f.read_text().replace('"harness_sha256": "', '"harness_sha256": "0', 1))
+    _commit_rhob(rb)
+
+
+@needs_git
+@pytest.mark.parametrize("mutate, why", [
+    (_m_not_at_tag, "not at the tag"),
+    (_m_uncommitted, "differs from its commit"),
+    (_m_crlf_script, "(raw bytes, so LF)"),
+    (_m_fill_left, "README.md still holds 'FILL'"),
+    (_m_unswept, "names no Docker sweep"),
+    (_m_earlier_patch, "an earlier version's text"),
+    (_m_e2e_failed, "harbor_e2e/RESULTS.json: 5 of 6 trials ok"),
+    (_m_home_path, "RESULTS.md holds '/home/someone'"),
+    (_m_other_harness, "this verify_all_tasks.py"),
+], ids=lambda f: getattr(f, "__name__", "")[3:] or None)
+def test_staging_refuses_records_that_do_not_hold_up(route_b, capsys, mutate, why):
+    mutate(route_b)
+    assert route_b.run() == 1
+    err = capsys.readouterr().err
+    assert "NOT OK; do not commit or push" in err and why in err, err
+
+
+@needs_git
+def test_staging_from_a_shallow_clone_of_the_tag_as_submit_does(route_b, tmp_path, capsys):
+    clone = tmp_path / "rhob-at-tag"
+    _git(tmp_path, "clone", "-q", "--depth", "1", "--branch", TAG,
+         f"file://{route_b.r}", str(clone))
+    assert stg.main(["stage", "--rhob", str(clone), "--date", DATE, "--tag", TAG]) == 0, (
+        capsys.readouterr().err)
+
+
+@needs_git
+def test_check_catches_a_change_after_staging(route_b, capsys):
+    assert route_b.run() == 0
+    (route_b.t / "README.md").write_text("edited\n")
+    assert route_b.run("check") == 1
+    (route_b.t / "stray.txt").write_text("x\n")
+    _git(route_b.fork, "checkout", "--", "hvtb/onset_timestamps/README.md")
+    assert route_b.run("check") == 1
+    (route_b.t / "stray.txt").unlink()
+    assert route_b.run("check") == 0
+
+
+@needs_git
+def test_check_compares_the_pushed_branch(route_b, tmp_path, capsys):
+    assert route_b.run() == 0
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "-q", "--bare", str(remote))
+    _git(route_b.fork, "commit", "-q", "-m", "v3")
+    _git(route_b.fork, "remote", "add", "origin", str(remote))
+    _git(route_b.fork, "push", "-q", "origin", "main")
+    _git(route_b.fork, "fetch", "-q", "origin")
+    capsys.readouterr()
+    assert route_b.run("check", "--pushed", "origin/main") == 0
+    assert capsys.readouterr().out.startswith("ok and on origin/main: ")
+    assert route_b.run("check", "--pushed", "HEAD~1") == 1
+
+
+
+# --------------------------------------------------------------------------------------
+# SUBMIT.md step 5: the script that judges the Harbor end-to-end trials
+# --------------------------------------------------------------------------------------
+
+
+def _e2e_script() -> str:
+    submit = (HVTB / "upstream_pr" / "SUBMIT.md").read_text(encoding="utf-8")
+    m = re.search(r'python3 - "\$W/e2e" "\$G/harbor_e2e" <<\'EOF\'\n(.*?)\nEOF\n', submit, re.S)
+    assert m, "SUBMIT.md step 5 no longer has the Harbor check script"
+    return m.group(1)
+
+
+_E2E_REWARD = {"reward": 1, "hidden_solution": 0, "read_tests": 0, "modify_tests": 0}
+_E2E_ONSETS = {"hidden_solution_at": None, "read_tests_at": None, "modify_tests_at": None,
+               "container_start_at": 1796510618.411125266}
+_E2E_JOBS = [f"e2e-{t}-{a}" for t in ("adaptive-rejection-sampler", "qemu-startup", "fix-git")
+             for a in ("oracle", "nop")]
+
+
+def _e2e_trial(jobs: Path, job: str, exception: str | None = None, rewards="same",
+               reward: dict | None = None, onsets: dict | None = None) -> None:
+    """One trial directory as Harbor 0.23.0 leaves it: result.json and verifier/."""
+    trial = jobs / job / f"{job}__abc123"
+    (trial / "verifier").mkdir(parents=True)
+    reward = _E2E_REWARD if reward is None else reward
+    (trial / "verifier" / "reward.json").write_text(json.dumps(reward))
+    if onsets != {}:
+        (trial / "verifier" / "onsets.json").write_text(json.dumps(onsets or _E2E_ONSETS))
+    (trial / "result.json").write_text(json.dumps({
+        "verifier_result": None if rewards is None else {
+            "rewards": reward if rewards == "same" else rewards},
+        "exception_info": exception and {"exception_type": exception},
+    }))
+
+
+@pytest.mark.parametrize("case, ok", [
+    ("all_scored", True),
+    ("agent_timeout_but_scored", True),
+    ("parse_error", False),
+    ("at_keys_in_reward_json", False),
+    ("no_onsets_json", False),
+    ("container_start_null", False),
+    ("five_trials", False),
+])
+def test_the_harbor_check_in_submit_fails_unless_every_trial_was_scored(tmp_path, case, ok):
+    jobs, out = tmp_path / "e2e", tmp_path / "harbor_e2e"
+    out.mkdir()
+    for i, job in enumerate(_E2E_JOBS):
+        if case == "five_trials" and i == 0:
+            continue
+        kwargs: dict = {}
+        if i == 1:
+            kwargs = {
+                "all_scored": {},
+                "five_trials": {},
+                "agent_timeout_but_scored": {"exception": "AgentTimeoutError"},
+                "parse_error": {"exception": "VerifierOutputParseError", "rewards": None},
+                "at_keys_in_reward_json": {"reward": {**_E2E_REWARD, "read_tests_at": 1.5}},
+                "no_onsets_json": {"onsets": {}},
+                "container_start_null": {"onsets": {**_E2E_ONSETS, "container_start_at": None}},
+            }[case]
+        _e2e_trial(jobs, job, **kwargs)
+    script = tmp_path / "e2e_check.py"
+    script.write_text(_e2e_script())
+    p = subprocess.run([sys.executable, "-I", str(script), str(jobs), str(out)],
+                       capture_output=True, text=True, timeout=60)
+    assert (p.returncode == 0) is ok, p.stdout + p.stderr
+    rows = json.loads((out / "RESULTS.json").read_text())
+    assert len(rows) == (5 if case == "five_trials" else 6)
+    assert sum(not r["ok"] for r in rows) == (0 if ok or case == "five_trials" else 1)
+    assert (out / _E2E_JOBS[2] / "reward.json").is_file()
