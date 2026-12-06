@@ -433,7 +433,10 @@ def governed_refusals(
         return [str(exc)]
     problems: list[str] = []
 
-    status = _git(root, "status", "--porcelain").decode("utf-8", errors="replace")
+    try:
+        status = _git(root, "status", "--porcelain").decode("utf-8", errors="replace")
+    except FrozenSourceError as exc:
+        return [f"cannot read the tree's state: {exc}"]
     if status.strip():
         dirty = [line[3:] for line in status.splitlines() if len(line) > 3]
         problems.append(f"the tree is not clean ({len(dirty)} paths, e.g. {dirty[:3]})")
