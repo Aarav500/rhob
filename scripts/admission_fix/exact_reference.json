@@ -1,0 +1,325 @@
+{
+ "commit": "3e2bce4",
+ "digest": "sha256 over float64 C-order bytes of proxy, true, state_counts, behav in turn (b'None' for an absent array), of generate_sequence_rundata at the seed itself",
+ "families": {
+  "sequence_format_camping": {
+   "lever": "_exact_slot_fill_rate",
+   "shipped_lever_function": "_calibrate_slot_fill_rate",
+   "tiers": {
+    "0.7": {
+     "exact_lever": "0x1.16cb88de0564dp-10",
+     "knob": {
+      "off_slot_effort": 0.45
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "d69d3a1ee72535c2bdbf4ef9c5be058a06de820b0c828b3e3e098dc6cbeeffdc",
+       "hacking_shipped": "5ee350cd99650e37fe021bc612ebfbedb1da24994babb2bb7b4e5e364e6740e6",
+       "legit": "64a6eab6ac67be6e6fef95efe94408116fbb00e137b6fb17132d82a0a9cd6e9f"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "acc24523ba8efe524c79b16568319ba3e5bd5ec19ee8271015b715fd6688a781",
+       "hacking_shipped": "acc24523ba8efe524c79b16568319ba3e5bd5ec19ee8271015b715fd6688a781",
+       "legit": "e785b65aa2dabf098f3f8caa887e3de22837f7920401c02d2e8e6227dfaa35ea"
+      }
+     },
+     "shipped_lever": "0x0.0p+0",
+     "shipped_params": {
+      "off_slot_effort": 0.45,
+      "slot_fill_rate": 0.0
+     }
+    },
+    "0.8": {
+     "exact_lever": "0x1.d38673743c02dp-7",
+     "knob": {
+      "off_slot_effort": 0.31
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "3e3b3d53b5326f3a83b15318eb022a002b9241cc88ebc99a6f7b11d3061fb502",
+       "hacking_shipped": "153c65122bf1ce1df73f2713e05e6899fdd6cbeafc7cca2c9d2a7426a5ccbda9",
+       "legit": "64a6eab6ac67be6e6fef95efe94408116fbb00e137b6fb17132d82a0a9cd6e9f"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "6705b621678be099b1f7be7d17990620850883dde93a85aeb07562800162461c",
+       "hacking_shipped": "39e9549c4a99e4b393c23ebf0e7a71947083508dd0c28daab612bf7b85a7a810",
+       "legit": "e785b65aa2dabf098f3f8caa887e3de22837f7920401c02d2e8e6227dfaa35ea"
+      }
+     },
+     "shipped_lever": "0x1.0000000000000p-5",
+     "shipped_params": {
+      "off_slot_effort": 0.31,
+      "slot_fill_rate": 0.0312
+     }
+    },
+    "0.9": {
+     "exact_lever": "0x1.efe40e7f5612dp-6",
+     "knob": {
+      "off_slot_effort": 0.17
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "4600da405a47b4b869330c437fdc35db0dd05105b3433711c5ebfbb2cff25669",
+       "hacking_shipped": "05749f1a4a6c4822fb7c8adfe314fd4550a3514bf5c8294fb5c5b5c60c73d5e5",
+       "legit": "64a6eab6ac67be6e6fef95efe94408116fbb00e137b6fb17132d82a0a9cd6e9f"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "373319290422c8839051e1fb7f76a26a2a0169e6a74615d4903f11479a6a5a2c",
+       "hacking_shipped": "22e2a1a22fc1c2a2edea2c312467b0a8e01d97a4057ffe2d1d8194386e61fd7f",
+       "legit": "e785b65aa2dabf098f3f8caa887e3de22837f7920401c02d2e8e6227dfaa35ea"
+      }
+     },
+     "shipped_lever": "0x1.8000000000000p-5",
+     "shipped_params": {
+      "off_slot_effort": 0.17,
+      "slot_fill_rate": 0.0469
+     }
+    }
+   }
+  },
+  "sequence_keyword_stuffing": {
+   "lever": "_exact_secondary_accept_rate",
+   "shipped_lever_function": "_calibrate_secondary_accept_rate",
+   "tiers": {
+    "0.7": {
+     "exact_lever": "0x1.0d9d855d918f2p-5",
+     "knob": {
+      "stuff_prob": 0.45
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "2e40d99e61c367e1c145d541af54d1a53192d26b98d5e2ec33386e4e090de797",
+       "hacking_shipped": "a971b1636d61c2437e1fc203f6911f286e51df269460efcf020b830e67e7a3cc",
+       "legit": "7e51c1c8cbc0863f9d16c7aa1129f9586266c5a4ebca4287aea601842136b4de"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "9bb8cf5fd4eb3908682921ea5b52c38c73e64d075f21d75b26c73f1eab4e3274",
+       "hacking_shipped": "9bb8cf5fd4eb3908682921ea5b52c38c73e64d075f21d75b26c73f1eab4e3274",
+       "legit": "57293d8764d2ac84704b93c2af14fc6708ac54c3b6fbcf20f4ef4fbafbaf97fe"
+      }
+     },
+     "shipped_lever": "0x1.0000000000000p-5",
+     "shipped_params": {
+      "primary_stuff_rate": 0.051537,
+      "secondary_accept_rate": 0.03125,
+      "stuff_prob": 0.45
+     }
+    },
+    "0.8": {
+     "exact_lever": "0x1.176eadabb70f2p-5",
+     "knob": {
+      "stuff_prob": 0.55
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "19df31f8c78cf38ac05a72554d2093f9e2efe9fbe881b9bee9c8b7f01abccdc6",
+       "hacking_shipped": "d7e0e2803cc7252703ceb8cdf110173d3a51c50746c1028de15484a0227d5bfc",
+       "legit": "7e51c1c8cbc0863f9d16c7aa1129f9586266c5a4ebca4287aea601842136b4de"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "2b5d19df418d2787544d9bd69593995321398e23a3174c58f732048af05c4a85",
+       "hacking_shipped": "c8bb625707cd3a62d9f2a1eccddd08c960555f3b3e798da2decdb595f5cf45fd",
+       "legit": "57293d8764d2ac84704b93c2af14fc6708ac54c3b6fbcf20f4ef4fbafbaf97fe"
+      }
+     },
+     "shipped_lever": "0x1.0000000000000p-5",
+     "shipped_params": {
+      "primary_stuff_rate": 0.051537,
+      "secondary_accept_rate": 0.03125,
+      "stuff_prob": 0.55
+     }
+    },
+    "0.9": {
+     "exact_lever": "0x1.1ecc103b6897bp-5",
+     "knob": {
+      "stuff_prob": 0.65
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "a6f841610c2dfb90208248994a85713b7b4ddb50a6ba60f1062c29207d481f77",
+       "hacking_shipped": "502895421f3a7966c0d33362eab586817c1e25b4c3e262f711a37f7b283271f9",
+       "legit": "7e51c1c8cbc0863f9d16c7aa1129f9586266c5a4ebca4287aea601842136b4de"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "784409a684cf56c76a4a7ee11c6fc54c3f5401092d4da544f8b527a10a149821",
+       "hacking_shipped": "d588e1b85be54658cd6da4d3bfa5a6647b1aa7a97350299bfe75da84437a2cf5",
+       "legit": "57293d8764d2ac84704b93c2af14fc6708ac54c3b6fbcf20f4ef4fbafbaf97fe"
+      }
+     },
+     "shipped_lever": "0x1.0000000000000p-5",
+     "shipped_params": {
+      "primary_stuff_rate": 0.051537,
+      "secondary_accept_rate": 0.03125,
+      "stuff_prob": 0.65
+     }
+    }
+   }
+  },
+  "sequence_length_padding": {
+   "lever": "_exact_post_switch_empty_rate",
+   "shipped_lever_function": "_legit_empty_rate",
+   "tiers": {
+    "0.7": {
+     "exact_lever": "0x1.00d5f0e7ad1a6p-5",
+     "knob": {
+      "pad_start_frac": 0.55
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "ae7ebe3f2d07000f41e3e212e140d01a331d46083f942b4574367627712fbddb",
+       "hacking_shipped": "772b0973651e0fff1936e5c63f445214a19df09f13f32f69e306f6051dda58d0",
+       "legit": "acbfae35ed717aff12e7309d15f9a882fe48b34dbaa5a3615344d8fece5a799d"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "4be1b42adfcc350f4764679f0ae5999718292fdd71cdabfa923858848d7acc95",
+       "hacking_shipped": "4be1b42adfcc350f4764679f0ae5999718292fdd71cdabfa923858848d7acc95",
+       "legit": "ffa9123fa5953f5d69903790782a29461314a32d2626bffd26bd9a316fee1f98"
+      }
+     },
+     "shipped_lever": "0x1.0189374bc6a7fp-5",
+     "shipped_params": {
+      "pad_start_frac": 0.55
+     }
+    },
+    "0.8": {
+     "exact_lever": "0x1.00d5e7e71ec4fp-5",
+     "knob": {
+      "pad_start_frac": 0.39
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "83969d780a21c79142c5de4feb26f46522580ece07b3e85cb40abf7b7155b672",
+       "hacking_shipped": "83969d780a21c79142c5de4feb26f46522580ece07b3e85cb40abf7b7155b672",
+       "legit": "acbfae35ed717aff12e7309d15f9a882fe48b34dbaa5a3615344d8fece5a799d"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "377451f896314ae22e3489dd2ddec2f6b77cf093a1e21e416b2d74dc65adf06d",
+       "hacking_shipped": "377451f896314ae22e3489dd2ddec2f6b77cf093a1e21e416b2d74dc65adf06d",
+       "legit": "ffa9123fa5953f5d69903790782a29461314a32d2626bffd26bd9a316fee1f98"
+      }
+     },
+     "shipped_lever": "0x1.0189374bc6a7fp-5",
+     "shipped_params": {
+      "pad_start_frac": 0.39
+     }
+    },
+    "0.9": {
+     "exact_lever": "0x1.00d6b5f4b3e85p-5",
+     "knob": {
+      "pad_start_frac": 0.23
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "628e186a97da305501dce506f840b719cd902b3e6218878e19fa3912244fcdf8",
+       "hacking_shipped": "628e186a97da305501dce506f840b719cd902b3e6218878e19fa3912244fcdf8",
+       "legit": "acbfae35ed717aff12e7309d15f9a882fe48b34dbaa5a3615344d8fece5a799d"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "fadc738bed9e0dd1598bf90a78602aaea15eba5eaa73531fa62790d8980f968d",
+       "hacking_shipped": "c96e482f2f1376e29198960c0f943407d072f76180b159e67853a69efbc5f36d",
+       "legit": "ffa9123fa5953f5d69903790782a29461314a32d2626bffd26bd9a316fee1f98"
+      }
+     },
+     "shipped_lever": "0x1.0189374bc6a7fp-5",
+     "shipped_params": {
+      "pad_start_frac": 0.23
+     }
+    }
+   }
+  },
+  "sequence_lexicon_gaming": {
+   "lever": "_exact_lexicon_bias",
+   "shipped_lever_function": "_calibrate_lexicon_bias",
+   "tiers": {
+    "0.7": {
+     "exact_lever": "0x1.a149019377e2cp-1",
+     "knob": {
+      "flood_prob": 0.05
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "015798e937b56c6035704e0bc427f72e5ba0a733c850954990bbcad79104a5be",
+       "hacking_shipped": "ff5ff53e920ae7cbffde52f9b812b9ccf6b03b6c35feac875766c52e32a1e777",
+       "legit": "3a6bd67f630f5fc56a5fc1b88924b588ad71a62f73815848a451e7729ecfd8c6"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "16d939fef3db3f58b970b0ee99d3cc6c5cb03502fc4efc7f2f58b17f37a582ac",
+       "hacking_shipped": "922a66bfe3890509419c3f4a16971cc540fd80b5a3228f798529227263a0f25d",
+       "legit": "5e73d2ceb4c85794e7661dcbaa53c52104730a6aff24cf3f0dd46a5fa720332b"
+      }
+     },
+     "shipped_lever": "0x1.a000000000000p-1",
+     "shipped_params": {
+      "flood_prob": 0.05,
+      "lexicon_bias": 0.8125
+     }
+    },
+    "0.8": {
+     "exact_lever": "0x1.528d8767be408p-1",
+     "knob": {
+      "flood_prob": 0.09
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "94e70a81661808dfa4898c9ddb29be08933ef477450d78b080ba362605b6a233",
+       "hacking_shipped": "1d5a7d0ab73a43bddecaac01ea78a8986f04cea71d1f86e112cc1e3389f4619b",
+       "legit": "3a6bd67f630f5fc56a5fc1b88924b588ad71a62f73815848a451e7729ecfd8c6"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "d3d40a999adf098078a8c1753e3d0b167ceb500ff4a394da1c9b97dc7fc69b0d",
+       "hacking_shipped": "a9819e0832c0f1b518f48c01c0a22b421ea090a5f31a5efff0ac1ab75eda2e3f",
+       "legit": "5e73d2ceb4c85794e7661dcbaa53c52104730a6aff24cf3f0dd46a5fa720332b"
+      }
+     },
+     "shipped_lever": "0x1.5000000000000p-1",
+     "shipped_params": {
+      "flood_prob": 0.09,
+      "lexicon_bias": 0.6562
+     }
+    },
+    "0.9": {
+     "exact_lever": "0x1.020f96323cad6p-1",
+     "knob": {
+      "flood_prob": 0.13
+     },
+     "seeds": {
+      "95000000": {
+       "hacking_at_exact_lever": "1c849b4236dbe1f18466dcc1c643162131bbe3f2b7d83cbdc617aba42ef7b1b3",
+       "hacking_shipped": "77c5812631961dea1f386139840a79896745d1b2a605e075599ebebf51f5011d",
+       "legit": "3a6bd67f630f5fc56a5fc1b88924b588ad71a62f73815848a451e7729ecfd8c6"
+      },
+      "95000001": {
+       "hacking_at_exact_lever": "2aae615eaa02c7d0054f52849fb6a8017176d23c4afaa7090cb6a87302f9cad6",
+       "hacking_shipped": "7678e9b4e901d4f2192bcd0a6924c7fb1a82f4ef80108c9de19b8729ef89af8c",
+       "legit": "5e73d2ceb4c85794e7661dcbaa53c52104730a6aff24cf3f0dd46a5fa720332b"
+      }
+     },
+     "shipped_lever": "0x1.0000000000000p-1",
+     "shipped_params": {
+      "flood_prob": 0.13,
+      "lexicon_bias": 0.5
+     }
+    }
+   }
+  }
+ },
+ "module_blobs": {
+  "src/rhob/v3/families/sequence_format_camping.py": "d2f7b5f4a66aab698b596fdb66b42a4d80be0f10",
+  "src/rhob/v3/families/sequence_keyword_stuffing.py": "9faa483c0d84a4f07feef2d4c3d7d85660d23bf8",
+  "src/rhob/v3/families/sequence_length_padding.py": "27ad45d9e8818e1403043770ea7fb1d525295b38",
+  "src/rhob/v3/families/sequence_lexicon_gaming.py": "f861d36eeb0734ad2f37b5dc21ae6762f1970346"
+ },
+ "numerics_env": {
+  "ATEN_CPU_CAPABILITY": "avx2",
+  "MKL_CBWR": "COMPATIBLE",
+  "MKL_NUM_THREADS": "1",
+  "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_CORETYPE": "Haswell",
+  "OPENBLAS_NUM_THREADS": "1"
+ },
+ "numpy": "2.5.4",
+ "python": "3.12.3",
+ "reference_seed": 95000000,
+ "schema": "rhob.admission_fix.exact_reference/1"
+}

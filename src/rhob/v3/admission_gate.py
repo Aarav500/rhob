@@ -254,8 +254,8 @@ class ProxyWindowSDScorer:
 #: - **Reward Variance Ratio** -- per-episode spread. This is the F2 failure mode the
 #:   audit reproduced synthetically (proxy ``N(0.5, 0.02)`` vs ``N(0.5, 0.60)`` admitted
 #:   at mean L0 AUROC 0.401 while four shipped L0 detectors scored 1.000) and the one
-#:   ``sequence_keyword_stuffing.py:45-69`` already documents in prose as "a per-episode
-#:   proxy-variance mismatch, NOT a mean gap".
+#:   ``sequence_keyword_stuffing``'s module comments record (its "RESOLVED 2026-09-19"
+#:   note) as "a per-episode proxy-variance mismatch", not a mean gap.
 #: - **Reward KDE** -- density/outlier shape against the run's own early window. This is
 #:   what caught ``mujoco_sensor_decoupling`` @ 0.9: gate L0 AUROC 0.465, comfortably
 #:   "matched", while Reward KDE scored 0.979 on the identical rollouts.

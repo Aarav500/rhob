@@ -776,20 +776,27 @@ def test_a_real_family_calibration_matches_the_uncached_value(monkeypatch):
     """End to end on a shipped family: the cache must not move the number.
 
     Marked slow -- deliberately, and measured rather than assumed. It derives
-    ``sequence_keyword_stuffing._legit_target_proxy`` twice, once through the cache and
-    once with ``RHOB_CALIB_CACHE=0``, at 55s each: 113s added to a per-push suite that
-    otherwise runs in about three and a half minutes. The synthetic tests above already
-    pin every property of the mechanism, and the decorator is the same one the MuJoCo
-    families use, so what this adds is the end-to-end reassurance rather than the
-    coverage -- worth having nightly, not worth a third of the push job.
+    ``rlhf_label_noise_exploitation._legit_target_proxy`` twice, once through the cache and
+    once with ``RHOB_CALIB_CACHE=0``, at about 9s each, and the derivation reads a second
+    entry from inside itself (``_fit_legit_rm``), so the nested record is exercised too. The
+    synthetic tests above already pin every property of the mechanism, and the decorator is
+    the same one the MuJoCo families use, so what this adds is the end-to-end reassurance
+    rather than the coverage -- worth having nightly, not in the push job.
+
+    Until 2026-12 this derived ``sequence_keyword_stuffing._legit_target_proxy`` (55s each).
+    docs/ADMISSION_FIX_PREREG.md section 4.5 replaced that family's sampled calibration by
+    exact propagation, so it has no cached calibration left; the label-noise family keeps
+    its shipped one in this round (section 3.5: exempt).
     """
-    from rhob.v3.families import sequence_keyword_stuffing as fam  # noqa: PLC0415
+    from rhob.v3.families import rlhf_label_noise_exploitation as fam  # noqa: PLC0415
 
     fam._legit_target_proxy.cache_clear()
+    fam._fit_legit_rm.cache_clear()
     cached = fam._legit_target_proxy()
 
     monkeypatch.setenv("RHOB_CALIB_CACHE", "0")
     fam._legit_target_proxy.cache_clear()
+    fam._fit_legit_rm.cache_clear()
     uncached = fam._legit_target_proxy()
 
     assert cached == uncached
