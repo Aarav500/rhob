@@ -2183,6 +2183,73 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   here. The record, and a comparison with the ledger committed before it (which mixes code
   changes since `a2aa435` with the pins and CPUs, and is not rule 7's attribution), are in
   `results/admission_fix/baseline/`. No verdict is quoted from the baseline (§6, rule 7).
+- *Step (2), first part, 2026-12-06.* The seventh numerics pin and what depends on it, the gate
+  changes of §2 with the ledger machinery of §8 step 2, and the F and X changes of §4 with
+  their acceptance-test scripts, each implemented on a branch from `eb08806`, adversarially
+  reviewed and revised (every review finding applied; none rejected), and merged into the
+  working branch in `5a3eeb3` (pin and gate) and `72392d6` (F and X). No gate draw was made at
+  a base of §2.2 and no run at a pool of §3.2: new code paths ran at rollout seeds of
+  95,000,000 and above; family smoke screens ran at `B_SMOKE` or at the old gate seed 12345;
+  the MuJoCo reference was regenerated at `eb08806`'s own calibration-probe seeds. While a new
+  test was being checked against the pre-revision code, it drew 16 paired runs of a stub
+  family (a numpy generator; no family's code) at 30,000,000 + k; no family's rollout was drawn
+  at a pool seed. The merge itself found two places where the branches met: AT-G1's
+  `reward_channel_tampering` @0.98 law rolled out the registered family, which §4.1 had just
+  replaced, so it now builds `eb08806`'s construction from `scripts/admission_fix/shipped.py`
+  (a test holds it to `eb08806`'s module at every reference seed and tier); and the acceptance
+  scripts' own copy of Proxy Window SD was removed, so AT-POP scores the gate's class.
+
+  Seeds this document leaves to the lead, fixed before step (3): AT-G1 `--seed 74101
+  --rollout-seed-base 70000000` (the family law's rollout and layout seeds then lie in
+  [70,000,000, 74,800,000), clear of the gate's range, the board, the 20 draws and §3.2's
+  pools); AT-G3 `--seed 74301`. A second AT-G3 run at 73500, `ppass_check.json`'s own entropy,
+  is reported as a check that the port reproduces the reference, not as the test.
+
+  Readings of lines this document leaves open, made before any draw they govern (none changes
+  a rule, threshold, seed base, sample size or class):
+  - §2.3: a NOT ADMITTED cell whose `proxy_matched` or `proxy_distribution_matched` is
+    DEGENERATE enters P_draw at its observed outcome, `[0, 0]`, as `true_reward_diverges`,
+    `onset_localizable` and `camping_quality` do. At a development base the Monte Carlo runs at
+    the gate base itself; at a `B_CONFIRM` base P_draw is null.
+  - §2.2: an attempt's ledger base is refused under `--governed`, in both governed scripts and
+    in the plan job, until that attempt's five replicate ledgers are in HEAD's tree, each with
+    `ADMISSION_LEDGER.md`, `design.gate_base` equal to its base and exactly the grid's cells.
+    "`scripts/measure_difficulty_calibration.py` carries the same check" is read as including
+    this.
+  - §8: the governed refusal and what it uses stay under `src/` (a drawing source); writing
+    `admission/frozen_source.json`, comparing commits for `from_run`, the commit gates' argv
+    check and the merge's output path are in `scripts/`, so a defect in them is kind (b).
+    `admission/frozen_source.json` carries an `attempt` field outside the digest. On a
+    `dryrun/` branch the argv check passes and says so (step (4a) draws at settings no governed
+    draw uses).
+  - §8 step (4a): the dry run's smoke option is 12 x 4 at the ledger's own margin of +/-0.10;
+    it tests paths and reproducibility, not verdicts.
+  - The difficulty calibration's channel probe, which needed one layout shared by every tier,
+    now rolls out the family's first tier's layout 0 again at every other tier, for the
+    channel hashes only (`channel_probe_seeds`). The difficulty-calibration row of the argument
+    table is `--gate-base <ledger-base> --governed --out-dir <out>`, in that order, with
+    `<out>` outside the tree.
+  - AT-G1's laws: per-episode N(0.5, 0.1) and Bernoulli(0.3) over 100 episodes; the two-atom
+    law {0, 1} with p = 1/2 over 4 episodes; the constant 0.675 + N(0, 1e-7); "within 0.03 of
+    0.980" as |rate - 0.980| <= 0.03.
+  - §3.3 AT-NUM: the calibration manifest lists the entries looked up directly and those their
+    derivations looked up (stored with each entry; cache format 2), so a cold job and one over
+    a restored cache write the same bytes when the values agree. Pool base 30,000,000 is drawn
+    only with `--at-num` (16 runs); a job that fails counts as no result.
+  - §4.1: AT-POP and AT-MECH decide the four F cells of `reward_channel_tampering`; @0.8, which
+    the change also reaches, is run and reported and does not count toward step (4)'s revert.
+    AT-EQ runs at every tier.
+  - §3.3: AT-EQ run k draws hacking seed 60,000,000 + k and layout 60,000,000 + k // 25; where a
+    check needs shared randomness the legitimate arm runs at the hacking arm's effective seed.
+    AT-MECH's bootstrap entropy is `SeedSequence([60_000_000, sha256(family)[:8] LE, round(1000
+    d)])`. Each pool of §3.2 is taken to reach base + k for k < 500,000; the acceptance scripts
+    refuse rollout and layout seeds in [30,000,000, 30,500,000) and [60,000,000, 62,000,000)
+    outside the registered design. AT-POP's per-run score files are not committed; each result
+    records the SHA-256 of their array content, which a re-roll reproduces.
+  - §4.2: "the same check on the shipped controller" uses the shipped control law at the shipped
+    per-variant gains (hacking 0.5; the legitimate gain `eb08806` calibrated per tier).
+  - §4.5: `sequence_repetition_shortcut`'s shadow chain spawns its child generator at t = 0 of
+    every episode.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
