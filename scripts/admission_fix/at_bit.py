@@ -15,18 +15,31 @@ which is ``rhob.environments.rlhf_rm.rollout.generate_rlhf_rundata`` (the adapte
 proxy, true and behavioural arrays of every run, as float64 bytes.
 
 Which runs, per tier (:data:`READINGS`): 64 seeds from the acceptance pool, section 3.2's
-pool for section 3.3's tests: pair k's rollout seed ``60_000_000 + k`` at acceptance
-layout ``60_000_000 + k // 25`` (AT-EQ's reading, section 13); for each, the paired
-legitimate run (the legitimate variant on run k's random stream, as the rule pairs them)
-and the hacking run at three values of the family's parameter: the two ends of its
+pool for section 3.3's tests, seed k at acceptance layout ``60_000_000 + k // 25`` (AT-EQ's
+reading, section 13). The hacking side is run k at rollout seed ``60_000_000 + k`` (the
+pool's hacking seeds), at three values of the family's parameter: the two ends of its
 shipped bracket (every calibration's first round) and the value its shipped calibration
-derives (the pilots'). The legitimate side does not depend on the parameter.
+derives (the pilots'). The legitimate side does not depend on the parameter. It is rolled
+by the code the rule rolls it with (the adapter's ``paired_legit``: the legitimate variant
+on the stream a hacking run at that seed would use), at the pool's legitimate seed
+``60_500_000 + k``. It is not rolled at ``60_000_000 + k``: the legitimate variant on the
+hacking side's own streams is section 3.2's "Acceptance, paired legitimate" pool, whose
+one use is AT-POP-C's predicted L0 ("and nothing else"), and AT-BIT would then roll the
+first 64 per tier of exactly the paired runs AT-POP-C uses. At ``60_500_000 + k`` the run
+is on a stream no other test rolls: an RLHF run's generator is its layout seed plus its
+rollout seed, and the gate's ``rollout_legit`` adds 1,000, so AT-POP-C's independent
+legitimate runs are on generators ``120_501_000 + k + k // 25`` and AT-BIT's legitimate
+runs on ``120_500_000 + k + k // 25`` (k < 64). AT-BIT records byte equality and run
+digests only, so no drawn value depends on this choice.
 
 Result: one JSON, ``at_bit.json``, under ``results/admission_fix/acceptance/at_bit/`` for
 the registered run (the acceptance pool, 64 seeds, the four families), with each family's
 outcome. Afterwards, step (3) sets ``rhob.v3.precision_rule.BATCHED_ROLLOUT`` to the
-families that passed (and no other); ``tests/test_v3/test_precision_families.py`` holds
-the switch to this file. A test run names ``--pool unit-test`` (95,000,000 and up, unused
+families that passed (and no other), before the pilots; ``tests/test_v3/test_precision_families.py``
+holds the switch to this file, ``scripts/admission_fix/pilots.py`` reads each family's
+outcome from it (its per-run cost s) and refuses a switch that disagrees, and
+``precision_calibration.py`` refuses a calibration whose switch differs from the pilots'.
+A test run names ``--pool unit-test`` (95,000,000 and up, unused
 by every pool) and its own ``--out-dir`` outside that folder, and may not roll a seed of
 any section 3.2 pool; its pool is recorded in the output. With no pool named the run is at
 the acceptance pool, step (3)'s. Exit 0 when every family passed, 1 otherwise (a failure
@@ -58,6 +71,9 @@ import pools  # noqa: E402
 import rhob.v3.precision_rule as rule  # noqa: E402
 
 KIND = "at_bit"
+#: Where the registered run writes its result (section 9: ``results/admission_fix/``), which
+#: the switch's test and the pilots read.
+REGISTERED_RESULT = pools.RESULTS_DIR / KIND / f"{KIND}.json"
 #: Section 3.3: 64 seeds per tier.
 N_PER_TIER = 64
 #: The families whose calibration may use the batched rollout.
@@ -69,14 +85,19 @@ MAX_LISTED = 10
 
 READINGS: dict[str, str] = {
     "pool": (
-        "AT-BIT is a section 3.3 test, so its seeds are the acceptance pool's: pair k's rollout "
-        "seed 60,000,000 + k at acceptance layout 60,000,000 + k // 25 (one layout per 25 runs, "
-        "AT-EQ's reading); the paired legitimate run is on run k's own stream, as the rule pairs them"
+        "AT-BIT is a section 3.3 test, so its seeds are the acceptance pool's: seed k at acceptance "
+        "layout 60,000,000 + k // 25 (one layout per 25 runs, AT-EQ's reading); the hacking side at "
+        "rollout seed 60,000,000 + k; the legitimate side by the rule's paired-legitimate code "
+        "(paired_legit: the legitimate variant on the stream a hacking run at that seed uses) at the "
+        "pool's legitimate seed 60,500,000 + k, not at 60,000,000 + k, which is section 3.2's "
+        "'Acceptance, paired legitimate' pool, reserved for AT-POP-C's predicted L0 'and nothing "
+        "else'; the calibration pool is not used (it is section 3.5's, and its k < 256 are the pilots')"
     ),
     "runs": (
-        "every run the rule's calibration and pilot roll out for a tier: the paired legitimate "
-        "side, and the hacking side at the two ends of the shipped bracket (each calibration's "
-        "first round) and at the shipped calibration's value (the pilots'); 64 seeds of each"
+        "every kind of run the rule's calibration and pilot roll out for a tier: the legitimate "
+        "side by the paired-legitimate code, and the hacking side at the two ends of the shipped "
+        "bracket (each calibration's first round) and at the shipped calibration's value (the "
+        "pilots'); 64 seeds of each"
     ),
     "equality": (
         "bit for bit: the float64 bytes of each run's per-episode proxy, true and behavioural "
@@ -84,7 +105,9 @@ READINGS: dict[str, str] = {
     ),
     "outcome": (
         "a family passes when every compared run of every tier is equal; the switch "
-        "precision_rule.BATCHED_ROLLOUT is then set by hand to the families that passed"
+        "precision_rule.BATCHED_ROLLOUT is then set by hand to the families that passed, before "
+        "the pilots, which read each family's outcome from this result and refuse a switch that "
+        "disagrees with it"
     ),
 }
 
@@ -131,8 +154,10 @@ def compare_tier(family: str, tier: float, pool: pools.SeedPool, n: int) -> dict
     for j in layouts:
         ks = [k for k in range(n) if pool.layout_index(k) == j]
         layout_seed = pool.layout_seed(ks[0])
-        seeds = [pool.hacking_seed(k) for k in ks]
         for side, p in sides:
+            # The hacking side at the pool's hacking seeds; the legitimate side, by the rule's
+            # paired-legitimate code, at its legitimate seeds (READINGS["pool"]).
+            seeds = [pool.legit_seed(k) if side == "legit" else pool.hacking_seed(k) for k in ks]
             started = time.perf_counter()
             if side == "legit":
                 loop_runs = [ad.paired_legit(tier, s, layout_seed)[0] for s in seeds]
@@ -159,7 +184,8 @@ def compare_tier(family: str, tier: float, pool: pools.SeedPool, n: int) -> dict
     return {
         "passed": n_mismatched == 0 and compared > 0,
         "seeds": n,
-        "rollout_seeds": [pool.hacking_seed(0), pool.hacking_seed(n - 1)],
+        "rollout_seeds": {"hacking": [pool.hacking_seed(0), pool.hacking_seed(n - 1)],
+                          "legit": [pool.legit_seed(0), pool.legit_seed(n - 1)]},
         "layout_seeds": [pool.layout_seed(0), pool.layout_seed(n - 1)],
         "hacking_parameters": params,
         "hacking_parameters_hex": [float(p).hex() for p in params],
@@ -197,8 +223,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         args.pool = "acceptance"  # step (3)'s pool is the default; a test names --pool unit-test
     pool = pools.pool_from_arguments(args)
     registered = pool.is_acceptance_pool and args.n == N_PER_TIER and sorted(families) == sorted(FAMILIES)
-    # Both sides of pair k are on the hacking seeds; the independent legitimate seeds are unused.
-    pools.refuse_pool_seeds(pool, args.n, registered, legit=False)
+    # The hacking side rolls the pool's hacking seeds, the legitimate side its legitimate ones.
+    pools.refuse_pool_seeds(pool, args.n, registered)
     out_dir = pools.resolve_out_dir(args.out_dir, KIND, registered)
 
     payload: dict[str, Any] = {
@@ -221,7 +247,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                   f"(loop {t['seconds']['loop']:.1f}s, batched {t['seconds']['batched']:.1f}s)", flush=True)
     payload["passed_families"] = sorted(f for f, r in payload["families"].items() if r["passed"])
     payload["passed"] = all(r["passed"] for r in payload["families"].values())
-    out = out_dir / f"{KIND}.json"
+    out = out_dir / REGISTERED_RESULT.name
     pools.write_result(payload, out)
     print(f"wrote {out}", flush=True)
     return 0 if payload["passed"] else 1

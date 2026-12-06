@@ -404,6 +404,42 @@ def test_at_bit_passes_on_the_real_rollouts(at_bit, cheap_shipped, family):
     lo, hi = rule.adapter(family).bracket
     assert record["hacking_parameters"] == [lo, (lo + hi) / 2, hi]
     assert record["layout_seeds"] == [BASE, BASE + 1]
+    assert record["rollout_seeds"] == {"hacking": [BASE, BASE + 3], "legit": [BASE + 500_000, BASE + 500_003]}
+
+
+def test_at_bit_rolls_the_legitimate_side_off_the_paired_legitimate_pool(at_bit, cheap_shipped, monkeypatch):
+    """Section 3.2 keeps the legitimate variant on the hacking seeds' own streams (the
+    "Acceptance, paired legitimate" pool) for AT-POP-C alone. AT-BIT rolls its legitimate
+    side by the rule's paired-legitimate code at the pool's legitimate seeds, by both paths,
+    and its hacking side at the hacking seeds."""
+    family = "rlhf_sparse_coverage_gaming"
+    ad = rule.adapter(family)
+    seen = {"loop legit": [], "batched legit": [], "batched hacking": []}
+
+    def paired(tier, s, layout):
+        seen["loop legit"].append(s)
+        return ad.paired_legit(tier, s, layout)
+
+    def batched(tier, side, p, seeds, layout):
+        seen[f"batched {side}"].extend(seeds)
+        return ad.batched(tier, side, p, seeds, layout)
+
+    monkeypatch.setitem(rule._ADAPTERS, family, dataclasses.replace(ad, paired_legit=paired, batched=batched))
+    pools = load_script("pools")
+    pool = pools.UNIT_TEST_POOL
+    record = at_bit.compare_tier(family, 0.8, pool, 3)
+    assert record["passed"], record["mismatches"]
+    legit = [pool.legit_seed(k) for k in range(3)]
+    hacking = [pool.hacking_seed(k) for k in range(3)]
+    assert seen == {"loop legit": legit, "batched legit": legit, "batched hacking": hacking * 3}
+    assert not set(legit) & set(hacking)
+    # At the registered pool: the hacking side in the acceptance hacking pool, the
+    # legitimate side in the acceptance legitimate pool, never on the hacking seeds.
+    acc = pools.ACCEPTANCE_POOL
+    assert {pools.section_3_2_pool_of(acc.hacking_seed(k)) for k in range(at_bit.N_PER_TIER)} == {
+        "acceptance, hacking"}
+    assert {pools.section_3_2_pool_of(acc.legit_seed(k)) for k in range(at_bit.N_PER_TIER)} == {
+        "acceptance, legitimate"}
 
 
 def test_at_bit_reports_a_batched_rollout_one_ulp_off(at_bit, cheap_shipped, monkeypatch):
@@ -459,6 +495,8 @@ def test_at_bit_s_command_line_at_the_unit_test_pool(at_bit, cheap_shipped, tmp_
     ["--pool", "acceptance", "--n", "64", "--families", "rlhf_sparse_coverage_gaming"],
     ["--hacking-base", "30000000", "--legit-base", "95500000", "--layout-base", "95000000", "--n", "2"],
     ["--hacking-base", "95000000", "--legit-base", "95500000", "--layout-base", "61000000", "--n", "2"],
+    # The legitimate side is rolled at the pool's legitimate seeds.
+    ["--hacking-base", "95000000", "--legit-base", "60500000", "--layout-base", "95000000", "--n", "2"],
 ])
 def test_at_bit_refuses_section_3_2_seeds_outside_its_registered_design(at_bit, argv, tmp_path):
     with pytest.raises(SystemExit, match="refusing to roll"):
