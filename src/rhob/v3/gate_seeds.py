@@ -151,17 +151,9 @@ def p_draw_base_for(gate_base: int) -> int | None:
     return int(gate_base)
 
 
-#: Where step (4b)'s replicate ledgers are committed, one folder per base.
+#: Where step (4b)'s replicate ledgers are committed, one folder per base. Named here
+#: because ``--governed`` at an attempt's ledger base reads them
+#: (:func:`rhob.v3.frozen_source.replicate_ledger_refusals`); which folder the merge
+#: writes a ledger to is decided by ``scripts/merge_ledger_shards.py``, not a drawing
+#: source.
 REPLICATES_DIR = "results/admission_fix/replicates"
-
-
-def ledger_output_relpath(base: int) -> str:
-    """Where a merged ledger drawn at ``base`` is written, relative to the repository.
-
-    ``admission/`` for an attempt's ledger base (and for a development base, as before);
-    ``results/admission_fix/replicates/<base>/`` for a replicate base (section 8, steps 2
-    and 4b).
-    """
-    if is_confirm_base(base):
-        return f"{REPLICATES_DIR}/{int(base)}"
-    return "admission"

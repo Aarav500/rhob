@@ -84,8 +84,10 @@ The governed bases -- ``B_LEDGER`` (73100), ``B_CONFIRM_1..5`` (73001-73005) and
 attempt-2 and attempt-3 counterparts -- are refused unless ``--governed`` is passed, and
 ``--governed`` refuses unless the tree is clean, its drawing-source digest equals
 ``admission/frozen_source.json``'s, the process runs under the pins that file records and
-numpy reports exactly ``["X86_V3"]``, the base is one of the frozen attempt's, and the
-command line is the argument table's ledger-shard row, one cell per run::
+numpy reports exactly ``["X86_V3"]``, the base is one of the frozen attempt's, the
+command line is the argument table's ledger-shard row, one cell per run, and, at an
+attempt's ledger base, that attempt's five replicate ledgers are committed under
+``results/admission_fix/replicates/<base>/``::
 
     python scripts/admission_ledger.py --families F --difficulties D --gate-base B \
         --governed --out-dir DIR
@@ -145,16 +147,15 @@ from rhob.v3.gate_seeds import (  # noqa: E402
     GOVERNED_BASES,
     NON_GATE_BASES,
     gate_seed_record,
-    ledger_output_relpath,
     p_draw_base_for,
 )
 from rhob.v3.pass_probability import p_draw  # noqa: E402
 from rhob.v3.provenance import provenance_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
-#: Where a ledger at an attempt's ledger base (and at any development base) is written;
-#: a replicate ledger goes to ``results/admission_fix/replicates/<base>/``
-#: (:func:`rhob.v3.gate_seeds.ledger_output_relpath`).
+#: Where a run without ``--out-dir`` writes. A governed run always names its
+#: ``--out-dir`` (the argument table's row has it), so this is a development run's
+#: default; where a merged ledger lands by base is ``scripts/merge_ledger_shards.py``'s.
 DEFAULT_OUT_DIR = _REPO_ROOT / "admission"
 
 #: This script's path in the argument table's ledger-shard row.
@@ -807,8 +808,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--out-dir",
         type=Path,
         default=None,
-        help="artifact directory (default: admission/, or results/admission_fix/replicates/"
-        "<base>/ at a replicate base)",
+        help="artifact directory (default: admission/; a governed run names it, as the "
+        "argument table's row does)",
     )
     p.add_argument("--quiet", action="store_true", help="suppress per-cell progress")
     p.add_argument(
@@ -915,7 +916,8 @@ def check_base(args: argparse.Namespace, names: list[str], difficulties: list[fl
     elif not any(abs(difficulties[0] - d) < 1e-9
                  for d in FamilyRegistry.get(names[0]).default_difficulties()):
         problems.append(f"{names[0]} @ {difficulties[0]} is not a cell of the grid")
-    return problems + frozen_source.governed_refusals(argv, "ledger-shard", base)
+    return problems + frozen_source.governed_refusals(argv, "ledger-shard", base,
+                                                      grid=ledger_grid())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -956,8 +958,7 @@ def main(argv: list[str] | None = None) -> int:
         min_seeds_per_layout=args.min_seeds_per_layout,
         gate_base=args.gate_base,
     )
-    out_dir = (args.out_dir if args.out_dir is not None
-               else _REPO_ROOT / ledger_output_relpath(args.gate_base))
+    out_dir = args.out_dir if args.out_dir is not None else _REPO_ROOT / "admission"
 
     if not args.quiet:
         print(

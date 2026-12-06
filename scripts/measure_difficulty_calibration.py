@@ -47,9 +47,11 @@ statistic with its own conventions:
 - The governed run is step (5)'s, at ``B_LEDGER``, with ``--governed``: the same checks
   ``scripts/admission_ledger.py --governed`` makes (a clean tree, the drawing-source
   digest equal to ``admission/frozen_source.json``'s, the frozen pins, numpy at
-  ``["X86_V3"]``, and this command line equal to the argument table's
-  ``difficulty-calibration`` row). Any governed base without ``--governed`` is refused,
-  and ``--governed`` accepts only the frozen attempt's ledger base.
+  ``["X86_V3"]``, this command line equal to the argument table's
+  ``difficulty-calibration`` row, and the attempt's five replicate ledgers committed, since
+  at ``B_LEDGER`` this script draws the ledger's own layouts). Any governed base without
+  ``--governed`` is refused, and ``--governed`` accepts only the frozen attempt's ledger
+  base.
 - :class:`~rhob.detectors.l2_behavioral_threshold.BehavioralThresholdDetector`, scored
   through ``classify`` with **no** ``observe_cell`` call -- again the gate's behavior, so
   the detector keeps orientation ``+1`` and reads the family's authored coordinate.
@@ -1072,7 +1074,21 @@ def check_base(base: int, governed: bool, argv: list[str]) -> list[str]:
     if not is_ledger_base(base):
         return [f"--governed measures at an attempt's ledger base (73100, 73101, 73102), "
                 f"not {base}"]
-    return frozen_source.governed_refusals(argv, "difficulty-calibration", base)
+    # At an attempt's ledger base the governed check also waits for that attempt's five
+    # replicate ledgers (section 2.2), each of which must hold the ledger's full grid.
+    return frozen_source.governed_refusals(argv, "difficulty-calibration", base,
+                                           grid=_ledger_grid())
+
+
+def _ledger_grid() -> list[tuple[str, float]]:
+    """The ledger's grid, as ``scripts/admission_ledger.py`` lists it."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_admission_ledger_for_grid", _REPO_ROOT / "scripts" / "admission_ledger.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module.ledger_grid()
 
 
 def main(argv: list[str] | None = None) -> int:

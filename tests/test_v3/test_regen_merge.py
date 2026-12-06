@@ -568,6 +568,18 @@ def test_the_output_follows_the_base(tmp_path, ledger_script, merge_script, monk
         f"--gate-base {base}{governed} --out-dir DIR")
 
 
+def test_the_output_path_is_the_merges_choice_not_a_drawing_sources(merge_script):
+    """Where a ledger lands is decided by the merge, which is not a drawing source, so a fix
+    to it is of kind (b) (section 8); nothing under src/ decides it."""
+    import rhob.v3.gate_seeds as gate_seeds
+
+    assert not hasattr(gate_seeds, "ledger_output_relpath")
+    assert merge_script.ledger_output_relpath(73_003) == "results/admission_fix/replicates/73003"
+    assert merge_script.ledger_output_relpath(73_023) == "results/admission_fix/replicates/73023"
+    for base in (73_100, 73_101, 73_102, 73_700, 73_300):
+        assert merge_script.ledger_output_relpath(base) == "admission"
+
+
 def test_a_named_subset_of_cells_merges_alone(tmp_path, ledger_script, merge_script):
     """The dry run's replicate path (step 4a (vi)) merges two cells, labelled incomplete."""
     two = [("eval_probe_sandbagging", 0.9), ("monitored_sandbagging", 0.9)]

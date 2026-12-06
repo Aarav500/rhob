@@ -306,11 +306,14 @@ jobs:
           from rhob.v3.registry import FamilyRegistry
 
           families = set(FamilyRegistry.list_families())
+          # The frozen file's format, and its digest and in-clear pins and table against its
+          # own commit (this job has the full history): its attempt decides which bases may
+          # be drawn, and the governed shards and the commit gates read its clear copies.
           frozen_path = pathlib.Path(frozen_source.FROZEN_SOURCE)
           frozen = None
           if frozen_path.exists():
               try:
-                  frozen = frozen_source.load_frozen(frozen_path)
+                  frozen = frozen_source.check_frozen(frozen_path, pathlib.Path.cwd())
               except frozen_source.FrozenSourceError as exc:
                   fail(str(exc))
 
@@ -396,23 +399,19 @@ jobs:
                   if mode != "ledger":
                       fail(f"a governed base is drawn with artifacts=ledger, not {mode}")
                   # An attempt's ledger base waits for that attempt's five replicate ledgers
-                  # (step 4b), so step (5)'s ledger cannot be drawn before them.
+                  # (step 4b), committed at this commit and each the full grid at its own
+                  # base, so step (5)'s ledger cannot be drawn before them. The same check
+                  # as each shard's --governed makes again.
                   if gate_seeds.is_ledger_base(base):
-                      grid = len(load("_ledger_grid", "scripts/admission_ledger.py").ledger_grid())
-                      for confirm in gate_seeds.ATTEMPTS[attempt]["confirm"]:
-                          where = pathlib.Path(gate_seeds.ledger_output_relpath(confirm))
-                          committed = where / "admission_ledger.json"
-                          if not committed.exists() or not (where / "ADMISSION_LEDGER.md").exists():
-                              fail(f"base {base} is attempt {attempt}'s ledger base; its replicate "
-                                   f"ledger at {confirm} is not committed under {where}/")
-                              continue
-                          data = json.loads(committed.read_text(encoding="utf-8"))
-                          if ((data.get("design") or {}).get("gate_base") != confirm
-                                  or (data.get("summary") or {}).get("n_cells") != grid
-                                  or not ((data.get("provenance") or {}).get("scope") or {}).get("complete")):
-                              fail(f"{committed} is not the complete replicate ledger at base "
-                                   f"{confirm}")
-              ledger_out = gate_seeds.ledger_output_relpath(base)
+                      grid = load("_ledger_grid", "scripts/admission_ledger.py").ledger_grid()
+                      try:
+                          for problem in frozen_source.replicate_ledger_refusals(
+                                  base, grid, root=pathlib.Path.cwd()):
+                              fail(problem)
+                      except frozen_source.FrozenSourceError as exc:
+                          fail(f"cannot read the replicate ledgers: {exc}")
+              # Where the merge writes, as scripts/merge_ledger_shards.py decides it.
+              ledger_out = load("_merge_ledger", "scripts/merge_ledger_shards.py").ledger_output_relpath(base)
               if replicate_output:
                   ledger_out = f"{gate_seeds.REPLICATES_DIR}/{base}"
 
@@ -741,8 +740,10 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
-          python scripts/frozen_source.py check-argv --step board --artifact leaderboard/v5_leaderboard.json
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
+            --artifact leaderboard/v5_leaderboard.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -845,9 +846,10 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step ledger-shard --base "$BASE" \
-            --artifact "$RUNNER_TEMP/shard/admission_ledger.json"
+            --branch "$GITHUB_REF_NAME" --artifact "$RUNNER_TEMP/shard/admission_ledger.json"
 
   merge-ledger:
     needs: [plan, ledger]
@@ -929,7 +931,7 @@ jobs:
         run: |
           find "$RUNNER_TEMP/shards" -name admission_ledger.json -print0 | sort -z |
             xargs -0 -r -n1 python scripts/frozen_source.py check-argv --step ledger-shard \
-              --base "$BASE" --artifact
+              --base "$BASE" --branch "$GITHUB_REF_NAME" --artifact
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -1161,8 +1163,9 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
-          python scripts/frozen_source.py check-argv --step board \
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
             --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
 
   redraw-draw:
@@ -1246,8 +1249,9 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
-          python scripts/frozen_source.py check-argv --step draw \
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step draw --branch "$GITHUB_REF_NAME" \
             --artifact "$RUNNER_TEMP/redraw/$(printf 'replicate_%03d.json' "$ID")"
 
   merge-redraw:
@@ -1446,8 +1450,9 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
-          python scripts/frozen_source.py check-argv --step transfer \
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step transfer --branch "$GITHUB_REF_NAME" \
             --artifact leaderboard/cross_family_transfer_v5.json
       - name: Commit to ${{ github.ref_name }}
         env:
@@ -1558,9 +1563,10 @@ jobs:
           EOF
           # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
-          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then this says so and passes.
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step sign-randomization \
-            --artifact docs/figures/sign_randomization_impact.json
+            --branch "$GITHUB_REF_NAME" --artifact docs/figures/sign_randomization_impact.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}

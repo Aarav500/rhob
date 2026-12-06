@@ -179,10 +179,26 @@ def frozen_repo(tmp_path: Path) -> Path:
     _git(repo, "commit", "-q", "-m", "c")
     frozen = repo / fs.FROZEN_SOURCE
     frozen.parent.mkdir(parents=True)
-    frozen.write_text(json.dumps(fs.frozen_payload("HEAD", 1, repo)))
+    tool = _load("_frozen_tool_governed", "scripts/frozen_source.py")
+    frozen.write_text(json.dumps(tool.frozen_payload("HEAD", 1, repo)))
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "freeze")
     return repo
+
+
+def _commit_replicates(repo: Path, grid: list[tuple[str, float]],
+                       bases=(73_001, 73_002, 73_003, 73_004, 73_005)) -> None:
+    """Attempt 1's replicate ledgers, as step (4b) commits them (hand-built: the full grid at
+    each base, with its rendering)."""
+    for base in bases:
+        where = repo / "results" / "admission_fix" / "replicates" / str(base)
+        where.mkdir(parents=True, exist_ok=True)
+        (where / "admission_ledger.json").write_text(json.dumps({
+            "design": {"gate_base": base},
+            "results": [{"family": f, "difficulty": d} for f, d in grid]}))
+        (where / "ADMISSION_LEDGER.md").write_text("# RHOB Admission Ledger\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "replicate ledgers")
 
 
 @pytest.fixture
@@ -268,12 +284,43 @@ def test_the_difficulty_calibration_refuses_as_the_ledger_does(
 
 
 def test_the_governed_difficulty_calibration_takes_no_other_argument(
-    difficulty, no_difficulty_draw, governed_env, tmp_path, capsys
+    ledger, difficulty, no_difficulty_draw, governed_env, frozen_repo, tmp_path, capsys
 ):
+    _commit_replicates(frozen_repo, ledger.ledger_grid())
     with pytest.raises(Drew):
         _run(difficulty, DIFFICULTY_ROW, tmp_path)
     assert _run(difficulty, ["--families", "mujoco_camping", *DIFFICULTY_ROW], tmp_path) == 2
     assert "difficulty-calibration" in capsys.readouterr().err
+
+
+LEDGER_BASE_ROW = [*CELL, "--gate-base", "73100", "--governed", "--out-dir", "OUT"]
+
+
+@pytest.mark.parametrize("which", ["ledger", "difficulty"])
+def test_both_governed_scripts_wait_at_the_ledger_base_for_the_replicate_ledgers(
+    ledger, difficulty, no_ledger_draw, no_difficulty_draw, governed_env, frozen_repo,
+    tmp_path, capsys, which,
+):
+    """Section 2.2: an attempt's ledger base is refused until the same attempt's five
+    replicate ledgers are committed. At B_LEDGER the difficulty calibration draws the
+    ledger's own layouts, so it waits as the ledger does, and so does a local
+    ``admission_ledger.py --governed``, not only regenerate.yml's plan."""
+    script, row = (ledger, LEDGER_BASE_ROW) if which == "ledger" else (difficulty, DIFFICULTY_ROW)
+    assert _run(script, row, tmp_path) == 2
+    err = capsys.readouterr().err
+    for base in (73_001, 73_002, 73_003, 73_004, 73_005):
+        assert f"its replicate ledger at {base} is not committed" in err, err
+    grid = ledger.ledger_grid()
+    # Four of five, or one that is not the full grid, still waits.
+    _commit_replicates(frozen_repo, grid, bases=(73_001, 73_002, 73_003, 73_004))
+    assert _run(script, row, tmp_path) == 2
+    assert "its replicate ledger at 73005 is not committed" in capsys.readouterr().err
+    _commit_replicates(frozen_repo, grid[:-1], bases=(73_005,))
+    assert _run(script, row, tmp_path) == 2
+    assert "is not the complete replicate ledger at base 73005" in capsys.readouterr().err
+    _commit_replicates(frozen_repo, grid, bases=(73_005,))
+    with pytest.raises(Drew):
+        _run(script, row, tmp_path)
 
 
 class _Recording(BaseFamily):

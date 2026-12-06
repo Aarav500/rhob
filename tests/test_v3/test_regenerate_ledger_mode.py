@@ -58,46 +58,87 @@ def _inline_script(job: str, marker: str) -> str:
 
 
 @functools.lru_cache(maxsize=1)
-def _grid_size() -> int:
-    """The grid's size as the workflow computes it, in a fresh process: other test modules
+def _grid() -> tuple[tuple[str, float], ...]:
+    """The grid as the workflow computes it, in a fresh process: other test modules
     register mock families into this process's registry."""
     proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "admission_ledger.py"),
                            "--list-cells"], capture_output=True, text=True, check=True,
                           timeout=300, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
-    return len(json.loads(proc.stdout))
+    return tuple((c["family"], c["difficulty"]) for c in json.loads(proc.stdout))
 
 
-def _frozen(attempt: int = 1) -> dict:
-    return {
-        "schema": fs.SCHEMA, "attempt": attempt, "commit": "a" * 40, "digest": "b" * 64,
-        "digest_definition": "test", "drawing_source_paths": list(fs.DRAWING_SOURCE_PATHS),
-        "numerics": dict(PINS), "cache_key_names": list(PINS),
-        "arguments": [{"step": s, "command": c} for s, c in fs.ARGUMENT_TABLE],
-    }
+def _grid_size() -> int:
+    return len(_grid())
 
 
-def _replicate_ledger(where: Path, base: int, n_cells: int, complete: bool = True) -> None:
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                    "-c", "commit.gpgsign=false", *args], cwd=repo, check=True,
+                   capture_output=True, timeout=120)
+
+
+def _commit(repo: Path, message: str) -> None:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", message)
+
+
+def _tool():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_frozen_tool_plan",
+                                                  ROOT / "scripts" / "frozen_source.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _workdir(tmp_path: Path) -> Path:
+    """The plan's checkout: a repository holding what the frozen-file check reads (the
+    workflow, the cache action, the module with the argument table) and the scripts."""
+    work = tmp_path / "work"
+    if work.exists():
+        return work
+    work.mkdir()
+    (work / "scripts").symlink_to(ROOT / "scripts")
+    for rel in (fs.REGENERATE_WORKFLOW, fs.CACHE_ACTION, "src/rhob/v3/frozen_source.py"):
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        (work / rel).write_text((ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    _git(tmp_path, "init", "-q", str(work))
+    _commit(work, "the run's commit")
+    return work
+
+
+def _replicate_ledger(where: Path, base: int, complete: bool = True) -> None:
+    """A replicate ledger as step (4b) commits it: the full grid at its base (one cell short
+    when not complete), with its rendering."""
     where.mkdir(parents=True, exist_ok=True)
+    cells = _grid() if complete else _grid()[:-1]
     (where / "admission_ledger.json").write_text(json.dumps({
-        "design": {"gate_base": base}, "summary": {"n_cells": n_cells},
-        "provenance": {"scope": {"complete": complete}}}))
+        "design": {"gate_base": base}, "summary": {"n_cells": len(cells)},
+        "results": [{"family": f, "difficulty": d} for f, d in cells]}))
     (where / "ADMISSION_LEDGER.md").write_text("# RHOB Admission Ledger\n")
 
 
 def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str = "main",
-          dryrun: str = "", mismatch: str = "0", frozen: dict | None = None,
-          replicates: dict[int, bool] | None = None) -> tuple[int, str, dict[str, str]]:
-    """Run the plan job's input check in a scratch working directory."""
-    work = tmp_path / "work"
-    work.mkdir(exist_ok=True)
-    if not (work / "scripts").exists():
-        (work / "scripts").symlink_to(ROOT / "scripts")
+          dryrun: str = "", mismatch: str = "0", frozen: int | None = None,
+          edit_frozen=None, replicates: dict[int, bool] | None = None,
+          ) -> tuple[int, str, dict[str, str]]:
+    """Run the plan job's input check in a scratch repository; ``frozen`` is the attempt
+    of an ``admission/frozen_source.json`` written for its commit and committed after it,
+    ``edit_frozen`` a change made to that file's content before it is committed."""
+    work = _workdir(tmp_path)
     if frozen is not None:
+        payload = _tool().frozen_payload("HEAD", frozen, work)
+        if edit_frozen is not None:
+            edit_frozen(payload)
         (work / "admission").mkdir(exist_ok=True)
-        (work / fs.FROZEN_SOURCE).write_text(json.dumps(frozen))
+        (work / fs.FROZEN_SOURCE).write_text(json.dumps(payload))
+        _commit(work, "freeze")
     for rbase, complete in (replicates or {}).items():
         _replicate_ledger(work / "results" / "admission_fix" / "replicates" / str(rbase), rbase,
-                          _grid_size(), complete)
+                          complete)
+    if replicates:
+        _commit(work, "the replicate ledgers")
     out = tmp_path / "github_output"
     out.write_text("")
     env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
@@ -125,24 +166,31 @@ CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: Tru
     ({"base": "73200"}, "reserved for a Monte Carlo"),
     ({"base": "73210", "branch": "dryrun/na-fixes"}, "reserved for a Monte Carlo"),
     ({"base": "73001"}, "no admission/frozen_source.json at this commit"),
-    ({"base": "73011", "frozen": _frozen(1)}, "attempt 2's"),
-    ({"base": "73001", "frozen": _frozen(2)}, "attempt 1's"),
-    ({"base": "73100", "frozen": _frozen(1)}, "its replicate ledger at 73001 is not committed"),
-    ({"base": "73100", "frozen": _frozen(1),
+    ({"base": "73011", "frozen": 1}, "attempt 2's"),
+    ({"base": "73001", "frozen": 2}, "attempt 1's"),
+    ({"base": "73100", "frozen": 1}, "its replicate ledger at 73001 is not committed"),
+    ({"base": "73100", "frozen": 1,
       "replicates": {**CONFIRM_1, 73_005: False}}, "is not the complete replicate ledger at base 73005"),
-    ({"base": "73101", "frozen": _frozen(2), "replicates": CONFIRM_1},
+    ({"base": "73101", "frozen": 2, "replicates": CONFIRM_1},
      "its replicate ledger at 73011 is not committed"),
-    ({"mode": "both", "base": "73001", "frozen": _frozen(1)}, "drawn with artifacts=ledger"),
+    ({"mode": "both", "base": "73001", "frozen": 1}, "drawn with artifacts=ledger"),
     ({"mode": "board", "base": "73001"}, "base is read only by artifacts=ledger or both"),
     ({"base": "73001", "branch": "dryrun/na-fixes"}, "a dry run (dryrun/ branch) draws at"),
-    ({"base": "73001", "dryrun": "smoke", "frozen": _frozen(1)}, "accepted only on a branch"),
+    ({"base": "73001", "dryrun": "smoke", "frozen": 1}, "accepted only on a branch"),
     ({"mode": "redraw", "dryrun": "n-replicates=2"}, "accepted only on a branch"),
     ({"mode": "redraw", "dryrun": "smoke", "branch": "dryrun/x"}, "read only by artifacts=ledger"),
     ({"base": "73700", "dryrun": "n-seeds=1", "branch": "dryrun/x"}, "read only by artifacts=redraw"),
     ({"base": "73700", "dryrun": "cells=nope:0.9", "branch": "dryrun/x"}, "not a cell of the grid"),
     ({"base": "73700", "dryrun": "frobnicate", "branch": "dryrun/x"}, "is not one of"),
     ({"mode": "redraw", "dryrun": "n-replicates=21", "branch": "dryrun/x"}, "must be 1..20"),
-    ({"mode": "redraw", "mismatch": "2", "frozen": _frozen(1)}, "board_mismatch_allowed is 0 once"),
+    ({"mode": "redraw", "mismatch": "2", "frozen": 1}, "board_mismatch_allowed is 0 once"),
+    # The frozen file is checked against its own commit: its clear pins and table must be
+    # the ones its digest covers.
+    ({"base": "73001", "frozen": 1,
+      "edit_frozen": lambda d: d["numerics"].update(OMP_NUM_THREADS="4")},
+     "its numerics are not commit"),
+    ({"base": "73001", "frozen": 1, "edit_frozen": lambda d: d.update(digest="f" * 64)},
+     "its digest is not commit"),
 ])
 def test_the_plan_refuses(tmp_path, kwargs, message):
     code, log, _ = _plan(tmp_path, **kwargs)
@@ -151,7 +199,7 @@ def test_the_plan_refuses(tmp_path, kwargs, message):
 
 
 def test_a_replicate_base_is_accepted_once_c_star_is_frozen(tmp_path):
-    code, log, out = _plan(tmp_path, base="73001", frozen=_frozen(1))
+    code, log, out = _plan(tmp_path, base="73001", frozen=1)
     assert code == 0, log
     assert (out["base"], out["governed"], out["ledger_out"]) == (
         "73001", "true", "results/admission_fix/replicates/73001")
@@ -159,7 +207,7 @@ def test_a_replicate_base_is_accepted_once_c_star_is_frozen(tmp_path):
 
 
 def test_an_attempts_ledger_base_waits_for_its_five_replicate_ledgers(tmp_path):
-    code, log, out = _plan(tmp_path, base="73100", frozen=_frozen(1), replicates=CONFIRM_1)
+    code, log, out = _plan(tmp_path, base="73100", frozen=1, replicates=CONFIRM_1)
     assert code == 0, log
     assert (out["base"], out["governed"], out["ledger_out"]) == ("73100", "true", "admission")
 
@@ -182,6 +230,25 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
     code, log, out = _plan(tmp_path, mode="redraw")
     assert code == 0, log
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
+
+
+@pytest.mark.parametrize("attempt", [1, 2])
+def test_a_repeated_dry_run_is_planned_beside_an_earlier_attempts_frozen_file(tmp_path, attempt):
+    """Section 8 (c): at attempt 2 or 3 the dry run (4a) is repeated at the new candidate,
+    and the earlier attempt's admission/frozen_source.json is replaced only after it, so the
+    dry run's plan must pass with that file in the tree (and the commit gates must not hold
+    its draws to the table: scripts/frozen_source.py check-argv, tested in
+    test_frozen_source.py)."""
+    code, log, out = _plan(tmp_path, base="73700", branch="dryrun/na-fixes", frozen=attempt,
+                           dryrun="smoke replicate-output cells=eval_probe_sandbagging:0.9")
+    assert code == 0, log
+    assert (out["governed"], out["smoke"]) == ("false", "true")
+    code, log, out = _plan(tmp_path, mode="redraw", branch="dryrun/na-fixes",
+                           dryrun="n-seeds=1 n-replicates=2")
+    assert code == 0, log
+    # Still no governed base on the dry run's branch.
+    code, log, _ = _plan(tmp_path, base="73001", branch="dryrun/na-fixes")
+    assert code != 0 and "a dry run (dryrun/ branch) draws at" in log, log
 
 
 # --- The workflow's text ------------------------------------------------------------------------
@@ -247,6 +314,9 @@ def test_from_run_compares_every_drawing_source():
 def test_every_drawing_jobs_gate_holds_its_command_line_to_the_table(job, step):
     flat = re.sub(r"\\\n\s*", "", "\n".join(_jobs(_text())[job]))
     assert f"python scripts/frozen_source.py check-argv --step {step}" in flat
+    # Every call names the run's branch, so that a dry run's (dryrun/) is not held to it.
+    calls = re.findall(r"frozen_source\.py check-argv[^\n]*", flat)
+    assert calls and all('--branch "$GITHUB_REF_NAME"' in call for call in calls), calls
 
 
 def test_the_table_is_section_8s_and_the_workflow_runs_its_rows():

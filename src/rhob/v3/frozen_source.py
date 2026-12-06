@@ -19,18 +19,32 @@ from that commit's copy of this module, so two commits can be compared without c
 either out.
 
 ``admission/frozen_source.json`` is committed after the candidate C* passes its dry run
-(step 4a), in a commit that touches nothing else; it is not created by anything here
-except on request (``scripts/frozen_source.py write``). It holds C*'s commit, the digest,
-the drawing-source paths, the pins, the cache-key names and the argument table in clear,
-and the attempt (1, 2 or 3 of section 8's failure rule) whose bases may be drawn at it.
+(step 4a), in a commit that touches nothing else; nothing here creates it (the writer is
+``scripts/frozen_source.py write``). It holds C*'s commit, the digest, the drawing-source
+paths, the pins, the cache-key names and the argument table in clear, and the attempt
+(1, 2 or 3 of section 8's failure rule) whose bases may be drawn at it.
 
 ``scripts/admission_ledger.py --governed`` and ``scripts/measure_difficulty_calibration.py
 --governed`` call :func:`governed_refusals` before drawing anything: a clean tree, the
-digest of ``HEAD`` equal to the frozen one, the process's numerics environment equal to
-the frozen pins (every name and value), numpy's enabled dispatch targets exactly
-``["X86_V3"]``, the base one of the frozen attempt's, and the script's own command line
-equal to its row of the table (output paths set aside). Before the file exists the check
-cannot pass, so no governed cell can be computed from code that can still change.
+digest of ``HEAD`` equal to the frozen one, the file's in-clear pins and table equal to the
+ones that digest covers, the process's numerics environment equal to the frozen pins
+(every name and value), numpy's enabled dispatch targets exactly ``["X86_V3"]``, the base
+one of the frozen attempt's, the script's own command line equal to its row of the table
+(output paths set aside), and, at an attempt's ledger base, that attempt's five replicate
+ledgers committed (:func:`replicate_ledger_refusals`; section 2.2). Before the file exists
+the check cannot pass, so no governed cell can be computed from code that can still change.
+
+**Why only this is here.** This module is under ``src/``, a drawing source, so a fix to
+anything in it changes the digest and, once a governed value exists, is a fix of kind (c)
+of section 8's failure rule. It therefore holds only what the governed refusal needs: the
+paths, the argument table, the digest, the frozen file's format and the refusal itself.
+The refusal belongs to the drawing scripts and is frozen with them; were it outside the
+digest, a later commit could weaken it without moving the digest. What only checks or
+writes, and must stay fixable as kind (b) -- writing ``admission/frozen_source.json``,
+comparing two commits for ``from_run``, the commit gates' check of an artifact's
+``provenance.argv``, and where the merge writes a ledger -- lives in
+``scripts/frozen_source.py`` and ``scripts/merge_ledger_shards.py``, which are not
+drawing sources.
 """
 
 from __future__ import annotations
@@ -217,32 +231,6 @@ def drawing_source_digest(commit: str = "HEAD", root: Path = REPO_ROOT) -> str:
 # --------------------------------------------------------------------------------------
 
 
-def frozen_payload(commit: str = "HEAD", attempt: int = 1,
-                   root: Path = REPO_ROOT) -> dict[str, Any]:
-    """The content of ``admission/frozen_source.json`` for ``commit`` (C*) at ``attempt``."""
-    if attempt not in (1, 2, 3):
-        raise FrozenSourceError(f"attempt is 1, 2 or 3 (section 8's failure rule), got {attempt}")
-    parts = digest_parts(commit, root)
-    return {
-        "schema": SCHEMA,
-        "attempt": int(attempt),
-        "commit": parts["commit"],
-        "digest": digest_of_parts(parts),
-        "digest_definition": (
-            "SHA-256 over the bytes of `git ls-tree -r <commit> -- <drawing_source_paths>`, "
-            "then the lines `numerics`, NAME=VALUE per entry of regenerate.yml's "
-            "workflow-level env: in file order, `cache-key-names`, the calibration-cache "
-            "action's key variables space-separated, `arguments`, and `<step>\\t<command>` "
-            "per row of `arguments`; each line ends with a newline "
-            "(docs/ADMISSION_FIX_PREREG.md, section 8; src/rhob/v3/frozen_source.py)"
-        ),
-        "drawing_source_paths": list(DRAWING_SOURCE_PATHS),
-        "numerics": {name: value for name, value in parts["numerics"]},
-        "cache_key_names": list(parts["cache_key_names"]),
-        "arguments": [{"step": s, "command": c} for s, c in parts["arguments"]],
-    }
-
-
 def load_frozen(path: Path) -> dict[str, Any]:
     """Read and validate ``admission/frozen_source.json``'s format; raise if it is wrong."""
     if not path.exists():
@@ -293,6 +281,25 @@ def frozen_parts(data: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _rows(values: Sequence[Any]) -> list[Any]:
+    return [tuple(x) if isinstance(x, (list, tuple)) else x for x in values]
+
+
+def clear_parts_problems(data: Mapping[str, Any], parts: Mapping[str, Any],
+                         label: str) -> list[str]:
+    """Where the file's in-clear pins, cache-key names and table differ from ``parts``.
+
+    ``parts`` are a commit's (:func:`digest_parts`) and ``label`` names it. The governed
+    check reads the pins and the table in clear, so they must be the ones the digest
+    covers: a file whose digest matches but whose clear pins or table were edited would
+    otherwise be used as it is.
+    """
+    clear = frozen_parts(data)
+    return [f"its {key} are not {label}'s"
+            for key in ("numerics", "cache_key_names", "arguments")
+            if _rows(clear[key]) != _rows(parts[key])]
+
+
 def check_frozen(path: Path, root: Path = REPO_ROOT) -> dict[str, Any]:
     """The file's digest and in-clear parts are those of its own commit; return the file."""
     data = load_frozen(path)
@@ -300,19 +307,14 @@ def check_frozen(path: Path, root: Path = REPO_ROOT) -> dict[str, Any]:
     problems = []
     if digest_of_parts(parts) != data["digest"]:
         problems.append(f"its digest is not commit {data['commit'][:12]}'s")
-    clear = frozen_parts(data)
-    for key in ("numerics", "cache_key_names", "arguments"):
-        if [tuple(x) if isinstance(x, (list, tuple)) else x for x in clear[key]] != [
-            tuple(x) if isinstance(x, (list, tuple)) else x for x in parts[key]
-        ]:
-            problems.append(f"its {key} are not commit {data['commit'][:12]}'s")
+    problems += clear_parts_problems(data, parts, f"commit {data['commit'][:12]}")
     if problems:
         raise FrozenSourceError(f"{path}: " + "; ".join(problems))
     return data
 
 
 # --------------------------------------------------------------------------------------
-# Command lines against the argument table
+# The governed command line against the argument table
 # --------------------------------------------------------------------------------------
 
 
@@ -365,7 +367,9 @@ def check_argv(argv: Sequence[str], step: str, rows: Sequence[tuple[str, str]],
 
     Output paths (``<out>``) are set aside. ``<base>`` must be one of the attempt's governed
     bases, ``<ledger-base>`` its ledger base, and either must equal ``base`` when given;
-    ``<r>`` a draw id 0..19; ``<d>`` a number.
+    ``<r>`` a draw id 0..19; ``<d>`` a number. This is the governed scripts' own check of
+    their command line; the commit gates check an artifact's recorded command line with
+    ``scripts/frozen_source.py check-argv``, which is not a drawing source.
     """
     from rhob.v3.gate_seeds import ATTEMPTS
 
@@ -402,6 +406,59 @@ def check_argv(argv: Sequence[str], step: str, rows: Sequence[tuple[str, str]],
 
 
 # --------------------------------------------------------------------------------------
+# An attempt's ledger base waits for its five replicate ledgers (section 2.2)
+# --------------------------------------------------------------------------------------
+
+
+def replicate_ledger_refusals(
+    base: int,
+    grid: Sequence[tuple[str, float]],
+    *,
+    root: Path = REPO_ROOT,
+    commit: str = "HEAD",
+) -> list[str]:
+    """Why ``base``'s attempt's five replicate ledgers are not yet committed; ``[]`` if they are.
+
+    Only an attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``) waits:
+    section 2.2 refuses it "until the same attempt's five replicate ledgers are committed
+    under ``results/admission_fix/replicates/<base>/``", so that step (5)'s ledger cannot be
+    drawn before them. Each must be in ``commit``'s tree (not merely on disk), with its
+    rendering beside it, drawn at its own base (``design.gate_base``), and hold exactly the
+    cells of ``grid``, the full grid the caller certifies. Any other base returns ``[]``.
+    """
+    from rhob.v3.gate_seeds import ATTEMPTS, REPLICATES_DIR, attempt_of, is_ledger_base
+
+    if not is_ledger_base(base):
+        return []
+    attempt = attempt_of(base)
+    want = sorted((str(f), round(float(d), 6)) for f, d in grid)
+    problems: list[str] = []
+    for confirm in ATTEMPTS[attempt]["confirm"]:  # type: ignore[index,union-attr]
+        where = f"{REPLICATES_DIR}/{int(confirm)}"
+        try:
+            text = _show(commit, f"{where}/admission_ledger.json", root)
+            _git(root, "cat-file", "-e", f"{commit}:{where}/ADMISSION_LEDGER.md")
+        except FrozenSourceError:
+            problems.append(f"base {base} is attempt {attempt}'s ledger base; its replicate "
+                            f"ledger at {confirm} is not committed under {where}/ "
+                            "(docs/ADMISSION_FIX_PREREG.md, section 8, step 4b)")
+            continue
+        try:
+            data = json.loads(text)
+            got = sorted((str(r["family"]), round(float(r["difficulty"]), 6))
+                         for r in data["results"])
+            drawn_at = (data.get("design") or {}).get("gate_base")
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            got, drawn_at = None, None
+        if drawn_at != int(confirm) or got != want:  # type: ignore[call-overload]
+            problems.append(f"{where}/admission_ledger.json is not the complete replicate "
+                            f"ledger at base {confirm} (drawn at {drawn_at!r}, "
+                            f"{'unreadable' if got is None else f'{len(got)} cells'} where the "
+                            f"grid has {len(want)})")
+    return problems
+
+
+# --------------------------------------------------------------------------------------
 # --governed
 # --------------------------------------------------------------------------------------
 
@@ -411,6 +468,7 @@ def governed_refusals(
     step: str,
     base: int,
     *,
+    grid: Sequence[tuple[str, float]] | None = None,
     root: Path = REPO_ROOT,
     frozen_path: Path | None = None,
     environ: Mapping[str, str] | None = None,
@@ -418,9 +476,12 @@ def governed_refusals(
 ) -> list[str]:
     """Every reason a ``--governed`` run of ``step`` at ``base`` may not draw; ``[]`` if none.
 
-    ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to this process's
-    :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
+    ``grid`` is the full grid of cells, which an attempt's ledger base needs to check that
+    attempt's replicate ledgers (:func:`replicate_ledger_refusals`); at such a base a call
+    without it is refused. ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to
+    this process's :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
     """
+    from rhob.v3.gate_seeds import is_ledger_base
     from rhob.v3.provenance import numpy_dispatch
 
     environ = os.environ if environ is None else environ
@@ -441,16 +502,22 @@ def governed_refusals(
         dirty = [line[3:] for line in status.splitlines() if len(line) > 3]
         problems.append(f"the tree is not clean ({len(dirty)} paths, e.g. {dirty[:3]})")
     try:
-        here = drawing_source_digest("HEAD", root)
+        parts = digest_parts("HEAD", root)
     except FrozenSourceError as exc:
         problems.append(f"cannot compute the drawing-source digest: {exc}")
     else:
+        here = digest_of_parts(parts)
         if here != frozen["digest"]:
             problems.append(
                 f"the drawing-source digest of HEAD ({here[:16]}...) is not "
                 f"{FROZEN_SOURCE}'s ({frozen['digest'][:16]}..., commit "
                 f"{frozen['commit'][:12]})"
             )
+        else:
+            # HEAD's parts are the ones the frozen digest covers; the pins and the table the
+            # checks below read in clear must be those.
+            problems += [f"{FROZEN_SOURCE}: {p}" for p in clear_parts_problems(
+                frozen, parts, f"the commit its digest covers ({here[:16]}...)")]
     for name, value in frozen["numerics"].items():
         if environ.get(name) != value:
             problems.append(f"{name} is {environ.get(name)!r} in this process, the frozen pin "
@@ -460,4 +527,13 @@ def governed_refusals(
                         f"{NUMPY_DISPATCH!r}")
     rows = [(r["step"], r["command"]) for r in frozen["arguments"]]
     problems += check_argv(argv, step, rows, int(frozen["attempt"]), base=base, root=root)
+    if is_ledger_base(base):
+        if grid is None:
+            problems.append(f"base {base} is an attempt's ledger base, and no grid was given "
+                            "to check its replicate ledgers against")
+        else:
+            try:
+                problems += replicate_ledger_refusals(base, grid, root=root)
+            except FrozenSourceError as exc:
+                problems.append(f"cannot read the replicate ledgers: {exc}")
     return problems

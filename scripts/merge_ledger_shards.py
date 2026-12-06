@@ -12,10 +12,11 @@ that merges cells are different files: this one is not a drawing source, so a fi
 can be re-run over a finished run's artifacts (``from_run``) without touching a drawn
 value.
 
-The output goes where the base says (:func:`rhob.v3.gate_seeds.ledger_output_relpath`):
-``admission/`` for an attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``)
-and for a development base, and ``results/admission_fix/replicates/<base>/`` for a
-replicate base (``B_CONFIRM_*``). ``--out-dir`` overrides it.
+The output goes where the base says (:func:`ledger_output_relpath`): ``admission/`` for an
+attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``) and for a development
+base, and ``results/admission_fix/replicates/<base>/`` for a replicate base
+(``B_CONFIRM_*``). ``--out-dir`` overrides it. That choice lives here, not under ``src/``,
+so that a fix to it is a fix outside the drawing sources (section 8's kind (b)).
 
 ``--cells`` narrows the expected grid to the named cells, in grid order, for the dry run
 of step (4a), whose replicate path runs two cells; such a ledger is labelled incomplete.
@@ -37,10 +38,23 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from rhob.v3.gate_seeds import (  # noqa: E402
     GOVERNED_BASES,
+    REPLICATES_DIR,
     gate_seed_record,
-    ledger_output_relpath,
+    is_confirm_base,
 )
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
+
+
+def ledger_output_relpath(base: int) -> str:
+    """Where a merged ledger drawn at ``base`` is written, relative to the repository.
+
+    ``admission/`` for an attempt's ledger base (and for a development base, as before);
+    ``results/admission_fix/replicates/<base>/`` for a replicate base
+    (docs/ADMISSION_FIX_PREREG.md, section 8, steps 2 and 4b).
+    """
+    if is_confirm_base(base):
+        return f"{REPLICATES_DIR}/{int(base)}"
+    return "admission"
 
 
 def _ledger_script():
