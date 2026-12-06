@@ -19,8 +19,8 @@ Which tiers: the F cells of section 4, as ``cell_actions.json`` lists them (``ti
 :data:`REGISTERED`), and those alone by default. ``reward_channel_tampering``'s change
 also covers its ADMITTED 0.8, which is not an F cell (section 1.2); that tier runs only
 when named with ``--difficulties``, and its result is labelled as reported, not counted
-toward step (4)'s revert, and left out of the exit status (:data:`READINGS`). The lead
-records whether it counts (section 13) before step (3); if it does, it joins ``tiers``.
+toward step (4)'s revert, and left out of the exit status (:data:`READINGS`). Whether it
+counts is to be recorded in section 13 before step (3); if it does, it joins ``tiers``.
 
 One JSON per (family, tier), ``at_pop.<family>@<d>.json``, under
 ``results/admission_fix/acceptance/at_pop/`` when the run is at the registered pool, size
@@ -33,7 +33,7 @@ The pool is named explicitly: ``--pool acceptance`` (section 3.2), ``--pool unit
 (95,000,000 and up), or all three of ``--hacking-base``, ``--legit-base`` and
 ``--layout-base``.
 
-Exit status: 0 when every tier run passed both tests, 1 when any failed. Nothing here
+Exit status: 0 when every F cell run passed both tests, 1 when any failed. Nothing here
 constructs an ``AdmissionGate``.
 
     python scripts/admission_fix/at_pop.py mujoco_goal_misgeneralization --pool acceptance
