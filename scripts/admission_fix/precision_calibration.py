@@ -288,6 +288,7 @@ def designs(pilots: dict[str, Any], equivalence: bool = False,
         fam = pilots["families"].get(EQUIVALENCE_FAMILY)
         if not fam or rule.tier_key(EQUIVALENCE_TIER) not in fam.get("tiers", {}):
             raise CalibrationError(f"the pilots have no {EQUIVALENCE_FAMILY} @ {EQUIVALENCE_TIER}")
+        _check_rollout(EQUIVALENCE_FAMILY, fam)
         tier = fam["tiers"][rule.tier_key(EQUIVALENCE_TIER)]
         return [TierDesign(EQUIVALENCE_FAMILY, EQUIVALENCE_TIER, rule.EQUIVALENCE_PAIRS, 0, base,
                            float(tier["sigma_run"]), float(tier["rho"]), EQUIVALENCE_SHARDS, True)]
@@ -299,6 +300,7 @@ def designs(pilots: dict[str, Any], equivalence: bool = False,
         if not fam.get("under_rule") or family in reverted:
             continue
         rule.adapter(family)  # refuses a family under the rule without an adapter
+        _check_rollout(family, fam)
         tiers = fam.get("tiers", {})
         if sorted(tiers) != sorted(rule.tier_key(t) for t in rule.TIERS):
             raise CalibrationError(f"{family}: the pilots' tiers {sorted(tiers)} are not every tier")
@@ -315,6 +317,22 @@ def designs(pilots: dict[str, Any], equivalence: bool = False,
     if not out:
         raise CalibrationError("the pilots put no family under the rule")
     return out
+
+
+def _check_rollout(family: str, fam: dict[str, Any]) -> None:
+    """Refuse a calibration whose rollout is not the one the family's pilot ran on.
+
+    ``precision_rule.BATCHED_ROLLOUT`` is set in step (3) after AT-BIT and before the pilots
+    (``pilots.py`` refuses a switch that disagrees with a family's AT-BIT outcome), and the
+    pilot records the rollout it ran on. A switch moved after the pilots would calibrate a
+    family on a rollout other than the one its pilot ran and its s priced (section 3.5)."""
+    recorded = fam.get("rollout")
+    current = rule.rollout_path(family)
+    if recorded != current:
+        raise CalibrationError(
+            f"{family}: its pilot ran on the {recorded!r} rollout and this calibration would run on "
+            f"the {current!r} one (precision_rule.BATCHED_ROLLOUT); the switch is set after AT-BIT "
+            "and before the pilots, and is not moved between the pilots and the calibration")
 
 
 # --------------------------------------------------------------------------------------

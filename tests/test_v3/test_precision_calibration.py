@@ -177,7 +177,8 @@ def _real_equivalence(pc, monkeypatch, tmp_path, n, shards):
     monkeypatch.setattr(pc, "EQUIVALENCE_SHARDS", shards)
     tiers = {rule.tier_key(t): {"rho": 0.997, "sigma_run": 0.1741} for t in rule.TIERS}
     pilots = ph.pilots(tmp_path / "pilots.json", families={
-        pc.EQUIVALENCE_FAMILY: {"status": "class", "under_rule": True, "tiers": tiers}})
+        pc.EQUIVALENCE_FAMILY: {"status": "class", "under_rule": True,
+                                "rollout": rule.rollout_path(pc.EQUIVALENCE_FAMILY), "tiers": tiers}})
     (design,) = pc.designs(pc.load_pilots(pilots, BASE), equivalence=True)
     state, runs = ph.derive_cli(pc, tmp_path, pilots, 4, equivalence=True)
     single = pc.derive_single_process(design)

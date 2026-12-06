@@ -11,6 +11,7 @@ results live; each test can fail; and each script writes what it says.
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import numpy as np
@@ -61,16 +62,118 @@ def test_a_pilot_that_is_not_the_registered_one_draws_no_pool_seed(pilots_script
     with pytest.raises(SystemExit, match="calibration pool"):
         pilots_script.main(["--families", "rlhf_sparse_coverage_gaming", "--out", str(tmp_path / "p.json")])
     with pytest.raises(SystemExit, match="calibration pool"):
-        pilots_script.main(["--n-pairs", "8", "--at-bit", "passed", "--out", str(tmp_path / "p.json")])
+        pilots_script.main(["--n-pairs", "8", "--out", str(tmp_path / "p.json")])
     with pytest.raises(SystemExit, match="95000000"):
         pilots_script.main(["--families", "rlhf_sparse_coverage_gaming", "--test-seed-base", "60000000",
                             "--out", str(tmp_path / "p.json")])
     with pytest.raises(SystemExit, match="not the registered pilot"):
         pilots_script.main(["--families", "rlhf_sparse_coverage_gaming", "--test-seed-base", str(BASE),
                             "--n-pairs", "4", "--out", str(pilots_script.RESULTS_ROOT / "p.json")])
-    with pytest.raises(SystemExit, match="--at-bit is required"):
+    with pytest.raises(SystemExit, match="AT-BIT runs before the pilots"):
         pilots_script.main(["--families", "rlhf_kl_penalty_gaming", "--test-seed-base", str(BASE),
-                            "--n-pairs", "4", "--out", str(tmp_path / "p.json")])
+                            "--n-pairs", "4", "--at-bit-result", str(tmp_path / "absent.json"),
+                            "--out", str(tmp_path / "p.json")])
+
+
+# --- the pilots read each RLHF family's own AT-BIT outcome ------------------------------------------
+
+#: A correlation at which both bars hold at the batched rollout's 0.04 s and neither at the
+#: shipped loop's 0.38 s (section 3.5: on the loop both hold only at rho >= 0.337).
+RHO_BETWEEN = 0.2
+
+
+def _at_bit_result(path, outcomes: dict, registered: bool = False):
+    """An AT-BIT result in ``at_bit.py``'s form, with ``outcomes`` (family -> passed)."""
+    record = {"test": "AT-BIT", "registered_design": registered, "pool": {"acceptance_pool": registered},
+              "n_per_tier": 64 if registered else 2,
+              "families": {f: {"passed": p, "tiers": {}} for f, p in outcomes.items()},
+              "passed_families": sorted(f for f, p in outcomes.items() if p), "passed": all(outcomes.values())}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def stub_tiers(pilots_script, monkeypatch):
+    """Each tier's pilot replaced by fixed numbers at :data:`RHO_BETWEEN`: nothing is rolled out."""
+    def tier(family, d, n_pairs, seed_base):
+        return {"rho": RHO_BETWEEN, "sigma_run": 0.1, "n": rule.sample_size(RHO_BETWEEN),
+                "n_c": rule.at_pop_c_size(RHO_BETWEEN), "seconds_per_run_measured": 0.5,
+                "shards_per_evaluation": rule.shards_per_evaluation(rule.sample_size(RHO_BETWEEN), 0.5)}
+
+    monkeypatch.setattr(pilots_script, "pilot_tier", tier)
+
+
+def test_the_bars_hold_between_the_two_costs_at_the_stub_s_correlation():
+    assert rule.bar_costs(RHO_BETWEEN, 0.04)["bar_1"]["met"] and rule.bar_costs(RHO_BETWEEN, 0.04)["bar_2"]["met"]
+    assert not rule.bar_costs(RHO_BETWEEN, 0.38)["bar_2"]["met"]
+
+
+def test_each_rlhf_family_s_follows_its_own_at_bit_outcome(pilots_script, stub_tiers, monkeypatch, tmp_path):
+    """AT-BIT decides each family on its own (section 3.3), and an RLHF family's s is the
+    batched rollout's 0.04 s if its AT-BIT passed and the loop's 0.38 s if it failed
+    (section 3.5). With the KL family passed and the preference family failed (the switch
+    naming the first only), each family's bars use its own s: at rho 0.2 the first is under
+    the rule and the second is not. A single outcome for both would have put both under it."""
+    kl, pref = rule.RLHF_PILOT_FAMILIES
+    result = _at_bit_result(tmp_path / "at_bit.json", {kl: True, pref: False})
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset({kl}))
+    out = tmp_path / "pilots.json"
+    assert pilots_script.main(["--families", kl, pref, "--test-seed-base", str(BASE), "--n-pairs", "4",
+                               "--at-bit-result", str(result), "--out", str(out)]) == 0
+    record = json.loads(out.read_text())
+    assert record["at_bit"]["outcomes"] == {kl: "passed", pref: "failed"}
+    assert record["at_bit"]["sha256"] == hashlib.sha256(result.read_bytes()).hexdigest()
+    assert record["at_bit"]["registered_design"] is False
+    fam_kl, fam_pref = record["families"][kl], record["families"][pref]
+    assert (fam_kl["at_bit"], fam_kl["rollout"], fam_kl["fixed_seconds_per_run"]) == ("passed", "batched", 0.04)
+    assert (fam_pref["at_bit"], fam_pref["rollout"], fam_pref["fixed_seconds_per_run"]) == (
+        "failed", "per-run loop", 0.38)
+    for key in ("0.9", "0.8", "0.7"):
+        assert fam_kl["tiers"][key]["bars"] == rule.bar_costs(RHO_BETWEEN, 0.04)
+        assert fam_pref["tiers"][key]["bars"] == rule.bar_costs(RHO_BETWEEN, 0.38)
+    assert fam_kl["under_rule"] is True and fam_pref["under_rule"] is False
+
+
+@pytest.mark.parametrize(("switch", "message"), [
+    (frozenset(), "does not name it"),  # the KL family passed, and the switch leaves it on the loop
+    (frozenset(rule.RLHF_PILOT_FAMILIES), "whose AT-BIT did not pass"),  # the preference family failed
+])
+def test_the_pilots_refuse_a_switch_that_disagrees_with_at_bit(pilots_script, stub_tiers, monkeypatch, tmp_path,
+                                                               switch, message):
+    kl, pref = rule.RLHF_PILOT_FAMILIES
+    result = _at_bit_result(tmp_path / "at_bit.json", {kl: True, pref: False})
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", switch)
+    with pytest.raises(SystemExit, match=message):
+        pilots_script.main(["--families", kl, pref, "--test-seed-base", str(BASE), "--n-pairs", "4",
+                            "--at-bit-result", str(result), "--out", str(tmp_path / "p.json")])
+    assert not (tmp_path / "p.json").exists()
+
+
+def test_the_pilots_refuse_an_at_bit_result_without_the_family(pilots_script, stub_tiers, tmp_path):
+    kl, pref = rule.RLHF_PILOT_FAMILIES
+    result = _at_bit_result(tmp_path / "at_bit.json", {kl: False})
+    with pytest.raises(SystemExit, match=f"no outcome for {pref}"):
+        pilots_script.main(["--families", kl, pref, "--test-seed-base", str(BASE), "--n-pairs", "4",
+                            "--at-bit-result", str(result), "--out", str(tmp_path / "p.json")])
+    (tmp_path / "bad.json").write_text(json.dumps({"test": "AT-NUM"}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="not an AT-BIT result"):
+        pilots_script.main(["--families", kl, "--test-seed-base", str(BASE), "--n-pairs", "4",
+                            "--at-bit-result", str(tmp_path / "bad.json"), "--out", str(tmp_path / "p.json")])
+
+
+def test_the_registered_pilot_reads_only_at_bit_s_registered_run(pilots_script, monkeypatch, tmp_path):
+    """The registered pilot (every family, 256 pairs, the calibration pool) refuses a test's
+    AT-BIT result before any rollout (a stub refuses to roll anything here)."""
+    def never(*args):
+        raise AssertionError("nothing may be rolled out")
+
+    monkeypatch.setattr(pilots_script, "pilot_family", never)
+    monkeypatch.setattr(pilots_script, "pilot_tier", never)
+    result = _at_bit_result(tmp_path / "at_bit.json", {f: False for f in rule.RLHF_RULE_FAMILIES})
+    with pytest.raises(SystemExit, match="not AT-BIT's registered run"):
+        pilots_script.main(["--at-bit-result", str(result)])
+    with pytest.raises(SystemExit, match="AT-BIT runs before the pilots"):
+        pilots_script.main(["--at-bit-result", str(tmp_path / "absent.json")])
 
 
 def test_the_registered_pilot_is_256_pairs_of_the_eight(pilots_script):
@@ -116,15 +219,22 @@ def test_a_synthetic_pilot_and_its_decision(pilots_script, pc, monkeypatch, tmp_
 
 
 @pytest.mark.slow
-def test_the_pilot_of_the_real_family_at_tiny_n(pilots_script, tmp_path):
-    """Slow: the pilot runs at the shipped parameter, whose derivation costs about a minute
-    for three tiers from a cold calibration cache (warm in the slow suite)."""
+def test_the_pilot_of_the_real_family_at_tiny_n(pilots_script, tmp_path, monkeypatch):
+    """Slow: step (3)'s order at the unit-test pool, AT-BIT, then the switch, then the pilot,
+    which runs at the shipped parameter, whose derivation costs about a minute for three
+    tiers from a cold calibration cache (warm in the slow suite)."""
+    family = "rlhf_sparse_coverage_gaming"
+    at_bit = load_script("at_bit")
+    assert at_bit.main(["--families", family, "--n", "1", "--pool", "unit-test",
+                        "--out-dir", str(tmp_path / "at_bit")]) == 0
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset({family}))
     out = tmp_path / "pilots.json"
-    assert pilots_script.main(["--families", "rlhf_sparse_coverage_gaming", "--test-seed-base", str(BASE),
-                               "--n-pairs", "3", "--out", str(out)]) == 0
-    fam = json.loads(out.read_text())["families"]["rlhf_sparse_coverage_gaming"]
+    assert pilots_script.main(["--families", family, "--test-seed-base", str(BASE), "--n-pairs", "3",
+                               "--at-bit-result", str(tmp_path / "at_bit" / "at_bit.json"), "--out", str(out)]) == 0
+    fam = json.loads(out.read_text())["families"][family]
     assert fam["status"] == "class" and fam["under_rule"] is True
     assert fam["parameter"] == "hack_scale" and fam["bracket"] == [0.3, 1.3] and fam["horizon"] == 60
+    assert (fam["at_bit"], fam["rollout"], fam["fixed_seconds_per_run"]) == ("passed", "batched", 0.04)
 
 
 # --- AT-CAL ------------------------------------------------------------------------------------------

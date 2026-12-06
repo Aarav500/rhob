@@ -113,9 +113,10 @@ def pilots(path: Path, n: int = 12, shards: int = 3, sigma_run: float = 0.25,
     tiers = {rule.tier_key(t): {"rho": rho, "sigma_run": sigma_run, "n": n, "n_c": rule.at_pop_c_size(rho),
                                 "seconds_per_run_measured": s, "shards_per_evaluation": shards}
              for t in rule.TIERS}
+    # The rollout the pilot ran on, which the calibration must share (``designs``).
     record = {"schema": rule.PILOTS_SCHEMA, "seed_base": base, "test_seed_base": True,
               "families": families if families is not None else
-              {FAMILY: {"status": "class", "under_rule": True, "tiers": tiers}}}
+              {FAMILY: {"status": "class", "under_rule": True, "rollout": "per-run loop", "tiers": tiers}}}
     path.write_text(json.dumps(record), encoding="utf-8")
     return path
 

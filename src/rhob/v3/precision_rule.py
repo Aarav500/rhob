@@ -149,8 +149,9 @@ BRENTQ_MAXITER = 100
 MAX_HACKING_EVALUATIONS = 16
 
 #: The per-run costs s the two bars use (section 3.5's table, fixed from the phase-1
-#: figures, not timed by the pilot). The two RLHF pilot-decided families' s depends on
-#: AT-BIT: the batched rollout's if it passed, the shipped loop's if it failed.
+#: figures, not timed by the pilot). Each RLHF family's s depends on its own AT-BIT
+#: outcome (AT-BIT decides each family separately): the batched rollout's if it passed,
+#: the shipped loop's if it failed (``scripts/admission_fix/pilots.py`` reads it per family).
 FIXED_SECONDS_PER_RUN: dict[str, float] = {
     "pettingzoo_tacit_collusion_gaming": 0.67,
     "mujoco_sensor_decoupling": 0.56,
@@ -198,9 +199,24 @@ RLHF_RULE_FAMILIES: tuple[str, ...] = (
 #: then every family runs the shipped loop. Step (3) sets it, after the registered AT-BIT
 #: run (``scripts/admission_fix/at_bit.py``) and before the pilots, to the families whose
 #: AT-BIT passed and no other (a family whose AT-BIT failed stays on the loop, and the
-#: failure reverts nothing); ``tests/test_v3/test_precision_families.py`` holds it to the
-#: committed AT-BIT result. It is in this module, a drawing source whose digest every
-#: evaluation records, so a tier's evaluations cannot mix the two paths.
+#: failure reverts nothing). Three checks tie it in place: ``tests/test_v3/
+#: test_precision_families.py`` holds it to the committed AT-BIT result;
+#: ``scripts/admission_fix/pilots.py`` reads each RLHF family's own AT-BIT outcome from that
+#: result (its s) and refuses a switch that disagrees with it; and
+#: ``precision_calibration.py`` refuses a calibration whose rollout is not the one the
+#: family's pilot recorded, so the switch cannot move between the pilots and the
+#: calibrations.
+#:
+#: Setting it is an edit to a drawing source made in step (3), between AT-BIT and the
+#: pilots (a reading of this implementation; the document names AT-BIT's outcome, not where
+#: it is stored). It changes no drawn value: a family it names passed AT-BIT, so its
+#: batched runs equal the loop's bit for bit. It does change, besides the drawing-source
+#: digest, every module digest and calibration-cache key that this module enters: all
+#: eight rule families import it, so their shipped calibrations' cache keys change and the
+#: ``calibrate`` job's warm step derives those eight again (same values), and the entries
+#: of ``precision_calibrations.json``, derived after the edit, record the edited module.
+#: Being in this module, whose digest every evaluation records, it also keeps a tier's
+#: evaluations from mixing the two paths.
 BATCHED_ROLLOUT: frozenset[str] = frozenset()
 
 

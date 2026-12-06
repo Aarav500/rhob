@@ -569,6 +569,34 @@ def test_a_tiers_evaluations_must_share_their_rollout(pc, monkeypatch):
     pc.tier_state(design, evs)
 
 
+def test_a_calibration_runs_on_the_rollout_its_pilot_ran_on(pc, tmp_path, monkeypatch):
+    """The switch is set after AT-BIT and before the pilots, and does not move after them:
+    the calibration's designs refuse a family whose pilot recorded another rollout than
+    the one the switch now selects (or none), the equivalence run's family included."""
+    import precision_helpers as ph
+
+    ph.install(monkeypatch)
+    pilots = pc.load_pilots(ph.pilots(tmp_path / "p.json", n=6, shards=1), ph.TEST_BASE)
+    assert len(pc.designs(pilots)) == 3
+    pilots["families"][ph.FAMILY]["rollout"] = "batched"
+    with pytest.raises(pc.CalibrationError, match="its pilot ran on the 'batched' rollout"):
+        pc.designs(pilots)
+    del pilots["families"][ph.FAMILY]["rollout"]
+    with pytest.raises(pc.CalibrationError, match="its pilot ran on the None rollout"):
+        pc.designs(pilots)
+
+    family = pc.EQUIVALENCE_FAMILY
+    tiers = {rule.tier_key(pc.EQUIVALENCE_TIER): {"rho": 0.997, "sigma_run": 0.1741}}
+    eq = pc.load_pilots(ph.pilots(tmp_path / "e.json", families={
+        family: {"status": "class", "under_rule": True, "rollout": "per-run loop", "tiers": tiers}}), ph.TEST_BASE)
+    assert len(pc.designs(eq, equivalence=True)) == 1
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset({family}))
+    with pytest.raises(pc.CalibrationError, match="its pilot ran on the 'per-run loop' rollout"):
+        pc.designs(eq, equivalence=True)
+    eq["families"][family]["rollout"] = "batched"
+    assert len(pc.designs(eq, equivalence=True)) == 1
+
+
 def test_the_helpers_reference_pins_are_the_numerics_contract():
     """The no-entry reference was recorded under the seven pins the guard asks for."""
     ref = _reference()
