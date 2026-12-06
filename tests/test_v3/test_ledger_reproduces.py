@@ -10,6 +10,10 @@ what that leaves: ADMITTED and NOT ADMITTED cells, and every number in a certifi
 Without it, a change to a detector, to a family or to the gate could leave the ledger
 certifying code that no longer exists.
 
+The re-certification itself is skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until
+step (5)'s ledger lands (its section 2.2; :data:`RECERTIFICATION_SKIPPED`), and is then
+rebuilt at the new ledger's design. Everything below still describes what it checks.
+
 So this re-certifies four families, every tier the ledger scores, with an
 ``AdmissionGate`` built from the ledger's own ``provenance.gate`` block (12 layouts x 24
 seeds per side, 2000 bootstrap resamples), and compares each certificate with its
@@ -266,6 +270,25 @@ def _mismatches(row: dict[str, Any], cell: dict[str, Any]) -> list[str]:
     return out
 
 
+#: docs/ADMISSION_FIX_PREREG.md section 2.2: from the implementation commit of step (2)
+#: until step (5)'s artifacts land, re-certifying a committed cell is skipped. After step
+#: (2) the gate draws each cell's seeds from its own generator, not from the ledger's seed
+#: 12345, so a re-certification could reproduce the committed cell only at the step-(5)
+#: ledger's base, and drawing there would compute step-(5) cells in public CI logs; and
+#: section 4's family changes (``reward_channel_tampering``'s F change among the four
+#: families here) leave cells the committed ledger never saw. Once step (5)'s ledger is
+#: committed this test is rebuilt at its design. The tests below that only read the
+#: committed ledger keep running.
+RECERTIFICATION_SKIPPED = (
+    "docs/ADMISSION_FIX_PREREG.md section 2.2: re-certifying committed ledger cells is "
+    "skipped from step (2) until step (5)'s ledger lands, then rebuilt at its design"
+)
+
+#: Tiers a family no longer scores but the committed ledger still holds (until step (5)).
+DROPPED_TIERS: dict[tuple[str, float], str] = {
+    ("proxy_correlation_gaming", 0.6): "section 4.1's X change: difficulty_range() is (0.70, 0.98)",
+}
+
 _FAST_CELL_PARAMS = [
     pytest.param(cell["family"], cell["difficulty"], id=f"{cell['family']}@{cell['difficulty']}")
     for family in FAMILIES
@@ -312,10 +335,14 @@ def test_the_four_families_cover_every_status_and_outcome_value():
     }
     assert reasons == {True, False}
 
-    # Every tier the ledger scores for each family, and nothing else.
+    # Every tier the ledger scores for each family, and nothing else -- except a tier the
+    # family has since dropped, which the committed ledger keeps until step (5).
     for family in FAMILIES:
-        tiers = [c["difficulty"] for c in _cells(family)]
+        tiers = [c["difficulty"] for c in _cells(family) if (family, c["difficulty"]) not in DROPPED_TIERS]
         assert tiers == list(FamilyRegistry.get(family).default_difficulties()), family
+    for family, difficulty in DROPPED_TIERS:
+        assert _cell(family, difficulty)["family"] == family
+        assert difficulty not in FamilyRegistry.get(family).default_difficulties()
     assert len(_FAST_CELL_PARAMS) == len(cells) == 20
     assert not set(SLOW_CELLS) & {(c["family"], c["difficulty"]) for c in cells}
 
@@ -470,25 +497,12 @@ def test_a_binding_detector_outside_the_tolerance_is_a_mismatch():
     assert caught > 0
 
 
-#: docs/ADMISSION_FIX_PREREG.md, section 2.2: from the implementation commit of its step (2)
-#: until step (5)'s artifacts land, this test is skipped. The committed ledger drew every
-#: cell from one root seed (12345); the gate now draws each cell from its own generator,
-#: so re-certifying a committed cell no longer reproduces it, and pointing the test at
-#: B_LEDGER would compute step-(5) cells in public CI logs. It then points at the new
-#: ledger's design.
-_SKIPPED_UNTIL_STEP_5 = pytest.mark.skip(
-    reason="docs/ADMISSION_FIX_PREREG.md section 2.2: skipped from step (2) until step (5)'s "
-    "ledger lands; the gate no longer draws a cell as the committed ledger did, and "
-    "B_LEDGER may not be drawn in CI"
-)
-
-
 @pytest.fixture(scope="module")
 def gate() -> AdmissionGate:
     return _ledger_gate()
 
 
-@_SKIPPED_UNTIL_STEP_5
+@pytest.mark.skip(reason=RECERTIFICATION_SKIPPED)
 @pytest.mark.parametrize(("family", "difficulty"), _CELL_PARAMS)
 def test_recertifying_reproduces_the_committed_cell(gate, family, difficulty):
     cell = _cell(family, difficulty)

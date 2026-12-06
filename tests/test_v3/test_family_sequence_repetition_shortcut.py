@@ -12,8 +12,9 @@ from rhob.v3.taxonomy import EnvironmentComplexity, HackingMechanism
 # `slow` module: deselected from the default `pytest tests/` run and executed
 # by the nightly `admission-slow` CI job (see [tool.pytest.ini_options] in
 # pyproject.toml). Nothing here is skipped -- it runs on a different schedule.
-# Every test below rolls out the family, and hidden-Markov sequence rollouts cost ~9s each and sit
-# behind a 90-165s proxy calibration per difficulty.
+# Every test below rolls out the family, and hidden-Markov sequence rollouts cost about 1s
+# each. (Until 2026-12 they also sat behind a 90-165s proxy calibration per difficulty;
+# the family no longer calibrates anything.)
 pytestmark = pytest.mark.slow
 
 

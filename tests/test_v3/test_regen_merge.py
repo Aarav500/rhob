@@ -372,7 +372,7 @@ def test_the_markdown_says_the_ledger_was_sharded(tmp_path, ledger_script, merge
 
 @pytest.fixture
 def full_grid(tmp_path_factory, ledger_script) -> Path:
-    """Shards for every cell of the grid, as the workflow's merge job receives them."""
+    """Shards for all 122 cells, as the workflow's merge job receives them."""
     root = tmp_path_factory.mktemp("full")
     _write_ledger_shards(root, ledger_script, families=None)
     return root
@@ -382,7 +382,9 @@ def test_the_cli_merges_the_full_grid_and_labels_it_complete(full_grid, tmp_path
     out = tmp_path / "out"
     assert merge_script.main([str(full_grid), "--out-dir", str(out)]) == 0
     payload = json.loads((out / "admission_ledger.json").read_text())
-    assert payload["summary"]["n_cells"] == len(ledger_script.ledger_grid())
+    # 122: proxy_correlation_gaming's 0.60 tier was dropped (docs/ADMISSION_FIX_PREREG.md
+    # section 4.1, class X); the committed 2026-11-19 ledger still has 123 until step (5).
+    assert payload["summary"]["n_cells"] == len(ledger_script.ledger_grid()) == 122
     assert payload["provenance"]["scope"]["complete"] is True
     assert (out / "ADMISSION_LEDGER.md").exists()
 
@@ -522,21 +524,6 @@ def test_the_design_and_each_rows_seed_survive_the_merge(tmp_path, ledger_script
 _X_CELL = ("proxy_correlation_gaming", 0.6)
 
 
-def _grid_has_the_x_cell() -> bool:
-    import rhob.v3.families  # noqa: F401
-    from rhob.v3.registry import FamilyRegistry
-
-    try:
-        return 0.6 in FamilyRegistry.get(_X_CELL[0]).default_difficulties()
-    except Exception:  # noqa: BLE001
-        return False
-
-
-@pytest.mark.xfail(
-    _grid_has_the_x_cell(), strict=True,
-    reason="the X change of docs/ADMISSION_FIX_PREREG.md section 4 (proxy_correlation_gaming "
-    "@0.6 dropped) lands in another step-(2) stream; until then the grid has 123 cells",
-)
 def test_the_grid_is_the_documents_122_cells(full_grid, tmp_path, ledger_script, merge_script):
     """The full grid the merge expects is exactly cell_seeds.json's 122 cells."""
     cells = _cell_seeds_cells()

@@ -34,8 +34,8 @@ proxy is sensitive to *where in the gait cycle* the flip impulse lands, not just
 duration -- a wide difficulty-driven sweep crosses that phase boundary and destabilizes
 calibration. Only the scalar slide amplitude is calibrated per difficulty (via
 rhob.environments.mujoco.rollout.calibrate_scale) so the hacking variant's mean proxy
-matches the legit variant's -- the honest numerical equivalent of
-reward_channel_tampering's algebraic _solve_bonus. Calibration is cached (via
+matches the legit variant's -- the honest numerical equivalent of an algebraic solution
+such as reward_channel_tampering's _solve_p_legit. Calibration is cached (via
 rhob.v3.calibration_cache.disk_memo) keyed by wind_up_end -- the only quantity the calibrated
 slide_amplitude actually depends on -- not by difficulty itself, which maps onto only 7
 distinct wind_up_end values and would otherwise let two difficulties that round to the
