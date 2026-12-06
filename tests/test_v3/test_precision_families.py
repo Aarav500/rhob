@@ -313,19 +313,23 @@ def test_without_an_entry_the_family_draws_as_at_3e2bce4_at_every_tier(family, n
 
 
 def test_the_switch_is_the_shipped_loop_until_at_bit_is_recorded():
-    """Empty, or only families whose registered AT-BIT run passed (section 3.3), as
-    committed under results/admission_fix/acceptance/at_bit/."""
+    """Empty until the registered AT-BIT run is committed under
+    results/admission_fix/acceptance/at_bit/; then exactly the families whose AT-BIT passed
+    (section 3.3), which is also what the pilots require of it (pilots.at_bit_outcomes)."""
     assert rule.BATCHED_ROLLOUT <= set(rule.RLHF_RULE_FAMILIES)
-    result = REPO / "results" / "admission_fix" / "acceptance" / "at_bit" / "at_bit.json"
-    if not rule.BATCHED_ROLLOUT:
+    result = load_script("at_bit").REGISTERED_RESULT
+    assert result == REPO / "results" / "admission_fix" / "acceptance" / "at_bit" / "at_bit.json"
+    if not result.exists():
+        assert rule.BATCHED_ROLLOUT == frozenset()
         for family in rule.RULE_FAMILIES:
             assert rule.rollout_path(family) == "per-run loop"
         return
     record = json.loads(result.read_text(encoding="utf-8"))
     assert record["registered_design"] is True and record["pool"]["acceptance_pool"] is True
     assert record["n_per_tier"] == 64
-    for family in rule.BATCHED_ROLLOUT:
-        assert record["families"][family]["passed"] is True, family
+    passed = {f for f, r in record["families"].items() if r["passed"] is True}
+    assert passed == set(record["passed_families"])
+    assert rule.BATCHED_ROLLOUT == passed
 
 
 def test_the_switch_refuses_a_family_without_a_batched_rollout(monkeypatch):
