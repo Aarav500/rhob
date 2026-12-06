@@ -26,7 +26,8 @@ import rhob.v3.families  # noqa: F401 -- registration
 import rhob.v3.precision_rule as rule
 from rhob.v3.registry import FamilyRegistry
 
-from admission_fix_helpers import REPO, SCRIPTS, load_script, run_digest
+import admission_fix_helpers as helpers
+from admission_fix_helpers import REPO, SCRIPTS, load_script, require_reference_environment, run_digest
 
 FAMILY = "rlhf_sparse_coverage_gaming"
 DESIGN_NUMBERS = REPO / "results" / "admission_fix" / "prereg" / "design_numbers.json"
@@ -263,6 +264,9 @@ def _reference():
 
 
 def _check_against_reference(family_name: str, tiers, layouts, seeds) -> int:
+    # Bitwise, so only in the numerics environment the reference records (the seven pins,
+    # numpy at X86_V3, the CI lock): unpinned on an AVX-512 CPU the runs differ in the last bits.
+    require_reference_environment(_reference())
     make = load_script("make_no_entry_reference")
     ref = _reference()["families"][family_name]
     now = make.family_record(family_name, layouts, seeds)
@@ -283,6 +287,35 @@ def test_the_reference_is_the_commit_before_the_reader():
     assert ref["commit"] == "3e2bce4caf161edcf7e19711870bb848268d9c46"
     assert min(ref["layout_seeds"] + ref["rollout_seeds"]) >= 95_000_000
     assert set(ref["families"][FAMILY]) == {"0.9", "0.8", "0.7"}
+    # Recorded under the seven pins with numpy at X86_V3, the environment the guard asks for.
+    assert ref["numerics"]["env"] == helpers.REFERENCE_PINS
+    assert ref["numerics"]["numpy_dispatch"] == helpers.REFERENCE_NUMPY_DISPATCH
+
+
+def test_the_reference_guard_names_what_differs(monkeypatch):
+    """The bitwise tests run only where the reference can be reproduced, and say why not."""
+    import rhob.v3.provenance as provenance
+
+    ref = _reference()
+    for name, value in helpers.REFERENCE_PINS.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(provenance, "numpy_dispatch", lambda: ["X86_V3"])
+    monkeypatch.setattr(helpers, "_lock_pins", lambda: {"numpy": np.__version__})
+    monkeypatch.setitem(ref, "numpy", np.__version__)
+    monkeypatch.setitem(ref, "python", ".".join(map(str, __import__("sys").version_info[:3])))
+    assert helpers.reference_environment_problems(ref) == []
+    monkeypatch.delenv("NPY_ENABLE_CPU_FEATURES")
+    monkeypatch.setattr(provenance, "numpy_dispatch", lambda: ["X86_V3", "X86_V4", "AVX512_ICL"])
+    monkeypatch.setattr(helpers, "_lock_pins", lambda: {"numpy": "0.0.1"})
+    problems = helpers.reference_environment_problems(ref)
+    assert len(problems) == 3, problems
+    assert "NPY_ENABLE_CPU_FEATURES" in problems[0] and "X86_V4" in problems[1] and "0.0.1" in problems[2]
+    monkeypatch.setattr(helpers, "REQUIRE_BITWISE_REFERENCES", False)
+    with pytest.raises(pytest.skip.Exception, match="numerics environment"):
+        helpers.require_reference_environment(ref)
+    monkeypatch.setattr(helpers, "REQUIRE_BITWISE_REFERENCES", True)
+    with pytest.raises(pytest.fail.Exception, match="numerics environment"):
+        helpers.require_reference_environment(ref)
 
 
 def test_without_an_entry_the_family_draws_as_before_the_reader(no_file):

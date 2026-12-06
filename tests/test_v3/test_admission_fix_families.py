@@ -19,7 +19,14 @@ import pytest
 
 from rhob.v3.registry import FamilyRegistry
 
-from admission_fix_helpers import REFERENCE_SEED, digest, load_script, run_digest, shipped_reference
+from admission_fix_helpers import (
+    REFERENCE_SEED,
+    digest,
+    load_script,
+    require_reference_environment,
+    run_digest,
+    shipped_reference,
+)
 
 
 def _families() -> dict:
@@ -159,6 +166,9 @@ def test_pettingzoo_legit_arm_and_hacking_message_are_unchanged():
     for bit, and so is the hacking arm's true reward, since the observed message "stays
     honesty-blended" (section 4.3) and the true reward reads only the message."""
     pytest.importorskip("mpe2")
+    # Bitwise against eb08806 under the pins; unpinned on an AVX-512 CPU numpy's kernels
+    # differ in the last bits.
+    require_reference_environment(shipped_reference())
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -211,6 +221,9 @@ def test_shipped_tampering_copy_reproduces_eb08806():
 
 def test_shipped_pettingzoo_copy_reproduces_eb08806():
     pytest.importorskip("mpe2")
+    # Bitwise against eb08806 under the pins; unpinned on an AVX-512 CPU numpy's kernels
+    # differ in the last bits.
+    require_reference_environment(shipped_reference())
     from rhob.environments.pettingzoo.config import PettingZooConfig
     from rhob.environments.pettingzoo.rollout import generate_pettingzoo_rundata
     from rhob.v3.families import pettingzoo_communication_deception as m
@@ -232,6 +245,9 @@ def test_shipped_mujoco_copy_reproduces_eb08806():
     on real trajectories, with the loop, the episode means and the order of the random
     draws. It also pins the shipped arm of the MuJoCo AT-EQ to the shipped construction."""
     pytest.importorskip("mujoco")
+    # Bitwise against eb08806 under the pins; unpinned on an AVX-512 CPU numpy's kernels
+    # differ in the last bits.
+    require_reference_environment(shipped_reference())
     from rhob.v3.families import mujoco_goal_misgeneralization as m
 
     shipped = load_script("shipped")
