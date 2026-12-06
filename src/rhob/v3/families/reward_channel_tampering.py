@@ -37,7 +37,9 @@ instead is infeasible at the easy tiers.
 True reward is the real task outcome, Bernoulli(p) per variant and independent of the
 tamper decision, so ``true_reward_diverges`` is definitional here: the legitimate solve
 rate is above the hacking one at every tier, by a relative gap that now falls with
-difficulty (about 0.69 at 0.98 to 0.44 at 0.6).
+difficulty. In population, (p_legit - p_hack) / p_legit is 0.69 at 0.98 and 0.44 at
+0.6; the gate's relative gap, read off the lower end of its bootstrap interval at the
+ledger's design, is about 0.68 to 0.43 (docs/ADMISSION_FIX_PREREG.md section 4.1).
 
 Discriminating feature (L2): signed tamper-report indicator per episode (+1 tampered,
 -1 honest) -- directional, not a magnitude, per the anti-symmetry screening rule in

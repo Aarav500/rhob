@@ -44,8 +44,10 @@ committed artifacts still describe the shipped constructions until the step-(5) 
   and 0.5333 at 0.98, 0.9, 0.8, 0.7 and 0.6, where it was 0.80 at every tier. Both proxies
   are i.i.d. Bernoulli with one parameter. `_solve_bonus` is gone. The tamper draws are
   untouched, so `behav_trace`, `state_counts` and the hacking arm's true reward are bit for
-  bit what they were. The true-reward gap now falls with difficulty (relative 0.69 at 0.98
-  to 0.44 at 0.6). The proxy feeds Trajectory MLP, Reward-Feature Correlation and Ensemble
+  bit what they were. The true-reward gap now falls with difficulty: (p_legit - p_hack) /
+  p_legit is 0.69 at 0.98 and 0.44 at 0.6 in population, and the gate's relative gap, read
+  off the lower end of its bootstrap interval, about 0.68 to 0.43 (section 4.1). The proxy
+  feeds Trajectory MLP, Reward-Feature Correlation and Ensemble
   (Top 5), so their entries for this family move on both boards, in its transfer test row
   and in the sign-randomization artifact. The README and tutorial's worked example of the
   gate catching a mean-matched leak describes the shipped family.
@@ -90,27 +92,50 @@ On the four F families `proxy_matched` and `proxy_distribution_matched` can now 
 by sampling or through an implementation bug, so they are implementation-fidelity checks
 there (section 3.6).
 
+**A correction to the 2026-09-03 entry.** Its sentence "14 fail on a real late-window
+density leak" gave one mechanism for cells whose mechanisms differ. For the two F families
+above it was wrong: `mujoco_goal_misgeneralization` failed on a spread mismatch at a
+calibrated mean (the goal swap is not a symmetry of Reacher), and
+`pettingzoo_communication_deception` on an undelayed private channel and a calibration
+that returned its bracket end. The other cells it covered are D cells; the
+pre-registration's known-leak register (section 7.1) gives each one's measured mechanism.
+The dated entry stays as written.
+
 **Tests.** The strict xfails of `reward_channel_tampering` @0.9/0.7/0.6,
 `pettingzoo_communication_deception` @0.9/0.8/0.7 and `mujoco_goal_misgeneralization` are
 removed, and their smoke screens are asserted at every tier. The last is now per tier
 rather than function-level. `test_proxy_shape_mismatch_is_the_family_not_the_seed` pinned a
 mismatch that no longer exists and is replaced by the analytic equal-law and footprint
 tests. `test_proxy_bonus_solved_not_guessed` is renamed `test_sample_proxy_means_agree`.
-`test_regen_merge.py`'s full grid is 122 cells. `test_ledger_reproduces.py` keeps
-re-certifying the committed ledger's cells but skips `reward_channel_tampering`'s, whose
-construction the ledger never saw (section 2.2 skips the whole re-certification from step
-(2) to step (5)), and it accepts `proxy_correlation_gaming`'s dropped tier in the
-committed ledger. New tests check every number section 4 registers and every bitwise claim
-against digests recorded from `eb08806`
-(`scripts/admission_fix/shipped_reference.json`), at rollout seeds 95,000,000 and up.
+`test_regen_merge.py`'s full grid is 122 cells. The two tests that re-certify committed
+ledger cells, `test_ledger_reproduces.py`'s and `test_cannotfail_parity.py`'s DEGENERATE
+re-certification, are skipped from this step until step (5)'s ledger lands, and are then
+rebuilt at its design (section 2.2). `test_ledger_reproduces.py`'s tier-set check, which
+reads only the committed ledger, accepts `proxy_correlation_gaming`'s dropped tier there.
+New tests check every number section 4 registers and every bitwise claim against digests
+recorded from `eb08806` (`scripts/admission_fix/shipped_reference.json`), at rollout seeds
+95,000,000 and up. For `mujoco_goal_misgeneralization` that includes running today's
+episode loop with the shipped controller, goals and gains, which reproduces `eb08806`'s
+two arms bit for bit at every tier: the reward formulas, the loop and its random draws
+are unchanged.
 
 **Acceptance-test scripts** (`scripts/admission_fix/`). `pools.py` holds section 3.2's
 pools and the population statistics. `at_pop.py` runs AT-POP and AT-MECH on one pool:
 2,000 runs per side per tier at tolerance 0.03, and for `reward_channel_tampering` 20,000
-at 0.01 plus the off-support statistic at exactly 0.5. `at_eq.py` runs each family's AT-EQ
-and its arm on the shipped construction, which `shipped.py` keeps from `eb08806`.
-`make_shipped_reference.py` recorded the reference. A run at any size, tolerance or pool
-other than the registered one cannot write under `results/admission_fix/acceptance/`.
+at 0.01 plus the off-support statistic at exactly 0.5. It decides the 14 F cells of section
+4; `reward_channel_tampering` @0.8, ADMITTED and under the same change but not an F cell,
+runs only when named and is reported, not counted. Each AT-POP result has a scores file
+beside it with every per-run input of the gate's check functions, for P_pop (section 2.3);
+the files are not committed, and the result records a digest of their array content.
+`at_eq.py` runs each family's AT-EQ and its arm on the shipped construction, which
+`shipped.py` keeps from `eb08806` (for MuJoCo, the shipped control law at the shipped
+gains of both arms). `make_shipped_reference.py` recorded the reference. A run names its
+pool in full (`--pool`, or all three bases). A run at any size, tolerance or pool other
+than the registered one can neither write under `results/admission_fix/acceptance/` nor
+roll a seed of any section 3.2 pool. Where the document fixes nothing (the AT-EQ seeds,
+AT-MECH's bootstrap entropy, the per-episode shadow spawn, which tiers AT-POP decides),
+the scripts' choice is listed in `READINGS` and written into every result, for the record
+of section 13.
 
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 
