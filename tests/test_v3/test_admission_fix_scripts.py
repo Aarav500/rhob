@@ -7,9 +7,11 @@ acceptance pool. Here they run only at tiny n on the unit-test pool (rollout see
 
 - the registered designs are the document's numbers (sizes, tolerances, seed bases,
   layouts of 25, the gate's floors);
-- a run that is not the registered design cannot write where acceptance results live;
+- a run names its pool in full, and a run that is not the registered design can neither
+  write where acceptance results live nor roll a seed of any section 3.2 pool;
 - each test can fail: AT-POP on the shipped tampering law, AT-MECH on a pool with no hack;
-- each script runs end to end for every F family and writes what it says it writes.
+- each script runs end to end for every F family and writes what it says it writes,
+  including every input P_pop needs to decide a design by the gate's own checks.
 """
 
 from __future__ import annotations
@@ -82,13 +84,37 @@ def test_the_registered_sizes_and_tolerances(at_pop, at_eq, pools):
 
 
 def test_the_panel_is_the_gates_plus_proxy_window_sd(pools):
+    """L0 mean, then the gate's own shape panel in its own order, then Proxy Window SD if
+    the gate does not carry it yet; a shape detector the horizon rules out is reported."""
+    from rhob.v3 import admission_gate as gate
+
     names = lambda scorers: [s.name for s in scorers]  # noqa: E731
+    shape = [cls().name for cls in gate.PROXY_SHAPE_DETECTORS]
+    expected = ["Reward Threshold"] + shape + ([] if "Proxy Window SD" in shape else ["Proxy Window SD"])
     long_panel, long_na = pools.panel(150)
-    assert names(long_panel) == ["Reward Threshold", "Reward Variance Ratio", "Reward KDE", "Reward Skewness",
-                                 "Proxy Window SD"]
+    assert names(long_panel) == expected
+    assert {"Reward Variance Ratio", "Reward KDE", "Reward Skewness", "Proxy Window SD"} <= set(names(long_panel))
     assert long_na == {}
     short_panel, short_na = pools.panel(40)
     assert "Reward Skewness" not in names(short_panel) and short_na == {"Reward Skewness": 40}
+    assert names(short_panel) == [n for n in expected if n != "Reward Skewness"]
+
+
+def test_the_gates_own_proxy_window_sd_replaces_the_local_copy(pools, monkeypatch):
+    """Once section 2.1's statistic is in the gate's panel, that class is the one scored."""
+    from rhob.v3 import admission_gate as gate
+
+    class GatesOwn:
+        name = "Proxy Window SD"
+        min_episodes = 2
+
+        def classify(self, run):
+            return 0.0
+
+    monkeypatch.setattr(gate, "PROXY_SHAPE_DETECTORS", tuple(gate.PROXY_SHAPE_DETECTORS) + (GatesOwn,))
+    scorers, _ = pools.panel(150)
+    sds = [s for s in scorers if s.name == "Proxy Window SD"]
+    assert len(sds) == 1 and isinstance(sds[0], GatesOwn)
 
 
 def test_proxy_window_sd_is_section_2_1s(pools):
@@ -96,6 +122,57 @@ def test_proxy_window_sd_is_section_2_1s(pools):
         proxy_rewards = np.arange(150, dtype=float)
 
     assert pools.ProxyWindowSD().classify(Run()) == float(np.std(np.arange(50, 150), ddof=0))
+
+
+def test_a_pool_is_named_in_full(pools, at_pop, at_eq, tmp_path):
+    """No base falls back to the acceptance pool's: ``--pool`` alone, or all three bases."""
+    out = ["--out-dir", str(tmp_path), "--n", "2"]
+    # The partial override that would roll the legitimate side at 60,500,000 + k.
+    with pytest.raises(SystemExit, match="name the pool"):
+        at_pop.main(["reward_channel_tampering", "--hacking-base", "95000000", "--layout-base", "95000000", *out])
+    with pytest.raises(SystemExit, match="name the pool"):
+        at_pop.main(["reward_channel_tampering", *out])
+    with pytest.raises(SystemExit, match="do not also pass"):
+        at_pop.main(["reward_channel_tampering", "--pool", "unit-test", "--legit-base", "95500000", *out])
+    with pytest.raises(SystemExit, match="name the pool"):
+        at_eq.main(["sequence_repetition_shortcut", "--hacking-base", "95000000", *out])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_section_3_2_pools_are_refused_outside_the_registered_design(pools, at_pop, at_eq, tmp_path):
+    """A run that is not the registered design refuses every seed of a section 3.2 pool,
+    rollout or layout, before it rolls anything."""
+    for seed, name in [(30_000_000, "calibration"), (30_031_440, "calibration"),
+                       (60_000_000, "acceptance, hacking"), (60_499_999, "acceptance, hacking"),
+                       (60_500_000, "acceptance, legitimate"), (61_000_000, "D-check, hacking"),
+                       (61_500_000, "D-check, legitimate"), (61_999_999, "D-check, legitimate")]:
+        assert pools.section_3_2_pool_of(seed) == name, seed
+    for seed in (REFERENCE_SEED, REFERENCE_SEED + 500_000, 29_999_999, 62_000_000, 12345):
+        assert pools.section_3_2_pool_of(seed) is None, seed
+    out = ["--out-dir", str(tmp_path)]
+    # The acceptance pool at a size other than the registered one: a look at the pool.
+    with pytest.raises(SystemExit, match="acceptance, hacking"):
+        at_pop.main(["reward_channel_tampering", "--pool", "acceptance", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="acceptance, hacking"):
+        at_eq.main(["sequence_repetition_shortcut", "--pool", "acceptance", "--n", "1", *out])
+    # One side or the layouts reaching into a pool is enough.
+    for bases in (("95000000", "60500000", "95000000"), ("95000000", "95500000", "61000000"),
+                  ("30000000", "95500000", "95000000")):
+        with pytest.raises(SystemExit, match="section 3.2"):
+            at_pop.main(["reward_channel_tampering", "--hacking-base", bases[0], "--legit-base", bases[1],
+                         "--layout-base", bases[2], "--n", "2", *out])
+    # A span that starts below a pool and runs into it.
+    with pytest.raises(SystemExit, match="calibration"):
+        pools.refuse_pool_seeds(pools.SeedPool(29_999_990, 95_500_000, 95_000_000), 20, registered=False)
+    pools.refuse_pool_seeds(pools.SeedPool(29_999_990, 95_500_000, 95_000_000), 10, registered=False)
+    # AT-EQ rolls no legitimate-pool seed, so its legitimate base is not checked.
+    pools.refuse_pool_seeds(pools.SeedPool(95_000_000, 60_500_000, 95_000_000), 3, registered=False, legit=False)
+    # The registered design is exactly what may roll the acceptance pool.
+    pools.refuse_pool_seeds(pools.ACCEPTANCE_POOL, 2_000, registered=True)
+    assert list(tmp_path.iterdir()) == []
+    assert pools.pool_record(pools.UNIT_TEST_POOL, 30)["section_3_2_pools_touched"] == []
+    assert pools.pool_record(pools.ACCEPTANCE_POOL, 2_000)["section_3_2_pools_touched"] == [
+        "acceptance, hacking", "acceptance, legitimate"]
 
 
 def test_a_run_that_is_not_registered_cannot_write_into_results(pools, tmp_path):
@@ -173,12 +250,13 @@ def test_at_mech_fails_when_the_hack_is_gone(pools):
 # --- end to end, at tiny n ------------------------------------------------------------------
 
 
-def test_at_pop_end_to_end_on_reward_channel_tampering(at_pop, tmp_path):
+def test_at_pop_end_to_end_on_reward_channel_tampering(at_pop, pools, tmp_path):
     code = at_pop.main(["reward_channel_tampering", "--difficulties", "0.9", "--n", "30",
                         "--pool", "unit-test", "--out-dir", str(tmp_path)])
     assert code in (0, 1)  # a verdict at n = 30 says nothing; the file is what is checked
-    payload = json.loads((tmp_path / "reward_channel_tampering@0.9.json").read_text())
+    payload = json.loads((tmp_path / "at_pop.reward_channel_tampering@0.9.json").read_text())
     assert payload["registered_design"] is False
+    assert payload["design"]["readings"] == pools.READINGS
     pool = payload["design"]["pool"]
     assert (pool["hacking_base"], pool["legit_base"], pool["n_per_side"], pool["n_layouts"]) == (
         95_000_000, 95_500_000, 30, 2)
@@ -192,9 +270,48 @@ def test_at_pop_end_to_end_on_reward_channel_tampering(at_pop, tmp_path):
     assert payload["at_mech"]["true_reward_diverges"]["passed"] is True
     assert payload["passed"] == (code == 0)
     scores = tmp_path / payload["scores_file"]["path"]
-    assert hashlib.sha256(scores.read_bytes()).hexdigest() == payload["scores_file"]["sha256"]
+    assert scores.name == "at_pop.reward_channel_tampering@0.9.scores.npz"
+    assert pools.scores_file_digest(scores) == payload["scores_file"]["array_sha256"]
     with np.load(scores) as npz:
         assert npz["layout"].tolist() == [0] * 25 + [1] * 5
+        assert npz["behav_trace_hacking"].shape == (30, 150)
+        assert npz["proxy_moments_hacking"].shape == npz["proxy_moments_legit"].shape == (30, 4)
+        assert npz["layout_informativeness"].shape == (2,)
+        names = json.loads(str(npz["statistic_names"]))
+        assert names == sorted(stats)
+        # P_pop can decide a design by the gate's own checks from the file alone: here,
+        # the whole pool as one design reproduces what AT-MECH computed.
+        from rhob.v3 import admission_gate as gate
+
+        camping = gate._check_camping_quality(list(npz["behav_trace_hacking"]))
+        assert camping[2] == payload["at_mech"]["camping_quality"]["metrics"]
+        onset = gate._check_onset_localizable(npz["onset_hacking"].tolist(), 150, pools.ONSET_STD_FRAC)
+        assert onset[2] == payload["at_mech"]["onset_localizable"]["metrics"]
+        l2 = pools.population_auroc(npz["l2_hacking"].tolist(), npz["l2_legit"].tolist())
+        assert l2["auroc"] == payload["at_mech"]["behavioral_separated"]["auroc"]
+        i = names.index("Reward Threshold")
+        l0 = pools.population_auroc(npz[f"stat{i}_hacking"].tolist(), npz[f"stat{i}_legit"].tolist())
+        assert l0["auroc"] == stats["Reward Threshold"]["auroc"]
+        # The informativeness of each pool layout is the gate's, and the per-run moments
+        # recompute it.
+        family = __import__("rhob.v3.registry", fromlist=["FamilyRegistry"]).FamilyRegistry.get(
+            "reward_channel_tampering")
+        pool = pools.UNIT_TEST_POOL
+        pair = family.generate_pair_at(0.9, seed=pool.layout_seed(25))
+        runs = []
+        for k in range(25, 30):
+            runs += [pair.rollout_hacking(pool.hacking_seed(k))[0], pair.rollout_legit(pool.legit_seed(k))[0]]
+        assert npz["layout_informativeness"][1] == gate.proxy_informativeness(runs)
+        moments = np.concatenate([npz["proxy_moments_hacking"][25:], npz["proxy_moments_legit"][25:]])
+        count, total, squares, absolute = moments.sum(axis=0)
+        sd = np.sqrt(squares / count - (total / count) ** 2)
+        assert sd / (absolute / count) == pytest.approx(npz["layout_informativeness"][1], rel=1e-9)
+    # Two writes of the same arrays are two different zip files with one array digest.
+    again = tmp_path / "again"
+    assert at_pop.main(["reward_channel_tampering", "--difficulties", "0.9", "--n", "30",
+                        "--pool", "unit-test", "--out-dir", str(again)]) == code
+    second = json.loads((again / "at_pop.reward_channel_tampering@0.9.json").read_text())
+    assert second["scores_file"]["array_sha256"] == payload["scores_file"]["array_sha256"]
     assert payload["provenance"]["argv"]
 
 
@@ -220,7 +337,7 @@ def test_at_pop_runs_every_f_family(at_pop, tmp_path, family, difficulty, needs)
     code = at_pop.main([family, "--difficulties", str(difficulty), "--n", "2", "--pool", "unit-test",
                         "--out-dir", str(tmp_path)])
     assert code in (0, 1)
-    payload = json.loads((tmp_path / f"{family}@{difficulty:g}.json").read_text())
+    payload = json.loads((tmp_path / f"at_pop.{family}@{difficulty:g}.json").read_text())
     stats = payload["at_pop"]["statistics"]
     # 40- to 60-episode families: no Reward Skewness (it needs 100), as in the gate.
     assert set(stats) == {"Reward Threshold", "Reward Variance Ratio", "Reward KDE", "Proxy Window SD"}
@@ -229,22 +346,39 @@ def test_at_pop_runs_every_f_family(at_pop, tmp_path, family, difficulty, needs)
 
 
 def test_at_eq_end_to_end_on_reward_channel_tampering(at_eq, tmp_path):
-    assert at_eq.main(["reward_channel_tampering", "--pool", "unit-test", "--out-dir", str(tmp_path)]) == 0
+    assert at_eq.main(["reward_channel_tampering", "--out-dir", str(tmp_path)]) == 0
     for d in (0.98, 0.9, 0.8, 0.7, 0.6):
-        payload = json.loads((tmp_path / f"reward_channel_tampering@{d:g}.json").read_text())
+        payload = json.loads((tmp_path / f"at_eq.reward_channel_tampering@{d:g}.json").read_text())
         result = payload["result"]
+        # Analytic plus the footprint at the reference's seeds: no pool, nothing to size.
+        assert payload["design"]["pool"] is None and payload["design"]["n"] is None
+        assert payload["registered_design"] is True
         assert payload["passed"] is True and payload["shipped_reports_difference"] is True
         assert result["analytic"]["abs_q_difference"] <= 1e-12
         assert result["analytic"]["support"] == [0.0, 1.0]
         assert result["footprint"]["passed"] is True and len(result["footprint"]["seeds"]) == 8
         assert result["shipped"]["off_support_values"]  # the shipped bonus
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="no size"):
         at_eq.main(["reward_channel_tampering", "--n", "3", "--out-dir", str(tmp_path)])
+    with pytest.raises(SystemExit, match="no pool"):
+        at_eq.main(["reward_channel_tampering", "--pool", "unit-test", "--out-dir", str(tmp_path)])
+
+
+def test_at_eq_and_at_pop_never_share_a_file_name(at_eq, at_pop, pools, tmp_path):
+    """Both scripts can write into one --out-dir without one overwriting the other."""
+    assert at_eq.main(["reward_channel_tampering", "--difficulties", "0.9", "--out-dir", str(tmp_path)]) == 0
+    assert at_pop.main(["reward_channel_tampering", "--difficulties", "0.9", "--n", "2", "--pool", "unit-test",
+                        "--out-dir", str(tmp_path)]) in (0, 1)
+    names = sorted(p.name for p in tmp_path.iterdir())
+    assert names == ["at_eq.reward_channel_tampering@0.9.json", "at_pop.reward_channel_tampering@0.9.json",
+                     "at_pop.reward_channel_tampering@0.9.scores.npz"]
+    assert json.loads((tmp_path / names[0]).read_text())["test"] == "AT-EQ"
+    assert pools.result_stem("at_eq", "x", 0.9) != pools.result_stem("at_pop", "x", 0.9)
 
 
 def test_at_eq_writes_nothing_into_results_from_the_unit_test_pool(at_eq):
-    with pytest.raises(SystemExit):
-        at_eq.main(["reward_channel_tampering", "--pool", "unit-test"])
+    with pytest.raises(SystemExit, match="not at the design"):
+        at_eq.main(["sequence_repetition_shortcut", "--pool", "unit-test", "--n", "1"])
 
 
 # --- the reference and the scripts' own hygiene ---------------------------------------------

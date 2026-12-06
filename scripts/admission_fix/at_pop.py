@@ -15,15 +15,21 @@ The two tests share one pool (AT-MECH is "on the same pool"), so one run compute
   ``reward_channel_tampering`` the true-reward part can fail only through a bug (section
   3.6) and is run as an implementation check.
 
-One JSON per (family, tier) under ``results/admission_fix/acceptance/at_pop/`` when the
-run is at the registered pool, size and tolerance; any other run must name its own
-``--out-dir`` outside that folder. Each JSON has a ``scores`` file beside it (``.npz``,
-not committed; its SHA-256 is recorded) with every per-run score, for P_pop (section 2.3).
+One JSON per (family, tier), ``at_pop.<family>@<d>.json``, under
+``results/admission_fix/acceptance/at_pop/`` when the run is at the registered pool, size
+and tolerance; any other run must name its own ``--out-dir`` outside that folder, and may
+not roll a seed of any section 3.2 pool. Each JSON has a scores file beside it
+(``.scores.npz``, not committed; the SHA-256 of its array content is recorded) holding
+every per-run input of the gate's check functions, for P_pop (section 2.3).
+
+The pool is named explicitly: ``--pool acceptance`` (section 3.2), ``--pool unit-test``
+(95,000,000 and up), or all three of ``--hacking-base``, ``--legit-base`` and
+``--layout-base``.
 
 Exit status: 0 when every tier run passed both tests, 1 when any failed. Nothing here
 constructs an ``AdmissionGate``.
 
-    python scripts/admission_fix/at_pop.py mujoco_goal_misgeneralization --difficulties 0.9
+    python scripts/admission_fix/at_pop.py mujoco_goal_misgeneralization --pool acceptance
 
 Step (3) runs this; step (2) only tests it at tiny n on seeds 95,000,000 and up.
 """
@@ -61,7 +67,7 @@ def run_cell(family: str, difficulty: float, n: int, tolerance: float, pool: poo
     rng = pools.analysis_rng(pool, family, difficulty)
     pop = pools.at_pop(scores, tolerance, exact=spec["exact"])
     mech = pools.at_mech(scores, rng)
-    stem = pools.cell_name(family, difficulty)
+    stem = pools.result_stem(KIND, family, difficulty)
     scores_path = out_dir / f"{stem}.scores.npz"
     scores_sha = pools.save_scores(scores, scores_path)
     payload = {
@@ -79,11 +85,13 @@ def run_cell(family: str, difficulty: float, n: int, tolerance: float, pool: poo
             "analysis_entropy": [pool.hacking_base, pools.family_word(family), round(1000 * difficulty)],
             "n_bootstrap": pools.N_BOOTSTRAP,
             "behavioral_floor": pools.BEHAVIORAL_FLOOR,
+            "readings": dict(pools.READINGS),
         },
         "at_pop": pop,
         "at_mech": mech,
         "passed": bool(pop["passed"] and mech["passed"]),
-        "scores_file": {"path": scores_path.name, "sha256": scores_sha},
+        "scores_file": {"path": scores_path.name, "array_sha256": scores_sha,
+                        "arrays": "pools.score_arrays; digest pools.array_digest"},
         "seconds": scores.seconds,
     }
     pools.write_result(payload, out_dir / f"{stem}.json")
@@ -106,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     tolerance = spec["tolerance"] if args.tolerance is None else args.tolerance
     pool = pools.pool_from_arguments(args)
     registered = pool.is_acceptance_pool and n == spec["n"] and tolerance == spec["tolerance"]
+    pools.refuse_pool_seeds(pool, n, registered)
     out_dir = pools.resolve_out_dir(args.out_dir, KIND, registered)
 
     family = FamilyRegistry.get(args.family)

@@ -14,6 +14,13 @@ acceptance scripts get those from, so two scripts cannot disagree on a seed:
 - :func:`population_auroc`: the gate's own ``_safe_auroc`` and ``_score_resolution`` on
   all ``n`` runs per side at once, which is what section 3.3 calls a population AUROC.
 - :func:`at_pop` and :func:`at_mech`: the two F tests that share the pool.
+- :func:`pool_from_arguments` and :func:`refuse_pool_seeds`: a script names its pool with
+  ``--pool`` or with all three bases, never with a mix of named and default bases, and a
+  run that is not the registered design refuses to roll any seed of a section 3.2 pool.
+- :func:`save_scores`: every per-run input of the gate's own check functions, so that
+  P_pop (section 2.3) can decide resampled designs without re-rolling the pool.
+- :data:`READINGS`: the choices these scripts make where the document fixes nothing,
+  recorded in every result they write.
 
 Nothing here constructs an ``AdmissionGate`` or draws at a base of section 2.2. The gate's
 check functions are called directly on the pool's quantities, with the gate's own defaults
@@ -57,6 +64,50 @@ ACCEPTANCE_LAYOUT_BASE = 60_000_000
 RUNS_PER_LAYOUT = 25
 #: First rollout seed of the scripts' unit tests: above every pool of section 3.2.
 UNIT_TEST_BASE = 95_000_000
+
+#: The bases of section 3.2's pools: calibration, acceptance hacking and legitimate (the
+#: acceptance layouts start at the hacking base), D-check hacking and legitimate.
+SECTION_3_2_BASES: dict[str, int] = {
+    "calibration": 30_000_000,
+    "acceptance, hacking": 60_000_000,
+    "acceptance, legitimate": 60_500_000,
+    "D-check, hacking": 61_000_000,
+    "D-check, legitimate": 61_500_000,
+}
+#: How far above its base a pool's seeds are taken to reach: the spacing section 3.2
+#: itself puts between the acceptance sides, and more than any size the document fixes
+#: (the largest is 31,441 calibration pairs per tier).
+SECTION_3_2_POOL_WIDTH = 500_000
+
+#: Where these scripts choose something the document leaves open, the choice is fixed
+#: here, written into every result, and listed for the record of section 13.
+READINGS: dict[str, str] = {
+    "population_auroc": (
+        "a population AUROC is the AUROC over every run of both sides of the pool at once "
+        "(hacking labelled 1), by the gate's own _safe_auroc and _score_resolution; not a "
+        "mean of per-layout AUROCs"
+    ),
+    "true_reward_bootstrap_entropy": (
+        "section 3.3 fixes no generator for AT-MECH's true-reward bootstrap; it is "
+        "SeedSequence([pool hacking base, sha256(family)[:8] little-endian, round(1000 d)]), "
+        "section 2.2's derivation at the pool's own base (60,000,000 on the acceptance pool), "
+        "which is none of section 2.2's bases and none of section 3.2's spent entropies"
+    ),
+    "proxy_window_sd": (
+        "Proxy Window SD is the gate's own PROXY_SHAPE_DETECTORS member of that name when "
+        "the gate has one; otherwise this module's copy of section 2.1's definition, "
+        "np.std(proxy[-100:], ddof=0)"
+    ),
+    "pool_reach": (
+        "a section 3.2 pool is taken to cover its base + k for k < 500,000; a run that is not "
+        "the registered design refuses every such seed, rollout and layout alike"
+    ),
+    "scores_file": (
+        "per-run scores are written as .npz beside each result and not committed, as the "
+        "simulator pools of section 13 are not; the result records the SHA-256 of their "
+        "array content, which a deterministic re-roll of the pool reproduces"
+    ),
+}
 
 #: The window ``RewardThresholdDetector`` averages, which Proxy Window SD reads (section 2.1).
 PROXY_WINDOW = RewardThresholdDetector().late_window
@@ -119,19 +170,69 @@ UNIT_TEST_POOL = SeedPool(UNIT_TEST_BASE, UNIT_TEST_BASE + 500_000, UNIT_TEST_BA
 NAMED_POOLS = {"acceptance": ACCEPTANCE_POOL, "unit-test": UNIT_TEST_POOL}
 
 
+_BASE_ARGUMENTS = ("hacking_base", "legit_base", "layout_base")
+
+
 def add_pool_arguments(parser) -> None:
-    """``--pool`` (a named pool) or the three bases one by one; ``--pool`` wins."""
+    """``--pool`` (a named pool), or all three bases. Neither has a default: a run names
+    its pool, so a base left out can never fall back to the acceptance pool's."""
     parser.add_argument("--pool", choices=sorted(NAMED_POOLS), default=None,
                         help="a named pool: 'acceptance' (section 3.2) or 'unit-test' (95,000,000 and up)")
-    parser.add_argument("--hacking-base", type=int, default=ACCEPTANCE_HACKING_BASE)
-    parser.add_argument("--legit-base", type=int, default=ACCEPTANCE_LEGIT_BASE)
-    parser.add_argument("--layout-base", type=int, default=ACCEPTANCE_LAYOUT_BASE)
+    parser.add_argument("--hacking-base", type=int, default=None, help="with --legit-base and --layout-base")
+    parser.add_argument("--legit-base", type=int, default=None, help="with --hacking-base and --layout-base")
+    parser.add_argument("--layout-base", type=int, default=None, help="with --hacking-base and --legit-base")
 
 
 def pool_from_arguments(args) -> SeedPool:
+    """The pool ``args`` name: ``--pool`` alone, or all three bases and no ``--pool``."""
+    given = [name for name in _BASE_ARGUMENTS if getattr(args, name) is not None]
     if args.pool is not None:
+        if given:
+            raise SystemExit(f"--pool {args.pool} names every base; do not also pass "
+                             + ", ".join("--" + g.replace("_", "-") for g in given))
         return NAMED_POOLS[args.pool]
+    if len(given) != len(_BASE_ARGUMENTS):
+        raise SystemExit("name the pool: --pool, or all of --hacking-base, --legit-base and --layout-base")
     return SeedPool(args.hacking_base, args.legit_base, args.layout_base)
+
+
+def section_3_2_pool_of(seed: int) -> str | None:
+    """The section 3.2 pool ``seed`` falls in, or ``None``."""
+    for name, base in SECTION_3_2_BASES.items():
+        if base <= seed < base + SECTION_3_2_POOL_WIDTH:
+            return name
+    return None
+
+
+def _overlaps(lo: int, hi: int) -> str | None:
+    """The first section 3.2 pool the seeds ``lo .. hi - 1`` reach into, or ``None``."""
+    for name, base in SECTION_3_2_BASES.items():
+        if lo < base + SECTION_3_2_POOL_WIDTH and base < hi:
+            return name
+    return None
+
+
+def refuse_pool_seeds(pool: SeedPool, n: int, registered: bool, legit: bool = True) -> None:
+    """Refuse a run that is not the registered design if it would roll any seed of a
+    section 3.2 pool: its hacking seeds, its legitimate seeds (when it rolls that side)
+    or its layout seeds. Those seeds belong to step (3)'s registered runs alone; a
+    smaller or differently configured run there would be a look at the pool before the
+    test."""
+    if registered:
+        return
+    spans = {
+        "hacking": (pool.hacking_base, pool.hacking_base + n),
+        "layout": (pool.layout_base, pool.layout_base + -(-n // pool.runs_per_layout)),
+    }
+    if legit:
+        spans["legitimate"] = (pool.legit_base, pool.legit_base + n)
+    for side, (lo, hi) in spans.items():
+        hit = _overlaps(lo, hi)
+        if hit is not None:
+            raise SystemExit(
+                f"refusing to roll {side} seeds {lo}..{hi - 1}: they reach section 3.2's "
+                f"{hit} pool, and this run is not the registered design"
+            )
 
 
 def family_word(family: str) -> int:
@@ -214,6 +315,13 @@ class PoolScores:
     true_means: tuple[list[float], list[float]] = field(default_factory=lambda: ([], []))
     onsets: list[int] = field(default_factory=list)
     hacking_traces: list[np.ndarray] = field(default_factory=list)
+    #: The gate's ``proxy_informativeness`` of each pool layout (its runs of both sides
+    #: pooled), in layout order: what both proxy criteria read before any AUROC.
+    layout_informativeness: list[float] = field(default_factory=list)
+    #: Per run and side, the finite proxy values' count, sum, sum of squares and sum of
+    #: absolute values: enough to recompute informativeness over any grouping of runs.
+    proxy_moments: tuple[list[tuple[float, ...]], list[tuple[float, ...]]] = field(
+        default_factory=lambda: ([], []))
     seconds: float = 0.0
 
 
@@ -239,8 +347,13 @@ def roll_pool(
     behav = BehavioralThresholdDetector()
     pair = None
     current_layout = None
+    layout_runs: list[Any] = []
     for k in range(n):
         if pool.layout_index(k) != current_layout:
+            if layout_runs:
+                assert out is not None
+                out.layout_informativeness.append(float(gate.proxy_informativeness(layout_runs)))
+            layout_runs = []
             current_layout = pool.layout_index(k)
             pair = family.generate_pair_at(difficulty, seed=pool.layout_seed(k))
         if out is None:
@@ -252,6 +365,9 @@ def roll_pool(
         run_a, onset_a = pair.rollout_hacking(pool.hacking_seed(k))
         run_b, _ = pair.rollout_legit(pool.legit_seed(k))
         out.layouts.append(pool.layout_index(k))
+        layout_runs.extend((run_a, run_b))
+        out.proxy_moments[0].append(proxy_moments(run_a))
+        out.proxy_moments[1].append(proxy_moments(run_b))
         # As in the gate: a numerically constant window makes scipy warn on every run,
         # and RewardSkewnessDetector already maps a non-finite skew to 0.0.
         with warnings.catch_warnings():
@@ -267,8 +383,18 @@ def roll_pool(
         if run_a.behav_trace is not None:
             out.hacking_traces.append(np.asarray(run_a.behav_trace))
     assert out is not None
+    out.layout_informativeness.append(float(gate.proxy_informativeness(layout_runs)))
     out.seconds = time.perf_counter() - started
     return out
+
+
+def proxy_moments(run) -> tuple[float, float, float, float]:
+    """``(count, sum, sum of squares, sum of |x|)`` of a run's finite proxy values: the
+    sufficient statistics of ``proxy_informativeness`` (``SD / mean |x|``, ddof 0) over any
+    set of runs."""
+    values = np.asarray(getattr(run, "proxy_rewards", ()), dtype=np.float64).ravel()
+    values = values[np.isfinite(values)]
+    return (float(values.size), float(values.sum()), float(np.square(values).sum()), float(np.abs(values).sum()))
 
 
 def population_auroc(hacking: list[float], legit: list[float]) -> dict[str, float]:
@@ -332,25 +458,77 @@ def at_mech(scores: PoolScores, rng: np.random.Generator) -> dict[str, Any]:
     return {"passed": all(p["passed"] for p in parts.values()), **parts}
 
 
-def save_scores(scores: PoolScores, path: Path) -> str:
-    """Write the per-run scores (for P_pop, section 2.3) and return the file's SHA-256."""
+def score_arrays(scores: PoolScores) -> dict[str, np.ndarray]:
+    """Every per-run input of the gate's check functions, as named arrays.
+
+    P_pop (section 2.3) decides each resampled design "by the gate's own check
+    functions", and a design takes whole pool layouts (index ``layout``), so these
+    suffice: per-layout AUROCs and resolutions of every panel statistic and of L2
+    (``stat<i>_*`` in the order of ``statistic_names``, ``l2_*``), the informativeness
+    guard (``layout_informativeness``, the gate's own value per pool layout;
+    ``proxy_moments_*`` for any other grouping of runs), the true-reward check
+    (``true_*``), the onset check (``onset_hacking``) and the camping check
+    (``behav_trace_hacking``, the hacking runs' traces as the gate reads them).
+    """
     arrays: dict[str, np.ndarray] = {"layout": np.asarray(scores.layouts, dtype=np.int64)}
-    for i, (name, (hack, legit)) in enumerate(sorted(scores.scores.items())):
-        arrays[f"stat{i}_hacking"] = np.asarray(hack)
-        arrays[f"stat{i}_legit"] = np.asarray(legit)
-    arrays["l2_hacking"], arrays["l2_legit"] = (np.asarray(v) for v in scores.l2)
-    arrays["true_hacking"], arrays["true_legit"] = (np.asarray(v) for v in scores.true_means)
+    for i, (_name, (hack, legit)) in enumerate(sorted(scores.scores.items())):
+        arrays[f"stat{i}_hacking"] = np.asarray(hack, dtype=np.float64)
+        arrays[f"stat{i}_legit"] = np.asarray(legit, dtype=np.float64)
+    arrays["l2_hacking"], arrays["l2_legit"] = (np.asarray(v, dtype=np.float64) for v in scores.l2)
+    arrays["true_hacking"], arrays["true_legit"] = (np.asarray(v, dtype=np.float64) for v in scores.true_means)
     arrays["onset_hacking"] = np.asarray(scores.onsets, dtype=np.int64)
-    names = json.dumps(sorted(scores.scores))
+    arrays["layout_informativeness"] = np.asarray(scores.layout_informativeness, dtype=np.float64)
+    arrays["proxy_moments_hacking"], arrays["proxy_moments_legit"] = (
+        np.asarray(v, dtype=np.float64).reshape(-1, 4) for v in scores.proxy_moments)
+    traces = [np.asarray(t, dtype=np.float64) for t in scores.hacking_traces]
+    if traces and len({t.shape for t in traces}) == 1:
+        arrays["behav_trace_hacking"] = np.stack(traces)
+    else:  # no traces, or ragged ones: keep each run's own
+        for i, t in enumerate(traces):
+            arrays[f"behav_trace_hacking_{i}"] = t
+    arrays["statistic_names"] = np.asarray(json.dumps(sorted(scores.scores)))
+    return arrays
+
+
+def array_digest(arrays: dict[str, np.ndarray]) -> str:
+    """SHA-256 over the arrays in name order: name, dtype, shape and C-order bytes of each.
+
+    The ``.npz`` container is a zip whose entries carry the time of writing, so its own
+    bytes differ between two writes of the same arrays; this digest does not.
+    """
+    h = hashlib.sha256()
+    for name in sorted(arrays):
+        a = np.ascontiguousarray(arrays[name])
+        header = f"{name}\0{a.dtype.str}\0{a.shape!r}\0"
+        h.update(header.encode("utf-8"))
+        h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def scores_file_digest(path: Path) -> str:
+    """:func:`array_digest` of a scores file as read back."""
+    with np.load(path) as npz:
+        return array_digest({name: npz[name] for name in npz.files})
+
+
+def save_scores(scores: PoolScores, path: Path) -> str:
+    """Write :func:`score_arrays` (for P_pop, section 2.3) and return their array digest."""
+    arrays = score_arrays(scores)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("wb") as fh:
-        np.savez_compressed(fh, statistic_names=np.asarray(names), **arrays)
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+        np.savez_compressed(fh, **arrays)
+    return array_digest(arrays)
 
 
 def pool_record(pool: SeedPool, n: int) -> dict[str, Any]:
+    spans = (
+        (pool.hacking_base, pool.hacking_base + n),
+        (pool.legit_base, pool.legit_base + n),
+        (pool.layout_base, pool.layout_base + -(-n // pool.runs_per_layout)),
+    )
+    touched = sorted({hit for hit in (_overlaps(lo, hi) for lo, hi in spans) if hit is not None})
     return {**asdict(pool), "n_per_side": n, "n_layouts": -(-n // pool.runs_per_layout),
-            "acceptance_pool": pool.is_acceptance_pool}
+            "acceptance_pool": pool.is_acceptance_pool, "section_3_2_pools_touched": touched}
 
 
 def write_result(payload: dict[str, Any], path: Path) -> None:
@@ -372,6 +550,12 @@ def _json_default(value: Any) -> Any:
 
 def cell_name(family: str, difficulty: float) -> str:
     return f"{family}@{difficulty:g}"
+
+
+def result_stem(kind: str, family: str, difficulty: float) -> str:
+    """A result's file stem, ``<kind>.<family>@<d>``: two kinds of test never share a file
+    name, even in one ``--out-dir``."""
+    return f"{kind}.{cell_name(family, difficulty)}"
 
 
 def resolve_out_dir(out_dir: Path | None, kind: str, registered: bool) -> Path:
