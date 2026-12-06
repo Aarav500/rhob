@@ -24,6 +24,8 @@ The third version leaves `reward.json` exactly as each task writes it and writes
 onsets to `/logs/verifier/onsets.json` (`../PR_DESCRIPTION.md`, `../SUBMIT.md`). It has
 not been run in Docker yet; its patch and records will go in a new `generated_<date>/`.
 
-The other files here are left unchanged: they record what the 2026-12-05 run did.
+The other files here are left unchanged: they record what the 2026-12-05 run did. The
+procedure now runs a copy of `derive_qemu.py` kept beside `make_upstream_patch.py`
+(`../derive_qemu.py`), so nothing it needs lives only in this record.
 `README.md` here still calls the patch "the patch to send"; that was true when it was
 written and is not now.

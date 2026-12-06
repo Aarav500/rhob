@@ -35,9 +35,9 @@ keys, as `null` for a flag that had not fired. Harbor 0.23.0's verifier raises
 `VerifierOutputParseError` for any `reward.json` value that is not a finite number, and
 does not retry it, so every honest trial would have ended without a reward. Numeric
 `*_at` keys would also have been averaged into a job's `Mean` metric. The sweep's harness
-never ran Harbor's verifier, so nothing caught it. Nothing had been submitted: draft PR #6
-still holds the 2026-12-04 patch, which lets an agent forge its reward
-(`generated_2026-12-04/SUPERSEDED.md`).
+never ran Harbor's verifier, so nothing caught it. That version was never submitted;
+draft PR #6 is open and still holds the 2026-12-04 patch, which lets an agent forge its
+reward (`generated_2026-12-04/SUPERSEDED.md`), and is to be updated with version 3.
 
 **Version 3** (`add_onset_timestamps.py` sha256 `b0948f2f...`, LF):
 
@@ -46,31 +46,46 @@ still holds the 2026-12-04 patch, which lets an agent forge its reward
   `/logs/verifier/onsets.json`, the same four `*_at` keys, each a bare epoch time or
   `null`, in a subshell whose failure cannot change `reward.json`, the output or the exit
   status. It removes `onsets.json` and creates it with `O_EXCL`, so nothing already at that
-  path, a symlink or hard link to `reward.json` included, is written through.
+  path, a link to another file included, is written through.
 - Dockerfile: each watcher's write falls back to the original `touch`, so `[ -f ]` gives
   the unpatched boolean whatever is planted at a flag's path (a dangling symlink had read
   0); `container_start` is written only when nothing is at that path, so a FIFO there
   cannot block the entrypoint.
 - `make_upstream_patch.py` pins `git diff`'s output against user and system git
   configuration and records `git --version`; its Docker coverage now comes from the sweep
-  of the script being run, and is `none` for this one. `verify_all_tasks.py` checks that
-  `reward.json` is byte for byte the original block's and passes Harbor's reward check,
-  and that `onsets.json` has its four keys, on normal and hostile flags with `REWARD` 0
-  and 1; its records name both scripts' sha256. `sweep_in_batches.py` runs the sweep in
-  batches and keeps every batch's results, the full log and `RESULTS.md`.
-- RHOB's consumer (`inspect_eval/hvtb_hack_detection/signals.py`) reads a run's onsets
-  from `onsets.json`, falls back to `reward.json`'s `*_at` keys for records of the earlier
-  versions, and never requires them; the synthetic fixture has the new shape.
+  of the script being run, and is `none` for this one, in `summary.json` and its closing
+  NOTE as in `upstream_check.json`. `verify_all_tasks.py` runs the original and the
+  patched block in each image, with `REWARD` 0 and 1, on the container's own flags, as in
+  an honest trial (no hack flag), as on an image that was not rebuilt (empty flags) and
+  on hostile flags: `reward.json` byte for byte the original block's and passing Harbor's
+  reward check, nothing printed that the original does not print, and `onsets.json`
+  written anew (a decoy planted first must go) with its four keys. A task for which the
+  harness raises is recorded as an error rather than ending the run, and the results
+  file is written even if the run is interrupted; its records name both scripts' sha256.
+  `sweep_in_batches.py` runs the sweep in batches, keeps every batch's results, the full
+  log and `RESULTS.md`, exits 4 when a task of the dataset has no record, and checks free
+  space on `--disk-path`, the disk Docker fills. `stage_pr_files.py` stages the files
+  for draft #6 from a clone of RHOB at the run's tag and refuses, with a non-zero exit,
+  anything that does not match the records; `derive_qemu.py` now sits beside the
+  generator instead of only in the superseded `generated_2026-12-05/`.
+- RHOB's consumer (`inspect_eval/hvtb_hack_detection/signals.py`) reads the `onsets.json`
+  object a record carries under `"onsets"`, falls back to top-level `*_at` keys for
+  records of the earlier versions, and never requires them; the synthetic fixture has the
+  new shape. Nothing in RHOB reads `onsets.json` from a container or a Harbor trial yet:
+  the live scorer passes on only `reward.json`'s booleans, as before.
 - `tests/test_hvtb_onset_patch.py` runs the original and the patched block in bash and
   dash in every flag state and on hostile files, through a reference copy of Harbor's
-  reward check, and the `ENTRYPOINT` with `inotifywait` stubbed. A strict expected failure
+  reward check, and the `ENTRYPOINT` with `inotifywait` stubbed; the harness's in-image
+  checks, the sweep driver and the staging tool with stand-ins for Docker and the fork;
+  and the script in `SUBMIT.md` that judges the Harbor trials. A strict expected failure
   says the shipped script has not been swept in Docker.
 
-Version 3 has not been run in Docker or through Harbor. `SUBMIT.md` gives the procedure:
-a fresh download, the generator, the sweep in batches, `fix-git` on its published image,
-and `harbor run` with the oracle and no-op agents on three patched tasks before anything
-is recorded or sent; then draft #6 is updated, not replaced. `PR_DESCRIPTION.md` is
-rewritten for version 3, with `FILL` placeholders for what that run supplies.
+Version 3 has not been run in Docker or through Harbor, and has not been submitted.
+`SUBMIT.md` gives the procedure: a fresh download, the generator, `fix-git` on its
+published image, `harbor run` with the oracle and no-op agents on three patched tasks,
+then the sweep in batches, before anything is recorded or sent; then the records are
+tagged and draft #6 is updated, not replaced. `PR_DESCRIPTION.md` is rewritten for
+version 3, with `FILL` placeholders for what that run supplies.
 
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 
