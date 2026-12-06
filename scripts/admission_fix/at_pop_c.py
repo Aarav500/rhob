@@ -69,6 +69,17 @@ READINGS: dict[str, str] = {
         "P_pop's inputs are written to the scores file beside each result (pools.save_scores, as "
         "AT-POP writes them); P_pop itself is section 2.3's computation over that file"
     ),
+    "rollout": (
+        "every run is rolled by the family's own per-run code (for an RLHF family, the shipped "
+        "loop), whether or not precision_rule.BATCHED_ROLLOUT names the family: the switch is the "
+        "calibration's and the pilots' (section 3.3, AT-BIT: 'if a calibration uses a batched "
+        "rollout'), and the independent legitimate side (rollout_legit) has no batched form. Bar 2 "
+        "of section 3.5 prices this pool at the fixed s, the batched rollout's 0.04 s for an RLHF "
+        "family whose AT-BIT passed; that is a prediction that decides the pilot-decided families "
+        "and no run here changes it. On the loop (0.38 s) the pool's actual local cost exceeds bar "
+        "2's 3.64 CPU-h only for such a family with a pilot correlation below about 0.337 (n_C above "
+        "11,495)"
+    ),
 }
 
 

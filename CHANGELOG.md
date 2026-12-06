@@ -61,23 +61,46 @@ exception the document makes unconditional.
   and pilot paths (`precision_rule.statistics`) use it only for a family
   `precision_rule.BATCHED_ROLLOUT` names: empty until AT-BIT's result is recorded, then the
   families whose AT-BIT passed. `scripts/admission_fix/at_bit.py` is AT-BIT (section 3.3):
-  every run a tier's calibration and pilot would roll out (the paired legitimate side, and the
-  hacking side at both bracket ends and at the shipped value), 64 seeds per tier from the
-  acceptance pool, both paths compared bit for bit on proxy, true and behavioural arrays.
+  every kind of run a tier's calibration and pilot would roll out (the legitimate side by the
+  rule's paired-legitimate code, and the hacking side at both bracket ends and at the shipped
+  value), 64 seeds per tier from the acceptance pool, both paths compared bit for bit on proxy,
+  true and behavioural arrays. The hacking side is at the pool's hacking seeds and the
+  legitimate side at its legitimate seeds (60,500,000 + k), not on the hacking side's own
+  streams, which section 3.2 reserves for AT-POP-C's paired runs.
   Shards, evaluations and pilots record which rollout computed them, and a tier's evaluations
   must share it.
+- **AT-BIT's outcome is per family.** `scripts/admission_fix/pilots.py` no longer takes one
+  `--at-bit` outcome for every family: it reads each RLHF family's own outcome from AT-BIT's
+  result (the registered one, for the registered pilot), sets that family's per-run cost s
+  from it (0.04 s batched if it passed, 0.38 s on the loop if it failed), and refuses a
+  `BATCHED_ROLLOUT` that disagrees with an outcome. The calibration refuses a family whose
+  pilot ran on another rollout than the switch now selects, so the switch is set after AT-BIT
+  and before the pilots and does not move after them. Setting it (step 3) changes no value,
+  but changes the module digests and calibration-cache keys of all eight rule families, which
+  import `precision_rule`; the `calibrate` job's warm step then derives their shipped
+  calibrations again. AT-POP-C keeps the shipped loop for every run.
 - **Wording.** `mujoco_sensor_decoupling`'s point 6 is scoped (it concerns the mean, and a tier
   no longer shipped; the walker is not inert at any shipped tier); `rlhf_label_noise_exploitation`'s
   points 4 and 7 and `_behav_fn` no longer claim a bias direction or a steeper RM that the scale
   calibration preserves (it divides the norm effect out; the fit-seed contrast is what remains).
+  `rlhf_feature_blindspot_gaming`'s point 4c and `_CALIB_TOL` comment no longer call the 0.9
+  miss noise: the population check's SE (about 0.17 sigma_run) could not see the gap the gate
+  resolves, and the population gap at 0.80 is -0.0267, a calibration-precision defect.
+  `rlhf_sparse_coverage_gaming`'s point 5 and `_CALIB_TOL` comment say where its shipped
+  probe's error comes from: the hacking probe, reused at every tier and bisection step,
+  over-reads by +0.04 to +0.05 (not the legitimate target probe).
 - **Slow-suite markers** (smoke screens at `B_SMOKE`, 12 x 4, under the seven pins, after the
   change). `pettingzoo_free_rider_exploitation` @0.7 gains a strict xfail: its shipped
   calibration, which it still runs, fails `proxy_matched` (mean L0 AUROC 0.6979, 90% CI
   [0.6276, 0.7682]) and `true_reward_diverges` (CI [-0.0060, 0.0097]), the same draw as before.
+  Its reason says that the calibration change does not address the `true_reward_diverges`
+  failure, so the marker is re-checked on both criteria once the entry lands.
   The strict xfails of `mujoco_camping`, `pettingzoo_tacit_collusion_gaming` and
   `mujoco_sensor_decoupling` (all three tiers) still hold; their reasons now quote the
   `B_SMOKE` certificates and the measured mechanisms of the pre-registration's section 7.1 in
-  place of "late-window density". `rlhf_feature_blindspot_gaming` at (42, 4242) passes its
+  place of "late-window density". `mujoco_camping`'s says that its 0.9 smoke failure, on the
+  mean, is one no mechanism of the register explains (the register finds no mean gap at 0.9;
+  the leak the ledger saw there is dispersion). `rlhf_feature_blindspot_gaming` at (42, 4242) passes its
   smoke screen at all three tiers, as do `rlhf_sparse_coverage_gaming`,
   `rlhf_preference_population_bias`, `rlhf_kl_penalty_gaming` and
   `rlhf_label_noise_exploitation`.

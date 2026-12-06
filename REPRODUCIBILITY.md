@@ -876,6 +876,12 @@ but only once AT-BIT has shown it equal to the shipped loop bit for bit
 (`scripts/admission_fix/at_bit.py`, 64 seeds per tier at the acceptance pool) and only for
 the families `precision_rule.BATCHED_ROLLOUT` names; it is empty until then, so every
 family runs the shipped loop. Every shard and pilot records which rollout computed it.
+AT-BIT decides each family on its own: `scripts/admission_fix/pilots.py` reads each RLHF
+family's outcome from AT-BIT's result (by default the registered
+`results/admission_fix/acceptance/at_bit/at_bit.json`), prices that family at the batched
+rollout's 0.04 s or the loop's 0.38 s accordingly, and refuses a switch that disagrees
+with an outcome; the calibration refuses a family whose pilot ran on another rollout. So
+in step (3) the switch is set after AT-BIT and before the pilots, and not moved after them.
 
 Tests that compare with a bitwise reference recorded under the pins
 (`scripts/admission_fix/no_entry_reference.json`, `shipped_reference.json`) skip, saying
