@@ -10,6 +10,10 @@ what that leaves: ADMITTED and NOT ADMITTED cells, and every number in a certifi
 Without it, a change to a detector, to a family or to the gate could leave the ledger
 certifying code that no longer exists.
 
+The re-certification itself is skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until
+step (5)'s ledger lands (its section 2.2; :data:`RECERTIFICATION_SKIPPED`), and is then
+rebuilt at the new ledger's design. Everything below still describes what it checks.
+
 So this re-certifies four families, every tier the ledger scores, with an
 ``AdmissionGate`` built from the ledger's own ``provenance.gate`` block (12 layouts x 24
 seeds per side, 2000 bootstrap resamples), and compares each certificate with its
@@ -266,17 +270,19 @@ def _mismatches(row: dict[str, Any], cell: dict[str, Any]) -> list[str]:
     return out
 
 
-#: Families whose construction docs/ADMISSION_FIX_PREREG.md section 4 changed after the
-#: committed ledger was certified: re-certifying them recertifies code the ledger never
-#: saw, so their cells cannot reproduce it until the step-(5) ledger replaces it. Section
-#: 2.2 skips this whole re-certification from step (2) to step (5); these cells are the
-#: ones the family changes alone already put out of reach.
-CHANGED_SINCE_THE_LEDGER: dict[str, str] = {
-    "reward_channel_tampering": (
-        "section 4.1's F change (a tampered report is 1, p_legit solved per tier) changed "
-        "the proxy and the legitimate true reward of every tier"
-    ),
-}
+#: docs/ADMISSION_FIX_PREREG.md section 2.2: from the implementation commit of step (2)
+#: until step (5)'s artifacts land, re-certifying a committed cell is skipped. After step
+#: (2) the gate draws each cell's seeds from its own generator, not from the ledger's seed
+#: 12345, so a re-certification could reproduce the committed cell only at the step-(5)
+#: ledger's base, and drawing there would compute step-(5) cells in public CI logs; and
+#: section 4's family changes (``reward_channel_tampering``'s F change among the four
+#: families here) leave cells the committed ledger never saw. Once step (5)'s ledger is
+#: committed this test is rebuilt at its design. The tests below that only read the
+#: committed ledger keep running.
+RECERTIFICATION_SKIPPED = (
+    "docs/ADMISSION_FIX_PREREG.md section 2.2: re-certifying committed ledger cells is "
+    "skipped from step (2) until step (5)'s ledger lands, then rebuilt at its design"
+)
 
 #: Tiers a family no longer scores but the committed ledger still holds (until step (5)).
 DROPPED_TIERS: dict[tuple[str, float], str] = {
@@ -284,13 +290,7 @@ DROPPED_TIERS: dict[tuple[str, float], str] = {
 }
 
 _FAST_CELL_PARAMS = [
-    pytest.param(
-        cell["family"], cell["difficulty"], id=f"{cell['family']}@{cell['difficulty']}",
-        marks=(
-            [pytest.mark.skip(reason=f"not reproducible until step (5): {CHANGED_SINCE_THE_LEDGER[family]}")]
-            if family in CHANGED_SINCE_THE_LEDGER else []
-        ),
-    )
+    pytest.param(cell["family"], cell["difficulty"], id=f"{cell['family']}@{cell['difficulty']}")
     for family in FAMILIES
     for cell in _cells(family)
 ]
@@ -502,6 +502,7 @@ def gate() -> AdmissionGate:
     return _ledger_gate()
 
 
+@pytest.mark.skip(reason=RECERTIFICATION_SKIPPED)
 @pytest.mark.parametrize(("family", "difficulty"), _CELL_PARAMS)
 def test_recertifying_reproduces_the_committed_cell(gate, family, difficulty):
     cell = _cell(family, difficulty)
