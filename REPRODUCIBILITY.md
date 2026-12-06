@@ -1710,13 +1710,18 @@ number: `AdmissionGate.certify` re-seeds its layout generator at `12345` for eve
 so a cell does not depend on what else ran beside it. Checked on 2026-11-19, on one
 machine: ten single-cell shards of `eval_probe_sandbagging` and `monitored_sandbagging`
 merge to the same `results`, `summary` and `design` as one run over both. What can move a
-number is the machine: numpy's SIMD dispatch and OpenBLAS's kernels depend on the CPU
-model, so a cell certified on a different model can differ in its last digits. The
-numerics pins choose the OpenBLAS, MKL and ATen kernels and the thread counts, and since
-2026-12 the seventh, `NPY_ENABLE_CPU_FEATURES=X86_V3`, holds numpy's own dispatch to its
-`X86_V3` kernels on every runner; the merge refuses shards whose pins or whose numpy
-targets (`numerics.numpy_dispatch`) differ. The committed ledger (2026-11-19) was certified before the
-workflow set them and records no `numerics` block, so the next `ledger` or `both`
+number is the machine. Unpinned, numpy's SIMD dispatch and OpenBLAS's kernels follow the
+CPU model, so a cell certified on a different model can differ in its last digits. The
+numerics pins choose the OpenBLAS, MKL and ATen kernels and the thread counts; under the
+six pins of 2026-11-27 numpy's own dispatch still followed the CPU (it picked AVX-512
+kernels where the CPU had them; CI run 47503007476,
+`results/numerics/numpy_dispatch/README.md`), and since 2026-12 the seventh,
+`NPY_ENABLE_CPU_FEATURES=X86_V3`, holds it to numpy's `X86_V3` kernels on every runner.
+The merge refuses shards whose pins or whose numpy targets (`numerics.numpy_dispatch`)
+differ. What no pin reaches can still differ between runners: glibc's `libm`, which picks
+some functions' variants by CPU feature at run time, and float32 torch fits, which split
+by CPU vendor under the pins. The committed ledger (2026-11-19) was certified before the
+workflow set any pin and records no `numerics` block, so the next `ledger` or `both`
 dispatch certifies under pins the committed one was not certified under. Its four
 `continuous_camping` cells also hold the camper each cell's runner trained, which depends
 on the runner's CPU vendor and, unpinned, on its kernels; since ddc8ab5 the family loads

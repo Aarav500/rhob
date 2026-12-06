@@ -80,10 +80,13 @@ A subset, e.g. to smoke-test a change to the gate::
 Determinism: the gate seeds every layout and bootstrap from a fixed root seed
 (``rhob.v3.admission_gate._RNG_SEED``), so re-running with the same flags on the same
 commit, the same locked environment and the same CPU model reproduces the ``results``
-block byte-for-byte. Across CPU models it need not: numpy's SIMD dispatch and the BLAS
-kernels depend on the CPU, and a cell can then differ in its last digits (the numerics
-pins in ``.github/workflows/regenerate.yml`` narrow this, and ``provenance.numerics``
-records what was in force). The ``timing_seconds`` block and the provenance timestamp are
+block byte-for-byte. Across CPU models it need not: unpinned, numpy's SIMD dispatch and
+the BLAS kernels follow the CPU, and a cell can then differ in its last digits. The
+numerics pins in ``.github/workflows/regenerate.yml`` hold the BLAS and ATen kernels and,
+since 2026-12 (the seventh pin, ``NPY_ENABLE_CPU_FEATURES``), numpy's dispatch to fixed
+kernels; that narrows the difference without closing it (glibc's ``libm`` still picks
+some functions by CPU), and ``provenance.numerics`` records what was in force, numpy's
+targets included. The ``timing_seconds`` block and the provenance timestamp are
 machine-dependent by construction.
 
 The artifact is rewritten after every family, so an interrupted run still leaves a
@@ -834,9 +837,10 @@ def merge_shards(
     ``generated_utc`` is the latest shard's; cells may be certified on different CPU
     models and platforms, all listed there (``provenance.cpu`` and ``.platform`` are then
     null); and ``timing_seconds`` sums each family's per-cell wall-clock measured on
-    separate machines. "The artifact a single full run would have written" holds on one
-    CPU model: numpy's SIMD dispatch and OpenBLAS's kernels depend on the CPU, so a cell
-    certified on another model can differ in its last digits.
+    separate machines. "The artifact a single full run would have written" holds bit for
+    bit on one CPU model: unpinned, numpy's SIMD dispatch and OpenBLAS's kernels follow the
+    CPU, and under the seven pins what no pin reaches (glibc's ``libm``) still can, so a
+    cell certified on another model can differ in its last digits.
 
     ``families`` narrows the expected grid to those families (tests use it to merge a
     cheap subset); the ledger is then labelled incomplete unless they are all registered.
