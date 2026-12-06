@@ -84,7 +84,10 @@ not only the variable, to `["X86_V3"]`:
   differs;
 - every drawing job's commit gate in `regenerate.yml` (board, the redraw's board and draws,
   transfer, sign randomization) refuses an artifact whose `numpy_dispatch` is not
-  `["X86_V3"]`.
+  `["X86_V3"]`; the ledger's merge job, which had no such gate, gains one before its
+  commit: the merged ledger's numerics block (which the merge requires every shard to
+  share) must show the pins and `["X86_V3"]`, so shards that all ran with a misspelt pin,
+  and so agree with each other, are not committed.
 
 The docstrings and documents that said equal pins and equal BLAS architectures mean equal
 kernels are corrected (`rhob.v3.provenance.numerics_block`, `check_redraw.py`,

@@ -23,8 +23,14 @@ nothing heavier than the cache module.
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
 
@@ -126,12 +132,65 @@ def test_numpys_pin_is_explained_where_it_is_set():
 
 def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
     """Each drawing job's gate before a commit (or merge) checks numpy's report: a
-    misspelt pin enables no target, silently, and the env check alone passes it."""
+    misspelt pin enables no target, silently, and the env check alone passes it. The
+    ledger's shards commit nothing themselves; their merge job holds the merged ledger,
+    whose numerics block the merge requires every shard to share."""
     jobs = _jobs(REGENERATE.read_text(encoding="utf-8"))
-    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand"):
+    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand", "merge-ledger"):
         body = "\n".join(jobs[job])
         assert 'dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")' in body, job
         assert 'if dispatch != ["X86_V3"]:' in body, job
+        assert 'pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}' in body, job
+    ledger = "\n".join(jobs["merge-ledger"])
+    assert ledger.index("--merge-shards") < ledger.index('if dispatch != ["X86_V3"]:') < (
+        ledger.index("regenerate-commit.sh"))
+
+
+def _gate_script(job: str) -> str:
+    """The inline ``python - <<'EOF'`` script of ``job``'s step that checks numpy."""
+    lines = _jobs(REGENERATE.read_text(encoding="utf-8"))[job]
+    starts = [i for i, ln in enumerate(lines) if ln.strip() == "python - <<'EOF'"]
+    for start in starts:
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "EOF")
+        body = lines[start + 1:end]
+        if any('if dispatch != ["X86_V3"]:' in ln for ln in body):
+            indent = min(len(ln) - len(ln.lstrip()) for ln in body if ln.strip())
+            return "\n".join(ln[indent:] for ln in body) + "\n"
+    raise AssertionError(f"{job} has no numpy check")
+
+
+@pytest.mark.parametrize(("numerics", "refused"), [
+    ({"env": dict(CONTRACT), "numpy_dispatch": ["X86_V3"]}, None),
+    ({"env": dict(CONTRACT), "numpy_dispatch": []}, "numpy dispatched to []"),
+    ({"env": dict(CONTRACT), "numpy_dispatch": ["X86_V3", "X86_V4", "AVX512_ICL"]},
+     "numpy dispatched to ['X86_V3', 'X86_V4'"),
+    ({"env": {**CONTRACT, "NPY_ENABLE_CPU_FEATURES": "x86_v3"}, "numpy_dispatch": []},
+     "are not"),
+    ({"env": {**CONTRACT, "NPY_ENABLE_CPU_FEATURES": None}, "numpy_dispatch": ["X86_V3"]},
+     "are not"),
+    (None, "numpy dispatched to None"),
+])
+def test_the_merged_ledger_is_committed_only_under_the_pins_with_numpy_at_x86_v3(
+    tmp_path, numerics, refused
+):
+    """Run merge-ledger's gate on a merged ledger: before it, a ledger whose shards all ran
+    with numpy on [] (a misspelt pin) or on AVX-512 targets merged and was committed."""
+    (tmp_path / "admission").mkdir()
+    prov = {"git": {"commit": "c" * 40, "dirty": False}}
+    if numerics is not None:
+        prov["numerics"] = numerics
+    (tmp_path / "admission" / "admission_ledger.json").write_text(
+        json.dumps({"provenance": prov}), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in CONTRACT}
+    env.update(CONTRACT)
+    env["PYTHONPATH"] = str(ROOT / "src")
+    proc = subprocess.run([sys.executable, "-"], input=_gate_script("merge-ledger"),
+                          text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not committing" in proc.stderr and refused in proc.stderr, proc.stderr
 
 
 def test_the_numerics_check_mode_runs_16_jobs_from_an_empty_cache():

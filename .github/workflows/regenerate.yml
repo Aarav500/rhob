@@ -657,6 +657,29 @@ jobs:
           path: ${{ runner.temp }}/shards
       - name: Merge the ledger
         run: python scripts/admission_ledger.py --merge-shards "$RUNNER_TEMP/shards" --out-dir admission
+      # The ledger's counterpart of the other drawing jobs' commit gates. The merge already
+      # requires every shard to carry one numerics block (pins and numpy's targets), so the
+      # merged ledger's is every shard's; this holds it to the pins and numpy's report to
+      # ["X86_V3"]: a misspelt NPY_ENABLE_CPU_FEATURES enables no numpy target, silently,
+      # and shards that all ran so would agree with each other.
+      - name: Certified under the pins, numpy held to X86_V3
+        run: |
+          python - <<'EOF'
+          import json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          prov = json.load(open("admission/admission_ledger.json"))["provenance"]
+          problems = []
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          if (prov.get("numerics") or {}).get("env") != pins:
+              problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not committing: " + "; ".join(problems))
+          print("certified under the pins; numpy's targets", dispatch)
+          EOF
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
