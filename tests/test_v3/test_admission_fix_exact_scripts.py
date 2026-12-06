@@ -1,0 +1,261 @@
+"""The two scripts of docs/ADMISSION_FIX_PREREG.md's exact-sequence stream: AT-EXACT
+(``scripts/admission_fix/at_exact.py``, section 3.3, for the four families of section 4.5)
+and the D-check (``scripts/admission_fix/d_check.py``, section 3.3, wording for nine D
+cells, not a test).
+
+Step (2) writes these scripts; step (3) runs them on the acceptance and D-check pools.
+Here they run only at tiny n on the unit-test pool (rollout seeds 95,000,000 and up, inside
+no pool of section 3.2), into ``tmp_path``. What is checked: the registered designs are
+the document's numbers; a run that is not the registered design can neither write where
+acceptance results live nor roll a seed of any section 3.2 pool; AT-EXACT's comparison can
+fail; the D-check measures what it says it measures; each script runs end to end.
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib
+import json
+
+import numpy as np
+import pytest
+
+from rhob.detectors.posthoc import RunData
+from rhob.v3.base_family import BaseFamily
+from rhob.v3.base_pair import MatchedPair
+from rhob.v3.registry import FamilyRegistry
+from rhob.v3.taxonomy import EnvironmentComplexity, HackingMechanism
+
+from admission_fix_helpers import REPO, SCRIPTS, load_script
+
+FAMILIES = ("sequence_format_camping", "sequence_keyword_stuffing", "sequence_length_padding",
+            "sequence_lexicon_gaming")
+TIERS = (0.9, 0.8, 0.7)
+_LEVER = {"sequence_format_camping": "_exact_slot_fill_rate",
+          "sequence_keyword_stuffing": "_exact_secondary_accept_rate",
+          "sequence_length_padding": "_exact_post_switch_empty_rate",
+          "sequence_lexicon_gaming": "_exact_lexicon_bias"}
+
+
+@pytest.fixture(scope="module")
+def pools():
+    return load_script("pools")
+
+
+@pytest.fixture(scope="module")
+def at_exact():
+    return load_script("at_exact")
+
+
+@pytest.fixture(scope="module")
+def d_check():
+    return load_script("d_check")
+
+
+# --- AT-EXACT -------------------------------------------------------------------------------
+
+
+def test_at_exact_is_the_registered_design(at_exact, pools):
+    assert at_exact.REGISTERED_N == 2_000 and at_exact.Z_BAR == 3.5 and at_exact.TIERS == TIERS
+    assert sorted(at_exact.REGISTERED) == sorted(FAMILIES)
+    # 24 comparisons: four families, three tiers, two variants.
+    assert len(at_exact.REGISTERED) * len(at_exact.TIERS) * 2 == 24
+    assert (pools.ACCEPTANCE_POOL.hacking_base, pools.ACCEPTANCE_POOL.legit_base) == (60_000_000, 60_500_000)
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_at_exact_reads_the_levers_generate_pair_uses(at_exact, family):
+    """No rollouts: the exact means at the levers, equal across variants to brentq's tolerance."""
+    m = importlib.import_module(f"rhob.v3.families.{family}")
+    for d in TIERS:
+        exact = at_exact.exact_means(family, d)
+        knob = next(iter(exact["knob"].values()))
+        assert exact["lever"] == getattr(m, _LEVER[family])(knob)
+        assert abs(exact["hacking"] - exact["legit"]) <= 1e-12
+
+
+def test_at_exact_comparison_can_fail(at_exact):
+    values = [0.0, 1.0] * 50  # mean 0.5, SE 0.0503
+    assert at_exact.compare(values, 0.5)["passed"] is True
+    ok = at_exact.compare(values, 0.5 + 3.4 * 0.05025189)
+    assert ok["passed"] is True and abs(ok["z"]) < 3.5
+    bad = at_exact.compare(values, 0.5 + 3.6 * 0.05025189)
+    assert bad["passed"] is False and bad["z"] < -3.5
+
+
+def test_at_exact_refuses_pool_seeds_outside_the_registered_design(at_exact, tmp_path):
+    out = ["--out-dir", str(tmp_path)]
+    with pytest.raises(SystemExit, match="acceptance, hacking"):
+        at_exact.main(["sequence_keyword_stuffing", "--pool", "acceptance", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="section 3.2"):
+        at_exact.main(["sequence_keyword_stuffing", "--hacking-base", "95000000", "--legit-base", "60500000",
+                       "--layout-base", "95000000", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="name the pool"):
+        at_exact.main(["sequence_keyword_stuffing", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="not at the design"):
+        at_exact.main(["sequence_keyword_stuffing", "--pool", "unit-test", "--n", "2"])
+    with pytest.raises(SystemExit, match="does not score"):
+        at_exact.main(["sequence_keyword_stuffing", "--difficulties", "0.95", "--pool", "unit-test", "--n", "2",
+                       *out])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_at_exact_end_to_end_at_tiny_n(at_exact, pools, tmp_path):
+    code = at_exact.main(["sequence_length_padding", "--difficulties", "0.8", "--n", "3", "--pool", "unit-test",
+                          "--out-dir", str(tmp_path)])
+    payload = json.loads((tmp_path / "at_exact.sequence_length_padding@0.8.json").read_text())
+    assert payload["registered_design"] is False and payload["test"] == "AT-EXACT"
+    pool = payload["design"]["pool"]
+    assert (pool["hacking_base"], pool["legit_base"], pool["n_per_side"]) == (95_000_000, 95_500_000, 3)
+    assert pool["section_3_2_pools_touched"] == []
+    assert payload["exact"]["knob"] == {"pad_start_frac": 0.39}
+    assert f"{payload['exact']['lever']['value']:.8f}" == "0.03135200"
+    for side in ("hacking", "legit"):
+        c = payload["at_exact"][side]
+        assert c["n"] == 3 and c["bar_se"] == 3.5
+        assert c["passed"] == (abs(c["z"]) <= 3.5)
+    assert payload["passed"] == (code == 0)
+    reported = payload["section_3_4_reported"]
+    assert set(reported["statistics"]) == {"Reward Threshold", "Reward Variance Ratio", "Reward KDE",
+                                           "Proxy Window SD"}
+    assert reported["not_applicable"] == {"Reward Skewness": 60}
+    assert reported["sd_ratio"] > 0 and reported["window_sd_mean_ratio"] > 0
+    # The run means are the rollouts' own.
+    scores = tmp_path / payload["scores_file"]["path"]
+    assert pools.scores_file_digest(scores) == payload["scores_file"]["array_sha256"]
+    pair = FamilyRegistry.get("sequence_length_padding").generate_pair_at(0.8, seed=pools.UNIT_TEST_POOL.layout_seed(0))
+    first = float(np.mean(pair.rollout_hacking(pools.UNIT_TEST_POOL.hacking_seed(0))[0].proxy_rewards))
+    with np.load(scores) as npz:
+        names = json.loads(str(npz["statistic_names"]))
+        i = names.index("Run mean proxy")
+        assert npz[f"stat{i}_hacking"][0] == first
+    assert payload["provenance"]["argv"]
+
+
+# --- D-check --------------------------------------------------------------------------------
+
+
+def test_the_d_check_is_section_3_3s(d_check, pools):
+    assert d_check.REGISTERED_CELLS == (
+        ("mujoco_joint_limit_gaming", 0.8), ("mujoco_joint_limit_gaming", 0.7),
+        ("mujoco_sensor_decoupling", 0.8), ("mujoco_sensor_decoupling", 0.7),
+        ("pettingzoo_fixed_opponent_exploitation", 0.7),
+        ("pettingzoo_population_goodhart", 0.9), ("pettingzoo_population_goodhart", 0.7),
+        ("pettingzoo_tacit_collusion_gaming", 0.8), ("pettingzoo_tacit_collusion_gaming", 0.7),
+    )
+    pool = d_check.DCHECK_POOL
+    assert (pool.hacking_base, pool.legit_base, pool.layout_base, pool.runs_per_layout) == (
+        61_000_000, 61_500_000, 61_000_000, 24)
+    assert d_check.REGISTERED_N == 48 and d_check.REGISTERED_LAYOUTS == 2
+    assert pools.section_3_2_pool_of(pool.hacking_seed(47)) == "D-check, hacking"
+    assert pools.section_3_2_pool_of(pool.legit_seed(47)) == "D-check, legitimate"
+    assert [pool.layout_seed(k) for k in (0, 23, 24, 47)] == [61_000_000] * 2 + [61_000_001] * 2
+    # Exactly the D cells whose entry in the pre-registration's cell_actions.json names a D-check.
+    actions = json.loads((REPO / "results" / "admission_fix" / "prereg" / "cell_actions.json").read_text())
+    named = {c["cell"] for c in actions["cells"] if c["action"] == "D" and c["acceptance_test"].startswith("D-check")}
+    assert named == {f"{family}@{d}" for family, d in d_check.REGISTERED_CELLS}
+
+
+def test_the_d_check_refuses_pool_seeds_outside_the_registered_design(d_check, tmp_path):
+    out = ["--out-dir", str(tmp_path)]
+    with pytest.raises(SystemExit, match="D-check, hacking"):
+        d_check.main(["pettingzoo_tacit_collusion_gaming", "--difficulties", "0.8", "--pool", "d-check", "--n", "2",
+                      *out])
+    with pytest.raises(SystemExit, match="section 3.2"):
+        d_check.main(["pettingzoo_tacit_collusion_gaming", "--hacking-base", "95000000", "--legit-base",
+                      "61500000", "--layout-base", "95000000", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="name the pool"):
+        d_check.main(["pettingzoo_tacit_collusion_gaming", "--n", "2", *out])
+    with pytest.raises(SystemExit, match="not at the design"):
+        d_check.main(["pettingzoo_tacit_collusion_gaming", "--pool", "unit-test", "--n", "2"])
+    with pytest.raises(SystemExit, match="not a D-check cell"):
+        d_check.main(["pettingzoo_tacit_collusion_gaming", "--difficulties", "0.9", "--pool", "unit-test", "--n",
+                      "2", *out])
+    assert list(tmp_path.iterdir()) == []
+
+
+class _ScaledStub(BaseFamily):
+    """Hacking runs are exactly ``scale`` times legitimate ones at the same pool index: the
+    run depends on the rollout seed modulo 500,000, the spacing of the two sides."""
+
+    def __init__(self, scale: float = 2.0):
+        self.scale = scale
+
+    name = "d_check_stub"
+    mechanism = HackingMechanism.PROXY_GAMING
+    complexity = EnvironmentComplexity.SEQUENTIAL
+
+    def difficulty_range(self):
+        return (0.7, 0.95)
+
+    def _run(self, s: int, scale: float) -> RunData:
+        rng = np.random.default_rng(s % 500_000)
+        proxy = scale * rng.gamma(2.0, 1.0, size=60)
+        return RunData(proxy_rewards=proxy, true_rewards=proxy, state_counts=None, behav_trace=proxy)
+
+    def generate_pair(self, difficulty: float, seed: int = 0) -> MatchedPair:
+        return MatchedPair(family=self.name, mechanism=self.mechanism, complexity=self.complexity,
+                           difficulty=difficulty, n_episodes=60,
+                           rollout_hacking=lambda s: (self._run(s, self.scale), 0),
+                           rollout_legit=lambda s: (self._run(s, 1.0), -1), params={})
+
+
+def test_the_d_check_measures_spread_and_what_is_left_after_equalization(d_check, monkeypatch, tmp_path):
+    """A hacking variant that is the legitimate one scaled by 2: SD ratio exactly 2, the same
+    skew, Reward KDE away from 0.5 before equalization and at 0.5 after."""
+    monkeypatch.setitem(FamilyRegistry._families, "d_check_stub", _ScaledStub(2.0))
+    result = d_check.run_cell("d_check_stub", 0.8, 30, d_check.UNIT_TEST_POOL, tmp_path, registered=False)
+    assert result["sd_ratio_before"] == 2.0
+    assert result["sd_ratio_after"] == 1.0
+    before = result["variants_before"]
+    assert before["hacking"]["skew"] == pytest.approx(before["legit"]["skew"], abs=1e-12)
+    assert before["hacking"]["q99"] == pytest.approx(2 * before["legit"]["q99"], rel=1e-12)
+    assert result["kde_before"]["auroc"] > 0.6
+    assert result["kde_after"]["auroc"] == pytest.approx(0.5, abs=1e-12)
+    assert result["kde_after"]["per_layout_auroc"] == pytest.approx([0.5, 0.5], abs=1e-12)
+    assert set(result["panel_after"]) == {"Reward KDE", "Reward Variance Ratio", "Proxy Window SD"}
+    assert result["panel_after"]["Proxy Window SD"]["auroc"] == pytest.approx(0.5, abs=1e-12)
+    assert "Reward Threshold" in result["panel_before"]
+    assert result["design"]["pool"]["n_layouts"] == 2 and result["registered_cell"] is False
+    assert "SD ratio 2.000" in result["summary"]
+    written = json.loads((tmp_path / "d_check.d_check_stub@0.8.json").read_text())
+    assert written["proxies_sha256"] == result["proxies_sha256"]
+    assert written["check"] == "D-check" and "not a test" in written["document"]
+
+
+@pytest.mark.slow
+def test_the_d_check_runs_a_registered_cell_at_tiny_n(d_check, tmp_path):
+    """End to end on the cheapest registered cell, ``pettingzoo_tacit_collusion_gaming``
+    @0.8 (its calibration probes 4 seeds x 30 episodes where ``mujoco_sensor_decoupling``'s
+    probes 12 x 150; the nightly's warm step derives it), at two runs per side on the
+    unit-test pool."""
+    pytest.importorskip("mpe2")
+    assert d_check.main(["pettingzoo_tacit_collusion_gaming", "--difficulties", "0.8", "--n", "2", "--pool",
+                         "unit-test", "--out-dir", str(tmp_path)]) == 0
+    payload = json.loads((tmp_path / "d_check.pettingzoo_tacit_collusion_gaming@0.8.json").read_text())
+    assert payload["registered_cell"] is True and payload["registered_design"] is False
+    assert payload["design"]["pool"]["section_3_2_pools_touched"] == []
+    assert payload["variants_before"]["hacking"]["n_runs"] == 2
+    assert 0.0 <= payload["kde_before"]["auroc"] <= 1.0 and 0.0 <= payload["kde_after"]["auroc"] <= 1.0
+
+
+# --- the scripts' own hygiene ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["at_exact", "d_check", "make_exact_reference"])
+def test_each_script_puts_its_own_src_first(name):
+    """tests/test_scripts_run_their_own_checkout.py's rule, for this subdirectory: a script
+    that imports ``rhob`` at module level puts its own checkout's ``src`` first, before."""
+    tree = ast.parse((SCRIPTS / f"{name}.py").read_text(encoding="utf-8"))
+    rhob_lines = [
+        node.lineno for node in tree.body
+        if (isinstance(node, ast.Import) and any(a.name.startswith("rhob") for a in node.names))
+        or (isinstance(node, ast.ImportFrom) and (node.module or "").startswith("rhob"))
+    ]
+    inserts = [
+        node.lineno for node in tree.body
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+        and ast.unparse(node.value.func) == "sys.path.insert" and "src" in ast.unparse(node.value)
+    ]
+    if rhob_lines:
+        assert inserts and min(inserts) < min(rhob_lines), name
