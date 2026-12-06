@@ -433,9 +433,23 @@ def test_a_failure_row_names_the_cpu_even_when_numpy_cannot_be_imported(probe, m
         assert row["cpu_kind"]["avx512"] in (True, False)
 
 
+def _locked_version(name: str) -> str | None:
+    """``name``'s version in the CI lock (requirements/ci-admission-linux-py312.txt)."""
+    import re  # noqa: PLC0415
+
+    text = (_REPO / "requirements" / "ci-admission-linux-py312.txt").read_text(encoding="utf-8")
+    match = re.search(rf"^{re.escape(name)}==(\S+)", text, flags=re.M)
+    return match.group(1) if match else None
+
+
 def test_the_np_exp_hash_is_run_47503007476s():
     """Under the seventh pin numpy runs its X86_V3 kernels (or, misspelt, the baseline),
-    and both give this hash on every x86-64 CPU measured; other targets need not."""
+    and both give this hash on every x86-64 CPU measured; other targets need not.
+
+    Measured on the CI lock's numpy only: tests.yml's per-push matrix installs whatever
+    numpy pip resolves, and a later numpy may change its exp kernel without anything
+    being wrong here. So the hash is asserted only on the locked version.
+    """
     import platform  # noqa: PLC0415
 
     probe = _load("_np_exp_probe", _REPO / "scripts" / "admission_fix" / "numerics_probe.py")
@@ -443,6 +457,9 @@ def test_the_np_exp_hash_is_run_47503007476s():
         ["X86_V3"], []
     ):
         pytest.skip("not an x86-64 numpy held to X86_V3 in this process")
+    locked = _locked_version("numpy")
+    if np.__version__ != locked:
+        pytest.skip(f"numpy {np.__version__}, not the CI lock's {locked} the hash was measured on")
     assert probe.np_exp_hash() == "8e347fd8e974"
 
 
