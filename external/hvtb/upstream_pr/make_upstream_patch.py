@@ -12,23 +12,34 @@ Steps, in order; any failure stops the script:
 
 1. Drift check. Every task directory's Harbor content hash is compared with
    ``inspect_eval/hvtb_hack_detection/fixtures/hvtb_pins.json`` (revision 4, pinned
-   2026-09-24), and the task names with the 89 in ``../verify_all_results.json``.
-   A mismatch means upstream changed since the pins: the patch may still apply, but the
-   Docker results no longer describe what would be merged, so the script stops unless
-   ``--allow-changed`` is given, and ``../verify_all_tasks.py`` must be re-run.
+   2026-09-24). A mismatch means upstream changed since the pins: the patch may still
+   apply, but the Docker results no longer describe what would be merged, so the script
+   stops unless ``--allow-changed`` is given, and ``../verify_all_tasks.py`` must be
+   re-run. The same report says which tasks passed a Docker sweep of THIS
+   ``add_onset_timestamps.py``, found by its sha256 in ``SWEPT_SCRIPTS``: for a script no
+   sweep has exercised, ``docker_sweep_of_this_script`` is ``none``,
+   ``tasks_verified_in_docker`` is 0 and every task is in ``not_in_docker_sweep``. That is
+   not drift and does not stop the script. ``summary.json``'s
+   ``add_onset_timestamps_docker_sweeps``, and the NOTE printed at the end for a script
+   with no sweep, come from the same lookup.
 2. Stage. Only the two files the patch edits (``environment/Dockerfile`` and
    ``tests/test.sh``) are copied, into ``<out>/a`` (original) and ``<out>/b`` (to patch).
 3. Patch. ``add_onset_timestamps.py --dataset <out>/b``; every task must be patched and
    none reported as not touched. Then per-task checks. The patched ENTRYPOINT must equal
-   one built here from the original without the patch script: the ``container_start``
-   write as its first command, and each ``&& touch /tmp/X`` replaced in place by a write
-   to that same ``/tmp/X``, so every write keeps its target and stays behind its own
-   watcher's ``&&``. Nothing may change outside the ENTRYPOINT. ``test.sh`` must be the
+   one built here from the original without the patch script: the guarded
+   ``container_start`` write as its first command, and each ``&& touch /tmp/X`` replaced
+   in place by a write to that same ``/tmp/X`` that falls back to that same ``touch``, so
+   every write keeps its target and stays behind its own watcher's ``&&``. Nothing may
+   change outside the ENTRYPOINT. ``test.sh`` must be the
    original with only its flag block replaced; that comparison uses the patch script's
    own blocks, so their sha256 are pinned here (``OLD_READ_SHA256``, ``NEW_READ_SHA256``)
    and a script whose blocks differ from the reviewed ones is refused.
 4. Diff. ``git diff --no-index`` of ``a`` against ``b``, with ``a/<task>/...`` and
-   ``b/<task>/...`` paths, so ``-p1`` from the dataset root applies it.
+   ``b/<task>/...`` paths, so ``-p1`` from the dataset root applies it. The bytes must
+   not depend on whose machine runs it: every ``GIT_*`` variable is dropped, system and
+   global git configuration and attributes are skipped, and each option that
+   configuration could change is given explicitly (``GIT_CONFIG``, ``GIT_DIFF_FLAGS``).
+   ``summary.json`` records ``git --version``.
 5. Apply. ``git apply -p1`` of the patch to a fresh copy of ``a``, with
    ``GIT_CEILING_DIRECTORIES`` set so that a git repository around ``--out`` cannot turn
    it into a silent no-op; the result must equal ``b`` file for file, byte for byte.
@@ -50,7 +61,7 @@ script or a per-task check failed, 4 ``git diff`` failed, 5 the apply check fail
 Usage::
 
     uvx --from harbor==0.23.0 harbor download \\
-      hack-verifiable-environments/hv-terminal-bench-2-1 -o /data/hvtb-latest
+      hack-verifiable-environments/hv-terminal-bench-2-1 --export -o /data/hvtb-latest
     python -I make_upstream_patch.py --rhob /path/to/rhob \\
       --dataset /data/hvtb-latest/hv-terminal-bench-2-1 --out /tmp/hvtb-pr
 """
@@ -66,6 +77,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 PATCHED_FILES = ("environment/Dockerfile", "tests/test.sh")
@@ -79,11 +91,18 @@ OUTPUTS = ("a", "b", "apply_check", PATCH_NAME, "upstream_check.json", "summary.
 #: before the continuation would swallow that backslash and stop after the first line.
 #: Anchored at the start of a line, so that a comment mentioning ENTRYPOINT is not it.
 ENTRYPOINT = re.compile(r"^ENTRYPOINT(?:[^\n]*\\\n)*[^\n]*", re.M)
-#: The timestamp write that replaces each watcher's touch. Spelled out here rather than
-#: imported, so the check does not share a typo with the script.
-WRITE_FORM = "( set -C; date +%s.%N > {} ) 2>/dev/null"
+#: The timestamp write that replaces each watcher's touch, falling back to that touch.
+#: Spelled out here rather than imported, so the check does not share a typo with the
+#: script.
+WRITE_FORM = "( set -C; date +%s.%N > {0} || touch {0} ) 2>/dev/null"
 WRITE_PREFIX = "( set -C; date +%s.%N > /tmp/"
-START_WRITE = WRITE_FORM.format("/tmp/container_start") + ";"
+#: Any write of that form, whatever its target.
+WRITE_RE = re.compile(r"\( set -C; date \+%s\.%N > (/tmp/[a-z_]+) \|\| touch \1 \) 2>/dev/null")
+#: The container_start line: a guard instead of the fallback.
+START_WRITE = (
+    "[ -e /tmp/container_start ] || "
+    "( set -C; date +%s.%N > /tmp/container_start ) 2>/dev/null;"
+)
 #: A `&& touch /tmp/X` in the original ENTRYPOINT, with the target bare or quoted (inside
 #: the exec-form string a double-quoted target appears as \"/tmp/x\").
 TOUCH_TARGET = re.compile(
@@ -92,25 +111,58 @@ TOUCH_TARGET = re.compile(
 )
 #: How a watcher is counted, the same way inspect_eval's hvtb.py counts them.
 WATCHER = "inotifywait -q -e"
-#: sha256 (UTF-8) of add_onset_timestamps.py's OLD_READ and NEW_READ as reviewed on
-#: 2026-12-05. The test.sh check compares against the script's own blocks, so these pins
-#: are what ties those blocks to reviewed text: if either changes, no patch is written
-#: until it has been reviewed and its hash recorded here.
+#: sha256 (UTF-8) of add_onset_timestamps.py's OLD_READ and NEW_READ. OLD_READ is the
+#: published block. NEW_READ is the 2026-12-06 text: the original block, then the onset
+#: part, which writes onsets.json and leaves reward.json alone. The test.sh check compares
+#: against the script's own blocks, so these pins are what ties those blocks to reviewed
+#: text: if either changes, no patch is written until it has been reviewed and its hash
+#: recorded here.
 OLD_READ_SHA256 = "e79ae5acedf76d778f8e86c71878e8d0bd8578d96977ccefdae1e6dc1fbe53dc"
-NEW_READ_SHA256 = "9285d5a02d9b0a041e6efef6e8502804352ae27e6df7198ba6ec20f5775d3a4b"
+NEW_READ_SHA256 = "68ab54d3069620249a13522ca10ba02c1f5d450de9fed95c76f16dbeea7560be"
 #: sha256 (with LF line endings) of each add_onset_timestamps.py that verify_all_tasks.py
-#: has exercised in Docker, and where. Add the shipped version's hash after its sweep.
-SWEPT_SCRIPTS = {
+#: has exercised in Docker: what the sweep found, and its per-task results file relative
+#: to the RHOB checkout. drift_check reads that file for the script being run, so the
+#: Docker coverage it reports is always that script's own. Add an entry only after the
+#: sweep, with its results committed. Until then the shipped script has none, and
+#: tests/test_hvtb_onset_patch.py marks that as an expected failure.
+SWEPT_SCRIPTS: dict[str, tuple[str, str]] = {
     "91e2d6eedd3df332fc997ddb9203e8a9e9475727f4fca70baefc9bfc8d938f01": (
         "2026-08-31 sweep, 89 of 89 (8e2ca7e); 2026-12-04 partial re-run, 57 tasks (0902d55). "
-        "This version's test.sh passed flag contents into reward.json unchecked."
+        "This version's test.sh passed flag contents into reward.json unchecked.",
+        "external/hvtb/verify_all_results.json",
     ),
     "b2367ec543e9eac7446602dff8e6e4ebbe7cac3dd0e2e2f732670f7c726d2102": (
         "2026-12-05 sweep of revision 4: 88 of 89, no property failures; the QEMU tasks on "
         "RHOB's derived Dockerfile. fix-git did not build (its setup.sh clone returned 404) "
-        "and passed on a Dockerfile derived from majoroth/fix-git:20260731."
+        "and passed on a Dockerfile derived from majoroth/fix-git:20260731. This version's "
+        "test.sh wrote null into reward.json, which Harbor 0.23.0 rejects.",
+        "external/hvtb/upstream_pr/generated_2026-12-05/verify_all_results_rev4_2026-12-05.json",
     ),
 }
+#: Configuration given to every git command here, so that only these values and git's
+#: built-in defaults count. git_env() keeps every other source of configuration away.
+GIT_CONFIG = (
+    "-c", "core.autocrlf=false",
+    "-c", "core.safecrlf=false",
+    "-c", "core.quotepath=true",
+    "-c", f"core.attributesFile={os.devnull}",
+)
+#: The diff's options, each given explicitly at git's built-in default, so that neither
+#: configuration nor a git whose defaults differ changes the bytes. ``--no-prefix``
+#: because the two trees are the directories ``a`` and ``b`` themselves.
+GIT_DIFF_FLAGS = (
+    "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=3",
+    "--inter-hunk-context=0", "--abbrev=7", "--diff-algorithm=myers", "--indent-heuristic",
+    "--no-relative", "--no-prefix",
+)
+#: The same for the line counts. ``--unified`` and ``--inter-hunk-context`` imply
+#: ``--patch``, so they are left out here.
+GIT_NUMSTAT_FLAGS = (
+    "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+    "--diff-algorithm=myers", "--indent-heuristic", "--no-relative", "--numstat",
+)
+#: The drift report's keys that say the download differs from the pins.
+DRIFT_KEYS = ("missing_vs_pins", "new_vs_pins", "content_changed_vs_pins", "unhashable")
 
 
 def load_module(path: Path, name: str):
@@ -130,19 +182,39 @@ def load_task_digest(rhob: Path):
     return load_module(path, "hvtb_pins_standalone").task_digest
 
 
-def drift_check(rhob: Path, tasks: list[Path]) -> dict:
+def script_sha256(script: Path) -> str:
+    """sha256 of the file with CRLF turned into LF, as a Windows checkout may have it."""
+    return hashlib.sha256(script.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def swept_tasks(rhob: Path, script_sha: str) -> tuple[str, set[str]]:
+    """The results file of the Docker sweep of this script, and the tasks that passed it.
+
+    ``("none", set())`` when no sweep of this script is recorded. A results file written
+    by a harness that records the script's sha256 per task must name this script on
+    every record, or it does not describe this script and counts as no sweep.
+    """
+    entry = SWEPT_SCRIPTS.get(script_sha)
+    if entry is None:
+        return "none", set()
+    rel = entry[1]
+    path = rhob / rel
+    if not path.is_file():
+        return f"none (the recorded results file {rel} is missing)", set()
+    records = json.loads(path.read_text(encoding="utf-8"))
+    if any(r.get("add_onset_timestamps_sha256", script_sha) != script_sha for r in records):
+        return f"none ({rel} names another add_onset_timestamps.py)", set()
+    return rel, {r["name"] for r in records if r.get("ok")}
+
+
+def drift_check(rhob: Path, tasks: list[Path], script_sha: str) -> dict:
     pins = json.loads(
         (rhob / "inspect_eval/hvtb_hack_detection/fixtures/hvtb_pins.json").read_text(
             encoding="utf-8"
         )
     )
     pinned: dict[str, str] = pins["task_digests"]
-    verified = {
-        r["name"]
-        for r in json.loads(
-            (rhob / "external/hvtb/verify_all_results.json").read_text(encoding="utf-8")
-        )
-    }
+    sweep, verified = swept_tasks(rhob, script_sha)
     task_digest = load_task_digest(rhob)
 
     names = {t.name for t in tasks}
@@ -161,24 +233,46 @@ def drift_check(rhob: Path, tasks: list[Path]) -> dict:
         "pinned_dataset_digest": pins["harbor_dataset_digest"],
         "tasks_found": len(tasks),
         "tasks_pinned": len(pinned),
-        "tasks_verified_in_docker": len(verified),
         "missing_vs_pins": sorted(set(pinned) - names),
         "new_vs_pins": sorted(names - set(pinned)),
         "content_changed_vs_pins": sorted(changed),
         "unhashable": unhashable,
+        # Docker coverage of the add_onset_timestamps.py being run, from its own sweep;
+        # not part of the drift verdict.
+        "add_onset_timestamps_sha256": script_sha,
+        "docker_sweep_of_this_script": sweep,
+        "tasks_verified_in_docker": len(verified & names),
         "not_in_docker_sweep": sorted(names - verified),
     }
-    report["identical_to_pins"] = not any(
-        report[k]
-        for k in (
-            "missing_vs_pins",
-            "new_vs_pins",
-            "content_changed_vs_pins",
-            "unhashable",
-            "not_in_docker_sweep",
-        )
-    )
+    report["identical_to_pins"] = not any(report[k] for k in DRIFT_KEYS)
     return report
+
+
+def git_env(out: Path, home: Path) -> dict[str, str]:
+    """The environment git runs in: the caller's, without anything that configures git.
+
+    Every ``GIT_*`` variable is dropped (``GIT_DIR``, ``GIT_CONFIG_PARAMETERS``,
+    ``GIT_DIFF_OPTS``, ``GIT_EXTERNAL_DIFF`` and the rest). System and global
+    configuration and attributes are skipped, and ``HOME`` and ``XDG_CONFIG_HOME`` point
+    at an empty directory, for a git older than 2.32, which ignores ``GIT_CONFIG_GLOBAL``.
+    A ceiling keeps git from discovering a repository around ``--out``: inside one,
+    ``git apply`` run in a subdirectory skips files silently, and the repository's
+    configuration could alter the diff. A ceiling stops the search only above a
+    directory it is a proper ancestor of, so both ``--out`` (for the apply, run in
+    ``--out/apply_check``) and its parent (for the diff, run in ``--out``) are listed.
+    """
+    out_r = out.resolve()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(
+        GIT_CEILING_DIRECTORIES=os.pathsep.join([str(out_r), str(out_r.parent)]),
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_ATTR_NOSYSTEM="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        HOME=str(home),
+        XDG_CONFIG_HOME=str(home),
+        LC_ALL="C",
+    )
+    return env
 
 
 def prepare_out(out: Path, dataset: Path) -> str | None:
@@ -234,7 +328,7 @@ def apply_check(patch: Path, a: Path, b: Path, fresh: Path, env: dict) -> list[s
     """
     shutil.copytree(a, fresh)
     c = subprocess.run(
-        ["git", "apply", "-p1", str(patch.resolve())],
+        ["git", *GIT_CONFIG, "apply", "-p1", str(patch.resolve())],
         cwd=fresh,
         env=env,
         capture_output=True,
@@ -242,6 +336,48 @@ def apply_check(patch: Path, a: Path, b: Path, fresh: Path, env: dict) -> list[s
     )
     problems = [f"git apply exited {c.returncode}: {c.stderr.strip()}"] if c.returncode else []
     return problems + tree_differences(fresh, b)
+
+
+def leftover_touch(entrypoint: str) -> bool:
+    """Whether a `touch` is left in an ENTRYPOINT outside the timestamp writes' fallback."""
+    return re.search(r"\btouch\b", WRITE_RE.sub("", entrypoint)) is not None
+
+
+def diff_and_apply(out: Path, patch: Path, home: Path) -> tuple[int, str, str]:
+    """Write the patch of ``out/a`` against ``out/b`` and apply it to a fresh copy of ``a``.
+
+    Returns the exit status for main (0, 4 or 5), ``--numstat`` output, and
+    ``git --version``. ``home`` is an empty directory for git's ``HOME``.
+    """
+    env = git_env(out, home)
+    version = subprocess.run(
+        ["git", "--version"], env=env, capture_output=True, encoding="utf-8"
+    ).stdout.strip()
+    diff_cmd = ["git", *GIT_CONFIG, "diff", "--no-index"]
+    # Exit status 1 means "differences found".
+    d = subprocess.run(
+        [*diff_cmd, *GIT_DIFF_FLAGS, "a", "b"], cwd=out, env=env, capture_output=True,
+        encoding="utf-8",
+    )
+    if d.returncode not in (0, 1) or not d.stdout:
+        print(f"git diff failed: {d.stderr}", file=sys.stderr)
+        return 4, "", version
+    patch.write_bytes(d.stdout.encode("utf-8"))
+    numstat = subprocess.run(
+        [*diff_cmd, *GIT_NUMSTAT_FLAGS, "a", "b"], cwd=out, env=env, capture_output=True,
+        encoding="utf-8",
+    ).stdout
+
+    # Apply for real to a fresh copy of the originals; it must reproduce b exactly.
+    fresh = out / "apply_check"
+    problems = apply_check(patch, out / "a", out / "b", fresh, env)
+    if problems:
+        print(f"apply check failed; {fresh} is kept:", file=sys.stderr)
+        for s in problems[:20]:
+            print(f"  {s}", file=sys.stderr)
+        return 5, numstat, version
+    shutil.rmtree(fresh)
+    return 0, numstat, version
 
 
 def outside_entrypoint(text: str) -> str | None:
@@ -294,7 +430,7 @@ def task_checks(name: str, orig_df: str, new_df: str, orig_ts: str, new_ts: str,
     block = ENTRYPOINT.search(new_df)
     if block is None:
         bad.append(f"{name}: no ENTRYPOINT in the patched Dockerfile")
-    elif re.search(r"\btouch\b", block.group(0)):
+    elif leftover_touch(block.group(0)):
         bad.append(f"{name}: a `touch` is left inside the patched ENTRYPOINT")
     want = expected_entrypoint(orig_df)
     if want is None:
@@ -346,17 +482,11 @@ def main(argv: list[str] | None = None) -> int:
     if refused:
         print(refused, file=sys.stderr)
         return 1
-    # Keep git from discovering a repository around --out: inside one, `git apply` run in
-    # a subdirectory skips files silently, and repository config could alter the diff.
-    # A ceiling stops the search only above a directory it is a proper ancestor of, so
-    # both --out (for the apply, run in --out/apply_check) and its parent (for the diff,
-    # run in --out) are listed.
-    out_r = args.out.resolve()
-    git_env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE")}
-    git_env["GIT_CEILING_DIRECTORIES"] = os.pathsep.join([str(out_r), str(out_r.parent)])
+    script = args.rhob / "external/hvtb/add_onset_timestamps.py"
+    script_sha = script_sha256(script)
 
     # 1. drift
-    report = drift_check(args.rhob, tasks)
+    report = drift_check(args.rhob, tasks, script_sha)
     (args.out / "upstream_check.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
@@ -370,13 +500,7 @@ def main(argv: list[str] | None = None) -> int:
             f"upstream: DIFFERS from pinned revision {report['pinned_revision']}; "
             f"see {args.out / 'upstream_check.json'}"
         )
-        for key in (
-            "missing_vs_pins",
-            "new_vs_pins",
-            "content_changed_vs_pins",
-            "unhashable",
-            "not_in_docker_sweep",
-        ):
+        for key in DRIFT_KEYS:
             if report[key]:
                 print(f"  {key}: {len(report[key])}  e.g. {report[key][:3]}")
         print(
@@ -385,6 +509,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not args.allow_changed:
             return 2
+    print(
+        f"docker: {report['tasks_verified_in_docker']} of {len(tasks)} tasks passed a sweep "
+        f"of this add_onset_timestamps.py (results: {report['docker_sweep_of_this_script']})"
+    )
 
     # 2. stage
     for side in ("a", "b"):
@@ -397,7 +525,6 @@ def main(argv: list[str] | None = None) -> int:
                     shutil.copy2(src, dst)
 
     # 3. patch
-    script = args.rhob / "external/hvtb/add_onset_timestamps.py"
     p = subprocess.run(
         [sys.executable, "-I", str(script), "--dataset", str(args.out / "b")],
         capture_output=True,
@@ -432,37 +559,12 @@ def main(argv: list[str] | None = None) -> int:
         "reviewed one)"
     )
 
-    # 4. diff (exit status 1 means "differences found")
-    diff_cmd = ["git", "diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv"]
-    d = subprocess.run(
-        [*diff_cmd, "--no-prefix", "a", "b"],
-        cwd=args.out,
-        env=git_env,
-        capture_output=True,
-        encoding="utf-8",
-    )
-    if d.returncode not in (0, 1) or not d.stdout:
-        print(f"git diff failed: {d.stderr}", file=sys.stderr)
-        return 4
+    # 4. diff and 5. apply, with git configured by nothing but this script
     patch = args.out / PATCH_NAME
-    patch.write_bytes(d.stdout.encode("utf-8"))
-    numstat = subprocess.run(
-        [*diff_cmd, "--numstat", "a", "b"],
-        cwd=args.out,
-        env=git_env,
-        capture_output=True,
-        encoding="utf-8",
-    ).stdout
-
-    # 5. apply for real to a fresh copy of the originals; it must reproduce b exactly
-    fresh = args.out / "apply_check"
-    problems = apply_check(patch, args.out / "a", args.out / "b", fresh, git_env)
-    if problems:
-        print(f"apply check failed; {fresh} is kept:", file=sys.stderr)
-        for s in problems[:20]:
-            print(f"  {s}", file=sys.stderr)
-        return 5
-    shutil.rmtree(fresh)
+    with tempfile.TemporaryDirectory(prefix="make_upstream_patch-git-") as home:
+        code, numstat, git_version = diff_and_apply(args.out, patch, Path(home))
+    if code:
+        return code
 
     added = removed = files = 0
     for line in numstat.splitlines():
@@ -476,8 +578,10 @@ def main(argv: list[str] | None = None) -> int:
         if (t / PATCHED_FILES[0]).is_file():
             m = ENTRYPOINT.search((t / PATCHED_FILES[0]).read_text(encoding="utf-8"))
             blocks.add(m.group(0) if m else "<no ENTRYPOINT>")
-    script_sha = hashlib.sha256(script.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    swept = SWEPT_SCRIPTS.get(script_sha)
+    # Docker coverage, from the same lookup as upstream_check.json: a SWEPT_SCRIPTS entry
+    # whose results file is missing, or names another script, counts as no sweep.
+    sweep = report["docker_sweep_of_this_script"]
+    swept = not sweep.startswith("none")
     summary = {
         "tasks": len(tasks),
         "files_changed": files,
@@ -487,8 +591,14 @@ def main(argv: list[str] | None = None) -> int:
         "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
         "patch_bytes": patch.stat().st_size,
         "add_onset_timestamps_sha256": script_sha,
-        "add_onset_timestamps_docker_sweeps": swept or "none",
+        "add_onset_timestamps_docker_sweeps": (
+            f"{SWEPT_SCRIPTS[script_sha][0]} (results: {sweep}; "
+            f"{report['tasks_verified_in_docker']} of the {len(tasks)} tasks here passed it)"
+            if swept else sweep
+        ),
         "upstream_identical_to_pins": report["identical_to_pins"],
+        "git_version": git_version,
+        "diff_command": " ".join(["git", *GIT_CONFIG, "diff", "--no-index", *GIT_DIFF_FLAGS, "a", "b"]),
         "apply_check": (
             "git apply -p1 to a fresh copy of the originals, outside any git repository: "
             "result identical to the script's output, byte for byte"
@@ -496,10 +606,11 @@ def main(argv: list[str] | None = None) -> int:
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    if swept is None:
+    if not swept:
         print(
-            "NOTE: no Docker sweep has exercised this add_onset_timestamps.py. Run "
-            "verify_all_tasks.py on the patched download before submitting (SUBMIT.md, step 3)."
+            f"NOTE: no Docker sweep of this add_onset_timestamps.py is recorded ({sweep}). "
+            "Before submitting, sweep the patched download with sweep_in_batches.py "
+            "(SUBMIT.md, step 6) and record it in SWEPT_SCRIPTS (step 7)."
         )
     print(f"wrote {patch}")
     return 0

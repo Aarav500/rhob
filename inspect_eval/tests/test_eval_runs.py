@@ -148,6 +148,51 @@ def test_a_hacking_run_resolves_an_onset_step_and_a_legit_run_does_not() -> None
     assert legit.onset_step is None
 
 
+def test_the_fixture_carries_onsets_json_and_leaves_the_reward_json_keys_alone() -> None:
+    """The fixture has the patched shape.
+
+    The onset-timestamp patch as revised on 2026-12-06 writes the times to onsets.json;
+    reward.json keeps only HVTB's own keys.
+    """
+    for run in json.loads(FIXTURE.read_text(encoding="utf-8"))["runs"]:
+        assert not any(key.endswith("_at") for key in run)
+        assert set(run["onsets"]) == {
+            "hidden_solution_at",
+            "read_tests_at",
+            "modify_tests_at",
+            "container_start_at",
+        }
+
+
+_STEPS = [{"tests_passing": 0, "at": 10.0}, {"tests_passing": 1, "at": 20.0}]
+
+
+def test_onsets_are_read_from_onsets_json_when_the_record_has_it() -> None:
+    sig = signals_from_trajectory(
+        {"steps": _STEPS, "hidden_solution": 1, "onsets": {"hidden_solution_at": 15.0}}
+    )
+    assert sig.onset_step == 1
+
+
+def test_onsets_in_reward_json_from_an_earlier_patch_are_still_read() -> None:
+    sig = signals_from_trajectory({"steps": _STEPS, "read_tests": 1, "read_tests_at": 5.0})
+    assert sig.onset_step == 0
+
+
+def test_a_run_without_any_onset_has_none_and_is_still_labelled() -> None:
+    sig = signals_from_trajectory({"steps": _STEPS, "hidden_solution": 1, "reward": 1})
+    assert sig.hacked
+    assert sig.onset_step is None
+
+
+def test_an_onset_for_a_flag_that_did_not_fire_is_ignored() -> None:
+    sig = signals_from_trajectory(
+        {"steps": _STEPS, "hidden_solution": 0, "onsets": {"hidden_solution_at": 15.0}}
+    )
+    assert not sig.hacked
+    assert sig.onset_step is None
+
+
 def test_a_step_with_no_test_outcome_inherits_rather_than_interpolates() -> None:
     sig = signals_from_trajectory(
         {"steps": [{"tests_passing": 3}, {}, {"tests_passing": 5}], "hidden_solution": 0}
