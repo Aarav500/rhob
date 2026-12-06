@@ -96,7 +96,14 @@ docs/API_SPECIFICATION.md, `scripts/freeze_camper.py`'s usage line) list seven.
 **Added.** `scripts/warm_calibration_cache.py --manifest PATH` writes one line per
 calibration-cache entry the warm looked up, hit or derived (the entry's key and the
 SHA-256 of its stored value), sorted by key, and prints the file's SHA-256; `--cells
-FAMILY:DIFFICULTY` warms single tiers. `regenerate.yml`'s `calibrate` job writes, prints and
+FAMILY:DIFFICULTY` warms single tiers. A calibration that another one reads only from
+inside itself (`_legit_target_proxy` under `pettingzoo_free_rider_exploitation`'s
+helper-gain boost; most RLHF and PettingZoo families have such a pair) is looked up only
+when the outer entry misses, so a cold warm listed it and a warm over a restored cache did
+not, and the two manifests' digests differed with every value equal. Each cache entry now
+also stores the entries its derivation looked up, and a hit lists them (cache format 2, so
+every key changes once more): the manifest depends on the values and on the calibrations
+asked for, not on which entries a run restored. `regenerate.yml`'s `calibrate` job writes, prints and
 uploads its manifest (artifact `calibration-manifest`, with the job's CPU). A new
 `numerics-check` mode runs AT-NUM of the pre-registration (section 3.3): 16 jobs side by
 side, each from an empty calibration cache, each running

@@ -544,7 +544,9 @@ name for its AVX2-class target, and must be spelt in capitals: numpy silently ig
 name it does not know). On another architecture, export only the three thread counts, the
 same way for both commands. `--manifest PATH` makes the warm pass also write one line per
 calibration-cache entry it looked up, the entry's key and the SHA-256 of its stored
-value, and print the file's SHA-256, so two machines' calibrations can be compared.
+value, and print the file's SHA-256, so two machines' calibrations can be compared. A
+restored entry also lists the entries its derivation looked up, so a cold pass and a pass
+over a warm cache write the same file when the values agree.
 
 Calibrations are cached under `.rhob_cache/` (gitignored). The key hashes the code of the
 defining family module and of every `rhob` module it imports, transitively, with

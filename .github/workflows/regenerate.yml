@@ -444,7 +444,9 @@ jobs:
       # (one line per entry looked up: its key and the SHA-256 of its value) is written
       # even if a family fails, its SHA-256 printed here and below, and uploaded: the
       # governed dispatches' manifests are compared entry by entry
-      # (docs/ADMISSION_FIX_PREREG.md, section 8, step 4b).
+      # (docs/ADMISSION_FIX_PREREG.md, section 8, step 4b). A restored entry lists the
+      # entries its derivation looked up, so a cold job and one that restored the same
+      # tarball write the same manifest when the values agree.
       - name: Warm the calibration cache
         id: warm
         timeout-minutes: 130

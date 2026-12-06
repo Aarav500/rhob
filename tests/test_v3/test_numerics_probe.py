@@ -140,6 +140,63 @@ def test_the_manifest_lists_every_entry_looked_up_sorted_with_its_value_digest(
     assert again.read_bytes() == data
 
 
+_TARGETS: list[int] = []
+
+
+@cc.disk_memo
+def _stub_target() -> float:
+    """Read only from inside :func:`_stub_boost`, as ``_legit_target_proxy`` is read only
+    from inside ``pettingzoo_free_rider_exploitation``'s ``_calibrate_helper_gain_boost``."""
+    _TARGETS.append(1)
+    return 0.5
+
+
+@cc.disk_memo
+def _stub_boost(effort: float) -> float:
+    return _stub_target() + effort / 7.0
+
+
+class _NestedStub(_CalibratedStub):
+    def generate_pair(self, difficulty: float, seed: int = 0) -> MatchedPair:
+        _stub_boost(round(difficulty, 4))
+        return super().generate_pair(difficulty, seed)
+
+
+def test_a_restored_cache_gives_the_cold_manifest_when_calibrations_nest(
+    warm, stubs, tmp_path, monkeypatch
+):
+    """The manifest's digest depends on the values, not on which entries were hits.
+
+    A cold warm looks up the nested entry inside the outer derivation; a warm over the
+    restored cache hits the outer entry and never runs it. Both manifests list the
+    nested entry, and they are the same bytes (section 8, step 4b, compares the
+    governed dispatches' manifests, some cold and some restored).
+    """
+    monkeypatch.setitem(FamilyRegistry._families, "pettingzoo_free_rider_exploitation",
+                        _NestedStub("pettingzoo_free_rider_exploitation", n_episodes=120))
+    _stub_target.cache_clear()
+    _stub_boost.cache_clear()
+    _TARGETS.clear()
+    try:
+        cold, restored = tmp_path / "cold.txt", tmp_path / "restored.txt"
+        cells = ["--cells", "mujoco_camping:0.8", "pettingzoo_free_rider_exploitation:0.8",
+                 "pettingzoo_free_rider_exploitation:0.9"]
+        assert warm.main([*cells, "--manifest", str(cold)]) == 0
+        files = sorted(stubs.glob("*.json"))
+        # _stub_gain at 0.8 and 0.9, _stub_boost at 0.8 and 0.9, _stub_target once.
+        assert len(files) == 5 and _TARGETS == [1]
+        assert cold.read_text() == "".join(f"{p.stem} {_stored_digest(p)}\n" for p in files)
+
+        for fn in (_stub_gain, _stub_boost, _stub_target):
+            fn.cache_clear()
+        assert warm.main([*cells, "--manifest", str(restored)]) == 0
+        assert _TARGETS == [1] and sorted(_DERIVED) == [0.8, 0.9], "precondition: all hits"
+        assert restored.read_bytes() == cold.read_bytes()
+    finally:
+        _stub_target.cache_clear()
+        _stub_boost.cache_clear()
+
+
 def test_cells_alone_warm_only_those_tiers(warm, stubs, tmp_path, capsys):
     assert warm.main(["--cells", "mujoco_camping:0.8"]) == 0
     assert _DERIVED == [0.8]

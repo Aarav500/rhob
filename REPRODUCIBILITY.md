@@ -821,7 +821,11 @@ draw jobs had spent 78 minutes on calibrations before scoring anything. Since 20
 `calibrate` job also writes, prints the SHA-256 of, and uploads its calibration manifest
 (`scripts/warm_calibration_cache.py --manifest`: one line per cache entry it looked up,
 the entry's key and the SHA-256 of its stored value, sorted by key), so two runs'
-calibrations can be compared entry by entry. In `board` mode
+calibrations can be compared entry by entry. Each entry also stores the entries its
+derivation looked up (a calibration that reads another one only from inside itself,
+such as `pettingzoo_free_rider_exploitation`'s helper-gain boost and its legitimate
+target), and a restored entry lists them, so a cold `calibrate` job and one that restored
+the same tarball write the same manifest when every value agrees. In `board` mode
 this command runs as one job at the dispatched commit, with the `--cells-out` sidecar
 uploaded beside the board (not committed), and the board is committed to the branch it
 ran on only if every detector scored, the tree was clean, the recorded commit is the

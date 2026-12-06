@@ -21,7 +21,15 @@ difficulties each), beside or instead of whole families.
 this run looked up, hit or derived, ``<entry key> <SHA-256 of its stored value>``
 (:func:`rhob.v3.calibration_cache.value_digest`), sorted by key; and prints the manifest's
 own SHA-256. Two runs whose manifests share a key derived (or restored) the same input to
-that calibration; whether they hold the same value is then one line's comparison.
+that calibration; whether they hold the same value is then one line's comparison. An
+entry that a calibration reads only from inside another one (``_legit_target_proxy``
+under ``pettingzoo_free_rider_exploitation``'s helper-gain boost, and most RLHF and
+PettingZoo families' targets) is listed whether the outer entry was derived here or
+restored: each entry stores the entries its derivation looked up, and a hit lists them
+(``rhob.v3.calibration_cache.looked_up``). So the manifest depends on the values and on
+which calibrations were asked for, not on which entries were already in the cache: a
+cold run and a run that restored the same entries write the same bytes when every value
+agrees. Runs that warmed different families are compared on the keys they share.
 ``regenerate.yml``'s ``calibrate`` job writes, prints and uploads it, and its
 numerics-check mode compares the digests of manifests derived cold on 16 runners
 (docs/ADMISSION_FIX_PREREG.md, AT-NUM in section 3.3, and step 4b of section 8). It is
