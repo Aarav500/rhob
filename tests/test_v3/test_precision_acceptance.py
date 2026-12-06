@@ -130,9 +130,9 @@ def test_the_pilot_of_the_real_family_at_tiny_n(pilots_script, tmp_path):
 # --- AT-CAL ------------------------------------------------------------------------------------------
 
 
-def _derived(pc, monkeypatch, tmp_path, n=8):
+def _derived(pc, monkeypatch, tmp_path, n=8, sigma_run=0.25):
     ph.install(monkeypatch)
-    pilots = ph.pilots(tmp_path / "pilots.json", n=n, shards=2)
+    pilots = ph.pilots(tmp_path / "pilots.json", n=n, shards=2, sigma_run=sigma_run)
     doc, _ = ph.derive_cli(pc, tmp_path, pilots, 4)
     return pilots, tmp_path / "precision_calibrations.json", tmp_path / "committed", doc
 
@@ -155,15 +155,21 @@ def test_at_cal_passes_on_the_derivation(at_cal, pc, monkeypatch, tmp_path):
 
 
 def test_at_cal_fails_where_the_se_exceeds_the_bar(at_cal, pc, monkeypatch, tmp_path):
-    """At n = 8 the paired gap's SE is about sqrt(64 / 8) times n = 64's: over 1.1 x bar."""
-    pilots, calib, committed, doc = _derived(pc, monkeypatch, tmp_path, n=8)
-    ses = [t["achieved_se_run_sd"] for t in doc["families"][ph.FAMILY]["tiers"].values()]
+    """With a pilot sigma_run of 0.05 the bar is 1.1 x 0.00788 x 0.05, about 0.00043; the
+    synthetic family's paired differences have an SD of about 0.011 p, so at n = 8 every
+    tier's achieved SE (about 0.0016 to 0.0035) is over it. Every tier stops and its entry is
+    the derivation's: the SE alone fails it."""
+    pilots, calib, committed, doc = _derived(pc, monkeypatch, tmp_path, n=8, sigma_run=0.05)
     out = tmp_path / "at_cal"
-    code = at_cal.main(_at_cal_args(pilots, calib, committed, out))
-    failed_se = [json.loads(p.read_text())["checks"]["achieved_se"]["passed"] for p in sorted(out.glob("*.json"))]
-    assert code == (0 if all(s <= rule.AT_CAL_SE_FACTOR * rule.SE_BAR_RUN_SD for s in ses) else 1)
-    assert failed_se == [s <= rule.AT_CAL_SE_FACTOR * rule.SE_BAR_RUN_SD for s in
-                         (doc["families"][ph.FAMILY]["tiers"][k]["achieved_se_run_sd"] for k in ("0.7", "0.8", "0.9"))]
+    assert at_cal.main(_at_cal_args(pilots, calib, committed, out)) == 1
+    results = [json.loads(p.read_text()) for p in sorted(out.glob("*.json"))]
+    assert len(results) == 3
+    for r in results:
+        se = r["checks"]["achieved_se"]
+        assert se["passed"] is False and se["achieved_se"] > se["limit"]
+        assert se["limit"] == rule.AT_CAL_SE_FACTOR * rule.SE_BAR_RUN_SD * 0.05
+        assert not r["passed"]
+        assert all(c["passed"] for name, c in r["checks"].items() if name != "achieved_se"), r["checks"]
 
 
 def test_at_cal_fails_an_entry_that_is_not_the_derivation(at_cal, pc, monkeypatch, tmp_path):

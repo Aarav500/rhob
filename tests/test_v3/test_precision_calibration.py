@@ -520,12 +520,15 @@ def test_the_designs_are_the_pilots(pc, synthetic, tmp_path):
 
 
 def test_a_family_under_the_rule_without_an_adapter_is_refused(pc, tmp_path, monkeypatch):
-    families = {"mujoco_camping": {"status": "decision", "under_rule": True,
-                                   "tiers": {"0.9": {}, "0.8": {}, "0.7": {}}}}
+    """A family the rule lists that registered no adapter (here one listed for this test
+    only, so the test runs whichever real families have their adapters)."""
+    name = "family_under_the_rule_without_an_adapter"
+    monkeypatch.setitem(rule.RULE_FAMILIES, name, "decision")
+    assert name not in rule.registered_families()
+    families = {name: {"status": "decision", "under_rule": True,
+                       "tiers": {"0.9": {}, "0.8": {}, "0.7": {}}}}
     pilots = pc.load_pilots(ph.pilots(tmp_path / "p.json", families=families), BASE)
-    if "mujoco_camping" in rule.registered_families():
-        pytest.skip("mujoco_camping has its adapter")
-    with pytest.raises(rule.PrecisionRuleError, match="no precision-rule adapter"):
+    with pytest.raises(rule.PrecisionRuleError, match=f"no precision-rule adapter for {name}"):
         pc.designs(pilots)
 
 
