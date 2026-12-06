@@ -639,3 +639,15 @@ def test_derive_local_draws_only_the_equivalence_run_at_the_calibration_pool(pc,
     # The equivalence run passes the refusal (k = 0..63; step 3's local value).
     assert pc.main(["derive-local", "--equivalence", "--pilots", str(pilots)]) == 0
     assert calls == [(rule.CALIBRATION_SEED_BASE, 0, rule.EQUIVALENCE_PAIRS, True)]
+
+
+def test_finalize_writes_nothing_once_c_star_is_frozen(pc, synthetic, monkeypatch, tmp_path, capsys):
+    pilots = ph.pilots(tmp_path / "pilots.json", n=6, shards=1)
+    frozen = tmp_path / "frozen_source.json"
+    frozen.write_text("{}")
+    monkeypatch.setattr(pc, "FROZEN_SOURCE_PATH", frozen)
+    calib = tmp_path / "pc.json"
+    assert pc.main(["finalize", "--run-evaluations", str(tmp_path / "none"), "--pilots", str(pilots),
+                    "--test-seed-base", str(BASE), "--calibrations", str(calib),
+                    "--committed", str(tmp_path / "c")]) == 2
+    assert "from C* the calibrations are fixed" in capsys.readouterr().err and not calib.exists()

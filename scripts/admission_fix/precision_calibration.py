@@ -96,6 +96,8 @@ from rhob.v3 import precision_rule as rule  # noqa: E402
 CALIBRATIONS_DIR = _REPO_ROOT / "results" / "admission_fix" / "calibrations"
 #: The pilots' record (step 3), the design every derivation reads.
 PILOTS_PATH = _REPO_ROOT / "results" / "admission_fix" / "pilots.json"
+#: C*'s record (step 4a): once it exists, no calibrations file is written.
+FROZEN_SOURCE_PATH = _REPO_ROOT / "admission" / "frozen_source.json"
 #: One run of the mode: four rounds, then the commit job.
 ROUNDS_PER_RUN = 4
 #: GitHub's limit on one matrix (section 3.5, "Budget").
@@ -1016,6 +1018,11 @@ def cmd_finalize(args) -> int:
                                  ("--copy-to", args.copy_to, CALIBRATIONS_DIR)):
             if path is not None and Path(path).resolve() == real.resolve():
                 raise CalibrationError(f"a test derivation does not write {name} {real}")
+    # From C* until step (5) ends precision_calibrations.json, a drawing source, cannot
+    # change (section 3.5); regenerate.yml's plan job refuses the mode then too.
+    if not args.equivalence and FROZEN_SOURCE_PATH.exists():
+        raise CalibrationError(f"{FROZEN_SOURCE_PATH} exists: from C* the calibrations are fixed, and "
+                               "the calibrations mode runs only before it")
     _, design_list, evaluations = _run_state(args)
     sts = states(design_list, evaluations)
     for st in sts:
