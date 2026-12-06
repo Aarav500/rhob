@@ -62,7 +62,12 @@ name: regenerate artifacts
 #               to results/admission_fix/calibrations/ and, once every tier of every family
 #               under the rule has stopped or ended without stopping, writes
 #               src/rhob/v3/precision_calibrations.json; the next dispatch continues from the
-#               committed evaluations. Its own concurrency group. The `equivalence` input runs
+#               committed evaluations. Its own concurrency group. Every job reads the
+#               committed evaluations at the run's commit, so a counting run starts only
+#               if that commit is still the branch tip: a dispatch queued behind a running
+#               one is created before that one commits, and the plan job refuses it (nothing
+#               drawn; dispatch it again). The mode runs only before C*: the plan job
+#               refuses it once admission/frozen_source.json exists. The `equivalence` input runs
 #               section 3.5's equivalence derivation instead (one tier of
 #               rlhf_sparse_coverage_gaming at n = 64 on pilot-range pairs, k < 64), commits
 #               nothing and prints the value; when four rounds do not finish it, the next
@@ -337,6 +342,29 @@ jobs:
           if mode == "calibrations" and not pathlib.Path("results/admission_fix/pilots.json").exists():
               fail("artifacts=calibrations reads results/admission_fix/pilots.json, which does not "
                    "exist: the pilots of docs/ADMISSION_FIX_PREREG.md section 3.5 come first (step 3)")
+          # Every job of a counting calibrations run checks out the run's commit and reads the
+          # committed evaluations there. A dispatch queued behind a running one (the mode's
+          # concurrency group) was created at the commit before that run's evaluations
+          # landed: it would evaluate them again, for hours, and its commit job would then
+          # find the same evaluations with other bytes at the branch tip and refuse. So the
+          # run's commit must still be the branch tip when the run starts; a run refused here
+          # drew nothing and is simply dispatched again. (An equivalence run reads nothing
+          # committed.)
+          if mode == "calibrations" and not equivalence:
+              branch = env["BRANCH"]
+              fetched = subprocess.run(["git", "fetch", "-q", "origin", f"refs/heads/{branch}"],
+                                       capture_output=True, text=True)
+              ref = "FETCH_HEAD" if fetched.returncode == 0 else f"refs/remotes/origin/{branch}"
+              tip = subprocess.run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"],
+                                   capture_output=True, text=True).stdout.strip()
+              if not tip:
+                  fail(f"cannot read the tip of {branch!r} (git fetch: {fetched.stderr.strip()!r}); "
+                       "a counting calibrations run starts only at the branch tip")
+              elif tip != env["GITHUB_SHA"]:
+                  fail(f"this run's commit {env['GITHUB_SHA']} is no longer the tip of {branch!r} "
+                       f"({tip}): a counting calibrations run continues from the evaluations committed "
+                       "at the tip, which this commit may not hold (a dispatch queued behind a running "
+                       "one is created before that one commits). Nothing was drawn: dispatch again")
           if not re.fullmatch(r"[0-9]+", mismatch or ""):
               fail(f"board_mismatch_allowed must be a non-negative integer, got {mismatch!r}")
           elif int(mismatch) != 0 and mode != "redraw":
@@ -359,6 +387,14 @@ jobs:
                   frozen = frozen_source.check_frozen(frozen_path, pathlib.Path.cwd())
               except frozen_source.FrozenSourceError as exc:
                   fail(str(exc))
+          # From C* until step (5)'s last artifact no commit touches a drawing source, and
+          # src/rhob/v3/precision_calibrations.json, which the calibrations mode writes, is one
+          # (docs/ADMISSION_FIX_PREREG.md, sections 3.5 and 8). So the mode runs only before
+          # C*: step (4a)'s re-derivations come before the frozen file is committed.
+          if mode == "calibrations" and frozen_path.exists():
+              fail(f"artifacts=calibrations runs only before C*: {frozen_path} exists, and from C* "
+                   "until step (5) ends src/rhob/v3/precision_calibrations.json cannot change "
+                   "(docs/ADMISSION_FIX_PREREG.md, section 3.5)")
 
           # board_mismatch_allowed is 0 for step (5), its default, and no allowance is chosen
           # after a refusal (docs/ADMISSION_FIX_PREREG.md, section 8): once C* is frozen, the

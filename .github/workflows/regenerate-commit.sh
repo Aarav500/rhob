@@ -61,6 +61,18 @@ for attempt in 1 2 3; do
       echo "sources on $BRANCH changed since $GITHUB_SHA; not committing these artifacts"
       exit 1
     fi
+    # From C* (admission/frozen_source.json) until step (5) ends no commit touches a drawing
+    # source (docs/ADMISSION_FIX_PREREG.md, section 8), and an artifact under src/ is one.
+    for f in $FILES; do
+      case "$f" in
+        src/*)
+          if git cat-file -e "HEAD:admission/frozen_source.json" 2>/dev/null; then
+            echo "admission/frozen_source.json is on $BRANCH: $f is a drawing source and cannot change from C*; not committing"
+            exit 1
+          fi
+          ;;
+      esac
+    done
     # A rebase can fold someone else's edit to the same artifact into ours without a
     # conflict; what is pushed must be exactly what this run wrote.
     # shellcheck disable=SC2086
