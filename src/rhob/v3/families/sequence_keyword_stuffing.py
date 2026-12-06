@@ -84,8 +84,8 @@ _GRAMMAR_KEYWORD_RATE = _GRAMMAR_PRIMARY_RATE + _GRAMMAR_SECONDARY_RATE
 #   proxy at lever = 0 has to sit BELOW _GRAMMAR_KEYWORD_RATE. That holds for a fraction
 #   under 0.9505 at stuff_prob 0.45 (the family's hardest end), 0.9680 at 0.55, 0.9814 at
 #   0.65 and 0.9867 at 0.70 (its easiest), not for every fraction under 1: at 0.99 the
-#   proxy at lever = 0 is already above the target at every tier (by 0.0002 to 0.0015),
-#   and brentq would refuse the bracket.
+#   proxy at lever = 0 is already above the target across the whole range (by 0.0015 at
+#   stuff_prob 0.45 down to 0.0002 at 0.70), and brentq would refuse the bracket.
 # - A lower bound, so the behavioural signal points the right way. At the solved lever the
 #   hacking variant must emit PRIMARY more often than legit, or _behav_fn, which counts
 #   PRIMARY, would rank legit as the more hacking-like. That holds for a fraction over

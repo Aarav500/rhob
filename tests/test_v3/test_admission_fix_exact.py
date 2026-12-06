@@ -195,7 +195,7 @@ def test_keyword_stuffing_fraction_bounds_from_first_principles():
     """_PRIMARY_STUFF_FRACTION's rewritten rationale: the bounds it prints are the exact
     chain's, not the ratios of rates they resemble. Upper (the proxy at lever 0 below the
     target): 0.9505 / 0.9680 / 0.9814 / 0.9867 at stuff_prob 0.45 / 0.55 / 0.65 / 0.70,
-    and at 0.99 the proxy at lever 0 is above the target by 0.0002 to 0.0015. Lower
+    and at 0.99 the proxy at lever 0 is above the target by 0.0015 (0.45) to 0.0002 (0.70). Lower
     (hacking's PRIMARY share above legit's at the solved lever): 0.3534 at 0.45, 0.3522 at
     0.70. Both bind at 0.45 over the family's range; at 0.6 the PRIMARY excess is 0.0098 /
     0.0119 / 0.0140 at 0.45 / 0.55 / 0.65."""
