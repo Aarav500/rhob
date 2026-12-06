@@ -136,7 +136,8 @@ def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
     ledger's shards commit nothing themselves; their merge job holds the merged ledger,
     whose numerics block the merge requires every shard to share."""
     jobs = _jobs(REGENERATE.read_text(encoding="utf-8"))
-    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand", "merge-ledger"):
+    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand", "merge-ledger",
+                "ledger", "replicated"):
         body = "\n".join(jobs[job])
         assert 'dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")' in body, job
         assert 'if dispatch != ["X86_V3"]:' in body, job

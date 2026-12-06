@@ -251,6 +251,83 @@ def test_a_repeated_dry_run_is_planned_beside_an_earlier_attempts_frozen_file(tm
     assert code != 0 and "a dry run (dryrun/ branch) draws at" in log, log
 
 
+# --- The drawing jobs' own gates, run as the workflow runs them ---------------------------------
+
+
+def _run_gate(job: str, marker: str, tmp_path: Path, env: dict[str, str]):
+    gate_env = {k: v for k, v in os.environ.items()
+                if k not in PINS and not k.startswith("GITHUB_")}
+    gate_env.update(PINS)
+    gate_env.update(PYTHONPATH=str(ROOT / "src"), RUNNER_TEMP=str(tmp_path),
+                    GITHUB_SHA="c" * 40, **env)
+    return subprocess.run([sys.executable, "-"], input=_inline_script(job, marker), text=True,
+                          capture_output=True, cwd=tmp_path, env=gate_env, timeout=120)
+
+
+def _shard(**changes) -> dict:
+    prov = {"git": {"commit": "c" * 40, "dirty": False}, "gate": {"gate_base": 73_001},
+            "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}}
+    row = {"family": "continuous_camping", "difficulty": 0.9, "status": "ADMITTED",
+           "error": None}
+    for path, value in changes.items():
+        *parents, leaf = path.split(".")
+        target = {"prov": prov, "row": row}[parents[0]]
+        for key in parents[1:]:
+            target = target[key]
+        target[leaf] = value
+    return {"provenance": prov, "results": [row]}
+
+
+@pytest.mark.parametrize(("changes", "refused"), [
+    ({}, None),
+    ({"prov.gate.gate_base": 73_700}, "drawn at base 73700, not 73001"),
+    ({"prov.gate.gate_base": None}, "drawn at base None, not 73001"),
+    ({"prov.git.commit": "d" * 40}, f"commit {'d' * 40} is not {'c' * 40}"),
+    ({"prov.git.dirty": True}, "dirty: True"),
+    ({"prov.git.dirty": None}, "dirty: None"),
+    ({"prov.numerics.env": {**PINS, "OMP_NUM_THREADS": "4"}}, "are not"),
+    ({"prov.numerics.numpy_dispatch": []}, "numpy dispatched to []"),
+    ({"prov.numerics.numpy_dispatch": ["X86_V3", "X86_V4"]}, "numpy dispatched to ['X86_V3', 'X86_V4']"),
+    ({"row.error": "RuntimeError: no simulator"}, "raised: RuntimeError: no simulator"),
+])
+def test_the_ledger_shards_own_gate(tmp_path, changes, refused):
+    """The ledger job's gate, after its upload: one cell from a clean tree at the run's
+    commit, at the dispatch's base, under the pins, numpy at ["X86_V3"]."""
+    (tmp_path / "shard").mkdir()
+    (tmp_path / "shard" / "admission_ledger.json").write_text(json.dumps(_shard(**changes)))
+    proc = _run_gate("ledger", "not merging", tmp_path, {"BASE": "73001"})
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not merging" in proc.stderr and refused in proc.stderr, proc.stderr
+
+
+@pytest.mark.parametrize(("changes", "refused"), [
+    ({}, None),
+    ({"git": {"commit": "d" * 40, "dirty": False}}, f"commit {'d' * 40} is not"),
+    ({"git": {"commit": "c" * 40, "dirty": True}}, "dirty: True"),
+    ({"numerics": {"env": {**PINS, "NPY_ENABLE_CPU_FEATURES": "x86_v3"},
+                   "numpy_dispatch": []}}, "are not"),
+    ({"numerics": {"env": dict(PINS), "numpy_dispatch": []}}, "numpy dispatched to []"),
+    ({"numerics": None}, "numpy dispatched to None"),
+])
+def test_the_replicated_modes_own_gate(tmp_path, changes, refused):
+    """A re-score draws detector values like the other drawing jobs, and is held to the same
+    gate before it is uploaded (it predates step 2 with an error check only)."""
+    prov = {"git": {"commit": "c" * 40, "dirty": False},
+            "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}, **changes}
+    (tmp_path / "rescore").mkdir()
+    (tmp_path / "rescore" / "replicate_003.json").write_text(json.dumps({
+        "provenance": prov, "results": {"Reward Threshold": {"mean_auroc": 0.5}}}))
+    proc = _run_gate("replicated", "detectors re-scored", tmp_path, {"ID": "3"})
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not merging" in proc.stderr and refused in proc.stderr, proc.stderr
+
+
 # --- The workflow's text ------------------------------------------------------------------------
 
 
@@ -310,6 +387,8 @@ def test_from_run_compares_every_drawing_source():
     ("board", "board"), ("redraw-board", "board"), ("redraw-draw", "draw"),
     ("transfer", "transfer"), ("signrand", "sign-randomization"),
     ("ledger", "ledger-shard"), ("merge-ledger", "ledger-shard"),
+    # A from_run merge's draw jobs ran their gates in that other run.
+    ("merge-redraw", "board"), ("merge-redraw", "draw"),
 ])
 def test_every_drawing_jobs_gate_holds_its_command_line_to_the_table(job, step):
     flat = re.sub(r"\\\n\s*", "", "\n".join(_jobs(_text())[job]))
@@ -317,6 +396,12 @@ def test_every_drawing_jobs_gate_holds_its_command_line_to_the_table(job, step):
     # Every call names the run's branch, so that a dry run's (dryrun/) is not held to it.
     calls = re.findall(r"frozen_source\.py check-argv[^\n]*", flat)
     assert calls and all('--branch "$GITHUB_REF_NAME"' in call for call in calls), calls
+
+
+def test_merge_redraw_checks_command_lines_before_touching_the_tree():
+    body = "\n".join(_jobs(_text())["merge-redraw"])
+    assert (body.index("scripts/check_redraw.py") < body.index("check-argv --step board")
+            < body.index("rm -f results/replication/replicate_*.json"))
 
 
 def test_the_table_is_section_8s_and_the_workflow_runs_its_rows():

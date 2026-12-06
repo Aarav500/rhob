@@ -984,13 +984,33 @@ jobs:
           if [ "${#trimmed[@]}" -eq 0 ]; then echo "no detectors given"; exit 1; fi
           python -u scripts/replicate_leaderboard.py --replicate-id "$ID" \
             --detectors "${trimmed[@]}" --out-dir "$RUNNER_TEMP/rescore"
+          # A re-score draws detector values as the other drawing jobs do, so it is held to
+          # the same gate before it is uploaded: no detector raised, a clean tree at the
+          # run's commit, the pins, and numpy's own report of its targets. Its command line
+          # has no row in the argument table (the re-score is not a step-(5) artifact).
           python - <<'EOF'
           import json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
           path = os.path.join(os.environ["RUNNER_TEMP"], "rescore", f"replicate_{int(os.environ['ID']):03d}.json")
           rep = json.load(open(path))
+          prov = rep.get("provenance") or {}
+          git = prov.get("git") or {}
           errors = {n: r["error"] for n, r in rep["results"].items() if "error" in r}
-          if errors:
-              sys.exit(f"not merging: {errors}")
+          problems = [f"errors: {errors}"] if errors else []
+          if git.get("dirty") is not False:
+              problems.append(f"dirty: {git.get('dirty')!r}")
+          if git.get("commit") != os.environ["GITHUB_SHA"]:
+              problems.append(f"commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          if (prov.get("numerics") or {}).get("env") != pins:
+              problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
           print(len(rep["results"]), "detectors re-scored")
           EOF
       - uses: actions/upload-artifact@v7
@@ -1335,6 +1355,17 @@ jobs:
             --board "$RUNNER_TEMP/board/v5_leaderboard.json" \
             --board-cells "$RUNNER_TEMP/board/v5_leaderboard_cells.json" \
             --expect-commit "$SOURCE_SHA" --max-board-mismatch "$MISMATCH" --n-replicates "$n"
+      # The board jobs' and draw jobs' own gates hold each command line to the argument
+      # table once C* is frozen; a from_run merge's ran in that other run, so they are
+      # repeated here, as merge-ledger does for its shards (output paths set aside; passes,
+      # saying so, before C* and on a dryrun/ branch).
+      - name: The board's and every draw's command line is its row of the argument table
+        run: |
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
+            --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
+          find "$RUNNER_TEMP/redraw" -name 'replicate_*.json' -print0 | sort -z |
+            xargs -0 -r -n1 python scripts/frozen_source.py check-argv --step draw \
+              --branch "$GITHUB_REF_NAME" --artifact
       - name: Replace the draws and the board, then re-aggregate
         run: |
           rm -f results/replication/replicate_*.json
