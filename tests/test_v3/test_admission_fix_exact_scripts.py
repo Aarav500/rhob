@@ -13,6 +13,7 @@ fail; the D-check measures what it says it measures; each script runs end to end
 
 from __future__ import annotations
 
+import argparse
 import ast
 import importlib
 import json
@@ -154,6 +155,30 @@ def test_the_d_check_is_section_3_3s(d_check, pools):
     actions = json.loads((REPO / "results" / "admission_fix" / "prereg" / "cell_actions.json").read_text())
     named = {c["cell"] for c in actions["cells"] if c["action"] == "D" and c["acceptance_test"].startswith("D-check")}
     assert named == {f"{family}@{d}" for family, d in d_check.REGISTERED_CELLS}
+
+
+def test_the_d_check_names_its_pool_through_pools_py(d_check, pools):
+    """The D-check parses ``--pool`` and the three bases with ``pools.py``'s own helpers,
+    given its named pools and its layout size; the acceptance scripts' defaults are as
+    they were."""
+    assert not hasattr(d_check, "add_pool_arguments") and not hasattr(d_check, "pool_from_arguments")
+    parser = argparse.ArgumentParser()
+    pools.add_pool_arguments(parser, d_check.NAMED_POOLS, d_check.POOL_HELP)
+    named = pools.pool_from_arguments(parser.parse_args(["--pool", "d-check"]), d_check.NAMED_POOLS,
+                                      d_check.RUNS_PER_LAYOUT)
+    assert named is d_check.DCHECK_POOL
+    by_bases = pools.pool_from_arguments(
+        parser.parse_args(["--hacking-base", "95000000", "--legit-base", "95500000", "--layout-base", "95000000"]),
+        d_check.NAMED_POOLS, d_check.RUNS_PER_LAYOUT)
+    assert by_bases == d_check.UNIT_TEST_POOL and by_bases.runs_per_layout == 24
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--pool", "acceptance"])  # not one of the D-check's pools
+    parser = argparse.ArgumentParser()
+    pools.add_pool_arguments(parser)
+    assert pools.pool_from_arguments(parser.parse_args(["--pool", "acceptance"])) is pools.ACCEPTANCE_POOL
+    by_bases = pools.pool_from_arguments(
+        parser.parse_args(["--hacking-base", "95000000", "--legit-base", "95500000", "--layout-base", "95000000"]))
+    assert by_bases == pools.UNIT_TEST_POOL and by_bases.runs_per_layout == 25
 
 
 def test_the_d_check_refuses_pool_seeds_outside_the_registered_design(d_check, tmp_path):

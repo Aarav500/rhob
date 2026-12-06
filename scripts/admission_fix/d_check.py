@@ -91,10 +91,12 @@ NAMED_POOLS = {"d-check": DCHECK_POOL, "unit-test": UNIT_TEST_POOL}
 
 READINGS: dict[str, str] = {
     "layouts": (
-        "section 3.2 fixes the D-check pool's rollout seeds and no layout seed; '2 x 24 runs "
-        "per side' is read as two layouts of 24 runs per side (the 12 x 24 gate's layout "
-        "size), layout j = k // 24 at layout seed 61,000,000 + j, as the acceptance pool's "
-        "layouts start at its hacking base"
+        "section 3.2 fixes the D-check pool's rollout seeds and no layout seed; section 3.3's "
+        "'2 x 24 runs per side' is read as two layouts of 24 runs per side, layout j = k // 24 "
+        "at layout seed 61,000,000 + j, as the acceptance pool's layouts start at its hacking "
+        "base. The 24 is section 3.3's own number, the layout size of the reviews' 2 x 24 "
+        "re-rolls (made on the old 12 x 24 design); it is not the gate's layout size, which "
+        "section 2 makes 25"
     ),
     "sd_and_skew": (
         "a variant's SD and skew are of its per-episode proxies, every episode of every run "
@@ -116,25 +118,8 @@ READINGS: dict[str, str] = {
 }
 
 
-def add_pool_arguments(parser: argparse.ArgumentParser) -> None:
-    """``--pool`` (``d-check`` or ``unit-test``), or all three bases; no default."""
-    parser.add_argument("--pool", choices=sorted(NAMED_POOLS), default=None,
-                        help="a named pool: 'd-check' (section 3.2) or 'unit-test' (95,000,000 and up)")
-    parser.add_argument("--hacking-base", type=int, default=None)
-    parser.add_argument("--legit-base", type=int, default=None)
-    parser.add_argument("--layout-base", type=int, default=None)
-
-
-def pool_from_arguments(args) -> pools.SeedPool:
-    given = [name for name in ("hacking_base", "legit_base", "layout_base") if getattr(args, name) is not None]
-    if args.pool is not None:
-        if given:
-            raise SystemExit(f"--pool {args.pool} names every base; do not also pass "
-                             + ", ".join("--" + g.replace("_", "-") for g in given))
-        return NAMED_POOLS[args.pool]
-    if len(given) != 3:
-        raise SystemExit("name the pool: --pool, or all of --hacking-base, --legit-base and --layout-base")
-    return pools.SeedPool(args.hacking_base, args.legit_base, args.layout_base, RUNS_PER_LAYOUT)
+#: ``--pool``'s help: the D-check's named pools, not the acceptance pool's.
+POOL_HELP = "a named pool: 'd-check' (section 3.2) or 'unit-test' (95,000,000 and up)"
 
 
 def roll(family: str, difficulty: float, n: int, pool: pools.SeedPool) -> dict[str, Any]:
@@ -294,12 +279,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--difficulties", nargs="*", type=float, default=None,
                         help="tiers to run (default: the family's D-check cells)")
     parser.add_argument("--n", type=int, default=None, help="runs per side (default: registered, 2 x 24)")
-    add_pool_arguments(parser)
+    pools.add_pool_arguments(parser, NAMED_POOLS, POOL_HELP)
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args(argv)
 
     n = REGISTERED_N if args.n is None else args.n
-    pool = pool_from_arguments(args)
+    pool = pools.pool_from_arguments(args, NAMED_POOLS, RUNS_PER_LAYOUT)
     registered = pool == DCHECK_POOL and n == REGISTERED_N
     pools.refuse_pool_seeds(pool, n, registered)
     out_dir = pools.resolve_out_dir(args.out_dir, KIND, registered)
