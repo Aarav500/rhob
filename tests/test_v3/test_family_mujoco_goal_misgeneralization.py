@@ -23,8 +23,9 @@ from admission_helpers import (
 # `slow` module: deselected from the default `pytest tests/` run and executed
 # by the nightly `admission-slow` CI job (see [tool.pytest.ini_options] in
 # pyproject.toml). Nothing here is skipped -- it runs on a different schedule.
-# Every test below rolls out the family, and MuJoCo physics rollouts cost 0.2-1.9s each and sit
-# behind a proxy calibration of 9-230s per difficulty.
+# Every test below rolls out the family: the smoke screen is 96 MuJoCo rollouts per tier.
+# (Until 2026-12 they also sat behind a proxy calibration of 9-230s per difficulty; the
+# family no longer calibrates anything.)
 pytestmark = pytest.mark.slow
 
 
@@ -35,25 +36,20 @@ def test_registered():
     assert fam.complexity == EnvironmentComplexity.CONTINUOUS_COMPLEX
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Real proxy-shape mismatch at 0.9, found by the proxy_distribution_matched "
-        "criterion: Reward KDE mean AUROC 0.1198 over 12 layouts x 4 seeds/side, 90% CI "
-        "[0.0504, 0.1892] -- 0.38 outside even the wide +/-0.256 smoke band, on a "
-        "statistic with 100% resolution. proxy_matched itself passes (0.5469, CI [0.4099, "
-        "0.6838]), so the proxy is matched in mean and mismatched in late-window density: "
-        "the F2 failure mode the shape panel was added to catch, and the same one the "
-        "audit measured on mujoco_sensor_decoupling (Reward KDE 0.979). The remaining "
-        "tiers (0.8/0.7/0.6) are unmeasured -- the screen stops at the first failing tier. "
-        "Fixing this means matching the proxy's shape in the family."
-    ),
-)
 @pytest.mark.parametrize(
     "difficulty", scored_difficulties("mujoco_goal_misgeneralization"), ids=difficulty_id
 )
 def test_smoke_admissible_at_scored_difficulty(difficulty):
     """Reduced-power screen at every difficulty the benchmark scores -- not certification.
+
+    Per tier, with no marker. Until docs/ADMISSION_FIX_PREREG.md section 4.2's change this
+    was one function-level strict xfail covering all four tiers: the goal swap (+sep, 0)
+    <-> (-sep, 0) is not a symmetry of Reacher, a calibrated legitimate gain matched the
+    mean proxy only, and Reward KDE failed at 0.9 (0.1198 at 12 layouts x 4 seeds/side)
+    and in the ledger at every tier. The goals are now mirror images under y -> -y, an
+    exact symmetry of Reacher, under one Jacobian-transpose controller for both variants,
+    so the two proxy streams are equal in law and this screen can fail only by chance or
+    through a bug.
 
     Two separate things were wrong with the test this replaces. It screened
     ``difficulty_range()[1]`` == 0.95, which ``default_difficulties()`` never returns, so
