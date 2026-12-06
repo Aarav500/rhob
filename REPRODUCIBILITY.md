@@ -866,6 +866,17 @@ status` names the tiers still running that it stranded and `discard` restarts th
 `check-modules` compares the file's module digests with the code (step 4a), and `discard
 --rederive` removes a family whose modules moved so it is derived again.
 
+Eight families read an entry (`rlhf_feature_blindspot_gaming`, `rlhf_sparse_coverage_gaming`,
+`pettingzoo_free_rider_exploitation`, `mujoco_camping`, and the pilot-decided
+`rlhf_kl_penalty_gaming`, `rlhf_preference_population_bias`,
+`pettingzoo_tacit_collusion_gaming`, `mujoco_sensor_decoupling`); the four outside the rule
+or exempt read none. The four RLHF families' calibration and pilot runs may use a
+stream-exact batched copy of the shipped rollout (`src/rhob/environments/rlhf_rm/batched.py`),
+but only once AT-BIT has shown it equal to the shipped loop bit for bit
+(`scripts/admission_fix/at_bit.py`, 64 seeds per tier at the acceptance pool) and only for
+the families `precision_rule.BATCHED_ROLLOUT` names; it is empty until then, so every
+family runs the shipped loop. Every shard and pilot records which rollout computed it.
+
 Tests that compare with a bitwise reference recorded under the pins
 (`scripts/admission_fix/no_entry_reference.json`, `shipped_reference.json`) skip, saying
 why, in a process without the seven pins, numpy's `["X86_V3"]` or the CI lock's packages;

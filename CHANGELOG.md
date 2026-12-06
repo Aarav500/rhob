@@ -26,6 +26,62 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Changed (2026-12-06): the families of the calibration-precision rule read their entries; fit seeds (42, 4242); AT-BIT
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 3.3, 3.5 and 4. Still no calibration has
+been derived under the rule, so every family below draws exactly as before, with one
+exception the document makes unconditional.
+
+- **`rlhf_feature_blindspot_gaming`'s fit seeds revert from (100, 200) to (42, 4242)**
+  (section 4.4, part 1; the author's decision, not reverted in this round). (100, 200) had
+  been picked from a sweep of fit-seed pairs by which landed inside the gate's band at the
+  smoke design. The reward models, the legitimate target and the shipped scales are derived
+  again on the (42, 4242) fits (they are disk-memoized on the module's code; no value of the
+  old fits is kept). This changes the family's draws: its smoke screen and its ledger cells
+  move, and the module docstring's point 4c records the (42, 4242) smoke-design L0 of 0.396
+  at 0.9 under the shipped calibration, which is also section 4.4's fallback.
+- **Seven more families register an adapter and read their entry** of
+  `src/rhob/v3/precision_calibrations.json`: `rlhf_feature_blindspot_gaming`,
+  `pettingzoo_free_rider_exploitation` (helper-gain boost over [1.0, 3.0], 40 episodes; with
+  an entry the 8-seed probe and `_CALIB_TOL` 0.003 are not used), `mujoco_camping` (slide
+  amplitude over [-0.05, 0.30], the shipped negated search's bracket, 40 episodes), and the
+  pilot-decided `rlhf_kl_penalty_gaming` (the hacking step size), `rlhf_preference_population_bias`,
+  `pettingzoo_tacit_collusion_gaming` and `mujoco_sensor_decoupling`. Without an entry each
+  runs its shipped calibration unchanged, now described in its docstring as the fallback:
+  `scripts/admission_fix/no_entry_reference.json` holds every family's draws to the previous
+  commit's code (with the fit-seed revert applied, and only that), bit for bit at seeds of
+  95,000,000 and above. Each adapter's run-level statistic is tested against the scored-window
+  mean of the family's own rollout at the same seed. `mujoco_joint_limit_gaming`,
+  `pettingzoo_population_goodhart`, `pettingzoo_fixed_opponent_exploitation` and
+  `rlhf_label_noise_exploitation` register none (out of the rule, or exempt).
+- **The batched RLHF rollout and AT-BIT.** `src/rhob/environments/rlhf_rm/batched.py` is the
+  phase-1 diagnosis's stream-exact batched copy of `rhob.environments.rlhf_rm.rollout`,
+  generalised to any `mu_0` and each family's behavioural statistic (about five times faster
+  per run). The four RLHF families' adapters give their runs by it too, and the calibration
+  and pilot paths (`precision_rule.statistics`) use it only for a family
+  `precision_rule.BATCHED_ROLLOUT` names: empty until AT-BIT's result is recorded, then the
+  families whose AT-BIT passed. `scripts/admission_fix/at_bit.py` is AT-BIT (section 3.3):
+  every run a tier's calibration and pilot would roll out (the paired legitimate side, and the
+  hacking side at both bracket ends and at the shipped value), 64 seeds per tier from the
+  acceptance pool, both paths compared bit for bit on proxy, true and behavioural arrays.
+  Shards, evaluations and pilots record which rollout computed them, and a tier's evaluations
+  must share it.
+- **Wording.** `mujoco_sensor_decoupling`'s point 6 is scoped (it concerns the mean, and a tier
+  no longer shipped; the walker is not inert at any shipped tier); `rlhf_label_noise_exploitation`'s
+  points 4 and 7 and `_behav_fn` no longer claim a bias direction or a steeper RM that the scale
+  calibration preserves (it divides the norm effect out; the fit-seed contrast is what remains).
+- **Slow-suite markers** (smoke screens at `B_SMOKE`, 12 x 4, under the seven pins, after the
+  change). `pettingzoo_free_rider_exploitation` @0.7 gains a strict xfail: its shipped
+  calibration, which it still runs, fails `proxy_matched` (mean L0 AUROC 0.6979, 90% CI
+  [0.6276, 0.7682]) and `true_reward_diverges` (CI [-0.0060, 0.0097]), the same draw as before.
+  The strict xfails of `mujoco_camping`, `pettingzoo_tacit_collusion_gaming` and
+  `mujoco_sensor_decoupling` (all three tiers) still hold; their reasons now quote the
+  `B_SMOKE` certificates and the measured mechanisms of the pre-registration's section 7.1 in
+  place of "late-window density". `rlhf_feature_blindspot_gaming` at (42, 4242) passes its
+  smoke screen at all three tiers, as do `rlhf_sparse_coverage_gaming`,
+  `rlhf_preference_population_bias`, `rlhf_kl_penalty_gaming` and
+  `rlhf_label_noise_exploitation`.
+
 ### Added (2026-12-06): the calibration-precision rule's machinery, and a `calibrations` mode on CI
 
 Step (2) of docs/ADMISSION_FIX_PREREG.md, section 3.5. No calibration has been derived under
