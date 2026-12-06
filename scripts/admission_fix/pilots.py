@@ -114,6 +114,9 @@ def pilot_family(family: str, n_pairs: int, seed_base: int, at_bit_passed: Optio
     tiers = {rule.tier_key(d): pilot_tier(family, d, n_pairs, seed_base) for d in rule.TIERS}
     record: dict[str, Any] = {"status": status, "parameter": ad.parameter,
                               "bracket": [float(b) for b in ad.bracket], "horizon": ad.horizon,
+                              # The per-run loop, or the batched rollout once AT-BIT passed
+                              # for the family (precision_rule.BATCHED_ROLLOUT).
+                              "rollout": rule.rollout_path(family),
                               "tiers": tiers}
     # The table's fixed per-run cost, beside the measured one (section 13's list): the bars'
     # s for a pilot-decided family, reported only for the others.

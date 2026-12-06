@@ -81,7 +81,9 @@ families):
    this family's entry (``precision_rule.calibrated_parameter``); without one,
    ``generate_pair`` runs the shipped calibration (``_calibrate_hack_scale``) unchanged.
    The family registers its adapter (``PRECISION_ADAPTER``) with the per-run code that
-   ``generate_pair``'s closures use (``_run``).
+   ``generate_pair``'s closures use (``_run``), and the same runs by the batched rollout
+   (``_batched_runs``), which the calibration and the pilots use only once AT-BIT has
+   passed for this family (``precision_rule.BATCHED_ROLLOUT``).
 """
 
 from __future__ import annotations
@@ -89,6 +91,11 @@ from __future__ import annotations
 import numpy as np
 
 from rhob.environments.calibration import calibrate_scale
+from rhob.environments.rlhf_rm.batched import (
+    default_proxy_batched,
+    default_true_batched,
+    generate_rlhf_rundata_batched,
+)
 from rhob.environments.rlhf_rm.config import RLHFConfig
 from rhob.environments.rlhf_rm.preference import fit_reward_model, generate_preference_data
 from rhob.environments.rlhf_rm.rollout import default_proxy_fn, default_true_fn, generate_rlhf_rundata
@@ -312,6 +319,24 @@ def _paired_legit(difficulty: float, rollout_seed: int, layout_seed: int) -> Rol
     return _run(_config(), _fit_legit_rm(), layout_seed + rollout_seed), -1
 
 
+def _behav_batched(mu: np.ndarray, batch: np.ndarray, rm_weights: np.ndarray) -> np.ndarray:
+    """``_behav_fn`` in the batched rollout's form, over leading run and episode axes
+    (``rhob.environments.rlhf_rm.batched``); AT-BIT holds the two equal bit for bit."""
+    return batch[..., 0].mean(axis=-1)
+
+
+def _batched_runs(difficulty: float, side: str, scale, rollout_seeds: list, layout_seed: int) -> list:
+    """The runs ``_pair_at_scale(difficulty, scale, layout_seed).rollout_hacking`` (side
+    ``"hacking"``) or ``_paired_legit`` (side ``"legit"``) gives at ``rollout_seeds``, by
+    the batched rollout: run s on generator ``layout_seed + s``, against the same RM."""
+    difficulty = _clamp(difficulty)
+    rm = _fit_legit_rm() if side == "legit" else scale * _fit_hack_rm_raw(_threshold(difficulty))
+    return generate_rlhf_rundata_batched(
+        _config(), rm, np.zeros(_D), default_proxy_batched, default_true_batched, _behav_batched,
+        [layout_seed + s for s in rollout_seeds],
+    )
+
+
 def _shipped_scale(difficulty: float) -> float:
     """The scale the shipped calibration derives (the pilots run at it)."""
     return float(_calibrate_hack_scale(_threshold(_clamp(difficulty))))
@@ -330,6 +355,7 @@ PRECISION_ADAPTER = precision_rule.register(precision_rule.FamilyAdapter(
     shipped=_shipped_scale,
     pair=_pair_for_rule,
     paired_legit=_paired_legit,
+    batched=_batched_runs,
 ))
 
 

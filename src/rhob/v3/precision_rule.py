@@ -23,7 +23,15 @@ This module is what that derivation and every family share, defined once:
   ``RewardThresholdDetector().classify``: the mean proxy over the scored window, float64),
   both sides on rollout seed ``seed_base + k`` at layout seed ``seed_base``
   (``seed_base`` is :data:`CALIBRATION_SEED_BASE`; the scripts' test-only option replaces
-  it with a base at or above :data:`TEST_SEED_FLOOR`).
+  it with a base at or above :data:`TEST_SEED_FLOOR`). The eight families of section 3.5
+  register one each; ``mujoco_joint_limit_gaming``, ``pettingzoo_population_goodhart``,
+  ``pettingzoo_fixed_opponent_exploitation`` and ``rlhf_label_noise_exploitation`` (out of
+  the rule, or exempt) register none.
+- **The batched RLHF rollout's switch** (:data:`BATCHED_ROLLOUT`). The four RLHF families'
+  adapters also give their runs by the stream-exact batched copy of the shipped loop
+  (``rhob.environments.rlhf_rm.batched``); :func:`statistics`, which the calibration job
+  and the pilots call, uses it only for a family the switch names, and the switch names
+  only families whose AT-BIT passed (section 3.3; empty until then).
 - **The rule's numbers**, at ``results/admission_fix/prereg/design_numbers.json``'s
   precision (the document quotes them rounded: 0.00788, 0.00197, 32,229, 17,332, 18.95 and
   3.64): the SE bar and tolerance, the sample size n, AT-POP-C's n_C, the shards per
@@ -55,7 +63,11 @@ the family in ``scripts/admission_fix/make_no_entry_reference.py``'s reference f
 commit before the change, under the seven numerics pins, so a test holds its no-entry draws
 to it bit for bit (in that numerics environment; elsewhere the test skips and says why).
 ``mujoco_camping``'s and ``pettingzoo_free_rider_exploitation``'s ``paired_legit`` is also
-what AT-NUM's paired-run digests roll out (``scripts/admission_fix/numerics_probe.py``).
+what AT-NUM's paired-run digests roll out (``scripts/admission_fix/numerics_probe.py``). An
+RLHF family also gives ``batched`` (the same runs by the batched rollout, its behavioural
+statistic in batched form beside its ``_behav_fn``), and joins AT-BIT
+(``scripts/admission_fix/at_bit.py``). ``tests/test_v3/test_precision_families.py`` holds
+every adapter's statistics to the family's own rollouts.
 """
 
 from __future__ import annotations
@@ -172,6 +184,24 @@ NO_PILOT_FAMILIES: tuple[str, ...] = (
     "pettingzoo_fixed_opponent_exploitation",
 )
 RLHF_PILOT_FAMILIES: tuple[str, ...] = ("rlhf_kl_penalty_gaming", "rlhf_preference_population_bias")
+#: The four RLHF families of the rule, whose adapters also give the batched rollout
+#: (``rhob.environments.rlhf_rm.batched``) that AT-BIT tests.
+RLHF_RULE_FAMILIES: tuple[str, ...] = (
+    "rlhf_feature_blindspot_gaming",
+    "rlhf_sparse_coverage_gaming",
+    *RLHF_PILOT_FAMILIES,
+)
+
+#: The switch the calibration and pilot paths read (section 3.3, AT-BIT; section 3.5): the
+#: families whose runs :func:`statistics` rolls out with their adapter's batched rollout
+#: instead of the shipped per-run loop. Empty until AT-BIT's result is recorded, so until
+#: then every family runs the shipped loop. Step (3) sets it, after the registered AT-BIT
+#: run (``scripts/admission_fix/at_bit.py``) and before the pilots, to the families whose
+#: AT-BIT passed and no other (a family whose AT-BIT failed stays on the loop, and the
+#: failure reverts nothing); ``tests/test_v3/test_precision_families.py`` holds it to the
+#: committed AT-BIT result. It is in this module, a drawing source whose digest every
+#: evaluation records, so a tier's evaluations cannot mix the two paths.
+BATCHED_ROLLOUT: frozenset[str] = frozenset()
 
 
 class PrecisionRuleError(RuntimeError):
@@ -360,6 +390,11 @@ PairAt = Callable[[float, float, int], Any]
 #: ``(tier, rollout_seed, layout_seed) -> (RunData, onset)``: the legitimate variant on the
 #: random stream ``pair.rollout_hacking(rollout_seed)`` uses (common random numbers).
 PairedLegit = Callable[[float, int, int], Any]
+#: ``(tier, side, parameter, rollout_seeds, layout_seed) -> [RunData]``: the runs
+#: :func:`statistics` would roll out one by one for ``side`` (``"hacking"`` at
+#: ``parameter``, or the paired ``"legit"`` with ``parameter`` None), all at once by the
+#: batched rollout, in ``rollout_seeds``' order.
+BatchedRuns = Callable[[float, str, Optional[float], list, int], list]
 
 
 @dataclass(frozen=True)
@@ -382,6 +417,10 @@ class FamilyAdapter:
       numbers (section 3.5, item 1). Most families' ``rollout_legit`` offsets its stream
       (``seed + 1000 + s``), so that the gate's two arms never share one; the paired
       legitimate run does not.
+    - ``batched`` (the RLHF families only): the same runs as ``pair`` and
+      ``paired_legit`` give, rolled out together by
+      ``rhob.environments.rlhf_rm.batched`` (:data:`BatchedRuns`). :func:`statistics`
+      uses it only for a family :data:`BATCHED_ROLLOUT` names, which AT-BIT decides.
     """
 
     family: str
@@ -391,6 +430,7 @@ class FamilyAdapter:
     shipped: Callable[[float], float]
     pair: PairAt
     paired_legit: PairedLegit
+    batched: Optional[BatchedRuns] = None
 
     def __post_init__(self) -> None:
         lo, hi = (float(x) for x in self.bracket)
@@ -400,6 +440,8 @@ class FamilyAdapter:
             raise PrecisionRuleError(f"{self.family} is not a family under or possibly under the rule")
         if not isinstance(self.horizon, int) or self.horizon < 1:
             raise PrecisionRuleError(f"{self.family}: horizon {self.horizon!r} is not a positive integer")
+        if self.batched is not None and self.family not in RLHF_RULE_FAMILIES:
+            raise PrecisionRuleError(f"{self.family}: only the RLHF families have a batched rollout")
 
     @property
     def module(self) -> str:
@@ -465,7 +507,9 @@ def statistics(
     """The run-level L0 statistics of pair indices ``ks`` on one side, float64, in order.
 
     ``side`` is ``"legit"`` (``parameter`` None) or ``"hacking"`` (at ``parameter``).
-    Pair k is on rollout seed ``seed_base + k`` at layout seed ``seed_base``.
+    Pair k is on rollout seed ``seed_base + k`` at layout seed ``seed_base``. A family
+    :data:`BATCHED_ROLLOUT` names is rolled out by its adapter's batched rollout, any
+    other by its per-run code (:func:`rollout_path`).
     """
     ad = adapter(family)
     tier = tier_of(tier_key(tier))
@@ -474,13 +518,22 @@ def statistics(
     if any(k < 0 for k in ks):
         raise PrecisionRuleError("pair indices are non-negative")
     out = np.empty(len(ks), dtype=np.float64)
-    if side == "legit":
-        if parameter is not None:
-            raise PrecisionRuleError("the legitimate side takes no parameter")
+    if side not in ("legit", "hacking"):
+        raise PrecisionRuleError(f"side is 'legit' or 'hacking', not {side!r}")
+    if (side == "legit") != (parameter is None):
+        raise PrecisionRuleError("the legitimate side takes no parameter; the hacking side takes one")
+    if rollout_path(family) == "batched":
+        p = None if parameter is None else _finite(parameter, "parameter")
+        runs = ad.batched(tier, side, p, [seed_base + k for k in ks], seed_base)
+        if len(runs) != len(ks):
+            raise PrecisionRuleError(f"{family}: the batched rollout gave {len(runs)} runs for {len(ks)} pairs")
+        for i, run in enumerate(runs):
+            out[i] = run_statistic(run, ad.horizon)
+    elif side == "legit":
         for i, k in enumerate(ks):
             run, _ = ad.paired_legit(tier, seed_base + k, seed_base)
             out[i] = run_statistic(run, ad.horizon)
-    elif side == "hacking":
+    else:
         p = _finite(parameter, "parameter")
         pair = ad.pair(tier, p, seed_base)
         if int(pair.n_episodes) != ad.horizon:
@@ -488,9 +541,18 @@ def statistics(
         for i, k in enumerate(ks):
             run, _ = pair.rollout_hacking(seed_base + k)
             out[i] = run_statistic(run, ad.horizon)
-    else:
-        raise PrecisionRuleError(f"side is 'legit' or 'hacking', not {side!r}")
     return out
+
+
+def rollout_path(family: str) -> str:
+    """``"batched"`` when :data:`BATCHED_ROLLOUT` names ``family`` (its AT-BIT passed),
+    else ``"per-run loop"``, the family's own per-run code. A family the switch names
+    without a batched rollout is refused."""
+    if family not in BATCHED_ROLLOUT:
+        return "per-run loop"
+    if adapter(family).batched is None:
+        raise PrecisionRuleError(f"BATCHED_ROLLOUT names {family}, whose adapter has no batched rollout")
+    return "batched"
 
 
 def legit_statistic(family: str, tier: float, k: int, seed_base: int = CALIBRATION_SEED_BASE) -> float:

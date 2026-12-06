@@ -413,8 +413,11 @@ def run_shard(spec: dict[str, Any],
         "schema": SHARD_SCHEMA,
         "spec": dict(spec),
         "statistics": [repr(float(x)) for x in stats],
+        # The rollout that computed the statistics: the family's per-run loop, or its
+        # batched rollout once AT-BIT passed (precision_rule.BATCHED_ROLLOUT). The merge
+        # refuses shards of one evaluation that disagree on it, as on the rest.
         "adapter": {"parameter": ad.parameter, "bracket": [float(b) for b in ad.bracket],
-                    "horizon": ad.horizon},
+                    "horizon": ad.horizon, "rollout": rule.rollout_path(spec["family"])},
         "drawing_source_digest": _drawing_source_digest(),
         "modules": rule.module_digests(spec["family"]),
         "seconds": seconds,
@@ -516,6 +519,7 @@ def merge_evaluation(shards: list[dict[str, Any]], run_id: str,
         "parameter_name": ref["adapter"]["parameter"],
         "bracket": ref["adapter"]["bracket"],
         "horizon": ref["adapter"]["horizon"],
+        "rollout": ref["adapter"].get("rollout"),
         "n": spec["n"],
         "k_start": spec["eval_k_start"],
         "seed_base": spec["seed_base"],
@@ -697,6 +701,9 @@ def _check_tier_evaluations(design: TierDesign, evs: dict[int, dict[str, Any]],
     modules = {json.dumps(ev["modules"], sort_keys=True) for ev in evs.values()}
     if len(modules) > 1:
         raise CalibrationError(f"{where}: evaluations drawn from different module digests")
+    rollouts = {ev.get("rollout") for ev in evs.values()}
+    if len(rollouts) > 1:
+        raise CalibrationError(f"{where}: evaluations computed by different rollouts {sorted(map(str, rollouts))}")
     hacking = [ev["parameter"] for i, ev in evs.items() if i > 0]
     if len(set(hacking)) != len(hacking):
         raise CalibrationError(f"{where}: a parameter is evaluated twice")
