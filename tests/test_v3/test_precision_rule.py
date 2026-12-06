@@ -269,7 +269,7 @@ def _check_against_reference(family_name: str, tiers, layouts, seeds) -> int:
     require_reference_environment(_reference())
     make = load_script("make_no_entry_reference")
     ref = _reference()["families"][family_name]
-    now = make.family_record(family_name, layouts, seeds)
+    now = make.family_record(family_name, layouts, seeds, only_tiers=list(tiers))
     checked = 0
     for key in tiers:
         for layout in layouts:
