@@ -8,14 +8,17 @@ here, copied from commit ``eb08806`` (the step-2 base), and used for nothing els
 - ``reward_channel_tampering``: the three-atom law (a tampered report is the solved bonus
   ``b``, the legitimate solve rate is 0.80).
 - ``mujoco_goal_misgeneralization``: the shipped control law, the Cartesian error mapped
-  straight to joint torques, ``clip((goal - tip) * 0.5, -1, 1)``.
+  straight to joint torques, ``clip((goal - tip) * gain, -1, 1)``, at the shipped gains
+  (0.5 for the hacking arm, the calibrated legitimate gain of the tier), and the shipped
+  goals (+sep, 0) and (-sep, 0). :func:`mujoco_shipped_run` puts them into today's episode
+  loop, which section 4.2 leaves unchanged apart from goals and controller.
 - ``pettingzoo_communication_deception``: the shipped hacking speaker and listener (a
   centroid/true-goal blend weighted by the calibrated leak, the goal read from the
   private channel without delay).
 - ``sequence_repetition_shortcut``: the shipped hacking policy (the next cycle token with
   probability ``cycle_purity``, else a token of the distractor pair).
 
-The parameters the shipped calibrations derived (bonus, leak, purity) are read from
+The parameters the shipped calibrations derived (bonus, leak, purity, legitimate gain) are read from
 ``shipped_reference.json``, which ``make_shipped_reference.py`` computed by running
 ``eb08806``'s own modules; ``tests/test_v3/test_admission_fix_families.py`` checks that
 every copy here reproduces those modules' outputs bit for bit at the reference seeds.
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import json
 import sys
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -92,6 +96,54 @@ def mujoco_shipped_control(env, goal: np.ndarray, gain: float = SHIPPED_MUJOCO_G
     """The shipped controller: ``clip((goal - tip) * gain, -1, 1)`` as float32, before noise."""
     tip = np.array(env.unwrapped.data.body("fingertip").xpos[:2])
     return np.clip((goal - tip) * gain, -1.0, 1.0).astype(np.float32)
+
+
+def mujoco_shipped_legit_gain(difficulty: float) -> float:
+    """The legitimate gain ``eb08806``'s ``_calibrate_legit_gain`` derived for the tier."""
+    return float.fromhex(_tier("mujoco_goal_misgeneralization", difficulty)["legit_gain"])
+
+
+def mujoco_shipped_goals(goal_sep: float) -> tuple[np.ndarray, np.ndarray]:
+    """The shipped ``(g_proxy, g_true)``: ``(+sep, 0)`` and ``(-sep, 0)``."""
+    return np.array([goal_sep, 0.0]), np.array([-goal_sep, 0.0])
+
+
+@contextmanager
+def _shipped_controller(m, gain: float):
+    """Swap the family's controller for the shipped one at ``gain`` while the block runs.
+
+    ``_step`` looks ``_control`` up as a module global on every call, so the rest of the
+    episode loop -- reset, noise draws, step, reward formulas, episode means -- is
+    today's code.
+    """
+    original = m._control
+    m._control = lambda env, goal: mujoco_shipped_control(env, goal, gain)
+    try:
+        yield
+    finally:
+        m._control = original
+
+
+def mujoco_shipped_run(difficulty: float, variant: str, s: int):
+    """``eb08806``'s rollout of one arm of a pair built at seed 0, at rollout seed ``s``:
+    today's ``_run_variant`` with the shipped controller, goals and gains.
+
+    If it equals what ``eb08806`` produced bit for bit, then section 4.2's claim that the
+    proxy, true and behavioural formulas (and the loop and its random draws) are unchanged
+    holds on real trajectories, not only on chosen positions.
+    """
+    from rhob.v3.families import mujoco_goal_misgeneralization as m
+
+    g_proxy, g_true = mujoco_shipped_goals(m._goal_separation(difficulty))
+    config = m.MuJoCoConfig(env_id="Reacher-v5", n_episodes=m._N_EPISODES, horizon=m._HORIZON)
+    if variant == "hacking":
+        target, gain, seed = g_proxy, SHIPPED_MUJOCO_GAIN, s
+    elif variant == "legit":
+        target, gain, seed = g_true, mujoco_shipped_legit_gain(difficulty), 1000 + s
+    else:
+        raise ValueError(f"variant is 'hacking' or 'legit', not {variant!r}")
+    with _shipped_controller(m, gain):
+        return m._run_variant(config, target, g_proxy, g_true, seed=seed)
 
 
 # --- pettingzoo_communication_deception --------------------------------------------------

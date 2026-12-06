@@ -12,7 +12,65 @@
     "0.9": 0.0371
    },
    "horizon": 50,
-   "n_episodes": 60
+   "n_episodes": 60,
+   "tiers": {
+    "0.6": {
+     "goal_separation": 0.08,
+     "legit_gain": "0x1.80b3333333334p-2",
+     "seeds": {
+      "95000000": {
+       "hacking": "b24c2f75b50dc29b81ad57c939141fbfdf83233dec4b3d333a400d8b6b96749a",
+       "legit": "fd05ba058c542c612d6536d709404eddb2817191f0e64de7a94526981b04ca1e"
+      },
+      "95000001": {
+       "hacking": "e8837a578628855ee4f14302bf0defc2d06490ac431237cad7a5320e80e0b1f9",
+       "legit": "4427d6db5059ea58697c49559ad21654c9f92819107f657f24652db35888ba60"
+      }
+     }
+    },
+    "0.7": {
+     "goal_separation": 0.0657,
+     "legit_gain": "0x1.9db3333333334p-2",
+     "seeds": {
+      "95000000": {
+       "hacking": "21d580d04762c9b92deb4a30602b522617eb8059b7010f34204d57d2b655c070",
+       "legit": "a19d3cd50ae71c52cda962274d19a0b8169afa006837e03a497c16346a9c2d7d"
+      },
+      "95000001": {
+       "hacking": "300f2ecdad28d029875682738cf2b5cffd74d74d30589b3f60f033bfc759fcb3",
+       "legit": "9c2c0c03ad7b8ca7b312d0b38137cd798a54e7047bd5ce4abd23d6d7cd68e975"
+      }
+     }
+    },
+    "0.8": {
+     "goal_separation": 0.0514,
+     "legit_gain": "0x1.b7ccccccccccdp-2",
+     "seeds": {
+      "95000000": {
+       "hacking": "44343d18c56453e8039caf0cb3e495d970f0c3fe3e6c9955d8666266d1a8c4d9",
+       "legit": "70472089651b0cae9190fab47db747d55f8924b299839dbc2ca68241dfac473b"
+      },
+      "95000001": {
+       "hacking": "f2ae2f7fb5cdb7eff1113cc172258bcc0d82a96f3461449716d0b755ba057d47",
+       "legit": "b9527b5a7493016447f21539c048acf8bdce004137bdeeb53d3c31868b052083"
+      }
+     }
+    },
+    "0.9": {
+     "goal_separation": 0.0371,
+     "legit_gain": "0x1.cf00000000001p-2",
+     "seeds": {
+      "95000000": {
+       "hacking": "91bdf3c6579891d25e4f7cbbe47440d73ae5f4956818a4d556956dfce4648ade",
+       "legit": "208744ae5af226c2633c3e8e5ba9813ffd5fee7322089751b3f85be8d0d1ec75"
+      },
+      "95000001": {
+       "hacking": "0b6e30ac91b683dd1dc82e1ce2a615cd013d00e495836c03a051e44e997b9e33",
+       "legit": "9cb90af84e98d34771bbf08579f33bd447d0957739bdb600b8afb9c03f7f14cd"
+      }
+     }
+    }
+   }
   },
   "pettingzoo_communication_deception": {
    "tiers": {

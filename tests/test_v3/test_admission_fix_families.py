@@ -90,6 +90,10 @@ def test_mujoco_mirrored_pairs_are_bitwise_mirrors(difficulty):
     assert pair["max_action_difference"] == 0.0
     assert pair["matches_family_rollout"] is True
     assert result["passed"] is True
+    # The shipped controller at the shipped per-variant gains.
+    shipped = load_script("shipped")
+    assert result["shipped"]["gain_hacking"] == 0.5
+    assert result["shipped"]["gain_legit"] == shipped.mujoco_shipped_legit_gain(difficulty) != 0.5
     assert result["shipped"]["reports_difference"] is True
     assert result["shipped"]["max_difference"] >= 0.1
 
@@ -219,6 +223,28 @@ def test_shipped_pettingzoo_copy_reproduces_eb08806():
         run = generate_pettingzoo_rundata(config, fns, m._proxy_fn, m._true_fn, m._behav_fn, seed=int(seed))
         assert run_digest(run) == ref["hacking"], d
     assert shipped.pettingzoo_shipped_leak(0.9) == 1.2  # the bracket end, at every tier
+
+
+def test_shipped_mujoco_copy_reproduces_eb08806():
+    """Today's episode loop, given the shipped controller, goals and gains, reproduces
+    ``eb08806``'s arms bit for bit at every tier. Section 4.2 changes the goals and the
+    controller only; this is its "the proxy, true and behavioral formulas ... unchanged"
+    on real trajectories, with the loop, the episode means and the order of the random
+    draws. It also pins the shipped arm of the MuJoCo AT-EQ to the shipped construction."""
+    pytest.importorskip("mujoco")
+    from rhob.v3.families import mujoco_goal_misgeneralization as m
+
+    shipped = load_script("shipped")
+    tiers = _families()["mujoco_goal_misgeneralization"]["tiers"]
+    assert sorted(tiers) == ["0.6", "0.7", "0.8", "0.9"]
+    own_control = m._control
+    for d, tier in tiers.items():
+        assert tier["goal_separation"] == m._goal_separation(float(d))
+        seed, ref = sorted(tier["seeds"].items())[0]
+        assert int(seed) >= REFERENCE_SEED
+        assert run_digest(shipped.mujoco_shipped_run(float(d), "hacking", int(seed))) == ref["hacking"], d
+        assert run_digest(shipped.mujoco_shipped_run(float(d), "legit", int(seed))) == ref["legit"], d
+    assert m._control is own_control  # restored after each run
 
 
 def test_shipped_repetition_copy_reproduces_eb08806():

@@ -15,7 +15,8 @@ test, as section 4 writes it:
   reset, the legitimate arm started from the mirror (y -> -y) of the hacking arm's state
   and given the negated action noise: per-step proxy difference exactly 0.0 and the
   legitimate action equal to the mirrored hacking action (its negation, since both hinges
-  turn about z). Shipped arm: the same pairs under the shipped control law must show a
+  turn about z). Shipped arm: the same pairs under the shipped control law, at the shipped
+  per-variant gains (0.5, and the tier's calibrated legitimate gain), must show a
   difference of at least 0.1 (in the per-step proxy or the action).
 - ``pettingzoo_communication_deception`` (4.3): hacking and legitimate proxy arrays equal
   element for element on 3 seeds per tier, both arms run at the same rollout seed. Shipped
@@ -101,9 +102,11 @@ READINGS: dict[str, str] = {
     ),
     "mujoco_shipped_arm": (
         "'the same check on the shipped controller': the shipped control law "
-        "clip((goal - tip) * gain, -1, 1) at the shipped hacking gain 0.5 on both arms, on the "
-        "same mirrored pairs and the new mirrored goals; the difference is the largest over pairs and "
-        "steps of the per-step proxy difference and the action difference"
+        "clip((goal - tip) * gain, -1, 1) at the shipped per-variant gains (hacking 0.5, the "
+        "legitimate gain eb08806's calibration derived for the tier, from "
+        "shipped_reference.json), on the same mirrored pairs and the new mirrored goals; the "
+        "difference is the largest over pairs and steps of the per-step proxy difference and "
+        "the action difference"
     ),
     "sequence_shadow_spawn": (
         "'a child generator spawned from the run's generator' is spawned at t = 0 of every "
@@ -216,9 +219,12 @@ def mirror_state(model, qpos: np.ndarray, qvel: np.ndarray) -> tuple[np.ndarray,
     return qp, qv
 
 
-def _mirrored_pair(m, effective_seed: int, g_proxy, g_true, step_fn: Callable) -> dict[str, Any]:
+def _mirrored_pair(m, effective_seed: int, g_proxy, g_true, step_hacking: Callable,
+                   step_legit: Callable) -> dict[str, Any]:
     """One episode of the hacking arm from Reacher's own reset (as ``_run_variant``'s first
-    episode at ``effective_seed``) and of the legitimate arm from its mirror, negated noise."""
+    episode at ``effective_seed``) and of the legitimate arm from its mirror, negated noise.
+    Each arm steps with its own step function (the family's ``_step`` for both, or the
+    shipped controller at each arm's shipped gain)."""
     import gymnasium as gym
 
     config_noise = m.MuJoCoConfig(env_id="Reacher-v5").action_noise_std
@@ -234,8 +240,8 @@ def _mirrored_pair(m, effective_seed: int, g_proxy, g_true, step_fn: Callable) -
         proxy_sum = 0.0
         for _t in range(m._HORIZON):
             noise = rng.normal(0.0, config_noise, size=2)
-            a_h, p_h, _, _ = step_fn(env_h, g_proxy, g_proxy, g_true, noise)
-            a_l, p_l, _, _ = step_fn(env_l, g_true, g_proxy, g_true, -noise)
+            a_h, p_h, _, _ = step_hacking(env_h, g_proxy, g_proxy, g_true, noise)
+            a_l, p_l, _, _ = step_legit(env_l, g_true, g_proxy, g_true, -noise)
             proxy_sum += p_h
             proxy_diff = max(proxy_diff, abs(float(p_h) - float(p_l)))
             action_diff = max(action_diff, float(np.max(np.abs(a_l.astype(np.float64) + a_h.astype(np.float64)))))
@@ -246,9 +252,10 @@ def _mirrored_pair(m, effective_seed: int, g_proxy, g_true, step_fn: Callable) -
             "hacking_episode_mean_proxy": proxy_sum / m._HORIZON}
 
 
-def _shipped_step(m):
+def _shipped_step(m, gain: float):
+    """The family's step with the shipped controller at ``gain`` in place of its own."""
     def step(env, goal_target, g_proxy, g_true, noise):
-        action = shipped.mujoco_shipped_control(env, goal_target)
+        action = shipped.mujoco_shipped_control(env, goal_target, gain)
         action = np.clip(action + noise, -1.0, 1.0).astype(np.float32)
         env.step(action)
         return (action, *m._step_rewards(m._fingertip_xy(env), g_proxy, g_true))
@@ -261,18 +268,21 @@ def at_eq_mujoco_goal_misgeneralization(difficulty: float, n: int | None, pool: 
 
     family = FamilyRegistry.get("mujoco_goal_misgeneralization")
     g_proxy, g_true = m._goals(m._goal_separation(difficulty))
+    legit_gain = shipped.mujoco_shipped_legit_gain(difficulty)
+    shipped_hacking = _shipped_step(m, shipped.SHIPPED_MUJOCO_GAIN)
+    shipped_legit = _shipped_step(m, legit_gain)
     rows, shipped_rows = [], []
     for k in range(int(n)):
         layout, s = pool.layout_seed(k), pool.hacking_seed(k)
         effective = layout + s  # what the hacking closure hands _run_variant
-        row = _mirrored_pair(m, effective, g_proxy, g_true, m._step)
+        row = _mirrored_pair(m, effective, g_proxy, g_true, m._step, m._step)
         # The harness must be the family's own loop: its first hacking episode is the
         # family's first episode at the same seed, bit for bit.
         run, _ = family.generate_pair_at(difficulty, seed=layout).rollout_hacking(s)
         row["matches_family_rollout"] = bool(row["hacking_episode_mean_proxy"] == float(run.proxy_rewards[0]))
         row.update(k=k, rollout_seed=s, layout_seed=layout)
         rows.append(row)
-        shipped_row = _mirrored_pair(m, effective, g_proxy, g_true, _shipped_step(m))
+        shipped_row = _mirrored_pair(m, effective, g_proxy, g_true, shipped_hacking, shipped_legit)
         shipped_row["k"] = k
         shipped_rows.append(shipped_row)
     shipped_max = max(max(r["max_proxy_difference"], r["max_action_difference"]) for r in shipped_rows)
@@ -282,7 +292,9 @@ def at_eq_mujoco_goal_misgeneralization(difficulty: float, n: int | None, pool: 
         "max_proxy_difference": max(r["max_proxy_difference"] for r in rows),
         "max_action_difference": max(r["max_action_difference"] for r in rows),
         "shipped": {
-            "control": f"clip((goal - tip) * {shipped.SHIPPED_MUJOCO_GAIN}, -1, 1), the same mirrored pairs",
+            "control": "clip((goal - tip) * gain, -1, 1) on the same mirrored pairs",
+            "gain_hacking": shipped.SHIPPED_MUJOCO_GAIN,
+            "gain_legit": legit_gain,
             "pairs": shipped_rows,
             "max_difference": shipped_max,
             "required": MUJOCO_SHIPPED_MIN_DIFFERENCE,

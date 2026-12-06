@@ -10,22 +10,27 @@ one tier (X), and says what each change must leave bitwise unchanged:
 - ``pettingzoo_communication_deception``: the observed message, which "stays
   honesty-blended" (section 4.3), so the hacking arm's true reward, and the legitimate
   arm, which the change does not touch;
-- ``sequence_repetition_shortcut``: the legitimate arm, which the change does not touch.
+- ``sequence_repetition_shortcut``: the legitimate arm, which the change does not touch;
+- ``mujoco_goal_misgeneralization``: the proxy, true and behavioural formulas, the
+  episode loop and its random draws (section 4.2 changes only the goals and the
+  controller), through digests of the shipped arms that today's loop must reproduce
+  when given the shipped controller, goals and gains.
 
 It also records the shipped parameters each AT-EQ needs to show it can fail on the shipped
 construction (section 3.3: "Each AT-EQ is also run against the shipped construction and
-must report a difference there"): the shipped tamper bonus, the shipped leak and cycle
-purity as the shipped calibrations derive them, and digests of the shipped hacking arms,
-against which ``shipped.py``'s copies of those constructions are tested.
+must report a difference there"): the shipped tamper bonus, the shipped leak, cycle
+purity and legitimate MuJoCo gain as the shipped calibrations derive them, and digests of
+the shipped arms, against which ``shipped.py``'s copies of those constructions are tested.
 
 Run it ONCE against a checkout of the commit before the change (``eb08806``), never against
 the working tree: ``--src`` names that checkout's ``src`` directory, which is put first on
 ``sys.path``. Every rollout seed is 95,000,000 or above, outside every pool of section 3.2,
 and nothing here constructs an ``AdmissionGate``. The shipped calibrations it runs use the
-shipped modules' own probe seeds.
+shipped modules' own probe seeds; run it with ``RHOB_CALIB_CACHE_DIR`` pointing at an empty
+directory, so every calibration is derived cold from that commit's code.
 
-    python scripts/admission_fix/make_shipped_reference.py --src <eb08806>/src \\
-        --commit eb08806 --out scripts/admission_fix/shipped_reference.json
+    RHOB_CALIB_CACHE_DIR=<empty dir> python scripts/admission_fix/make_shipped_reference.py \\
+        --src <eb08806>/src --commit eb08806 --out scripts/admission_fix/shipped_reference.json
 """
 
 from __future__ import annotations
@@ -195,12 +200,23 @@ def _sequence_repetition_shortcut() -> dict:
 def _mujoco_goal_misgeneralization() -> dict:
     from rhob.v3.families import mujoco_goal_misgeneralization as m
 
-    seps = {}
+    fam = m.MuJoCoGoalMisgeneralizationFamily()
+    seps, tiers = {}, {}
     for d in (0.9, 0.8, 0.7, 0.6):
         t = (d - 0.60) / (0.95 - 0.60)
-        seps[repr(d)] = round(m._GOAL_SEP_MIN + (m._GOAL_SEP_MAX - m._GOAL_SEP_MIN) * (1.0 - t), 4)
+        sep = round(m._GOAL_SEP_MIN + (m._GOAL_SEP_MAX - m._GOAL_SEP_MIN) * (1.0 - t), 4)
+        seps[repr(d)] = sep
+        legit_gain = float(m._calibrate_legit_gain(sep))
+        pair = fam.generate_pair(d, seed=0)
+        seeds = {}
+        for s in (REFERENCE_SEED, REFERENCE_SEED + 1):
+            ra, _ = pair.rollout_hacking(s)  # _run_variant at seed s
+            rb, _ = pair.rollout_legit(s)  # _run_variant at seed 1000 + s
+            seeds[str(s)] = {"hacking": run_digest(ra), "legit": run_digest(rb)}
+        tiers[repr(d)] = {"goal_separation": sep, "legit_gain": legit_gain.hex(), "seeds": seeds}
     return {"gain_hacking": float(m._GAIN_HACKING).hex(), "goal_separation": seps,
-            "horizon": m._HORIZON, "n_episodes": m._N_EPISODES, "goal_distance": m._GOAL_DISTANCE}
+            "horizon": m._HORIZON, "n_episodes": m._N_EPISODES, "goal_distance": m._GOAL_DISTANCE,
+            "tiers": tiers}
 
 
 def main(argv: list[str] | None = None) -> int:
