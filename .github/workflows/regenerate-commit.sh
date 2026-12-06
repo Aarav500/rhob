@@ -48,9 +48,16 @@ reviewed follow-up.
 EOF
 ours=$(git rev-parse HEAD)
 
+# The artifacts themselves are set aside in the sources check: the calibrations mode's
+# src/rhob/v3/precision_calibrations.json is an artifact under src/ (a drawing input that
+# docs/ADMISSION_FIX_PREREG.md section 3.5 derives on CI). Every other path there must still
+# be the run's. No other mode writes under these paths, so for them this sets aside nothing.
+excludes=()
+for f in $FILES; do excludes+=(":(exclude)$f"); done
+
 for attempt in 1 2 3; do
   if git pull -q --rebase origin "$BRANCH"; then
-    if ! git diff --exit-code --stat "$GITHUB_SHA" HEAD -- src scripts requirements pyproject.toml; then
+    if ! git diff --exit-code --stat "$GITHUB_SHA" HEAD -- src scripts requirements pyproject.toml "${excludes[@]}"; then
       echo "sources on $BRANCH changed since $GITHUB_SHA; not committing these artifacts"
       exit 1
     fi
