@@ -1,0 +1,94 @@
+name: read the step (1) ledger shards' CPUs (temporary)
+# Temporary. docs/ADMISSION_FIX_PREREG.md, section 8, step (1): the per-cell CPUs of the
+# pinned baseline ledger (regenerate.yml run 47584294279 on baseline/na-step1) are read from
+# its shard artifacts (`ledger-NNN`, 14-day retention, so until about 2026-12-19) and committed
+# under results/admission_fix/baseline/. The merged ledger keeps only the set of CPUs, and the
+# session that recorded the run cannot reach GitHub's artifact store, so this job downloads the
+# 123 artifacts and prints, for each, one `SHARD_CPU {json}` line: the artifact, its cell, its
+# status, `provenance.cpu`, `provenance.numerics.cpu`, its platform and git block, and the
+# SHA-256 of the shard file as uploaded. It reads and prints; it draws nothing and commits
+# nothing. Delete after use.
+#
+# It runs on a push that edits this file. workflow_dispatch starts a workflow only once its file
+# is on the default branch, which a temporary diagnostic never is.
+on:
+  push:
+    branches: [claude/project-explanation-latex-5gxonr]
+    paths: [.github/workflows/diag-shard-cpus.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ledger-*
+          path: ${{ runner.temp }}/shards
+          run-id: 47584294279
+          github-token: ${{ github.token }}
+      - name: Print each shard's CPU
+        env:
+          SHARDS: ${{ runner.temp }}/shards
+          OUT: ${{ runner.temp }}/shard_cpus.jsonl
+        run: |
+          python3 -I - <<'EOF'
+          import collections
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
+
+          root = pathlib.Path(os.environ["SHARDS"])
+          dirs = sorted(p for p in root.iterdir() if p.is_dir())
+          rows, problems = [], []
+          for d in dirs:
+              files = sorted(d.rglob("*.json"))
+              if [f.name for f in files] != ["admission_ledger.json"]:
+                  problems.append(f"{d.name}: files {[str(f.relative_to(d)) for f in files]}")
+                  continue
+              raw = files[0].read_bytes()
+              data = json.loads(raw)
+              results = data.get("results") or []
+              if len(results) != 1:
+                  problems.append(f"{d.name}: {len(results)} result rows")
+                  continue
+              row, prov = results[0], data.get("provenance") or {}
+              rows.append({
+                  "artifact": d.name,
+                  "family": row.get("family"),
+                  "difficulty": row.get("difficulty"),
+                  "status": row.get("status"),
+                  "error": row.get("error"),
+                  "cpu": prov.get("cpu"),
+                  "numerics_cpu": (prov.get("numerics") or {}).get("cpu"),
+                  "platform": prov.get("platform"),
+                  "git": prov.get("git"),
+                  "generated_utc": prov.get("generated_utc"),
+                  "sha256": hashlib.sha256(raw).hexdigest(),
+              })
+          with open(os.environ["OUT"], "w") as fh:
+              for r in rows:
+                  line = json.dumps(r, sort_keys=True, separators=(",", ":"))
+                  print("SHARD_CPU " + line)
+                  fh.write(line + "\n")
+          counts = collections.Counter(r["cpu"] for r in rows)
+          for cpu, n in sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0]))):
+              print(f"CPU_COUNT {n:4d} {cpu}")
+          digest = hashlib.sha256(pathlib.Path(os.environ["OUT"]).read_bytes()).hexdigest()
+          print(f"SHARD_CPUS {len(rows)} shards, {len(dirs)} artifacts, jsonl sha256 {digest}")
+          for p in problems:
+              print(f"::error::{p}")
+          if problems or len(rows) != 123:
+              sys.exit(f"expected 123 shards with one row each; got {len(rows)} ({len(problems)} problems)")
+          EOF
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shard-cpus
+          path: ${{ runner.temp }}/shard_cpus.jsonl
+          if-no-files-found: error
+          retention-days: 90
