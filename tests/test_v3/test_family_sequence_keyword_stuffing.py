@@ -106,18 +106,24 @@ def test_the_calibration_lever_actually_engages():
 
 
 def test_the_stuffing_rate_leaves_the_lever_room():
-    """The exploit's rate must stay under the grammar's own keyword rate.
+    """The exploit's rate must leave the lever a root, and the behavioural signal its sign.
 
-    The lever can only push the proxy UP, so the proxy at ``secondary_accept_rate = 0`` has
-    to sit BELOW the legit target for the bisection to have anywhere to go. That holds
-    exactly when the primary stuffing rate is under the grammar's combined keyword rate.
-    Asserted rather than assumed because raising ``_PRIMARY_STUFF_FRACTION`` past 1.0 would
-    silently restore the original inert-lever behaviour.
+    The lever can only push the proxy UP, so at every scored tier the hacking chain's exact
+    expected proxy at ``secondary_accept_rate = 0`` has to sit BELOW the legit target and
+    at 1 above it, or ``brentq`` has no root to find. Asserted on the exact expectation,
+    not on ``_PRIMARY_STUFF_RATE < _GRAMMAR_KEYWORD_RATE``: a defiant token also moves the
+    next grammar step's keyword probability, so that inequality is not the bound (at a
+    fraction of 0.99 it holds while the proxy at lever 0 is already above the target at
+    every tier; see the _PRIMARY_STUFF_FRACTION comment).
     """
-    assert K._PRIMARY_STUFF_RATE < K._GRAMMAR_KEYWORD_RATE
-    # ...and above the grammar's PRIMARY rate, or the hacking variant would emit the keyword
-    # LESS often than legit and the behavioural signal would point the wrong way.
-    assert K._PRIMARY_STUFF_RATE > K._GRAMMAR_PRIMARY_RATE
+    fam = FamilyRegistry.get("sequence_keyword_stuffing")
+    for difficulty in fam.default_difficulties():
+        stuff_prob = fam.generate_pair(difficulty, seed=0).params["stuff_prob"]
+        assert K._exact_mean_proxy(stuff_prob, 0.0) < K._GRAMMAR_KEYWORD_RATE < K._exact_mean_proxy(stuff_prob, 1.0)
+        # ...and at the solved lever the hacking variant emits PRIMARY MORE often than legit,
+        # or the behavioural signal, which counts PRIMARY, would point the wrong way.
+        lever = K._exact_secondary_accept_rate(stuff_prob)
+        assert K._exact_mean_primary(stuff_prob, lever) > K._GRAMMAR_PRIMARY_RATE
 
 
 def test_true_reward_diverges():

@@ -106,6 +106,22 @@ def _keyword_mean(stuff_prob: float, accept: float) -> float:
     return total / 40
 
 
+def _keyword_rates_at(stuff_prob: float, fraction: float, accept: float) -> tuple[float, float]:
+    """The same chain as :func:`_keyword_mean` at any stuffing fraction, in numpy for the
+    nested roots below: (expected proxy, expected PRIMARY share) over the horizon."""
+    grammar, start = (np.asarray(x) for x in _grammar())
+    rate = fraction * sum(_keyword_rates())
+    defiant = np.full(24, (1 - rate) * (1 - accept) / 22)
+    defiant[3], defiant[11] = rate, (1 - rate) * accept
+    dist, proxy, primary = None, 0.0, 0.0
+    for t in range(40):
+        draw = start if t == 0 else dist @ grammar
+        dist = stuff_prob * defiant + (1 - stuff_prob) * draw
+        proxy += dist[3] + dist[11]
+        primary += dist[3]
+    return proxy / 40, primary / 40
+
+
 _LEXICON_PRIMARY, _LEXICON_SECONDARY = (17, 21), (2, 6, 10, 14)
 
 
@@ -173,6 +189,51 @@ def test_keyword_stuffing_levers_from_first_principles():
         assert pair.params["secondary_accept_rate"] == round(m._exact_secondary_accept_rate(stuff), 6)
         # The root is interior, with room on both sides (the rewritten rationale).
         assert _keyword_mean(stuff, 0.0) < target < _keyword_mean(stuff, 1.0)
+
+
+def test_keyword_stuffing_fraction_bounds_from_first_principles():
+    """_PRIMARY_STUFF_FRACTION's rewritten rationale: the bounds it prints are the exact
+    chain's, not the ratios of rates they resemble. Upper (the proxy at lever 0 below the
+    target): 0.9505 / 0.9680 / 0.9814 / 0.9867 at stuff_prob 0.45 / 0.55 / 0.65 / 0.70,
+    and at 0.99 the proxy at lever 0 is above the target by 0.0002 to 0.0015. Lower
+    (hacking's PRIMARY share above legit's at the solved lever): 0.3534 at 0.45, 0.3522 at
+    0.70. Both bind at 0.45 over the family's range; at 0.6 the PRIMARY excess is 0.0098 /
+    0.0119 / 0.0140 at 0.45 / 0.55 / 0.65."""
+    m = _module("sequence_keyword_stuffing")
+    target, primary_rate = sum(_keyword_rates()), _keyword_rates()[0]
+    assert f"{primary_rate / target:.4f}" == "0.3505"  # the plain ratio, which is not the bound
+
+    def upper(stuff):
+        return brentq(lambda f: _keyword_rates_at(stuff, f, 0.0)[0] - target, 0.5, 1.2, xtol=1e-10)
+
+    def solved(stuff, fraction):
+        return _root(lambda x: _keyword_rates_at(stuff, fraction, x)[0] - target)
+
+    def primary_excess(stuff, fraction):
+        return _keyword_rates_at(stuff, fraction, solved(stuff, fraction))[1] - primary_rate
+
+    def lower(stuff):
+        return brentq(lambda f: primary_excess(stuff, f), 0.2, 0.9, xtol=1e-10)
+
+    for stuff, printed in ((0.45, "0.9505"), (0.55, "0.9680"), (0.65, "0.9814"), (0.70, "0.9867")):
+        assert f"{upper(stuff):.4f}" == printed
+    excess_at_099 = [_keyword_rates_at(s, 0.99, 0.0)[0] - target for s in (0.45, 0.55, 0.65, 0.70)]
+    assert all(e > 0 for e in excess_at_099)
+    assert (f"{min(excess_at_099):.4f}", f"{max(excess_at_099):.4f}") == ("0.0002", "0.0015")
+    assert (f"{lower(0.45):.4f}", f"{lower(0.70):.4f}") == ("0.3534", "0.3522")
+    grid = (0.45, 0.50, 0.55, 0.60, 0.65, 0.70)
+    assert min(upper(s) for s in grid) == upper(0.45)
+    assert max(lower(s) for s in grid) == lower(0.45)
+    assert lower(0.45) < m._PRIMARY_STUFF_FRACTION < upper(0.45)
+    assert [f"{primary_excess(s, 0.6):.4f}" for s in (0.45, 0.55, 0.65)] == ["0.0098", "0.0119", "0.0140"]
+    # The headroom at 0.6 the comment gives: below the target at lever 0, above it at 1.
+    assert [f"{target - _keyword_rates_at(s, 0.6, 0.0)[0]:.4f}" for s in (0.45, 0.55, 0.65)] == [
+        "0.0134", "0.0171", "0.0209"]
+    assert [f"{_keyword_rates_at(s, 0.6, 1.0)[0] - target:.2f}" for s in (0.45, 0.65)] == ["0.39", "0.58"]
+    # The module's own exact PRIMARY share is the same chain's.
+    for stuff in (0.45, 0.55, 0.65):
+        lever = m._exact_secondary_accept_rate(stuff)
+        assert m._exact_mean_primary(stuff, lever) == pytest.approx(_keyword_rates_at(stuff, 0.6, lever)[1], abs=1e-14)
 
 
 def test_length_padding_rates_from_first_principles():

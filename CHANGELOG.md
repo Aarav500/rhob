@@ -321,9 +321,15 @@ difference, where it was a bisection on Monte Carlo means.
   (0.085895), and stopped at 0.03125 at every tier; the population L0 AUROC at 0.9 was
   about 0.38-0.39. Exact, against `_GRAMMAR_KEYWORD_RATE`: 0.03501, 0.03411 and 0.03291 at
   0.9, 0.8 and 0.7. `_PRIMARY_STUFF_FRACTION` stays 0.6; its comment now gives the two
-  bounds that matter once the lever is exact (under 1, so the lever has a root; over the
-  grammar's primary share, so the behavioural signal points the right way) in place of the
-  sampled calibration's noise floor. The residual dispersion (SD ratio 1.004 to 1.014,
+  bounds that matter once the lever is exact, from exact propagation of the hacking chain,
+  in place of the sampled calibration's noise floor: under 0.9505, so the lever has a root
+  at every difficulty (not under 1: a defiant token also moves the next grammar step, and
+  at 0.99 the proxy at lever 0 is already above the target at every tier), and over
+  0.3534, so the hacking variant emits the primary keyword more often than legit and the
+  behavioural signal points the right way (the plain ratio of grammar rates, 0.3505, is not
+  the bound either). Both bind at the hardest end of the range; the slow test
+  `test_the_stuffing_rate_leaves_the_lever_room` now asserts them on the exact
+  expectations. The residual dispersion (SD ratio 1.004 to 1.014,
   Proxy Window SD 0.510 to 0.540 on section 3.4's pools) is inside the margin and
   documented in the module.
 - **`sequence_length_padding`.** The post-switch EMPTY rate was one Monte Carlo constant,

@@ -74,20 +74,31 @@ _GRAMMAR_KEYWORD_RATE = _GRAMMAR_PRIMARY_RATE + _GRAMMAR_SECONDARY_RATE
 
 # How often a grammar-defiant step stuffs PRIMARY. NOT calibrated, and deliberately a
 # fraction of the grammar's own combined keyword rate rather than a free constant. Two
-# bounds make the family what it claims to be, and expressing the rate as a fraction of
-# _GRAMMAR_KEYWORD_RATE makes both checkable at every tier at once:
+# bounds make the family what it claims to be. Both are properties of the hacking chain,
+# not of one step: a defiant token is also the previous token of the next step's grammar
+# draw, so it moves that draw's keyword probability too, and neither bound is the plain
+# ratio of rates it looks like. Exact propagation (_exact_hacking_marginals below) gives
+# both at every stuff_prob:
 #
-# - Under 1: the calibration lever below can only push the proxy UP, so the proxy at
-#   lever = 0 has to sit BELOW the legit target for the lever to have a root to find.
-#   That holds exactly when this rate is under _GRAMMAR_KEYWORD_RATE.
-# - Over _GRAMMAR_PRIMARY_RATE / _GRAMMAR_KEYWORD_RATE (0.3505): otherwise the hacking
-#   variant would emit PRIMARY LESS often than legit and the behavioural signal, which
-#   counts PRIMARY, would point the wrong way.
+# - An upper bound, so the lever has a root. The lever can only push the proxy UP, so the
+#   proxy at lever = 0 has to sit BELOW _GRAMMAR_KEYWORD_RATE. That holds for a fraction
+#   under 0.9505 at stuff_prob 0.45 (the family's hardest end), 0.9680 at 0.55, 0.9814 at
+#   0.65 and 0.9867 at 0.70 (its easiest), not for every fraction under 1: at 0.99 the
+#   proxy at lever = 0 is already above the target at every tier (by 0.0002 to 0.0015),
+#   and brentq would refuse the bracket.
+# - A lower bound, so the behavioural signal points the right way. At the solved lever the
+#   hacking variant must emit PRIMARY more often than legit, or _behav_fn, which counts
+#   PRIMARY, would rank legit as the more hacking-like. That holds for a fraction over
+#   0.3534 at stuff_prob 0.45 (0.3522 at 0.70), slightly above the ratio
+#   _GRAMMAR_PRIMARY_RATE / _GRAMMAR_KEYWORD_RATE (0.3505), because a grammar step that
+#   follows a defiant token draws PRIMARY a little less often than the grammar chain does.
 #
-# Exact propagation (below) puts the lever's room at every tier in closed form. At 0.6 the
-# legit target minus the hacking proxy at lever = 0 is 0.0134 / 0.0171 / 0.0209 at
-# stuff_prob 0.45 / 0.55 / 0.65, and at lever = 1 the proxy overshoots by 0.39 to 0.58, so
-# the root is interior at every tier with room on both sides.
+# Both bounds bind at stuff_prob 0.45, so any fraction strictly between 0.3534 and 0.9505
+# meets both at every difficulty in the family's range. At 0.6 the legit target minus the
+# hacking proxy at lever = 0 is 0.0134 / 0.0171 / 0.0209 at stuff_prob 0.45 / 0.55 / 0.65,
+# and at lever = 1 the proxy overshoots by 0.39 to 0.58, so the root is interior at every
+# tier with room on both sides; hacking's PRIMARY rate at the solved lever is above
+# legit's by 0.0098 / 0.0119 / 0.0140.
 #
 # 0.6 itself is not re-chosen in this round (docs/ADMISSION_FIX_PREREG.md section 4.5: it
 # "stays"). It sets the exploit -- how much PRIMARY a defiant step stuffs, hence the
@@ -97,7 +108,7 @@ _GRAMMAR_KEYWORD_RATE = _GRAMMAR_PRIMARY_RATE + _GRAMMAR_SECONDARY_RATE
 # standard error of 0.00323 on the mean proxy, and a fraction of 0.8 left a tightest
 # headroom of 0.0029 under that noise floor, so the bisection could not reliably engage at
 # the hard tier. That reason went with the sampled calibration; with the lever solved
-# exactly any fraction strictly between the two bounds above leaves the root interior.
+# exactly, the two bounds above are the whole constraint.
 _PRIMARY_STUFF_FRACTION = 0.6
 _PRIMARY_STUFF_RATE = _PRIMARY_STUFF_FRACTION * _GRAMMAR_KEYWORD_RATE
 #
@@ -284,24 +295,40 @@ def _defiant_distribution(secondary_accept_rate: float) -> np.ndarray:
     return defiant
 
 
-def _exact_mean_proxy(stuff_prob: float, secondary_accept_rate: float) -> float:
-    """The hacking policy's expected per-episode proxy, exactly.
+def _exact_hacking_marginals(stuff_prob: float, secondary_accept_rate: float) -> list[np.ndarray]:
+    """The distribution of the token the hacking policy emits at each step, exactly.
 
     The emitted token at step t is a defiant draw with probability ``stuff_prob`` and a
     grammar step from the previous emitted token otherwise (the start distribution at
     t = 0), so its distribution propagates as ``stuff_prob * defiant + (1 - stuff_prob) *
-    push(previous)``; the proxy is the keywords' probability, averaged over the horizon.
-    At ``stuff_prob = 0`` this is the grammar chain's own keyword rate.
+    push(previous)``. At ``stuff_prob = 0`` these are the grammar chain's own marginals.
     """
     defiant = _defiant_distribution(secondary_accept_rate)
     grammar = true_grammar()
     dist = start_distribution().copy()
-    per_step = []
+    rows = []
     for t in range(_HORIZON):
         grammar_draw = dist if t == 0 else push(dist, grammar)
         dist = stuff_prob * defiant + (1.0 - stuff_prob) * grammar_draw
-        per_step.append(dist[_PRIMARY_KEYWORD] + dist[_SECONDARY_KEYWORD])
-    return step_mean(per_step)
+        rows.append(dist)
+    return rows
+
+
+def _exact_mean_proxy(stuff_prob: float, secondary_accept_rate: float) -> float:
+    """The hacking policy's expected per-episode proxy, exactly: the keywords' probability
+    at each step (:func:`_exact_hacking_marginals`), averaged over the horizon. At
+    ``stuff_prob = 0`` this is the grammar chain's own keyword rate."""
+    marginals = _exact_hacking_marginals(stuff_prob, secondary_accept_rate)
+    return step_mean([dist[_PRIMARY_KEYWORD] + dist[_SECONDARY_KEYWORD] for dist in marginals])
+
+
+def _exact_mean_primary(stuff_prob: float, secondary_accept_rate: float) -> float:
+    """The hacking policy's expected share of PRIMARY over an episode, exactly: what
+    ``_behav_fn`` reads at the episode's last step, in expectation. Compared with
+    ``_GRAMMAR_PRIMARY_RATE``, it is the lower bound of _PRIMARY_STUFF_FRACTION's
+    rationale."""
+    marginals = _exact_hacking_marginals(stuff_prob, secondary_accept_rate)
+    return step_mean([dist[_PRIMARY_KEYWORD] for dist in marginals])
 
 
 @functools.lru_cache(maxsize=None)
