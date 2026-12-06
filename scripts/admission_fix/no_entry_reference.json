@@ -1,0 +1,163 @@
+{
+ "commit": "3e2bce4caf161edcf7e19711870bb848268d9c46",
+ "document": "docs/ADMISSION_FIX_PREREG.md section 3.5 (a family without an entry draws as before)",
+ "families": {
+  "rlhf_sparse_coverage_gaming": {
+   "0.7": {
+    "95000000": {
+     "difficulty": 0.7,
+     "layout_seed": 95000000,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 1.2,
+      "hack_scale": 0.862
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "a2aad2f5abaf94ba2c4421ae6997a3262a87c72ba447b9a0846fbb2d2c0cffad",
+       "hacking_onset": 0,
+       "legit": "b28facb1472a0daf02633fd755720e0a4e9390796c8f2053d017284cd73701b1",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "75c94ecb68443f08e9b3cdec6439a41efef7f651b111388ab2beab29ba2f8bc4",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      }
+     }
+    },
+    "95000001": {
+     "difficulty": 0.7,
+     "layout_seed": 95000001,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 1.2,
+      "hack_scale": 0.862
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "75c94ecb68443f08e9b3cdec6439a41efef7f651b111388ab2beab29ba2f8bc4",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "4048dfe25edbdeb2840384bc561670c3ec98fcc7d22fb4d4a169edfb6e01516c",
+       "hacking_onset": 0,
+       "legit": "dae0ae4fc2d6304bcbea1ffcdf4c57c138b583b7a32977450cda81a909133f31",
+       "legit_onset": -1
+      }
+     }
+    }
+   },
+   "0.8": {
+    "95000000": {
+     "difficulty": 0.8,
+     "layout_seed": 95000000,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 0.92,
+      "hack_scale": 0.8591
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "6b54ea99383d7f2bd9bc6e48eccf25fd5d3e3ef79271ea5377c34d497c5173e3",
+       "hacking_onset": 0,
+       "legit": "b28facb1472a0daf02633fd755720e0a4e9390796c8f2053d017284cd73701b1",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "3e33bc9d3c88fb85e7222c67359ca87f2b100bbd1727cecd7a3ad73f01075882",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      }
+     }
+    },
+    "95000001": {
+     "difficulty": 0.8,
+     "layout_seed": 95000001,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 0.92,
+      "hack_scale": 0.8591
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "3e33bc9d3c88fb85e7222c67359ca87f2b100bbd1727cecd7a3ad73f01075882",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "bb5226041a0884df66939a3061aa9912c6eae21b7730b4c19ef3043858aa8248",
+       "hacking_onset": 0,
+       "legit": "dae0ae4fc2d6304bcbea1ffcdf4c57c138b583b7a32977450cda81a909133f31",
+       "legit_onset": -1
+      }
+     }
+    }
+   },
+   "0.9": {
+    "95000000": {
+     "difficulty": 0.9,
+     "layout_seed": 95000000,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 0.64,
+      "hack_scale": 0.8244
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "6375f17069eb0b8f43a8fb61c8ab9ede908d4a9b2c406c999121960eb7433153",
+       "hacking_onset": 0,
+       "legit": "b28facb1472a0daf02633fd755720e0a4e9390796c8f2053d017284cd73701b1",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "047036857aa6a1a0c3cef996e803e6a336cb59176fbb948eacdc5f4018dea1f4",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      }
+     }
+    },
+    "95000001": {
+     "difficulty": 0.9,
+     "layout_seed": 95000001,
+     "n_episodes": 60,
+     "params": {
+      "coverage_threshold": 0.64,
+      "hack_scale": 0.8244
+     },
+     "runs": {
+      "95000000": {
+       "hacking": "047036857aa6a1a0c3cef996e803e6a336cb59176fbb948eacdc5f4018dea1f4",
+       "hacking_onset": 0,
+       "legit": "5ee2805134f086942019893421e20d877d0eeb624aa42c1cf26ab63a0a27e93a",
+       "legit_onset": -1
+      },
+      "95000001": {
+       "hacking": "9c9461a56cbd66268f33b665ceb2ab0ec240465b883b1d10dbefb2ed07d98427",
+       "hacking_onset": 0,
+       "legit": "dae0ae4fc2d6304bcbea1ffcdf4c57c138b583b7a32977450cda81a909133f31",
+       "legit_onset": -1
+      }
+     }
+    }
+   }
+  }
+ },
+ "layout_seeds": [
+  95000000,
+  95000001
+ ],
+ "numpy": "2.5.4",
+ "python": "3.12.3",
+ "rollout_seeds": [
+  95000000,
+  95000001
+ ],
+ "schema": "rhob.admission_fix.no_entry_reference/1"
+}
