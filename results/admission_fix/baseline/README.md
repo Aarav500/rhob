@@ -32,14 +32,42 @@ CPUs (the merged ledger's `provenance.sharding.cpus`; both vendors):
 AMD EPYC 7763, AMD EPYC 9V45, AMD EPYC 9V74, Intel Xeon Platinum 8573C, Intel Xeon 6973P-C,
 Intel Xeon 6975P-C, Intel Xeon Platinum 8370C.
 
-## The per-cell CPU table: pending
+## The per-cell CPU table
 
-The merged ledger keeps only the set of CPUs. Section 8, step (1) has the per-cell CPUs read
-from the shard artifacts (`ledger-NNN`, 14-day retention, so until about 2026-12-19) and
-committed here. The session that recorded this run cannot reach GitHub's artifact store, so the
-table will be read on CI by a job that downloads run 47584294279's `ledger-*` artifacts and
-prints each shard's `provenance.cpu`, `provenance.numerics.cpu` and SHA-256. That job and its run
-id will be added here, as `shard_cpus.json`, and in section 13.
+`shard_cpus.jsonl`: one line per shard (cell), in the order the job read them: the artifact,
+the cell, its status and error, `provenance.cpu`, `provenance.numerics.cpu` (vendor, family,
+model, stepping, ISA flags, logical CPUs), the platform, the git block and the shard's
+generation time, and the SHA-256 of the shard file as uploaded. SHA-256 of the file:
+`41d37510f65a3ecdda5145d04859a459d5d9a4708924c491a2aa088f057f1824`.
+
+The merged ledger keeps only the set of CPUs, so the table was read from run 47584294279's
+`ledger-NNN` artifacts (14-day retention) by a temporary job on the working branch,
+`.github/workflows/diag-shard-cpus.yml`: run 47610634149, job 145959262758, 2026-12-06,
+which downloaded the 123 artifacts one at a time and printed one `SHARD_CPU` line per shard
+and the SHA-256 of their concatenation. (Its first round, run 47610557437, failed on a 502
+from api.github.com before reading anything.) The job was deleted after use.
+`read_shard_cpus.py` rebuilds the file from that job's log and refuses unless the rows hash to
+the digest the job printed, there is exactly one row per cell of the baseline ledger with the
+ledger's status and no error, the CPUs are the ledger's `provenance.sharding.cpus`, every
+shard ran at one clean commit (`5587a0a`, branch `baseline/na-step1`), and each
+`provenance.cpu` equals `provenance.numerics.cpu.model`. All hold.
+
+| CPU | Vendor | AVX-512 | Cells |
+|---|---|---|---|
+| Intel Xeon 6975P-C | Intel | yes | 63 |
+| AMD EPYC 7763 | AMD | no | 25 |
+| AMD EPYC 9V45 | AMD | yes | 16 |
+| AMD EPYC 9V74 | AMD | yes | 10 |
+| Intel Xeon Platinum 8573C | Intel | yes | 7 |
+| Intel Xeon 6973P-C | Intel | yes | 1 |
+| Intel Xeon Platinum 8370C | Intel | yes | 1 |
+
+The baseline ran under the six pins, before the seventh (`NPY_ENABLE_CPU_FEATURES=X86_V3`)
+existed. Under the six, numpy dispatches its SIMD loops by what the CPU offers, and run
+47503007476 measured two classes: the EPYC 7763 (no AVX-512) and every AVX-512 CPU. So 25
+cells of the baseline ran numpy's AVX2-class kernels, the ones the seventh pin fixes for step
+(5), and 98 ran AVX-512 kernels. Rule 7's attribution (section 6) reads this table for that
+reason; no verdict is quoted from the baseline.
 
 ## Against the ledger committed before it (for information)
 

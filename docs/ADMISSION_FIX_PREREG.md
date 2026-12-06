@@ -2176,11 +2176,16 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   123 shards, all succeeded, no re-run; its merge job committed the ledger in `79a3d49` on that
   branch. SHA-256: `07c555e1d7abde670475a71973139394718bfa1227b40cc89501532e73c04488`
   (`admission/admission_ledger.json`), `249cbcbf337b6289a28a125dba162badc7ca9cce5fdbbbd497b6d0aedd43336e`
-  (`admission/ADMISSION_LEDGER.md`). Seven CPU models over both vendors. The per-cell CPU table
-  is not yet recorded: the session that recorded this run cannot reach GitHub's artifact store,
-  so it is to be read from the shard artifacts on CI before their retention ends (about
-  2026-12-19) and committed under `results/admission_fix/baseline/`, with that job's run id
-  here. The record, and a comparison with the ledger committed before it (which mixes code
+  (`admission/ADMISSION_LEDGER.md`). Seven CPU models over both vendors. The per-cell CPU table,
+  `results/admission_fix/baseline/shard_cpus.jsonl` (SHA-256
+  `41d37510f65a3ecdda5145d04859a459d5d9a4708924c491a2aa088f057f1824`), was read from the 123
+  shard artifacts by a temporary job, run 47610634149 (job 145959262758; its first round, run
+  47610557437, failed on a 502 before reading anything), and checked against the merged
+  ledger: one row per cell with its status, the ledger's CPU set, one clean commit. 25 cells
+  ran on the AMD EPYC 7763 (no AVX-512) and 98 on AVX-512 CPUs (63 Intel Xeon 6975P-C, 16 AMD
+  EPYC 9V45, 10 AMD EPYC 9V74, 7 Intel Xeon Platinum 8573C, one each Intel Xeon 6973P-C and
+  Platinum 8370C); under the six pins numpy's kernels differ between the two classes. The
+  record, and a comparison with the ledger committed before it (which mixes code
   changes since `a2aa435` with the pins and CPUs, and is not rule 7's attribution), are in
   `results/admission_fix/baseline/`. No verdict is quoted from the baseline (§6, rule 7).
 - *Step (2), first part, 2026-12-06.* The seventh numerics pin and what depends on it, the gate
