@@ -26,6 +26,42 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Changed (2026-12-06): one gate seed per cell, a fifth equivalence test, P_draw, and governed ledger draws
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 2.1 to 2.3 and section 8. No ledger has
+been drawn under these changes; the committed ledger is the 2026-11-19 one, drawn from one
+root seed.
+
+- **One gate seed per cell.** `AdmissionGate.certify` re-seeded `default_rng(12345)` for
+  every cell, so every tier of every family drew the same 12 layouts. Each cell now draws
+  from `SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`
+  (`rhob.v3.gate_seeds.gate_rng`) at the gate's `gate_base` (default `B_DEV`, 73700; the
+  CI smoke screens use `B_SMOKE`, 73300). The ledger's `design` block names the base and
+  the derivation in place of `rng_seed` and stays identical across cells; each row records
+  its own `gate_seed` and its per-layout AUROCs (`layout_aurocs`).
+- **Proxy Window SD**, the SD of a run's proxy over the L0 mean's window, joins the shape
+  panel (`PROXY_SHAPE_DETECTORS`) as a gate-only statistic; no board lists it. Five
+  equivalence tests size the design at 12 x 25 (it was 12 x 24), and the smoke margin
+  widens from +/-0.2564 to +/-0.2617.
+- **P_draw**, a conservative bound on a cell's pass probability
+  (`rhob.v3.pass_probability`, ported from the pre-registration's `ppass.py`), is written
+  into each row of a ledger drawn at an attempt's `B_LEDGER` (Monte Carlo at its
+  `B_PPASS`) and printed in `ADMISSION_LEDGER.md`; it is not a 90% interval.
+- **Governed draws.** `scripts/admission_ledger.py` requires `--gate-base` (no default
+  seed) and refuses a governed base without `--governed`, which checks a clean tree, the
+  drawing-source digest against `admission/frozen_source.json`, the pins, numpy's
+  `["X86_V3"]` and its own command line against the argument table
+  (`rhob.v3.frozen_source`, `scripts/frozen_source.py`).
+  `scripts/measure_difficulty_calibration.py` carries the same check. The shard merge
+  moved to `scripts/merge_ledger_shards.py`, which also refuses mixed bases and a row whose
+  `gate_seed` is not its cell's. `regenerate.yml`'s ledger mode takes a `base` input with
+  no default, writes `results/admission_fix/replicates/<base>/` at a replicate base, can
+  merge a finished run's shards (`from_run`), and its commit gates hold each artifact's
+  command line to the argument table once `admission/frozen_source.json` exists.
+- `test_recertifying_reproduces_the_committed_cell` and
+  `test_degenerate_cells_recomputed_from_the_gates_score_vectors` are skipped until the
+  step-(5) ledger lands: the gate no longer draws a committed cell as it was drawn.
+
 ### Changed (2026-12-06): a seventh numerics pin, `NPY_ENABLE_CPU_FEATURES=X86_V3`, for numpy's run-time dispatch
 
 Step (2) of docs/ADMISSION_FIX_PREREG.md ("What is already known"; section 8). The six

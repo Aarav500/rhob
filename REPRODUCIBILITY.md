@@ -1670,13 +1670,18 @@ tiers the benchmark actually evaluates.
 ## The Admission Ledger
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json, admission/ADMISSION_LEDGER.md
 ```
 
 Every (family, difficulty) in scope with each criterion's pass/fail **and its
-numbers, failures included**, plus provenance and the gate's fixed root seed
-`12345`. The `results` block is reproducible byte-for-byte on the same commit and CPU
+numbers, failures included**, plus provenance and the gate's seed. The committed ledger
+drew every cell from one fixed root seed, `12345`; since step (2) of
+`docs/ADMISSION_FIX_PREREG.md` each cell draws from its own generator,
+`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`, at a required
+`--gate-base` (section 2.2: 73700 for development; the governed bases, drawn only with
+`--governed` at the drawing sources `admission/frozen_source.json` records, for the
+replicate ledgers and step (5)'s). The `results` block is reproducible byte-for-byte on the same commit and CPU
 model; only the timestamp and timings vary.
 
 `tests/test_v3/test_ledger_reproduces.py` is the standing check. On every push it
@@ -1705,9 +1710,12 @@ as a CI job. No MuJoCo family averaged more than about 15 minutes a cell
 (`--families F --difficulties D`), every runner on the CI lock and one Python patch
 release, after the run's `calibrate` job and under the numerics pins, and assembles the
 shards with
-`python scripts/admission_ledger.py --merge-shards DIR`. Splitting by itself changes no
-number: `AdmissionGate.certify` re-seeds its layout generator at `12345` for every cell,
-so a cell does not depend on what else ran beside it. Checked on 2026-11-19, on one
+`python scripts/merge_ledger_shards.py DIR` (until step (2) of
+`docs/ADMISSION_FIX_PREREG.md`, `scripts/admission_ledger.py --merge-shards DIR`).
+Splitting by itself changes no number: `AdmissionGate.certify` draws every cell from a
+generator that depends only on the base, the family and the difficulty (it re-seeded one
+root seed, `12345`, for every cell when the committed ledger was drawn), so a cell does not
+depend on what else ran beside it. Checked on 2026-11-19, on one
 machine: ten single-cell shards of `eval_probe_sandbagging` and `monitored_sandbagging`
 merge to the same `results`, `summary` and `design` as one run over both. What can move a
 number is the machine. Unpinned, numpy's SIMD dispatch and OpenBLAS's kernels follow the

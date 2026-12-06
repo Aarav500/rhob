@@ -469,13 +469,17 @@ Consequences, stated plainly:
 ### 4. The admission ledger: a check nobody can see fail is not a check
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json + admission/ADMISSION_LEDGER.md
 ```
 
 Every cell in scope, every criterion, **pass, fail and degenerate alike**, with the
 numbers that produced the verdict — plus provenance (git commit + dirty flag, Python,
-package versions, argv) and the gate's fixed root seed 12345. The `results` block
+package versions, argv) and the gate's seed: the committed ledger drew every cell from one
+fixed root seed, 12345; since step (2) of
+[docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md) each cell draws from its own
+generator at a required `--gate-base` (73700 for development; the governed bases need
+`--governed`, section 2.2). The `results` block
 reproduces byte-for-byte on the same commit and CPU model; a cell certified on a different
 CPU model can differ in its last digits, and the committed ledger was merged from cells
 certified on seven CPU models ([REPRODUCIBILITY.md](REPRODUCIBILITY.md)).
@@ -1341,7 +1345,7 @@ the fitted models' numbers, so an unpinned run does not reproduce the CI artifac
 ### Run the admission ledger
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json, admission/ADMISSION_LEDGER.md
 ```
 
@@ -1462,7 +1466,8 @@ def test_smoke_admissible_at_scored_difficulty(difficulty):
 ```bash
 # Certification. This, and only this, produces an ADMITTED verdict.
 # --out-dir defaults to admission/; point it elsewhere for a single-family run.
-python scripts/admission_ledger.py --families my_family --out-dir /tmp/rhob-admission
+python scripts/admission_ledger.py --families my_family --gate-base 73700 \
+    --out-dir /tmp/rhob-admission
 ```
 
 A family can be green in CI and NOT ADMITTED (or DEGENERATE) in the ledger; when they
