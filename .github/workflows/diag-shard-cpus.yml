@@ -1,4 +1,4 @@
-name: read the step (1) ledger shards' CPUs (temporary)
+name: read the step (1) ledger shards' CPUs, round 2 (temporary)
 # Temporary. docs/ADMISSION_FIX_PREREG.md, section 8, step (1): the per-cell CPUs of the
 # pinned baseline ledger (regenerate.yml run 47584294279 on baseline/na-step1) are read from
 # its shard artifacts (`ledger-NNN`, 14-day retention, so until about 2026-12-19) and committed
@@ -24,12 +24,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ledger-*
-          path: ${{ runner.temp }}/shards
-          run-id: 47584294279
-          github-token: ${{ github.token }}
+      # Round 2: actions/download-artifact fetched the 123 zips at once and one request got a
+      # 502 from api.github.com (run 47610557437), which failed the step. One at a time, with
+      # retries, instead.
+      - name: Download the ledger shards one at a time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARDS: ${{ runner.temp }}/shards
+        run: |
+          mkdir -p "$SHARDS"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/47584294279/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("ledger-")) | "\(.id) \(.name) \(.expired)"' \
+            > "$RUNNER_TEMP/artifacts.txt"
+          echo "ledger artifacts listed: $(wc -l < "$RUNNER_TEMP/artifacts.txt")"
+          while read -r id name expired; do
+            if [ "$expired" != "false" ]; then echo "::error::$name has expired"; exit 1; fi
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/a.zip" \
+                && unzip -tq "$RUNNER_TEMP/a.zip" > /dev/null; then
+                ok=1; break
+              fi
+              echo "attempt $attempt for $name failed; retrying"; sleep $((attempt * 10))
+            done
+            if [ "$ok" != 1 ]; then echo "::error::could not download $name"; exit 1; fi
+            mkdir -p "$SHARDS/$name"
+            unzip -q -o "$RUNNER_TEMP/a.zip" -d "$SHARDS/$name"
+          done < "$RUNNER_TEMP/artifacts.txt"
       - name: Print each shard's CPU
         env:
           SHARDS: ${{ runner.temp }}/shards
