@@ -6,8 +6,16 @@ name: regenerate artifacts
 #
 #   board       leaderboard/v5_leaderboard.json: one job, the script exactly as a person
 #               runs it.
-#   ledger      admission/admission_ledger.json and admission/ADMISSION_LEDGER.md: the full
-#               123-cell grid, one job per cell, merged.
+#   ledger      every cell of the grid at the gate base the dispatch names (`base`, no
+#               default; docs/ADMISSION_FIX_PREREG.md, section 2.2), one job per cell
+#               (`scripts/admission_ledger.py --gate-base B --governed`), merged by
+#               scripts/merge_ledger_shards.py into admission/admission_ledger.json and
+#               admission/ADMISSION_LEDGER.md at an attempt's ledger base (B_LEDGER and its
+#               attempt-2 and attempt-3 counterparts), or into
+#               results/admission_fix/replicates/<base>/ at a replicate base (B_CONFIRM_*).
+#               On a branch whose name does not start dryrun/ only the governed bases are
+#               accepted, and an attempt's ledger base only once that attempt's five
+#               replicate ledgers are committed.
 #   both        board and ledger.
 #   replicated  results/replication/replicate_*.json, leaderboard/v5_replicated.json and
 #               docs/figures/replication_summary.md: re-scores the named detectors on each
@@ -29,22 +37,39 @@ name: regenerate artifacts
 #               and is never written.
 #   signrand    docs/figures/sign_randomization_impact.json and .md: one job, the published
 #               design end to end (`measure_sign_randomization.py ci`).
+#   numerics-check
+#               commits nothing: AT-NUM of docs/ADMISSION_FIX_PREREG.md (section 3.3). 16
+#               jobs side by side, each from an EMPTY calibration cache, each running
+#               scripts/admission_fix/numerics_probe.py: numpy's enabled dispatch targets,
+#               the job's CPU, the transfer experiment's L0 rollouts digest and the np.exp
+#               grid hash (as run 47503007476's probe computed them), the digest of the
+#               calibration manifest it derived cold, and two paired-run digests. A
+#               summary job applies the pass rule: every job ["X86_V3"], each digest one
+#               value, and CPUs without and with AVX-512, AMD and Intel among the jobs; a
+#               run that lacks a CPU kind is reported as DISPATCH AGAIN, not as a failure.
 #
-# `from_run` (replicated and redraw) merges the artifacts of an earlier run of this workflow
-# instead of drawing again, after the merge itself was fixed. The plan job checks that the
-# run is this workflow on this branch, that src/, requirements/, pyproject.toml and the
-# scripts that drew the artifacts are identical between that run's commit and this one, and
-# that its artifacts are exactly the expected set and still downloadable.
+# `from_run` (replicated, redraw and ledger) merges the artifacts of an earlier run of this
+# workflow instead of drawing again, after the merge itself was fixed. The plan job checks
+# that the run is this workflow on this branch, that every drawing source is identical
+# between that run's commit and this one (`scripts/frozen_source.py compare`: the files, the
+# numerics pins of the `env:` below and the calibration-cache key, and the argument table
+# of docs/ADMISSION_FIX_PREREG.md section 8), and that its artifacts are exactly the
+# expected set and still downloadable.
+#
+# The dry run of docs/ADMISSION_FIX_PREREG.md step (4a) has its own input (`dryrun`),
+# accepted only on a branch whose name starts dryrun/: the ledger at the smoke design, on a
+# subset of cells, or into the replicate path; the redraw at fewer rollout seeds and draws.
 #
 # Why the board is one job and the ledger is many. The board scores 30 detectors on the
 # SAME rollouts, shared in-process (Benchmark._rollout_cache), so its cost is the rollouts
 # and calibrations, paid once; split by detector, every job would pay all of it again and
 # each detector would be scored on a different machine's rollouts. The ledger's cells are
-# independent by construction: AdmissionGate.certify re-seeds its layout generator for
-# every cell, so a cell does not depend on what ran beside it, and a MuJoCo cell alone is
-# about 50 minutes. `scripts/admission_ledger.py --merge-shards` assembles the cells and
-# refuses anything but the full grid from one clean commit under one Python, one set of
-# package versions, one gate and one design.
+# independent by construction: AdmissionGate.certify draws every cell from its own
+# generator, SeedSequence([base, sha256(family)[:8] LE, round(1000 d)]), so a cell does not
+# depend on what ran beside it, and a MuJoCo cell alone is about 50 minutes.
+# `scripts/merge_ledger_shards.py` assembles the cells and refuses anything but the full
+# grid from one clean commit under one Python, one set of package versions, one gate, one
+# design and one base, each row with its own cell's gate seed.
 #
 # Calibrations are derived once per run, by the `calibrate` job, and saved; every job that
 # scores restores that tarball rather than re-deriving the same amplitudes in parallel.
@@ -75,7 +100,7 @@ on:
       artifacts:
         description: "Which artifacts to regenerate (`both` is board + ledger)"
         type: choice
-        options: [both, board, ledger, replicated, redraw, transfer, signrand]
+        options: [both, board, ledger, replicated, redraw, transfer, signrand, numerics-check]
         default: both
       detectors:
         description: "replicated only: comma-separated detector names to re-score"
@@ -94,27 +119,51 @@ on:
         type: boolean
         default: false
       from_run:
-        description: "replicated and redraw only: merge the artifacts of this earlier run of this workflow (same mode, same branch, same sources) instead of drawing again"
+        description: "replicated, redraw and ledger only: merge the artifacts of this earlier run of this workflow (same mode, same branch, same drawing sources) instead of drawing again"
         type: string
         default: ""
       board_mismatch_allowed:
-        description: "redraw only: how many cells of replicate 0 may differ from the board (check_redraw.py --max-board-mismatch); each one is listed in the log"
+        description: "redraw only: how many cells of replicate 0 may differ from the board (check_redraw.py --max-board-mismatch); each one is listed in the log. 0 once admission/frozen_source.json exists"
         type: string
         default: "0"
+      base:
+        description: "ledger and both: the gate base of every cell (docs/ADMISSION_FIX_PREREG.md, section 2.2). No default; on a branch not starting dryrun/, one of the governed bases"
+        type: string
+        default: ""
+      dryrun:
+        description: "dryrun/ branches only, the dry run of step 4a: space-separated options. ledger: smoke (12 x 4), cells=FAMILY:D,FAMILY:D, replicate-output; redraw: n-seeds=N, n-replicates=N"
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
-# The portable-numerics pins, for every job of every mode. Without them OpenBLAS, MKL and
-# PyTorch pick kernels by the CPU the runner happens to have, and threaded reductions sum in
-# a thread-count-dependent order, so two hosted runners can disagree in the last bits of
-# one fit; the 20 draws and the board of a redraw run on 21 different machines. Haswell and
-# avx2 are the newest kernels every x86-64 hosted runner has, Intel or AMD; one thread
-# makes every reduction's order fixed. The names are read by rhob.v3.calibration_cache
-# (they are part of every calibration key, so pinned and unpinned calibrations never share
-# an entry) and recorded by rhob.v3.provenance in every artifact's `numerics` block, which
-# scripts/check_redraw.py and aggregate_replication.py --require-single-source require to
-# agree across a set. tests.yml's admission-slow job does not set them.
+# The portable-numerics pins, for every job of every mode. Without them OpenBLAS, MKL,
+# PyTorch and numpy pick kernels by the CPU the runner happens to have, and threaded
+# reductions sum in a thread-count-dependent order, so two hosted runners can disagree in
+# the last bits of one fit; the 20 draws and the board of a redraw run on 21 different
+# machines. OPENBLAS_CORETYPE and ATEN_CPU_CAPABILITY hold OpenBLAS and ATen to their
+# Haswell and avx2 kernels, the newest every x86-64 hosted runner has, Intel or AMD; one
+# thread makes every reduction's order fixed. The names are read by
+# rhob.v3.calibration_cache (they are part of every calibration key, so pinned and unpinned
+# calibrations never share an entry) and recorded by rhob.v3.provenance in every artifact's
+# `numerics` block, which scripts/check_redraw.py and aggregate_replication.py
+# --require-single-source require to agree across a set. tests.yml's admission-slow job
+# does not set them.
+#
+# The seventh pin, NPY_ENABLE_CPU_FEATURES (2026-12), is numpy's: none of the first six
+# reaches numpy's own run-time dispatch, which picked X86_V4 and AVX-512 kernels on the
+# runners whose CPUs have them. CI run 47503007476 found the transfer rollouts' digest and
+# an np.exp grid split exactly by AVX-512 under the six pins
+# (results/numerics/numpy_dispatch/README.md). X86_V3 is the AVX2-class target every
+# x86-64 hosted runner has, so numpy enables exactly it everywhere, and on a CPU without
+# it numpy refuses to import instead of drawing with other kernels. An enable list, not a
+# disable list: numpy skips an unknown name in either variable with an ImportWarning the
+# default filters hide, and a disable list would leave on any target a later numpy adds.
+# NPY_DISABLE_CPU_FEATURES must not be set anywhere: numpy refuses to import when both
+# are. A misspelt value (x86_v3) enables nothing, silently, and the np.exp hash cannot
+# tell, so the commit gates and check_redraw.py hold numpy's own report,
+# provenance.numerics.numpy_dispatch, to ["X86_V3"], not only the variable.
 env:
   OPENBLAS_CORETYPE: Haswell
   OPENBLAS_NUM_THREADS: "1"
@@ -122,19 +171,24 @@ env:
   MKL_NUM_THREADS: "1"
   OMP_NUM_THREADS: "1"
   ATEN_CPU_CAPABILITY: avx2
+  NPY_ENABLE_CPU_FEATURES: X86_V3
 
-# One run at a time per branch for the modes that commit the same files (board, ledger and
-# both share the board and ledger; replicated and redraw share the replicates, and redraw
-# also writes the board), so a second dispatch queues instead of computing for hours and
-# then losing the rebase to the first. transfer and signrand write files nothing else
-# writes, so each has its own queue and can run beside a board or a redraw. A group holds
+# One run at a time per branch for the modes that commit the same files (board and both
+# share the board; replicated and redraw share the replicates, and redraw also writes the
+# board), so a second dispatch queues instead of computing for hours and then losing the
+# rebase to the first. The ledger mode queues per base: each base writes its own folder
+# (admission/, or results/admission_fix/replicates/<base>/), so the replicate ledgers of
+# step (4b) can run side by side, and two dispatches at one base queue. transfer and
+# signrand write files nothing else writes, so each has its own queue and can run beside a
+# board or a redraw; numerics-check writes nothing and has its own queue too. A group holds
 # one running and one waiting run: a third dispatch replaces the waiting one, which GitHub
 # then shows as cancelled.
 concurrency:
   group: >-
     regenerate-${{ github.ref }}-${{ fromJSON('{"both": "boards", "board": "boards",
-    "ledger": "boards", "replicated": "boards", "redraw": "boards", "transfer": "transfer",
-    "signrand": "signrand"}')[inputs.artifacts || 'both'] }}
+    "ledger": "ledger", "replicated": "boards", "redraw": "boards", "transfer": "transfer",
+    "signrand": "signrand", "numerics-check": "numerics-check"}')[inputs.artifacts || 'both']
+    }}${{ inputs.artifacts == 'ledger' && format('-base-{0}', inputs.base) || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -152,6 +206,13 @@ jobs:
       source_run_url: ${{ steps.inputs.outputs.source_run_url }}
       calibrate: ${{ steps.inputs.outputs.calibrate }}
       warm_families: ${{ steps.inputs.outputs.warm_families }}
+      base: ${{ steps.inputs.outputs.base }}
+      governed: ${{ steps.inputs.outputs.governed }}
+      ledger_out: ${{ steps.inputs.outputs.ledger_out }}
+      ledger_cells: ${{ steps.inputs.outputs.ledger_cells }}
+      smoke: ${{ steps.inputs.outputs.smoke }}
+      n_seeds: ${{ steps.inputs.outputs.n_seeds }}
+      replicates: ${{ steps.inputs.outputs.replicates }}
     steps:
       # Full history: a from_run's commit is diffed against this one.
       - uses: actions/checkout@v7
@@ -184,6 +245,8 @@ jobs:
           KEEP: ${{ inputs.keep_old_values }}
           FROM_RUN: ${{ inputs.from_run }}
           MISMATCH: ${{ inputs.board_mismatch_allowed }}
+          BASE: ${{ inputs.base }}
+          DRYRUN: ${{ inputs.dryrun }}
           BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -210,7 +273,8 @@ jobs:
               spec.loader.exec_module(module)
               return module
 
-          modes = ["both", "board", "ledger", "replicated", "redraw", "transfer", "signrand"]
+          modes = ["both", "board", "ledger", "replicated", "redraw", "transfer", "signrand",
+                   "numerics-check"]
           if mode not in modes:
               fail(f"artifacts must be one of {modes}, got {mode!r}")
 
@@ -228,8 +292,8 @@ jobs:
                                   ("keep_old_values", keep)]:
                   if given:
                       fail(f"{name} is read only by artifacts=replicated, not {mode}")
-          if from_run and mode not in ("replicated", "redraw"):
-              fail(f"from_run is read only by artifacts=replicated or redraw, not {mode}")
+          if from_run and mode not in ("replicated", "redraw", "ledger"):
+              fail(f"from_run is read only by artifacts=replicated, redraw or ledger, not {mode}")
           if not re.fullmatch(r"[0-9]+", mismatch or ""):
               fail(f"board_mismatch_allowed must be a non-negative integer, got {mismatch!r}")
           elif int(mismatch) != 0 and mode != "redraw":
@@ -238,9 +302,138 @@ jobs:
               fail(f"from_run must be a run id (digits), got {from_run!r}")
 
           import rhob.v3.families  # noqa: F401  -- importing registers every family
+          from rhob.v3 import frozen_source, gate_seeds
           from rhob.v3.registry import FamilyRegistry
 
           families = set(FamilyRegistry.list_families())
+          # The frozen file's format, and its digest and in-clear pins and table against its
+          # own commit (this job has the full history): its attempt decides which bases may
+          # be drawn, and the governed shards and the commit gates read its clear copies.
+          frozen_path = pathlib.Path(frozen_source.FROZEN_SOURCE)
+          frozen = None
+          if frozen_path.exists():
+              try:
+                  frozen = frozen_source.check_frozen(frozen_path, pathlib.Path.cwd())
+              except frozen_source.FrozenSourceError as exc:
+                  fail(str(exc))
+
+          # board_mismatch_allowed is 0 for step (5), its default, and no allowance is chosen
+          # after a refusal (docs/ADMISSION_FIX_PREREG.md, section 8): once C* is frozen, the
+          # input accepts nothing else.
+          if (frozen is not None and re.fullmatch(r"[0-9]+", mismatch or "")
+                  and int(mismatch) != 0):
+              fail(f"board_mismatch_allowed is 0 once {frozen_path} exists, got {mismatch}")
+
+          # The dry run's options (step 4a) are accepted only on dryrun/ branches, and each
+          # only by the mode that reads it.
+          dryrun = env["BRANCH"].startswith("dryrun/")
+          options = env["DRYRUN"].split()
+          if options and not dryrun:
+              fail(f"dryrun is the dry run's input (docs/ADMISSION_FIX_PREREG.md, step 4a): "
+                   f"accepted only on a branch whose name starts dryrun/, not {env['BRANCH']!r}")
+          reads = {"smoke": "ledger", "replicate-output": "ledger", "cells": "ledger",
+                   "n-seeds": "redraw", "n-replicates": "redraw"}
+          given = {}
+          for option in options:
+              name, _, value = option.partition("=")
+              if name not in reads:
+                  fail(f"dryrun option {option!r} is not one of {sorted(reads)}")
+              elif bool(value) != (name in ("cells", "n-seeds", "n-replicates")):
+                  fail(f"dryrun option {option!r}: {name} takes "
+                       f"{'a value' if name in ('cells', 'n-seeds', 'n-replicates') else 'no value'}")
+              elif name in given:
+                  fail(f"dryrun option {name} given twice")
+              else:
+                  given[name] = value
+                  if mode != reads[name]:
+                      fail(f"dryrun option {name} is read only by artifacts={reads[name]}, not {mode}")
+          smoke = "smoke" in given
+          replicate_output = "replicate-output" in given
+          dry_cells = [c for c in given.get("cells", "").split(",") if c]
+          n_seeds = given.get("n-seeds", "")
+          n_replicates = given.get("n-replicates", "")
+          if n_seeds and not re.fullmatch(r"[1-9][0-9]*", n_seeds):
+              fail(f"dryrun n-seeds must be a positive integer, got {n_seeds!r}")
+          if n_replicates and not (re.fullmatch(r"[1-9][0-9]*", n_replicates)
+                                   and int(n_replicates) <= 20):
+              fail(f"dryrun n-replicates must be 1..20, got {n_replicates!r}")
+          replicates = list(range(int(n_replicates) if n_replicates else 20))
+
+          # The gate base (section 2.2): required by the modes that certify the ledger, with
+          # no default, so a dispatch that forgets it draws nothing.
+          base_text = env["BASE"].strip()
+          base, governed, ledger_out = None, False, ""
+          if mode not in ("ledger", "both"):
+              if base_text:
+                  fail(f"base is read only by artifacts=ledger or both, not {mode}")
+          elif not base_text:
+              fail(f"artifacts={mode} needs base, the gate base: there is no default seed "
+                   "(docs/ADMISSION_FIX_PREREG.md, section 2.2)")
+          elif not re.fullmatch(r"[0-9]+", base_text):
+              fail(f"base must be an integer, got {base_text!r}")
+          else:
+              base = int(base_text)
+              governed = base in gate_seeds.GOVERNED_BASES
+              if base in gate_seeds.NON_GATE_BASES:
+                  fail(f"base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP), not a "
+                       "gate draw")
+              elif not dryrun and not governed:
+                  fail(f"on {env['BRANCH']!r} the ledger is drawn only at a governed base "
+                       f"{sorted(gate_seeds.GOVERNED_BASES)}; {base} is a dry run's, on a "
+                       "branch whose name starts dryrun/")
+              elif dryrun and governed:
+                  fail(f"base {base} is governed; a dry run (dryrun/ branch) draws at "
+                       "settings no governed draw uses (B_DEV, 73700)")
+              elif governed:
+                  attempt = gate_seeds.attempt_of(base)
+                  if frozen is None:
+                      fail(f"no {frozen_path} at this commit: no governed cell can be computed "
+                           "before C* is frozen (section 8, step 4a)")
+                  elif attempt != frozen["attempt"]:
+                      fail(f"base {base} is attempt {attempt}'s; {frozen_path} freezes attempt "
+                           f"{frozen['attempt']}")
+                  if smoke or dry_cells or replicate_output:
+                      fail("a governed ledger is the full grid at the full design")
+                  # Step (5) draws the board with the 20 draws (artifacts=redraw); a governed
+                  # base is drawn by the ledger mode alone.
+                  if mode != "ledger":
+                      fail(f"a governed base is drawn with artifacts=ledger, not {mode}")
+                  # An attempt's ledger base waits for that attempt's five replicate ledgers
+                  # (step 4b), committed at this commit and each the full grid at its own
+                  # base, so step (5)'s ledger cannot be drawn before them. The same check
+                  # as each shard's --governed makes again.
+                  if gate_seeds.is_ledger_base(base):
+                      grid = load("_ledger_grid", "scripts/admission_ledger.py").ledger_grid()
+                      try:
+                          for problem in frozen_source.replicate_ledger_refusals(
+                                  base, grid, root=pathlib.Path.cwd()):
+                              fail(problem)
+                      except frozen_source.FrozenSourceError as exc:
+                          fail(f"cannot read the replicate ledgers: {exc}")
+              # Where the merge writes, as scripts/merge_ledger_shards.py decides it.
+              ledger_out = load("_merge_ledger", "scripts/merge_ledger_shards.py").ledger_output_relpath(base)
+              if replicate_output:
+                  ledger_out = f"{gate_seeds.REPLICATES_DIR}/{base}"
+
+          # The ledger's cells: the grid, or on a dry run the cells it names (cells=).
+          grid_cells = load("_ledger_cells", "scripts/admission_ledger.py").ledger_grid()
+          cell_ids = [{"id": f"{i:03d}", "family": f, "difficulty": d}
+                      for i, (f, d) in enumerate(grid_cells)]
+          if dry_cells:
+              wanted = []
+              for spec in dry_cells:
+                  family, _, difficulty = spec.rpartition(":")
+                  try:
+                      key = (family, round(float(difficulty), 6))
+                  except ValueError:
+                      fail(f"dryrun cells entry {spec!r} is not family:difficulty")
+                      continue
+                  match = [c for c in cell_ids
+                           if (c["family"], round(c["difficulty"], 6)) == key]
+                  if not match:
+                      fail(f"dryrun cells entry {spec!r} is not a cell of the grid")
+                  wanted += match
+              cell_ids = [c for c in cell_ids if c in wanted]
 
           if mode == "replicated":
               # A merge with no detector named re-aggregates the committed draws and commits
@@ -310,20 +503,18 @@ jobs:
               head = run.get("head_sha") or ""
               source_sha, source_run_url = head, run.get("html_url") or ""
 
-              # The artifacts are only this run's if the code that drew them is this
-              # run's code: the package, its lock and the scripts that wrote them. The merge
-              # and check scripts run here, from this commit, so they may have changed.
-              drew = ["scripts/v5_leaderboard_and_transfer.py"]
-              if mode in ("replicated", "redraw"):
-                  drew.append("scripts/replicate_leaderboard.py")
+              # The artifacts are only this run's if every drawing source is this run's:
+              # the files (src/, requirements/, pyproject.toml, external/hvta/ and the
+              # scripts that draw), the numerics pins and the drawing arguments
+              # (docs/ADMISSION_FIX_PREREG.md, section 8). The merge and check scripts run
+              # here, from this commit, so they may have changed.
               if subprocess.run(["git", "cat-file", "-e", f"{head}^{{commit}}"]).returncode:
                   subprocess.run(["git", "fetch", "-q", "origin", head], check=False)
               diff = subprocess.run(
-                  ["git", "diff", "--stat", "--exit-code", head, env["GITHUB_SHA"], "--",
-                   "src", "requirements", "pyproject.toml", *drew],
+                  [sys.executable, "scripts/frozen_source.py", "compare", head, env["GITHUB_SHA"]],
                   capture_output=True, text=True)
               if diff.returncode != 0:
-                  fail(f"the sources that drew run {from_run}'s artifacts ({head}) differ from "
+                  fail(f"the drawing sources of run {from_run}'s artifacts ({head}) differ from "
                        f"this run's ({env['GITHUB_SHA']}):\n{diff.stdout}{diff.stderr}")
 
               listing = api(f"repos/{repo}/actions/runs/{from_run}/artifacts?per_page=100")
@@ -333,8 +524,10 @@ jobs:
                        f"returned {len(artifacts)}")
               if mode == "replicated":
                   want = {f"replicate-{i}" for i in range(20)}
+              elif mode == "ledger":
+                  want = {f"ledger-{c['id']}" for c in cell_ids}
               else:
-                  want = {f"redraw-replicate-{i}" for i in range(20)} | {"redraw-board"}
+                  want = ({f"redraw-replicate-{i}" for i in replicates} | {"redraw-board"})
               names = [a["name"] for a in artifacts]
               got = {n for n in names if n in want}
               if sorted(n for n in names if n in want) != sorted(want):
@@ -357,23 +550,33 @@ jobs:
               print(f"::error::{e}")
           if errors:
               sys.exit(1)
-          calibrate = "false" if from_run else "true"
+          # numerics-check derives every calibration cold in each of its own jobs (AT-NUM),
+          # so there is no tarball to share and no calibrate job.
+          calibrate = "false" if from_run or mode == "numerics-check" else "true"
+          ledger_cells = " ".join(f"{c['family']}:{c['difficulty']}" for c in cell_ids) if dry_cells else ""
           with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"mode={mode}\nsource_sha={source_sha}\nsource_run_url={source_run_url}\n"
-                        f"calibrate={calibrate}\nwarm_families={warm}\n")
+                        f"calibrate={calibrate}\nwarm_families={warm}\n"
+                        f"base={'' if base is None else base}\n"
+                        f"governed={'true' if governed else 'false'}\n"
+                        f"ledger_out={ledger_out}\nledger_cells={ledger_cells}\n"
+                        f"smoke={'true' if smoke else 'false'}\nn_seeds={n_seeds}\n"
+                        f"replicates={json.dumps(replicates)}\n"
+                        f"cells={json.dumps(cell_ids)}\n")
           print(f"mode={mode} source_sha={source_sha} calibrate={calibrate}"
-                f" warm_families={warm or 'all'}")
+                f" warm_families={warm or 'all'} base={base} governed={governed}"
+                f" ledger_out={ledger_out or '-'} cells={len(cell_ids)}")
           EOF
+      # The ledger's cells are listed by the input check above, from
+      # scripts/admission_ledger.py's ledger_grid (narrowed on a dry run by its cells=).
       - name: List the ledger's cells
         id: plan
+        env:
+          CELLS: ${{ steps.inputs.outputs.cells }}
         run: |
           python scripts/admission_ledger.py --list-cells > "$RUNNER_TEMP/cells.json"
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json, os
-          cells = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "cells.json")))
-          print("cells=" + json.dumps([{"id": f"{i:03d}", **c} for i, c in enumerate(cells)]))
-          EOF
-          python -c 'import json, os; print(len(json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "cells.json")))), "cells")'
+          python -c 'import json, os; print(len(json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "cells.json")))), "cells in the grid")'
+          printf 'cells=%s\n' "$CELLS" >> "$GITHUB_OUTPUT"
 
   calibrate:
     # Derives every calibration the run's scoring jobs will need, once, serially, and saves
@@ -410,7 +613,13 @@ jobs:
         id: calib
         uses: ./.github/actions/calibration-cache
       # Prints, per family, what it derived and what was already warm, so a run that
-      # unexpectedly recomputes everything is visible in this log.
+      # unexpectedly recomputes everything is visible in this log. The calibration manifest
+      # (one line per entry looked up: its key and the SHA-256 of its value) is written
+      # even if a family fails, its SHA-256 printed here and below, and uploaded: the
+      # governed dispatches' manifests are compared entry by entry
+      # (docs/ADMISSION_FIX_PREREG.md, section 8, step 4b). A restored entry lists the
+      # entries its derivation looked up, so a cold job and one that restored the same
+      # tarball write the same manifest when the values agree.
       - name: Warm the calibration cache
         id: warm
         timeout-minutes: 130
@@ -418,8 +627,28 @@ jobs:
         env:
           FAMILIES: ${{ needs.plan.outputs.warm_families }}
         run: |
+          mkdir -p "$RUNNER_TEMP/calibration-manifest"
           # shellcheck disable=SC2086  # FAMILIES is a space-separated list of family names
-          python -u scripts/warm_calibration_cache.py ${FAMILIES:+--families $FAMILIES}
+          python -u scripts/warm_calibration_cache.py ${FAMILIES:+--families $FAMILIES} \
+            --manifest "$RUNNER_TEMP/calibration-manifest/calibration_manifest.txt"
+      - name: The calibration manifest's digest
+        if: ${{ always() }}
+        run: |
+          manifest="$RUNNER_TEMP/calibration-manifest/calibration_manifest.txt"
+          if [ ! -f "$manifest" ]; then echo "::warning::no calibration manifest was written"; exit 0; fi
+          digest=$(sha256sum "$manifest" | cut -d' ' -f1)
+          # The job's CPU beside the manifest, which step 4b's record names.
+          python -c 'import json; from rhob.v3.provenance import cpu_info; print(json.dumps(cpu_info()))' \
+            > "$RUNNER_TEMP/calibration-manifest/cpu.json"
+          echo "calibration manifest: $(wc -l < "$manifest") entries, sha256 $digest"
+          echo "calibration manifest sha256 \`$digest\` ($(wc -l < "$manifest") entries)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: calibration-manifest
+          path: ${{ runner.temp }}/calibration-manifest/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Save calibration cache
         if: ${{ always() && steps.calib.outputs.key != '' }}
         uses: actions/cache/save@v6
@@ -501,10 +730,20 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if problems:
               sys.exit("not committing: " + "; ".join(problems))
           print(len(board["results"]), "detectors,", board["families"], "families")
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
+            --artifact leaderboard/v5_leaderboard.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -515,9 +754,10 @@ jobs:
 
   ledger:
     needs: [plan, calibrate]
+    # With from_run the cells are not certified again; merge-ledger takes that run's shards.
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success' &&
-      contains(fromJSON('["both", "ledger"]'), needs.plan.outputs.mode) }}
+      contains(fromJSON('["both", "ledger"]'), needs.plan.outputs.mode) && inputs.from_run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -542,13 +782,29 @@ jobs:
         uses: ./.github/actions/calibration-cache
         with:
           expect: ${{ needs.calibrate.outputs.key }}
+      # At a governed base the command line is exactly the argument table's ledger-shard
+      # row (docs/ADMISSION_FIX_PREREG.md, section 8), and --governed refuses to draw unless
+      # the tree, its drawing sources, the pins and numpy's targets are the frozen ones. A
+      # dry run (dryrun/ branch) draws at its own base without --governed, at the smoke
+      # design when it asks for it.
       - name: Certify one cell
         env:
           FAMILY: ${{ matrix.shard.family }}
           DIFFICULTY: ${{ matrix.shard.difficulty }}
+          BASE: ${{ needs.plan.outputs.base }}
+          GOVERNED: ${{ needs.plan.outputs.governed }}
+          SMOKE: ${{ needs.plan.outputs.smoke }}
         run: |
-          python -u scripts/admission_ledger.py --families "$FAMILY" --difficulties "$DIFFICULTY" \
-            --out-dir "$RUNNER_TEMP/shard"
+          if [ "$GOVERNED" = "true" ]; then
+            python -u scripts/admission_ledger.py --families "$FAMILY" --difficulties "$DIFFICULTY" \
+              --gate-base "$BASE" --governed --out-dir "$RUNNER_TEMP/shard"
+          elif [ "$SMOKE" = "true" ]; then
+            python -u scripts/admission_ledger.py --families "$FAMILY" --difficulties "$DIFFICULTY" \
+              --gate-base "$BASE" --min-seeds-per-layout 4 --out-dir "$RUNNER_TEMP/shard"
+          else
+            python -u scripts/admission_ledger.py --families "$FAMILY" --difficulties "$DIFFICULTY" \
+              --gate-base "$BASE" --out-dir "$RUNNER_TEMP/shard"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: ledger-${{ matrix.shard.id }}
@@ -557,24 +813,57 @@ jobs:
           retention-days: 14
       # After the upload, so the record survives; failing here lets "Re-run failed jobs"
       # retry exactly this cell (and then the merge) instead of the whole grid.
-      - name: The cell certified without raising
+      - name: The cell certified without raising, from a clean tree at the run's commit, under the pins
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
         run: |
           python - <<'EOF'
           import json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
           path = os.path.join(os.environ["RUNNER_TEMP"], "shard", "admission_ledger.json")
-          row = json.load(open(path))["results"][0]
+          shard = json.load(open(path))
+          prov, row = shard["provenance"], shard["results"][0]
+          problems = []
           if row["error"]:
-              sys.exit(f"{row['family']} @ {row['difficulty']} raised: {row['error']}")
+              problems.append(f"{row['family']} @ {row['difficulty']} raised: {row['error']}")
+          if (prov.get("git") or {}).get("dirty") is not False:
+              problems.append(f"dirty: {(prov.get('git') or {}).get('dirty')!r}")
+          if (prov.get("git") or {}).get("commit") != os.environ["GITHUB_SHA"]:
+              problems.append(f"commit {(prov.get('git') or {}).get('commit')} is not {os.environ['GITHUB_SHA']}")
+          if (prov.get("gate") or {}).get("gate_base") != int(os.environ["BASE"]):
+              problems.append(f"drawn at base {(prov.get('gate') or {}).get('gate_base')}, not {os.environ['BASE']}")
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          if (prov.get("numerics") or {}).get("env") != pins:
+              problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
           print(row["family"], row["difficulty"], row["status"])
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step ledger-shard --base "$BASE" \
+            --branch "$GITHUB_REF_NAME" --artifact "$RUNNER_TEMP/shard/admission_ledger.json"
 
   merge-ledger:
     needs: [plan, ledger]
-    if: ${{ !cancelled() && needs.ledger.result == 'success' }}
+    # With from_run the cells are skipped here and their shards come from that run instead.
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      contains(fromJSON('["both", "ledger"]'), needs.plan.outputs.mode) &&
+      (needs.ledger.result == 'success' ||
+      (inputs.from_run != '' && needs.ledger.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -595,14 +884,64 @@ jobs:
         with:
           pattern: ledger-*
           path: ${{ runner.temp }}/shards
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      # scripts/merge_ledger_shards.py, not the script that draws: one base (the dispatch's),
+      # each row's gate_seed its cell's, written where the base says (admission/ at an
+      # attempt's ledger base, results/admission_fix/replicates/<base>/ at a replicate base).
       - name: Merge the ledger
-        run: python scripts/admission_ledger.py --merge-shards "$RUNNER_TEMP/shards" --out-dir admission
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          OUT: ${{ needs.plan.outputs.ledger_out }}
+          CELLS: ${{ needs.plan.outputs.ledger_cells }}
+        run: |
+          # shellcheck disable=SC2086  # CELLS is a space-separated list of family:difficulty
+          python scripts/merge_ledger_shards.py "$RUNNER_TEMP/shards" --expect-base "$BASE" \
+            --out-dir "$OUT" ${CELLS:+--cells $CELLS}
+      # The ledger's counterpart of the other drawing jobs' commit gates. The merge already
+      # requires every shard to carry one numerics block (pins and numpy's targets), so the
+      # merged ledger's is every shard's; this holds it to the pins and numpy's report to
+      # ["X86_V3"]: a misspelt NPY_ENABLE_CPU_FEATURES enables no numpy target, silently,
+      # and shards that all ran so would agree with each other. Every shard's command line is
+      # then held to the argument table once C* is frozen, which a from_run merge needs,
+      # since its shards' own gates ran in that other run.
+      - name: Certified under the pins, numpy held to X86_V3
+        env:
+          OUT: ${{ needs.plan.outputs.ledger_out }}
+        run: |
+          python - <<'EOF'
+          import json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
+          prov = json.load(open(os.path.join(os.environ["OUT"], "admission_ledger.json")))["provenance"]
+          problems = []
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          if (prov.get("numerics") or {}).get("env") != pins:
+              problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not committing: " + "; ".join(problems))
+          print("certified under the pins; numpy's targets", dispatch)
+          EOF
+      - name: Every shard's command line is its row of the argument table
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+        run: |
+          find "$RUNNER_TEMP/shards" -name admission_ledger.json -print0 | sort -z |
+            xargs -0 -r -n1 python scripts/frozen_source.py check-argv --step ledger-shard \
+              --base "$BASE" --branch "$GITHUB_REF_NAME" --artifact
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          FILES: admission/admission_ledger.json admission/ADMISSION_LEDGER.md
-          WHAT: the admission ledger
+          SOURCE_RUN_URL: ${{ needs.plan.outputs.source_run_url }}
+          SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
+          FILES: >-
+            ${{ needs.plan.outputs.ledger_out }}/admission_ledger.json
+            ${{ needs.plan.outputs.ledger_out }}/ADMISSION_LEDGER.md
+          WHAT: the admission ledger at gate base ${{ needs.plan.outputs.base }}
         run: bash .github/workflows/regenerate-commit.sh
 
   replicated:
@@ -645,13 +984,33 @@ jobs:
           if [ "${#trimmed[@]}" -eq 0 ]; then echo "no detectors given"; exit 1; fi
           python -u scripts/replicate_leaderboard.py --replicate-id "$ID" \
             --detectors "${trimmed[@]}" --out-dir "$RUNNER_TEMP/rescore"
+          # A re-score draws detector values as the other drawing jobs do, so it is held to
+          # the same gate before it is uploaded: no detector raised, a clean tree at the
+          # run's commit, the pins, and numpy's own report of its targets. Its command line
+          # has no row in the argument table (the re-score is not a step-(5) artifact).
           python - <<'EOF'
           import json, os, sys
+          from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
+
           path = os.path.join(os.environ["RUNNER_TEMP"], "rescore", f"replicate_{int(os.environ['ID']):03d}.json")
           rep = json.load(open(path))
+          prov = rep.get("provenance") or {}
+          git = prov.get("git") or {}
           errors = {n: r["error"] for n, r in rep["results"].items() if "error" in r}
-          if errors:
-              sys.exit(f"not merging: {errors}")
+          problems = [f"errors: {errors}"] if errors else []
+          if git.get("dirty") is not False:
+              problems.append(f"dirty: {git.get('dirty')!r}")
+          if git.get("commit") != os.environ["GITHUB_SHA"]:
+              problems.append(f"commit {git.get('commit')} is not {os.environ['GITHUB_SHA']}")
+          pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
+          if (prov.get("numerics") or {}).get("env") != pins:
+              problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
+          if problems:
+              sys.exit("not merging: " + "; ".join(problems))
           print(len(rep["results"]), "detectors re-scored")
           EOF
       - uses: actions/upload-artifact@v7
@@ -776,12 +1135,16 @@ jobs:
         uses: ./.github/actions/calibration-cache
         with:
           expect: ${{ needs.calibrate.outputs.key }}
+      # A dry run (step 4a, dryrun/ branches only) may ask for fewer rollout seeds.
       - name: Score 30 detectors on 33 families, with the per-cell sidecar
         timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
+        env:
+          N_SEEDS: ${{ needs.plan.outputs.n_seeds }}
         run: |
           python -u scripts/v5_leaderboard_and_transfer.py \
             --out "$RUNNER_TEMP/board/v5_leaderboard.json" \
-            --cells-out "$RUNNER_TEMP/board/v5_leaderboard_cells.json"
+            --cells-out "$RUNNER_TEMP/board/v5_leaderboard_cells.json" \
+            ${N_SEEDS:+--n-seeds "$N_SEEDS"}
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
@@ -808,12 +1171,22 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if cells.get("provenance") != prov:
               problems.append("the cells sidecar is not this board's")
           if problems:
               sys.exit("not merging: " + "; ".join(problems))
           print(len(board["results"]), "detectors,", board["families"], "families")
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
+            --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
 
   redraw-draw:
     needs: [plan, calibrate]
@@ -825,7 +1198,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        replicate: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        # 0..19, or 0..N-1 on a dry run (dryrun n-replicates=N).
+        replicate: ${{ fromJSON(needs.plan.outputs.replicates) }}
     name: redraw ${{ matrix.replicate }}
     steps:
       - uses: actions/checkout@v7
@@ -848,7 +1222,10 @@ jobs:
         timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
         env:
           ID: ${{ matrix.replicate }}
-        run: python -u scripts/replicate_leaderboard.py --replicate-id "$ID" --out-dir "$RUNNER_TEMP/redraw"
+          N_SEEDS: ${{ needs.plan.outputs.n_seeds }}
+        run: |
+          python -u scripts/replicate_leaderboard.py --replicate-id "$ID" --out-dir "$RUNNER_TEMP/redraw" \
+            ${N_SEEDS:+--n-seeds "$N_SEEDS"}
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
@@ -882,10 +1259,20 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if problems:
               sys.exit("not merging: " + "; ".join(problems))
           print(len(rep["results"]), "detectors drawn at", rep.get("layout_seed"), rep.get("seed_base"))
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step draw --branch "$GITHUB_REF_NAME" \
+            --artifact "$RUNNER_TEMP/redraw/$(printf 'replicate_%03d.json' "$ID")"
 
   merge-redraw:
     needs: [plan, redraw-board, redraw-draw]
@@ -931,14 +1318,16 @@ jobs:
           run-id: ${{ inputs.from_run || github.run_id }}
           github-token: ${{ github.token }}
       - name: Exactly the 20 draws and the board
+        env:
+          REPLICATES: ${{ needs.plan.outputs.replicates }}
         run: |
           python - <<'EOF'
-          import os, sys
+          import json, os, sys
           from pathlib import Path
           tmp = os.environ["RUNNER_TEMP"]
           draws = sorted(p.name for p in Path(tmp, "redraw").iterdir())
           board = sorted(p.name for p in Path(tmp, "board").iterdir())
-          want_draws = [f"replicate_{i:03d}.json" for i in range(20)]
+          want_draws = [f"replicate_{i:03d}.json" for i in json.loads(os.environ["REPLICATES"])]
           want_board = ["v5_leaderboard.json", "v5_leaderboard_cells.json"]
           problems = []
           if draws != want_draws:
@@ -959,11 +1348,24 @@ jobs:
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
           MISMATCH: ${{ inputs.board_mismatch_allowed }}
+          REPLICATES: ${{ needs.plan.outputs.replicates }}
         run: |
+          n=$(python -c 'import json, os; print(len(json.loads(os.environ["REPLICATES"])))')
           python scripts/check_redraw.py --from-dir "$RUNNER_TEMP/redraw" \
             --board "$RUNNER_TEMP/board/v5_leaderboard.json" \
             --board-cells "$RUNNER_TEMP/board/v5_leaderboard_cells.json" \
-            --expect-commit "$SOURCE_SHA" --max-board-mismatch "$MISMATCH"
+            --expect-commit "$SOURCE_SHA" --max-board-mismatch "$MISMATCH" --n-replicates "$n"
+      # The board jobs' and draw jobs' own gates hold each command line to the argument
+      # table once C* is frozen; a from_run merge's ran in that other run, so they are
+      # repeated here, as merge-ledger does for its shards (output paths set aside; passes,
+      # saying so, before C* and on a dryrun/ branch).
+      - name: The board's and every draw's command line is its row of the argument table
+        run: |
+          python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
+            --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
+          find "$RUNNER_TEMP/redraw" -name 'replicate_*.json' -print0 | sort -z |
+            xargs -0 -r -n1 python scripts/frozen_source.py check-argv --step draw \
+              --branch "$GITHUB_REF_NAME" --artifact
       - name: Replace the draws and the board, then re-aggregate
         run: |
           rm -f results/replication/replicate_*.json
@@ -1052,6 +1454,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if art.get("published_design") is not True:
               problems.append(f"published_design is {art.get('published_design')!r}")
           if art.get("n_trials") != 5:
@@ -1073,6 +1479,12 @@ jobs:
               sys.exit("not committing: " + "; ".join(problems))
           print(len(rows), "rows,", art["n_trials"], "trials")
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step transfer --branch "$GITHUB_REF_NAME" \
+            --artifact leaderboard/cross_family_transfer_v5.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -1168,6 +1580,10 @@ jobs:
           pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}
           if (prov.get("numerics") or {}).get("env") != pins:
               problems.append(f"numerics {(prov.get('numerics') or {}).get('env')} are not {pins}")
+          # numpy's own report: a misspelt NPY_ENABLE_CPU_FEATURES enables nothing, silently.
+          dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
+          if dispatch != ["X86_V3"]:
+              problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if "transfer" not in art:
               problems.append("no transfer block (the Space's transfer panel reads it)")
           if not open("docs/figures/sign_randomization_impact.md", encoding="utf-8").read().strip():
@@ -1176,6 +1592,12 @@ jobs:
               sys.exit("not committing: " + "; ".join(problems))
           print("published design,", len(design.get("families_measured", [])), "families")
           EOF
+          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # be its row of the argument table, output paths set aside
+          # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
+          # dry run draws at settings no governed draw uses), this says so and passes.
+          python scripts/frozen_source.py check-argv --step sign-randomization \
+            --branch "$GITHUB_REF_NAME" --artifact docs/figures/sign_randomization_impact.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -1183,3 +1605,115 @@ jobs:
           FILES: docs/figures/sign_randomization_impact.json docs/figures/sign_randomization_impact.md
           WHAT: the sign-randomization measurement
         run: bash .github/workflows/regenerate-commit.sh
+
+  numerics-check:
+    # AT-NUM (docs/ADMISSION_FIX_PREREG.md, section 3.3): the same probe on 16 hosted runners
+    # at once, under the workflow's pins, so that the jobs land on CPUs of both classes
+    # (with and without AVX-512) and both vendors. No calibration cache is restored: each
+    # job starts from an empty one (a directory that does not exist yet) and derives its
+    # calibrations cold, so the manifests compare derivations, not one restored tarball.
+    # Commits nothing; each job uploads its row and its manifest.
+    needs: plan
+    if: ${{ needs.plan.result == 'success' && needs.plan.outputs.mode == 'numerics-check' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    name: numerics-check ${{ matrix.replica }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      # The probe refuses a cache directory that already holds entries; the repository's
+      # default one must not exist either, since nothing restored it. --at-num is what
+      # lets the probe draw its paired runs at AT-NUM's calibration-pool seeds
+      # (30_000_000 + k, k = 0..15, and no more); run anywhere else it refuses them. If
+      # the probe raises, it still writes a row with the error and this job's CPU, so the
+      # summary can name the kind of runner that failed.
+      - name: Derive cold and probe
+        timeout-minutes: 130
+        env:
+          RHOB_CALIB_CACHE_DIR: ${{ runner.temp }}/calibration-cold
+          REPLICA: ${{ matrix.replica }}
+        run: |
+          if [ -e .rhob_cache ] || [ -e "$RHOB_CALIB_CACHE_DIR" ]; then
+            echo "::error::a calibration cache exists before the cold derivation"; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/numerics-check"
+          python -u scripts/admission_fix/numerics_probe.py probe --at-num --replica "$REPLICA" \
+            --manifest "$RUNNER_TEMP/numerics-check/calibration_manifest.txt" \
+            --out "$RUNNER_TEMP/numerics-check/row_${REPLICA}.json"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: numerics-check-${{ matrix.replica }}
+          path: ${{ runner.temp }}/numerics-check/
+          if-no-files-found: error
+          retention-days: 90
+
+  numerics-check-summary:
+    # The pass rule over the jobs' rows. PASS and FAIL are this job's success and failure.
+    # A run whose jobs lack a CPU kind the rule needs is DISPATCH AGAIN: a warning, not a
+    # failure, and not a pass. Fewer results than jobs (a job that failed or was lost)
+    # fails as INCOMPLETE, naming each replica without a result and, where its probe
+    # wrote a failure row, its CPU and error, for "Re-run failed jobs". A job that fails
+    # the same way again is not infrastructure (docs/ADMISSION_FIX_PREREG.md, section 8,
+    # failure rule (a)) but a finding about that kind of CPU or the code.
+    needs: [plan, numerics-check]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.mode == 'numerics-check' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      verdict: ${{ steps.rule.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ needs.plan.outputs.python }}
+      - name: Install
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+          python scripts/check_ci_lock.py --installed
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: numerics-check-*
+          path: ${{ runner.temp }}/numerics-check
+      - name: AT-NUM's pass rule
+        id: rule
+        run: |
+          set +e
+          python scripts/admission_fix/numerics_probe.py summarize "$RUNNER_TEMP/numerics-check" \
+            --expect-jobs 16 > "$RUNNER_TEMP/at-num.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/at-num.txt"
+          verdict=$(sed -n 's/^AT-NUM: //p' "$RUNNER_TEMP/at-num.txt")
+          echo "verdict=${verdict:-none}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### AT-NUM: ${verdict:-no verdict}"
+            echo '```'
+            cat "$RUNNER_TEMP/at-num.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) exit 0 ;;
+            3) echo "::warning::AT-NUM: DISPATCH AGAIN (a required CPU kind is missing): not a failure, not a pass"; exit 0 ;;
+            *) echo "::error::AT-NUM: ${verdict:-the summary did not finish} (exit $code)"; exit 1 ;;
+          esac

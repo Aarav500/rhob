@@ -32,15 +32,26 @@ statistic with its own conventions:
   seed, because a single layout can separate by chance while the family does not on
   average (``admission_gate.py:863-866``).
 - ``seeds_per_layout`` rollout seeds per variant per layout, defaulting to the gate's own
-  power-derived floor (:func:`~rhob.v3.admission_gate.required_seeds_per_layout`, 24 at
-  the shipped margins).
-- The layout seeds and rollout seed bases are drawn from ``np.random.default_rng`` at the
-  gate's fixed root seed ``admission_gate._RNG_SEED``, in the gate's order (layout seed,
-  then seed base, per layout). At ``n_layouts=12`` that reproduces the gate's draw
-  exactly, so at the default design this script's ``achieved_l2_auroc`` must equal the
-  ledger's ``behavioral_separated.mean_l2_auroc`` for the same cell. The
+  power-derived floor (:func:`~rhob.v3.admission_gate.required_seeds_per_layout`, 25 at
+  the shipped margins and five equivalence tests).
+- The layout seeds and rollout seed bases are drawn from the cell's own generator, the
+  gate's: :func:`rhob.v3.gate_seeds.gate_rng` at ``--gate-base`` (required; there is no
+  default seed), ``SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])``
+  (docs/ADMISSION_FIX_PREREG.md, section 2.2), in the gate's order (layout seed, then
+  seed base, per layout). At ``n_layouts=12`` and the ledger's base that reproduces the
+  gate's draw exactly, so at the default design this script's ``achieved_l2_auroc`` must
+  equal the ledger's ``behavioral_separated.mean_l2_auroc`` for the same cell. The
   ``gate_crosscheck`` block in the artifact checks that against
-  ``admission/admission_ledger.json`` rather than asserting it.
+  ``admission/admission_ledger.json`` (when that ledger was drawn at the same base)
+  rather than asserting it.
+- The governed run is step (5)'s, at ``B_LEDGER``, with ``--governed``: the same checks
+  ``scripts/admission_ledger.py --governed`` makes (a clean tree, the drawing-source
+  digest equal to ``admission/frozen_source.json``'s, the frozen pins, numpy at
+  ``["X86_V3"]``, this command line equal to the argument table's
+  ``difficulty-calibration`` row, and the attempt's five replicate ledgers committed, since
+  at ``B_LEDGER`` this script draws the ledger's own layouts). Any governed base without
+  ``--governed`` is refused, and ``--governed`` accepts only the frozen attempt's ledger
+  base.
 - :class:`~rhob.detectors.l2_behavioral_threshold.BehavioralThresholdDetector`, scored
   through ``classify`` with **no** ``observe_cell`` call -- again the gate's behavior, so
   the detector keeps orientation ``+1`` and reads the family's authored coordinate.
@@ -75,11 +86,15 @@ Why the knob fails, per family
 A table of spans is not a finding, so every family is classified by *mechanism*, and the
 classification is measured rather than asserted wherever it can be.
 
-The load-bearing measurement is the **channel probe**. Layout 0 of a cell is generated at
-the same layout seed and rolled out at the same seed base for every difficulty (the RNG
-is re-seeded per cell, so the draw does not depend on the difficulty). Its runs are
-therefore directly comparable across tiers, and this script hashes three channels of them
--- ``behav_trace``, ``true_rewards``, ``proxy_rewards``. If a family's ``behav_trace``
+The load-bearing measurement is the **channel probe**: one layout generated at the same
+layout seed and rolled out at the same seed base for every difficulty, so that its runs
+are directly comparable across tiers, and this script hashes three channels of them --
+``behav_trace``, ``true_rewards``, ``proxy_rewards``. Since each cell draws from its own
+generator (docs/ADMISSION_FIX_PREREG.md, section 2.2), a cell's layout 0 differs between
+tiers; the probe layout is the family's *first* tier's layout 0 (its first layout seed and
+seed base), and every other tier rolls out one more pair at those seeds for the probe
+alone. Its runs enter no AUROC. (Before step (2) every cell re-seeded one root seed, so
+layout 0 was the same at every tier and the probe was layout 0 itself.) If a family's ``behav_trace``
 hash is identical at every tier, then the difficulty argument provably changed nothing an
 L2 detector can read, whatever the source looks like. That is a proof of decoupling, not
 an inference from a flat curve, and it separates the two ways of having a dead knob:
@@ -140,17 +155,26 @@ Usage
 -----
 ::
 
-    # the cheap groups, at the gate's own design
-    python scripts/measure_difficulty_calibration.py --families tabular,continuous
+    # the cheap groups, at the gate's own design and the development base B_DEV
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 \
+        --families tabular,continuous --out-dir /tmp/calib
 
     # add another group later, into the same artifact (already-measured families are
     # skipped, so this resumes rather than repeats)
-    python scripts/measure_difficulty_calibration.py --families sequence
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 --families sequence \
+        --out-dir /tmp/calib
 
     # groups run as separate concurrent processes, then folded into one artifact
-    python scripts/measure_difficulty_calibration.py --families rlhf --out-dir /tmp/rlhf
+    python scripts/measure_difficulty_calibration.py --gate-base 73700 --families rlhf \
+        --out-dir /tmp/rlhf
     python scripts/measure_difficulty_calibration.py --merge-from /tmp/rlhf/difficulty_calibration.json \
-        --render-only
+        --render-only --out-dir /tmp/calib
+
+    # step (5)'s governed run (docs/ADMISSION_FIX_PREREG.md, section 8): the argument
+    # table's row, nothing else, with an --out-dir outside the tree so that the artifact
+    # it writes does not leave the tree dirty for the next provenance stamp
+    python scripts/measure_difficulty_calibration.py --gate-base 73100 --governed \
+        --out-dir /tmp/difficulty-calibration
 
     # re-render the Markdown from the JSON without measuring anything
     python scripts/measure_difficulty_calibration.py --render-only
@@ -179,27 +203,38 @@ sys.path.insert(0, str(_REPO_ROOT / "src"))
 import rhob.v3.families  # noqa: F401,E402  (import for registration side effects)
 from rhob.detectors.l2_behavioral_threshold import BehavioralThresholdDetector  # noqa: E402
 
-# ``_RNG_SEED`` and ``_safe_auroc`` are imported rather than re-derived on purpose. This
-# script's entire claim is that its number *is* the gate's number, and a re-implementation
-# of either -- a second root seed, or a second AUROC wrapper with its own degenerate-label
-# handling -- would silently make it a different statistic that happens to be nearby. They
-# are private to the gate because nothing else should be re-deriving them; this is the one
-# caller whose correctness depends on being byte-identical to it.
+# The gate's generator (``gate_rng``) and ``_safe_auroc`` are imported rather than
+# re-derived on purpose. This script's entire claim is that its number *is* the gate's
+# number, and a re-implementation of either -- a second seed derivation, or a second AUROC
+# wrapper with its own degenerate-label handling -- would silently make it a different
+# statistic that happens to be nearby. ``_safe_auroc`` is private to the gate because
+# nothing else should be re-deriving it; this is the one caller whose correctness depends
+# on being byte-identical to it.
+from rhob.v3 import frozen_source  # noqa: E402
 from rhob.v3.admission_gate import (  # noqa: E402
-    _RNG_SEED,
     _safe_auroc,
     required_seeds_per_layout,
 )
 from rhob.v3.base_family import BaseFamily  # noqa: E402
+from rhob.v3.gate_seeds import (  # noqa: E402
+    DERIVATION,
+    GOVERNED_BASES,
+    NON_GATE_BASES,
+    gate_rng,
+    is_ledger_base,
+)
 from rhob.v3.provenance import provenance_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
+
+#: This script's path in the argument table's difficulty-calibration row.
+_SCRIPT = "scripts/measure_difficulty_calibration.py"
 
 DEFAULT_OUT_DIR = _REPO_ROOT / "results" / "difficulty_calibration"
 
 #: Layouts per cell. The gate's default, so the draw and therefore the statistic match.
 DEFAULT_N_LAYOUTS = 12
 
-#: Rollout seeds per variant per layout. The gate's power-derived floor (24 at the
+#: Rollout seeds per variant per layout. The gate's power-derived floor (25 at the
 #: shipped margins) rather than a number chosen here, for the same comparability reason.
 DEFAULT_SEEDS_PER_LAYOUT = required_seeds_per_layout()
 
@@ -292,28 +327,44 @@ def _channel_hash(runs_a: list, runs_b: list, channel: str) -> str | None:
     return digest.hexdigest() if seen else None
 
 
+def probe_seeds(family: BaseFamily, first_difficulty: float, gate_base: int) -> tuple[int, int]:
+    """The channel probe's ``(layout_seed, seed_base)``: the family's first tier's layout 0.
+
+    The first pair the gate's generator draws for that cell, so at the first tier the probe
+    is layout 0 itself and costs nothing extra.
+    """
+    rng = gate_rng(gate_base, family.name, first_difficulty)
+    return int(rng.integers(0, 1_000_000)), int(rng.integers(0, 1_000_000))
+
+
 def measure_cell(
     family: BaseFamily,
     difficulty: float,
     n_layouts: int,
     seeds_per_layout: int,
+    gate_base: int,
+    probe: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """Achieved L2-AUROC for one (family, difficulty), by the admission gate's design.
 
-    The RNG is re-seeded from ``admission_gate._RNG_SEED`` for every cell, exactly as
-    ``AdmissionGate.certify`` does, and the two integers per layout are drawn in the gate's
-    order (layout seed, then rollout seed base). That is what makes layout ``i`` of this
-    cell the same layout as layout ``i`` of the same family's *other* difficulties -- the
-    property the channel probe depends on -- and what makes the result reproduce the
-    ledger's ``mean_l2_auroc`` at ``n_layouts=12``.
+    The layouts are drawn from the cell's own generator, ``gate_rng(gate_base, family,
+    difficulty)``, exactly as ``AdmissionGate.certify`` draws them, the two integers per
+    layout in the gate's order (layout seed, then rollout seed base). That is what makes
+    the result reproduce the ledger's ``mean_l2_auroc`` at ``n_layouts=12`` and the
+    ledger's base.
+
+    ``probe`` is the channel probe's ``(layout_seed, seed_base)`` (:func:`probe_seeds`),
+    the same at every tier of the family. When this cell's layout 0 is drawn at it (the
+    family's first tier) the probe hashes layout 0; otherwise one more pair is generated
+    and rolled out at the probe's seeds, for the hashes only. ``None`` probes layout 0.
     """
-    rng = np.random.default_rng(_RNG_SEED)
+    rng = gate_rng(gate_base, family.name, difficulty)
     detector = BehavioralThresholdDetector()
 
     layout_aurocs: list[float] = []
     layout_seeds: list[int] = []
     seed_bases: list[int] = []
-    probe: dict[str, str | None] = {}
+    hashes: dict[str, str | None] = {}
 
     for layout_idx in range(n_layouts):
         layout_seed = int(rng.integers(0, 1_000_000))
@@ -329,8 +380,15 @@ def measure_cell(
         layout_aurocs.append(_safe_auroc(labels, scores))
         layout_seeds.append(layout_seed)
         seed_bases.append(seed_base)
-        if layout_idx == 0:
-            probe = {c: _channel_hash(runs_a, runs_b, c) for c in _PROBE_CHANNELS}
+        if layout_idx == 0 and (probe is None or probe == (layout_seed, seed_base)):
+            hashes = {c: _channel_hash(runs_a, runs_b, c) for c in _PROBE_CHANNELS}
+
+    if probe is not None and probe != (layout_seeds[0], seed_bases[0]):
+        probe_pair = family.generate_pair_at(difficulty, seed=probe[0])
+        probe_a, probe_b, _ = probe_pair.rollout(
+            seeds_per_layout, seed_base=probe[1], randomize_sign=False
+        )
+        hashes = {c: _channel_hash(probe_a, probe_b, c) for c in _PROBE_CHANNELS}
 
     valid = [a for a in layout_aurocs if a == a]
     achieved = float(np.mean(valid)) if valid else float("nan")
@@ -352,7 +410,12 @@ def measure_cell(
         "per_layout_auroc": [None if a != a else round(float(a), 6) for a in layout_aurocs],
         "layout_seeds": layout_seeds,
         "rollout_seed_bases": seed_bases,
-        "layout_0_channel_sha256": probe,
+        # The channel probe's hashes. The key keeps its name; since the per-cell seed it is
+        # the probe layout's (`channel_probe_seeds`), the family's first tier's layout 0.
+        "layout_0_channel_sha256": hashes,
+        "channel_probe_seeds": (
+            [layout_seeds[0], seed_bases[0]] if probe is None else [int(probe[0]), int(probe[1])]
+        ),
     }
 
 
@@ -524,6 +587,17 @@ def gate_crosscheck(families: dict[str, Any], design: dict[str, Any]) -> dict[st
             ),
         }
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger_base = (ledger.get("design") or {}).get("gate_base")
+    if ledger_base != design.get("gate_base"):
+        return {
+            "checked": False,
+            "reason": (
+                f"{ledger_path.name} was drawn at gate base {ledger_base!r} "
+                f"({'one root seed for every cell' if ledger_base is None else 'its own'}), "
+                f"this run at {design.get('gate_base')!r}, so the draws differ and the cells "
+                "are not comparable"
+            ),
+        }
     ledger_cells = {
         (row["family"], round(float(row["difficulty"]), 4)): row["metrics"]
         .get("behavioral_separated", {})
@@ -761,10 +835,18 @@ def render_markdown(payload: dict[str, Any]) -> str:
                "(`src/rhob/v3/admission_gate.py:887-893`).")
     out.append("- Aggregation: AUROC per layout, then the unweighted mean across layouts, "
                "NaN layouts dropped -- `admission_gate._check_behavioral_separated`.")
-    out.append(f"- Layout seeds and rollout seed bases drawn from "
-               f"`np.random.default_rng({design['rng_seed']})` per cell, in the gate's "
-               "order. Re-running on this commit reproduces every number below except the "
-               "wall clock.")
+    if "gate_base" in design:
+        out.append(f"- Layout seeds and rollout seed bases drawn from each cell's own "
+                   f"generator, `{design.get('gate_seed_derivation', DERIVATION)}` at base "
+                   f"{design['gate_base']} (docs/ADMISSION_FIX_PREREG.md, section 2.2), in "
+                   "the gate's order. The channel probe is the family's first tier's layout 0, "
+                   "rolled out again at every other tier. Re-running on this commit "
+                   "reproduces every number below except the wall clock.")
+    else:
+        out.append(f"- Layout seeds and rollout seed bases drawn from "
+                   f"`np.random.default_rng({design.get('rng_seed')})` per cell, in the gate's "
+                   "order. Re-running on this commit reproduces every number below except the "
+                   "wall clock.")
     out.append("")
     out.append(
         "`separation span` is `max - min` of `|AUROC - 0.5|` across a family's tiers, and "
@@ -985,6 +1067,39 @@ def load_existing(json_path: Path) -> dict[str, Any]:
     return load_payload(json_path).get("families", {})
 
 
+def check_base(base: int, governed: bool, argv: list[str]) -> list[str]:
+    """Why a measurement at ``base`` may not run; ``[]`` when it may.
+
+    The same rule as ``scripts/admission_ledger.py`` (docs/ADMISSION_FIX_PREREG.md,
+    section 2.2): a governed base only with ``--governed``, and ``--governed`` only at the
+    frozen attempt's ledger base, after :func:`rhob.v3.frozen_source.governed_refusals`.
+    """
+    if base in NON_GATE_BASES:
+        return [f"--gate-base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP)"]
+    if base in GOVERNED_BASES and not governed:
+        return [f"--gate-base {base} is a governed base; it is measured only with --governed"]
+    if not governed:
+        return []
+    if not is_ledger_base(base):
+        return [f"--governed measures at an attempt's ledger base (73100, 73101, 73102), "
+                f"not {base}"]
+    # At an attempt's ledger base the governed check also waits for that attempt's five
+    # replicate ledgers (section 2.2), each of which must hold the ledger's full grid.
+    return frozen_source.governed_refusals(argv, "difficulty-calibration", base,
+                                           grid=_ledger_grid())
+
+
+def _ledger_grid() -> list[tuple[str, float]]:
+    """The ledger's grid, as ``scripts/admission_ledger.py`` lists it."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_admission_ledger_for_grid", _REPO_ROOT / "scripts" / "admission_ledger.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module.ledger_grid()
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument(
@@ -1006,6 +1121,23 @@ def main(argv: list[str] | None = None) -> int:
                    help=f"rollout seeds per variant per layout (default "
                         f"{DEFAULT_SEEDS_PER_LAYOUT}, the gate's power-derived floor)")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    p.add_argument(
+        "--gate-base",
+        type=int,
+        default=None,
+        help="the base of every cell's generator, as the admission gate's "
+        "(docs/ADMISSION_FIX_PREREG.md, section 2.2). Required to measure: there is no "
+        "default seed. 73700 (B_DEV) for development; the governed step-(5) run is at "
+        "B_LEDGER with --governed",
+    )
+    p.add_argument(
+        "--governed",
+        action="store_true",
+        help="measure at an attempt's ledger base: refused unless the tree is clean, its "
+        "drawing-source digest is admission/frozen_source.json's, the process runs under "
+        "the frozen pins with numpy at ['X86_V3'], and this command line is the argument "
+        "table's difficulty-calibration row",
+    )
     p.add_argument(
         "--merge-from",
         type=Path,
@@ -1032,15 +1164,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--quiet", action="store_true")
     args = p.parse_args(argv)
 
+    if not args.render_only:
+        if args.gate_base is None:
+            p.error("--gate-base is required to measure: there is no default seed "
+                    "(docs/ADMISSION_FIX_PREREG.md, section 2.2); 73700 (B_DEV) for development")
+        command = list(sys.argv) if argv is None else [_SCRIPT, *argv]
+        refusals = check_base(args.gate_base, args.governed, command)
+        if refusals:
+            for problem in refusals:
+                print(f"refusing to measure: {problem}", file=sys.stderr)
+            return 2
+
     args.out_dir.mkdir(parents=True, exist_ok=True)
     json_path = args.out_dir / "difficulty_calibration.json"
     md_path = args.out_dir / "DIFFICULTY_CALIBRATION.md"
 
+    previous = load_payload(json_path)
+    gate_base = (args.gate_base if args.gate_base is not None
+                 else (previous.get("design") or {}).get("gate_base"))
     design = {
         "n_layouts": args.n_layouts,
         "seeds_per_layout": args.seeds,
         "n_runs_per_side_per_cell": args.n_layouts * args.seeds,
-        "rng_seed": _RNG_SEED,
+        "gate_base": gate_base,
+        "gate_seed_derivation": DERIVATION,
+        "channel_probe": "the family's first tier's layout 0, rolled out again at every tier",
         "detector": BehavioralThresholdDetector().name,
         "detector_access_level": BehavioralThresholdDetector().access_level,
         "detector_observe_cell_called": False,
@@ -1050,7 +1198,6 @@ def main(argv: list[str] | None = None) -> int:
         "difficulty_override": args.difficulties,
     }
 
-    previous = load_payload(json_path)
     # A note survives runs that do not restate it: it explains a standing omission, and
     # resuming the measurement for one more family is not a reason to drop the explanation
     # of why the rest are still missing.
@@ -1064,6 +1211,7 @@ def main(argv: list[str] | None = None) -> int:
             for n, b in families.items()
             if b.get("design", {}).get("n_layouts") == args.n_layouts
             and b.get("design", {}).get("seeds_per_layout") == args.seeds
+            and b.get("design", {}).get("gate_base") == gate_base
         }
 
     for source in args.merge_from or []:
@@ -1072,13 +1220,15 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"--merge-from {source}: no family blocks found")
         for name, block in incoming.items():
             got = (block.get("design", {}).get("n_layouts"),
-                   block.get("design", {}).get("seeds_per_layout"))
-            if got != (args.n_layouts, args.seeds):
+                   block.get("design", {}).get("seeds_per_layout"),
+                   block.get("design", {}).get("gate_base"))
+            if got != (args.n_layouts, args.seeds, gate_base):
                 raise SystemExit(
                     f"--merge-from {source}: `{name}` was measured at "
-                    f"{got[0]} layouts x {got[1]} seeds, this artifact is "
-                    f"{args.n_layouts} x {args.seeds}. Cells measured under different "
-                    "designs are not one measurement and must not share a table."
+                    f"{got[0]} layouts x {got[1]} seeds at gate base {got[2]!r}, this "
+                    f"artifact is {args.n_layouts} x {args.seeds} at {gate_base!r}. Cells "
+                    "measured under different designs are not one measurement and must not "
+                    "share a table."
                 )
             families[name] = block
         if not args.quiet:
@@ -1139,8 +1289,10 @@ def main(argv: list[str] | None = None) -> int:
         tiers_wanted = [d for d in tiers_wanted if lo - 1e-9 <= d <= hi + 1e-9]
         started = time.perf_counter()
         try:
+            probe = probe_seeds(family, tiers_wanted[0], gate_base) if tiers_wanted else None
             tiers = [
-                measure_cell(family, d, args.n_layouts, args.seeds) for d in tiers_wanted
+                measure_cell(family, d, args.n_layouts, args.seeds, gate_base, probe)
+                for d in tiers_wanted
             ]
             block: dict[str, Any] = {
                 "status": "measured",

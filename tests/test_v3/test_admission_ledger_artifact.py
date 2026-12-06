@@ -27,7 +27,8 @@ _LEDGER = Path(__file__).resolve().parents[2] / "admission" / "admission_ledger.
 @pytest.fixture(scope="module")
 def ledger() -> dict:
     assert _LEDGER.exists(), (
-        f"{_LEDGER} is missing; regenerate it with `python scripts/admission_ledger.py`"
+        f"{_LEDGER} is missing; regenerate it with regenerate.yml's ledger mode, which runs "
+        "`scripts/admission_ledger.py --gate-base B` one cell per job"
     )
     return json.loads(_LEDGER.read_text(encoding="utf-8"))
 

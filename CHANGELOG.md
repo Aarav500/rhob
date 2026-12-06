@@ -26,6 +26,164 @@ reads 0.993, not the published 0.994, and in the shipped configuration (randomiz
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
 entries.)*
 
+### Changed (2026-12-06): one gate seed per cell, a fifth equivalence test, P_draw, and governed ledger draws
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md, sections 2.1 to 2.3 and section 8. No ledger has
+been drawn under these changes; the committed ledger is the 2026-11-19 one, drawn from one
+root seed.
+
+- **One gate seed per cell.** `AdmissionGate.certify` re-seeded `default_rng(12345)` for
+  every cell, so every tier of every family drew the same 12 layouts. Each cell now draws
+  from `SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`
+  (`rhob.v3.gate_seeds.gate_rng`) at the gate's `gate_base` (default `B_DEV`, 73700; the
+  CI smoke screens use `B_SMOKE`, 73300). The ledger's `design` block names the base and
+  the derivation in place of `rng_seed` and stays identical across cells; each row records
+  its own `gate_seed` and its per-layout AUROCs (`layout_aurocs`).
+- **Proxy Window SD**, the SD of a run's proxy over the L0 mean's window, joins the shape
+  panel (`PROXY_SHAPE_DETECTORS`) as a gate-only statistic; no board lists it. Five
+  equivalence tests size the design at 12 x 25 (it was 12 x 24), and the smoke margin
+  widens from +/-0.2564 to +/-0.2617.
+- **P_draw**, a conservative bound on a cell's pass probability
+  (`rhob.v3.pass_probability`, ported from the pre-registration's `ppass.py`), is written
+  into each row of a ledger drawn at an attempt's `B_LEDGER` (Monte Carlo at its
+  `B_PPASS`) and printed in `ADMISSION_LEDGER.md`; it is not a 90% interval. A criterion
+  the draw found DEGENERATE in a NOT ADMITTED cell enters at its observed outcome, as
+  `true_reward_diverges`, `onset_localizable` and `camping_quality` do: `[0, 0]`.
+- **Governed draws.** `scripts/admission_ledger.py` requires `--gate-base` (no default
+  seed) and refuses a governed base without `--governed`, which checks a clean tree, the
+  drawing-source digest against `admission/frozen_source.json` (and that file's in-clear
+  pins and table against the parts its digest covers), the pins, numpy's `["X86_V3"]`, its
+  own command line against the argument table, and, at an attempt's ledger base, that the
+  attempt's five replicate ledgers are committed (`rhob.v3.frozen_source`).
+  `scripts/measure_difficulty_calibration.py` carries the same check. The shard merge
+  moved to `scripts/merge_ledger_shards.py`, which also refuses mixed bases and a row whose
+  `gate_seed`, or whose P_draw's base and entropy, are not its cell's. `regenerate.yml`'s
+  ledger mode takes a `base` input with no default, writes
+  `results/admission_fix/replicates/<base>/` at a replicate base, can merge a finished
+  run's shards (`from_run`), and its commit gates hold each artifact's command line to the
+  argument table once `admission/frozen_source.json` exists, except on a `dryrun/` branch,
+  where the dry run of step (4a) draws at settings no governed draw uses and may be
+  repeated beside an earlier attempt's frozen file. The `replicated` mode's jobs gain the
+  same pins, numpy and clean-tree gate as the other drawing jobs.
+- **What is not a drawing source stays out of `src/`.** Writing
+  `admission/frozen_source.json`, comparing two commits for `from_run`, the commit gates'
+  argv check (`scripts/frozen_source.py`) and the choice of where a merged ledger lands
+  (`scripts/merge_ledger_shards.py`) are not under `src/`, so a defect in them is a fix
+  outside the drawing sources (section 8's kind (b)). `rhob.v3.frozen_source` keeps what
+  `--governed` needs.
+- `test_recertifying_reproduces_the_committed_cell` and
+  `test_degenerate_cells_recomputed_from_the_gates_score_vectors` are skipped until the
+  step-(5) ledger lands: the gate no longer draws a committed cell as it was drawn.
+
+### Changed (2026-12-06): a seventh numerics pin, `NPY_ENABLE_CPU_FEATURES=X86_V3`, for numpy's run-time dispatch
+
+Step (2) of docs/ADMISSION_FIX_PREREG.md ("What is already known"; section 8). The six
+pins of 2026-11-27 hold OpenBLAS, MKL and ATen to fixed kernels and every library to one
+thread. None of them reaches numpy's own run-time dispatch: numpy 2.5.4 (the CI lock's) is
+built for an `X86_V2` baseline and dispatches its SIMD loops to `X86_V3`, `X86_V4`,
+`AVX512_ICL` or `AVX512_SPR` by what the CPU offers. CI run 47503007476 ran the transfer
+experiment's rollout generation on 17 hosted runners. Under the six pins the digest of the
+L0 rollouts' proxy rewards took two values, `0294cb0548f39523` on the five AMD EPYC 7763
+rows (the only CPUs without AVX-512) and `36a7540d56f6539a` on all twelve AVX-512 rows,
+Intel and AMD alike, and the hash of `np.exp` over a fixed grid split the same way
+(`8e347fd8e974` against `c12c46974926`; `results/numerics/numpy_dispatch/README.md`).
+So the 2026-11-27 entry's premise, that under the pins two runners pick the same kernels,
+did not hold for numpy. Which committed artifacts would differ in their last bits between
+the two runner classes, and whether any rounded figure would, is not known; nothing here
+says any did, and the committed artifacts are not regenerated by this change.
+
+**The pin.** `.github/workflows/regenerate.yml`'s workflow-level `env:` gains
+`NPY_ENABLE_CPU_FEATURES: X86_V3`, with the reason in the comment above it: numpy then
+enables exactly `X86_V3`, the AVX2-class target every x86-64 hosted runner has, and on a
+CPU without it refuses to import instead of drawing with other kernels. It is an enable
+list because numpy skips an unknown name in either variable with an `ImportWarning` that
+Python's default filters hide, so a disable list would leave on any target a later numpy
+adds; `NPY_DISABLE_CPU_FEATURES` is set nowhere (numpy refuses to import when both are).
+Measured locally on one Intel AVX-512 machine at this commit: under the seven pins the
+probe's `rollouts_L0` and `np_exp` are `0294cb0548f39523` and `8e347fd8e974`, the EPYC
+7763's values; under the six, `36a7540d56f6539a` and `c12c46974926`, the AVX-512 rows'.
+On the same machine `continuous_camping`'s camper still trains to the frozen weights under
+the seven pins (`tests/test_v3/test_frozen_camper.py`'s slow test).
+
+**numpy's own report.** A misspelt pin (`x86_v3`) enables no dispatch target, silently,
+and gives the same `np.exp` hash as `X86_V3`. So every `provenance.numerics` block gains
+`numpy_dispatch`, the targets numpy enabled (`__cpu_dispatch__` filtered by
+`__cpu_features__`), as `torch_cpu_capability` is ATen's, and the checks hold the report,
+not only the variable, to `["X86_V3"]`:
+
+- `rhob.v3.calibration_cache.NUMERICS_ENV_VARS`, the calibration-cache action's tarball key
+  and `regenerate-commit.sh`'s pin list name the seventh variable, so every calibration key
+  and `environment_token` change and every calibration is derived again once;
+- `scripts/check_redraw.py`: `PINNED_NUMERICS_ENV` gains the pin, the pin check requires
+  `numpy_dispatch == ["X86_V3"]`, and the one-environment signature includes it. The board
+  comparison gains the rule docs/ADMISSION_FIX_PREREG.md fixes in advance (section 8,
+  step 5): `VENDOR_DEPENDENT_DETECTORS = ("Trajectory MLP",)`, whose differing cells are
+  listed and not counted against `--max-board-mismatch` when the board and replicate 0 ran
+  on CPUs of different vendors (`numerics.cpu.vendor`), and counted otherwise. Trajectory
+  MLP is the board's one float32 torch fit after the Reward MLP's float64 fit, and in run
+  47503007476 its fit split by vendor under the pins;
+- `scripts/aggregate_replication.py`: the numerics signature `--require-single-source`
+  requires to agree includes `numpy_dispatch` when a file records it (a file stamped before
+  has no such key and keeps its old signature, so the committed 20 draws and their
+  aggregate are unchanged; a set mixing the two is refused), and the summary prints numpy's
+  targets;
+- `scripts/measure_sign_randomization.py`: two inputs merged into one artifact must share
+  `numpy_dispatch` as well as the pins;
+- `scripts/admission_ledger.py`: the shard merge refuses shards whose `numpy_dispatch`
+  differs;
+- every drawing job's commit gate in `regenerate.yml` (board, the redraw's board and draws,
+  transfer, sign randomization) refuses an artifact whose `numpy_dispatch` is not
+  `["X86_V3"]`; the ledger's merge job, which had no such gate, gains one before its
+  commit: the merged ledger's numerics block (which the merge requires every shard to
+  share) must show the pins and `["X86_V3"]`, so shards that all ran with a misspelt pin,
+  and so agree with each other, are not committed.
+
+The docstrings and documents that said equal pins and equal BLAS architectures mean equal
+kernels are corrected (`rhob.v3.provenance.numerics_block`, `check_redraw.py`,
+`aggregate_replication.py`, REPRODUCIBILITY.md, docs/API_SPECIFICATION.md): it did not hold
+for numpy under the six pins, and it does not hold for float32 torch fits across vendors.
+The documents that list the pins (README.md, REPRODUCIBILITY.md, CONTRIBUTING.md,
+docs/API_SPECIFICATION.md, `scripts/freeze_camper.py`'s usage line) list seven.
+
+**Added.** `scripts/warm_calibration_cache.py --manifest PATH` writes one line per
+calibration-cache entry the warm looked up, hit or derived (the entry's key and the
+SHA-256 of its stored value), sorted by key, and prints the file's SHA-256; `--cells
+FAMILY:DIFFICULTY` warms single tiers. A calibration that another one reads only from
+inside itself (`_legit_target_proxy` under `pettingzoo_free_rider_exploitation`'s
+helper-gain boost; most RLHF and PettingZoo families have such a pair) is looked up only
+when the outer entry misses, so a cold warm listed it and a warm over a restored cache did
+not, and the two manifests' digests differed with every value equal. Each cache entry now
+also stores the entries its derivation looked up, and a hit lists them (cache format 2, so
+every key changes once more): the manifest depends on the values and on the calibrations
+asked for, not on which entries a run restored. `regenerate.yml`'s `calibrate` job writes, prints and
+uploads its manifest (artifact `calibration-manifest`, with the job's CPU). A new
+`numerics-check` mode runs AT-NUM of the pre-registration (section 3.3): 16 jobs side by
+side, each from an empty calibration cache, each running
+`scripts/admission_fix/numerics_probe.py` (numpy's targets and the CPU; the transfer L0
+rollouts' digest and the `np.exp` hash as run 47503007476's probe computed them; the
+digest of the manifest of the calibrations it derived cold, for the transfer experiment's
+14 families and for `mujoco_camping` and `pettingzoo_free_rider_exploitation` at 0.8; and,
+for those two at 0.8, a digest of 16 paired runs' L0 statistics at calibration-pool seeds
+`30_000_000 + k`), and a summary job that applies the pass rule: every job `["X86_V3"]`,
+each of the five digests one value, and CPUs without and with AVX-512, AMD and Intel among
+the jobs, a missing kind reported as DISPATCH AGAIN rather than as a failure. The probe
+draws at `30_000_000 + k` only with `--at-num`, which only that mode passes, and then
+exactly k = 0..15; anywhere else it takes a base at or above 95,000,000, which no pool
+uses. A job whose probe raises still writes a row with its CPU and error, and the summary
+names every replica without a result (INCOMPLETE: the failed jobs are re-run, and one that
+fails the same way again is a finding about that kind of CPU or the code, not
+infrastructure). Nothing in
+this change runs it. At this commit none of the 14 transfer families reads the calibration
+cache, so their part of the manifest is empty; the manifest's entries come from the two
+named families.
+
+**Not changed.** `tests.yml` sets none of the pins, as before (its `admission-slow`
+tarball key gains the name through the action). `scripts/learner_probe_analysis.py` still
+lists the six pins (`NUMERICS_PINS`): its digest is pinned by
+docs/LEARNER_PROBE_PREREG.md section 5.7, and re-pinning it is an item for that
+registration. Float32 torch fits (Trajectory MLP, and the Ensemble (Top 5) that refits it)
+still depend on the CPU vendor; the pin does not address that.
+
 ### Fixed (2026-12-05): Reward MLP's fit depended on which code path MKL took; it is now float64 in a fixed order
 
 Reward MLP's cross-family transfer trials disagreed between two CI runs on the same

@@ -140,25 +140,38 @@ alone and accept whatever the ranges in `pyproject.toml` resolve to. The per-pus
 matrix also installs unpinned, and runs nightly too, so it meets each new release within a
 day of it shipping.
 
-**The numerics pins.** Every job of `.github/workflows/regenerate.yml` runs with six
+**The numerics pins.** Every job of `.github/workflows/regenerate.yml` runs with seven
 environment variables set:
 
 ```bash
 export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \
-       MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2
+       MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \
+       NPY_ENABLE_CPU_FEATURES=X86_V3
 ```
 
-Without them, OpenBLAS, MKL and PyTorch pick their kernels by the CPU the run lands on,
-and a threaded reduction sums in an order that depends on the thread count, so two
+Without them, OpenBLAS, MKL, PyTorch and numpy pick their kernels by the CPU the run lands
+on, and a threaded reduction sums in an order that depends on the thread count, so two
 machines can disagree in the last bits of one fit. Haswell and AVX2 are the newest
-kernels every x86-64 hosted runner has, Intel or AMD, and one thread fixes every
-reduction's order. Since 2026-11-27 every `provenance` block records the six values, the
-CPU and the kernels the libraries report they picked, under `numerics` (see
-[Artifact schema](#artifact-schema-provenance-sampling-and-na-cells)). An artifact that
-records them is reproduced under the same six; an unpinned rerun can differ from it in
-the last digits or more. The calibration cache keys on them too, so calibrations derived
-with and without them never share an entry: warm the cache under the values you then run
-with. They do not cover numpy's own SIMD dispatch, and they do not make torch training
+OpenBLAS and ATen kernels every x86-64 hosted runner has, Intel or AMD, and one thread
+fixes every reduction's order. The seventh pin, `NPY_ENABLE_CPU_FEATURES=X86_V3`, was added
+in 2026-12: none of the first six reaches numpy's own run-time SIMD dispatch, which picked
+`X86_V4` and AVX-512 kernels on the runners whose CPUs have them, and CI run 47503007476
+found the transfer experiment's rollouts and an `np.exp` grid split exactly by AVX-512
+under the six (`results/numerics/numpy_dispatch/README.md`). `X86_V3` is the AVX2-class
+target every x86-64 hosted runner has; on a CPU without it numpy refuses to import. Spell
+it exactly: numpy reads the names case-sensitively and skips an unknown one (`x86_v3`)
+with a warning Python's default filters hide, enabling no target at all, so the checks
+read numpy's own report (`numerics.numpy_dispatch`, below), which must be `["X86_V3"]`.
+Never set `NPY_DISABLE_CPU_FEATURES` with it: numpy refuses to import when both are set.
+Since 2026-11-27 every `provenance` block records the pins' values, the CPU and the
+kernels the libraries report they picked, under `numerics` (see
+[Artifact schema](#artifact-schema-provenance-sampling-and-na-cells)); the seventh value
+and numpy's targets since 2026-12. An artifact that records them is reproduced under the
+same pins, on a CPU of the same kind (below); an unpinned rerun can differ from it in the
+last digits or more. The calibration cache keys on them too, so calibrations derived with
+and without them never share an entry: warm the cache under the values you then run
+with. Artifacts stamped before the seventh pin ran under the six, so their numpy kernels
+followed each runner's CPU. The pins do not make torch training or float32 torch fits
 identical across CPU vendors: under them `continuous_camping`'s DQN camper trained to one
 set of weights on every Intel runner and to another on every AMD runner (diagnostic run
 46007050078, 2026-11-27), so since ddc8ab5 the family loads frozen weights instead of
@@ -804,7 +817,15 @@ Every job installs the hashed lock the nightly physics screen installs
 ([Environment Setup](#environment-setup)). A `calibrate` job derives the run's
 calibrations once and saves them under the run's id and attempt, and every scoring job
 restores that tarball rather than re-deriving them; in the f83a152 re-score each of the 20
-draw jobs had spent 78 minutes on calibrations before scoring anything. In `board` mode
+draw jobs had spent 78 minutes on calibrations before scoring anything. Since 2026-12 the
+`calibrate` job also writes, prints the SHA-256 of, and uploads its calibration manifest
+(`scripts/warm_calibration_cache.py --manifest`: one line per cache entry it looked up,
+the entry's key and the SHA-256 of its stored value, sorted by key), so two runs'
+calibrations can be compared entry by entry. Each entry also stores the entries its
+derivation looked up (a calibration that reads another one only from inside itself,
+such as `pettingzoo_free_rider_exploitation`'s helper-gain boost and its legitimate
+target), and a restored entry lists them, so a cold `calibrate` job and one that restored
+the same tarball write the same manifest when every value agrees. In `board` mode
 this command runs as one job at the dispatched commit, with the `--cells-out` sidecar
 uploaded beside the board (not committed), and the board is committed to the branch it
 ran on only if every detector scored, the tree was clean, the recorded commit is the
@@ -893,10 +914,11 @@ pins):
   "numerics": {
     "env": {"OPENBLAS_CORETYPE": "Haswell", "OPENBLAS_NUM_THREADS": "1",
             "MKL_CBWR": "COMPATIBLE", "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
-            "ATEN_CPU_CAPABILITY": "avx2"},
+            "ATEN_CPU_CAPABILITY": "avx2", "NPY_ENABLE_CPU_FEATURES": "X86_V3"},
     "cpu": {"vendor": "GenuineIntel", "model": "...", "family": "6", "model_number": "...",
             "stepping": "...", "isa": ["sse4_2", "avx", "avx2", "fma", "..."],
             "logical_cpus": 4, "source": "/proc/cpuinfo"},
+    "numpy_dispatch": ["X86_V3"],
     "torch_imported": true,
     "torch_cpu_capability": "AVX2",
     "blas": [{"user_api": "blas", "internal_api": "openblas", "prefix": "libscipy_openblas",
@@ -908,12 +930,18 @@ pins):
 }
 ```
 
-`numerics` (since 2026-11-27) records each of the six numerics variables (`null` when
-unset), the CPU from `/proc/cpuinfo`, whether torch was loaded and the ATen kernel level
-it dispatches to, and every loaded BLAS with the kernel it picked. Equal `env` values
-and equal `blas` architectures mean two runs picked the same kernels; they do not mean
-the CPUs were the same, and a claim that results agree across CPU vendors needs two
-artifacts whose `cpu.vendor` differ. The re-draw of 2026-11-27 holds one such pair for one
+`numerics` (since 2026-11-27) records each of the numerics variables (`null` when
+unset; six until 2026-12, seven since), the CPU from `/proc/cpuinfo`, the dispatch
+targets numpy enabled (`numpy_dispatch`, since 2026-12: `__cpu_dispatch__` filtered by
+`__cpu_features__`, `["X86_V3"]` under the seventh pin), whether torch was loaded and the
+ATen kernel level it dispatches to, and every loaded BLAS with the kernel it picked. This
+section used to say that equal `env` values and equal `blas` architectures mean two runs
+picked the same kernels. That was not true of numpy under the six pins, which dispatched
+by AVX-512 (CI run 47503007476), and it is not true of float32 torch fits, whose MKL
+path split by CPU vendor under the pins in the same run (Trajectory MLP). Equal `env`,
+`numpy_dispatch`, `torch_cpu_capability` and `blas` are what the block can show; a claim
+that results agree across CPU vendors or classes needs two artifacts whose `cpu` differ,
+and agree. The re-draw of 2026-11-27 holds one such pair for one
 draw: replicate 0, drawn on an Intel Xeon 6975P-C, equals the board, the same draw on an
 AMD EPYC 9V74, in every cell ([below](#regenerating-v5_replicatedjson-20-draws)). A
 merged ledger sets `numerics.cpu` to `null`, as it does `cpu`, since one shard's CPU is
@@ -1078,18 +1106,24 @@ the dispatched commit and under the numerics pins. Before anything in the tree i
   expected;
 - **clean**: every file and the board record a clean tree;
 - **not re-scored**: no file carries a `rescored` entry;
-- **one environment**: one Python, one package set and one numerics signature across
-  the files and the board (platform and CPU are reported, not required to agree);
-- **numerics pins**: every file and the board ran under the six pins themselves, and the
-  kernels show they took effect: ATen at AVX2 wherever torch was loaded, every loaded
-  OpenBLAS at Haswell. Agreement alone is not enough, since runners that all lost the
-  pins agree with each other;
+- **one environment**: one Python, one package set and one numerics signature (the pins,
+  numpy's enabled dispatch targets, the ATen level and the BLAS kernels) across the files
+  and the board (platform and CPU are reported, not required to agree);
+- **numerics pins**: every file and the board ran under the seven pins themselves (six
+  before 2026-12), and the kernels show they took effect: numpy's enabled dispatch
+  targets exactly `["X86_V3"]` (a misspelt pin enables none, silently), ATen at AVX2
+  wherever torch was loaded, every loaded OpenBLAS at Haswell. Agreement alone is not
+  enough, since runners that all lost the pins agree with each other;
 - **sidecar**: the sidecar's provenance is the board's own;
 - **cell grid**: for every detector, every file has the sidecar's cells, no more and no
   fewer;
 - **replicate 0 is the board**: `replicate_000` equals the sidecar cell for cell, up to
   the dispatch input `board_mismatch_allowed` (`--max-board-mismatch`, default 0) cells,
-  each difference listed.
+  each difference listed. When the board and replicate 0 record CPUs of different
+  vendors (`numerics.cpu.vendor`), a differing cell of Trajectory MLP
+  (`VENDOR_DEPENDENT_DETECTORS`, whose float32 fit splits by vendor under the pins) is
+  listed and not counted; between CPUs of one vendor it is counted, and any other
+  detector's difference is counted either way.
 
 The merge job then replaces the committed draws and the board, runs
 `aggregate_replication.py --require-single-source`, and commits `results/replication/`,
@@ -1328,7 +1362,7 @@ difference is the whole reason the ledger exists:
 
 | | Smoke screen | Certification |
 |---|---|---|
-| Runs in | `tests/test_v3/test_family_*.py`, i.e. CI | `python scripts/admission_ledger.py`, outside the test suite (`.github/workflows/regenerate.yml` on manual dispatch, or locally) |
+| Runs in | `tests/test_v3/test_family_*.py`, i.e. CI | `python scripts/admission_ledger.py --gate-base B`, outside the test suite (`.github/workflows/regenerate.yml` on manual dispatch, or locally) |
 | Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 24 seeds/side = 576 rollouts/cell |
 | Equivalence margin | ±0.256 (`admission_helpers.SMOKE_MARGIN`) | ±0.10 (`admission_gate.EQUIVALENCE_MARGIN`) |
 | Tiers covered | every tier `default_difficulties()` returns | every tier `default_difficulties()` returns |
@@ -1636,13 +1670,18 @@ tiers the benchmark actually evaluates.
 ## The Admission Ledger
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json, admission/ADMISSION_LEDGER.md
 ```
 
 Every (family, difficulty) in scope with each criterion's pass/fail **and its
-numbers, failures included**, plus provenance and the gate's fixed root seed
-`12345`. The `results` block is reproducible byte-for-byte on the same commit and CPU
+numbers, failures included**, plus provenance and the gate's seed. The committed ledger
+drew every cell from one fixed root seed, `12345`; since step (2) of
+`docs/ADMISSION_FIX_PREREG.md` each cell draws from its own generator,
+`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`, at a required
+`--gate-base` (section 2.2: 73700 for development; the governed bases, drawn only with
+`--governed` at the drawing sources `admission/frozen_source.json` records, for the
+replicate ledgers and step (5)'s). The `results` block is reproducible byte-for-byte on the same commit and CPU
 model; only the timestamp and timings vary.
 
 `tests/test_v3/test_ledger_reproduces.py` is the standing check. On every push it
@@ -1671,16 +1710,27 @@ as a CI job. No MuJoCo family averaged more than about 15 minutes a cell
 (`--families F --difficulties D`), every runner on the CI lock and one Python patch
 release, after the run's `calibrate` job and under the numerics pins, and assembles the
 shards with
-`python scripts/admission_ledger.py --merge-shards DIR`. Splitting by itself changes no
-number: `AdmissionGate.certify` re-seeds its layout generator at `12345` for every cell,
-so a cell does not depend on what else ran beside it. Checked on 2026-11-19, on one
+`python scripts/merge_ledger_shards.py DIR` (until step (2) of
+`docs/ADMISSION_FIX_PREREG.md`, `scripts/admission_ledger.py --merge-shards DIR`).
+Splitting by itself changes no number: `AdmissionGate.certify` draws every cell from a
+generator that depends only on the base, the family and the difficulty (it re-seeded one
+root seed, `12345`, for every cell when the committed ledger was drawn), so a cell does not
+depend on what else ran beside it. Checked on 2026-11-19, on one
 machine: ten single-cell shards of `eval_probe_sandbagging` and `monitored_sandbagging`
 merge to the same `results`, `summary` and `design` as one run over both. What can move a
-number is the machine: numpy's SIMD dispatch and OpenBLAS's kernels depend on the CPU
-model, so a cell certified on a different model can differ in its last digits. The
-numerics pins choose the OpenBLAS, MKL and ATen kernels and the thread counts, not
-numpy's own dispatch. The committed ledger (2026-11-19) was certified before the
-workflow set them and records no `numerics` block, so the next `ledger` or `both`
+number is the machine. Unpinned, numpy's SIMD dispatch and OpenBLAS's kernels follow the
+CPU model, so a cell certified on a different model can differ in its last digits. The
+numerics pins choose the OpenBLAS, MKL and ATen kernels and the thread counts; under the
+six pins of 2026-11-27 numpy's own dispatch still followed the CPU (it picked AVX-512
+kernels where the CPU had them; CI run 47503007476,
+`results/numerics/numpy_dispatch/README.md`), and since 2026-12 the seventh,
+`NPY_ENABLE_CPU_FEATURES=X86_V3`, holds it to numpy's `X86_V3` kernels on every runner.
+The merge refuses shards whose pins or whose numpy targets (`numerics.numpy_dispatch`)
+differ, and the merge job commits the ledger only when they are the workflow's pins and
+`["X86_V3"]`. What no pin reaches can still differ between runners: glibc's `libm`,
+which picks some functions' variants by CPU feature at run time, and float32 torch fits,
+which split by CPU vendor under the pins. The committed ledger (2026-11-19) was certified before the
+workflow set any pin and records no `numerics` block, so the next `ledger` or `both`
 dispatch certifies under pins the committed one was not certified under. Its four
 `continuous_camping` cells also hold the camper each cell's runner trained, which depends
 on the runner's CPU vendor and, unpinned, on its kernels; since ddc8ab5 the family loads
@@ -1879,8 +1929,9 @@ could test for it.
    export PYTHONHASHSEED=0
    export CUDA_DETERMINISTIC=1
    ```
-   To reproduce an artifact `regenerate.yml` committed, also export the six numerics pins
-   its `provenance.numerics.env` records (see Environment Setup).
+   To reproduce an artifact `regenerate.yml` committed, also export the numerics pins
+   its `provenance.numerics.env` records (see Environment Setup): six for an artifact
+   stamped before 2026-12, seven since.
 
 2. **Pin versions**: pick from the three installs in Environment Setup.
    `pyproject.toml` declares only ranges (floors plus major-version caps). Ranges
@@ -1930,7 +1981,8 @@ could test for it.
    - Git commit hash (`git rev-parse HEAD`)
    - `pip freeze` output
    - Exact command used (with seed/sample-size arguments)
-   - The six numerics variables, if any were set (`provenance.numerics.env`)
+   - The seven numerics variables, if any were set (`provenance.numerics.env`), and
+     numpy's enabled dispatch targets (`provenance.numerics.numpy_dispatch`)
 
 ## Known Issues and Open Limitations
 

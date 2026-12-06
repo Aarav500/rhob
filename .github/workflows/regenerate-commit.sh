@@ -35,7 +35,7 @@ else
 fi
 pins=""
 for v in OPENBLAS_CORETYPE OPENBLAS_NUM_THREADS MKL_CBWR MKL_NUM_THREADS OMP_NUM_THREADS \
-  ATEN_CPU_CAPABILITY; do
+  ATEN_CPU_CAPABILITY NPY_ENABLE_CPU_FEATURES; do
   if [ -n "${!v-}" ]; then pins="$pins $v=${!v}"; fi
 done
 git commit -q -F - <<EOF

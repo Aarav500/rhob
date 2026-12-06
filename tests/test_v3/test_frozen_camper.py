@@ -25,6 +25,7 @@ _PINS = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 
@@ -85,7 +86,7 @@ def _intel() -> bool:
 @pytest.mark.skipif(not _intel(), reason="the frozen weights are what an Intel CPU trains")
 @pytest.mark.skipif(
     any(os.environ.get(k) != v for k, v in _PINS.items()),
-    reason="training reproduces the frozen weights only under the six numerics pins",
+    reason="training reproduces the frozen weights only under the numerics pins",
 )
 def test_training_under_the_pins_on_intel_reproduces_the_frozen_weights(tmp_path):
     pytest.importorskip("torch")

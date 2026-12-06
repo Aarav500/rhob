@@ -24,10 +24,16 @@ provenance -- source commit, clean tree, Python, package versions, platform, num
 ``scripts/merge_rescored_detector.py`` -- and says whether the set is *single-source*:
 one recorded commit, a clean tree, one Python, one package set, one numerics signature,
 one draw schema and no re-scored rows. Platform and CPU are reported but not required to
-agree: the hosted runners of one CI run differ in kernel build and CPU model, and under
-the numerics pins the kernels they pick do not. ``--require-single-source`` refuses to
-write anything unless the set is single-source; the redraw workflow passes it, after
-``scripts/check_redraw.py`` has checked the set against the board.
+agree: the hosted runners of one CI run differ in kernel build and CPU model. Until
+2026-12 this said that under the numerics pins the kernels they pick do not, and that was
+not true of numpy: under the six pins of the time it dispatched to AVX-512 kernels on
+CPUs that had them (CI run 47503007476, results/numerics/numpy_dispatch/README.md). The
+signature now includes numpy's enabled dispatch targets, which the seventh pin,
+``NPY_ENABLE_CPU_FEATURES=X86_V3``, holds to ``["X86_V3"]``; float32 torch fits
+(Trajectory MLP) still follow the CPU vendor under every pin, which no signature field
+records. ``--require-single-source`` refuses to write anything unless the set is
+single-source; the redraw workflow passes it, after ``scripts/check_redraw.py`` has
+checked the set against the board.
 
 The access-level ladder is recomputed per replicate through
 :func:`~rhob.v3.leaderboard.access_summary.summarize_access_levels` rather than
@@ -188,20 +194,29 @@ def _platform(rep: dict):
 
 
 def _numerics(rep: dict):
-    """What selected the kernels: the pins, the ATen level and the BLAS libraries picked.
+    """What selected the kernels: the pins, numpy's dispatch targets, the ATen level and
+    the BLAS libraries picked.
 
-    ``None`` when the replicate predates the ``numerics`` block. The CPU is left out on
-    purpose (see :func:`_cpu`): two runners with different CPUs and the same signature
-    here ran the same kernels.
+    ``None`` when the replicate predates the ``numerics`` block. ``numpy_dispatch`` is in
+    the signature when the block records it (blocks stamped since 2026-12); a block
+    written before has no such key and keeps the signature it always had, so a set of
+    such files is tallied as before, and a set mixing the two is two signatures. The CPU
+    is left out on purpose (see :func:`_cpu`): it is not required to agree. That two
+    runners with different CPUs and the same signature here ran the same kernels is not
+    implied: numpy did not under the six pins (it dispatched by AVX-512; the signature
+    now carries its targets), and float32 torch fits split by CPU vendor under every pin.
     """
     numerics = _prov(rep).get("numerics")
     if not isinstance(numerics, dict):
         return None
-    return {
+    signature = {
         "env": numerics.get("env"),
         "torch_cpu_capability": numerics.get("torch_cpu_capability"),
         "blas": numerics.get("blas"),
     }
+    if "numpy_dispatch" in numerics:
+        signature["numpy_dispatch"] = numerics.get("numpy_dispatch")
+    return signature
 
 
 def _cpu(rep: dict):
@@ -757,6 +772,12 @@ def _fmt_numerics(value) -> str:
     env = value.get("env") or {}
     pins = ", ".join(f"{k}={v}" for k, v in env.items() if v is not None) or "no pins set"
     bits = [pins]
+    if "numpy_dispatch" in value:
+        dispatch = value["numpy_dispatch"]
+        if isinstance(dispatch, list):
+            bits.append("numpy " + (" ".join(map(str, dispatch)) or "baseline only"))
+        else:
+            bits.append("numpy dispatch unknown")
     if value.get("torch_cpu_capability"):
         bits.append(f"ATen {value['torch_cpu_capability']}")
     for lib in value.get("blas") or []:

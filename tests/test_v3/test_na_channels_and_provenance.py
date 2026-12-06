@@ -229,6 +229,7 @@ _CI_NUMERICS_PINS = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 
@@ -246,10 +247,69 @@ def test_provenance_records_the_numerics_pins_set_and_unset(monkeypatch):
     assert env["OPENBLAS_CORETYPE"] == "Haswell"
     assert env["OMP_NUM_THREADS"] == "1"
     assert [name for name, value in env.items() if value is None] == [
-        "OPENBLAS_NUM_THREADS", "MKL_CBWR", "MKL_NUM_THREADS", "ATEN_CPU_CAPABILITY"
+        "OPENBLAS_NUM_THREADS", "MKL_CBWR", "MKL_NUM_THREADS", "ATEN_CPU_CAPABILITY",
+        "NPY_ENABLE_CPU_FEATURES",
     ]
     # The cache hashes the string "unset"; provenance writes JSON null, as for packages.
     assert "unset" not in env.values()
+
+
+def _numpy_tables():
+    try:
+        from numpy._core import _multiarray_umath as umath  # noqa: PLC0415
+    except ImportError:  # numpy 1.x
+        from numpy.core import _multiarray_umath as umath  # noqa: PLC0415
+    return list(umath.__cpu_dispatch__), dict(umath.__cpu_features__)
+
+
+def test_provenance_records_the_dispatch_targets_numpy_enabled():
+    """``numpy_dispatch`` is ``__cpu_dispatch__`` filtered by ``__cpu_features__``, in
+    numpy's order, as ``torch_cpu_capability`` is ATen's level: what the checks hold to
+    ``["X86_V3"]`` under the seventh pin."""
+    dispatch, features = _numpy_tables()
+    block = json.loads(json.dumps(provenance_block()))["numerics"]
+    assert "numpy_dispatch" in block
+    assert block["numpy_dispatch"] == [t for t in dispatch if features.get(t)]
+    assert block["numpy_dispatch"] == provenance_module.numpy_dispatch()
+
+
+_DISPATCH_CHILD = (
+    "import json, warnings; warnings.simplefilter('ignore');"
+    "from rhob.v3.provenance import numpy_dispatch; print(json.dumps(numpy_dispatch()))"
+)
+
+
+def _dispatch_in_a_fresh_process(value):
+    """numpy reads its variables once, at import, so each form needs its own process."""
+    import os  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("NPY_ENABLE_CPU_FEATURES", "NPY_DISABLE_CPU_FEATURES")}
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(Path(provenance_module.__file__).resolve().parents[2])]
+        + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
+    )
+    if value is not None:
+        env["NPY_ENABLE_CPU_FEATURES"] = value
+    out = subprocess.run([sys.executable, "-c", _DISPATCH_CHILD], env=env,
+                         capture_output=True, text=True, timeout=120, check=True)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_the_seventh_pin_holds_numpy_to_x86_v3_and_a_misspelling_enables_nothing():
+    """The pin as CI sets it enables exactly ``X86_V3``; lower case, numpy skips the name
+    with a hidden ImportWarning and enables no target. Only the report tells them apart
+    (results/numerics/numpy_dispatch/README.md)."""
+    dispatch, features = _numpy_tables()
+    if "X86_V3" not in dispatch or not features.get("X86_V3"):
+        pytest.skip("this numpy has no X86_V3 dispatch target, or this CPU lacks it")
+    assert _dispatch_in_a_fresh_process("X86_V3") == ["X86_V3"]
+    assert _dispatch_in_a_fresh_process("x86_v3") == []
+    # Unpinned, every target the CPU offers, X86_V3 first, in numpy's order.
+    unpinned = _dispatch_in_a_fresh_process(None)
+    assert unpinned[:1] == ["X86_V3"]
+    assert unpinned == [t for t in dispatch if t in unpinned]
 
 
 def test_provenance_and_the_calibration_key_read_the_same_numerics_variables():

@@ -1,0 +1,426 @@
+"""``regenerate.yml``'s ledger mode, its base input, its dry run and its commit gates.
+
+docs/ADMISSION_FIX_PREREG.md, section 2.2 ("Who can draw at a governed base") and section 8
+step 2. The plan job's input check is run here as the workflow runs it (its inline script,
+extracted), in a scratch directory that holds whatever ``admission/frozen_source.json`` and
+replicate ledgers a case needs, so every refusal is exercised without a dispatch. The rest
+is read from the workflow as text (PyYAML is not in the locked environment).
+"""
+
+from __future__ import annotations
+
+import functools
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from rhob.v3 import frozen_source as fs
+
+ROOT = Path(__file__).resolve().parents[2]
+REGENERATE = ROOT / ".github" / "workflows" / "regenerate.yml"
+PINS = {"OPENBLAS_CORETYPE": "Haswell", "OPENBLAS_NUM_THREADS": "1", "MKL_CBWR": "COMPATIBLE",
+        "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "ATEN_CPU_CAPABILITY": "avx2",
+        "NPY_ENABLE_CPU_FEATURES": "X86_V3"}
+
+
+def _jobs(text: str) -> dict[str, list[str]]:
+    lines = text.splitlines()
+    jobs: dict[str, list[str]] = {}
+    current = None
+    for line in lines[lines.index("jobs:") + 1:]:
+        if line and not line.startswith(" "):
+            break
+        m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if m:
+            current = jobs.setdefault(m.group(1), [])
+        elif current is not None:
+            current.append(line)
+    return jobs
+
+
+def _inline_script(job: str, marker: str) -> str:
+    """The ``python - <<'EOF'`` script of ``job`` whose body contains ``marker``."""
+    lines = _jobs(REGENERATE.read_text(encoding="utf-8"))[job]
+    for start, line in enumerate(lines):
+        if line.strip() != "python - <<'EOF'":
+            continue
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "EOF")
+        body = lines[start + 1:end]
+        if any(marker in ln for ln in body):
+            indent = min(len(ln) - len(ln.lstrip()) for ln in body if ln.strip())
+            return "\n".join(ln[indent:] for ln in body) + "\n"
+    raise AssertionError(f"{job} has no inline script with {marker!r}")
+
+
+@functools.lru_cache(maxsize=1)
+def _grid() -> tuple[tuple[str, float], ...]:
+    """The grid as the workflow computes it, in a fresh process: other test modules
+    register mock families into this process's registry."""
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "admission_ledger.py"),
+                           "--list-cells"], capture_output=True, text=True, check=True,
+                          timeout=300, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    return tuple((c["family"], c["difficulty"]) for c in json.loads(proc.stdout))
+
+
+def _grid_size() -> int:
+    return len(_grid())
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                    "-c", "commit.gpgsign=false", *args], cwd=repo, check=True,
+                   capture_output=True, timeout=120)
+
+
+def _commit(repo: Path, message: str) -> None:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", message)
+
+
+def _tool():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_frozen_tool_plan",
+                                                  ROOT / "scripts" / "frozen_source.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _workdir(tmp_path: Path) -> Path:
+    """The plan's checkout: a repository holding what the frozen-file check reads (the
+    workflow, the cache action, the module with the argument table) and the scripts."""
+    work = tmp_path / "work"
+    if work.exists():
+        return work
+    work.mkdir()
+    (work / "scripts").symlink_to(ROOT / "scripts")
+    for rel in (fs.REGENERATE_WORKFLOW, fs.CACHE_ACTION, "src/rhob/v3/frozen_source.py"):
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        (work / rel).write_text((ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+    _git(tmp_path, "init", "-q", str(work))
+    _commit(work, "the run's commit")
+    return work
+
+
+def _replicate_ledger(where: Path, base: int, complete: bool = True) -> None:
+    """A replicate ledger as step (4b) commits it: the full grid at its base (one cell short
+    when not complete), with its rendering."""
+    where.mkdir(parents=True, exist_ok=True)
+    cells = _grid() if complete else _grid()[:-1]
+    (where / "admission_ledger.json").write_text(json.dumps({
+        "design": {"gate_base": base}, "summary": {"n_cells": len(cells)},
+        "results": [{"family": f, "difficulty": d} for f, d in cells]}))
+    (where / "ADMISSION_LEDGER.md").write_text("# RHOB Admission Ledger\n")
+
+
+def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str = "main",
+          dryrun: str = "", mismatch: str = "0", frozen: int | None = None,
+          edit_frozen=None, replicates: dict[int, bool] | None = None,
+          ) -> tuple[int, str, dict[str, str]]:
+    """Run the plan job's input check in a scratch repository; ``frozen`` is the attempt
+    of an ``admission/frozen_source.json`` written for its commit and committed after it,
+    ``edit_frozen`` a change made to that file's content before it is committed."""
+    work = _workdir(tmp_path)
+    if frozen is not None:
+        payload = _tool().frozen_payload("HEAD", frozen, work)
+        if edit_frozen is not None:
+            edit_frozen(payload)
+        (work / "admission").mkdir(exist_ok=True)
+        (work / fs.FROZEN_SOURCE).write_text(json.dumps(payload))
+        _commit(work, "freeze")
+    for rbase, complete in (replicates or {}).items():
+        _replicate_ledger(work / "results" / "admission_fix" / "replicates" / str(rbase), rbase,
+                          complete)
+    if replicates:
+        _commit(work, "the replicate ledgers")
+    out = tmp_path / "github_output"
+    out.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+    env.update(
+        MODE=mode, DETECTORS="", ALLOW="", ALLOW_FAMILIES="", KEEP="false", FROM_RUN="",
+        MISMATCH=mismatch, BASE=base, DRYRUN=dryrun, BRANCH=branch, GH_TOKEN="",
+        GITHUB_OUTPUT=str(out), GITHUB_SHA="c" * 40, GITHUB_REPOSITORY="o/r",
+        GITHUB_RUN_ID="1", PYTHONPATH=str(ROOT / "src"),
+    )
+    proc = subprocess.run([sys.executable, "-"], input=_inline_script("plan", "def fail(msg)"),
+                          text=True, capture_output=True, cwd=work, env=env, timeout=300)
+    outputs = dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
+    return proc.returncode, proc.stdout + proc.stderr, outputs
+
+
+CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: True}
+
+
+@pytest.mark.parametrize(("kwargs", "message"), [
+    ({}, "needs base, the gate base: there is no default seed"),
+    ({"mode": "both"}, "needs base"),
+    ({"base": "73700"}, "only at a governed base"),
+    ({"base": "12345"}, "only at a governed base"),
+    ({"base": "x"}, "base must be an integer"),
+    ({"base": "73200"}, "reserved for a Monte Carlo"),
+    ({"base": "73210", "branch": "dryrun/na-fixes"}, "reserved for a Monte Carlo"),
+    ({"base": "73001"}, "no admission/frozen_source.json at this commit"),
+    ({"base": "73011", "frozen": 1}, "attempt 2's"),
+    ({"base": "73001", "frozen": 2}, "attempt 1's"),
+    ({"base": "73100", "frozen": 1}, "its replicate ledger at 73001 is not committed"),
+    ({"base": "73100", "frozen": 1,
+      "replicates": {**CONFIRM_1, 73_005: False}}, "is not the complete replicate ledger at base 73005"),
+    ({"base": "73101", "frozen": 2, "replicates": CONFIRM_1},
+     "its replicate ledger at 73011 is not committed"),
+    ({"mode": "both", "base": "73001", "frozen": 1}, "drawn with artifacts=ledger"),
+    ({"mode": "board", "base": "73001"}, "base is read only by artifacts=ledger or both"),
+    ({"base": "73001", "branch": "dryrun/na-fixes"}, "a dry run (dryrun/ branch) draws at"),
+    ({"base": "73001", "dryrun": "smoke", "frozen": 1}, "accepted only on a branch"),
+    ({"mode": "redraw", "dryrun": "n-replicates=2"}, "accepted only on a branch"),
+    ({"mode": "redraw", "dryrun": "smoke", "branch": "dryrun/x"}, "read only by artifacts=ledger"),
+    ({"base": "73700", "dryrun": "n-seeds=1", "branch": "dryrun/x"}, "read only by artifacts=redraw"),
+    ({"base": "73700", "dryrun": "cells=nope:0.9", "branch": "dryrun/x"}, "not a cell of the grid"),
+    ({"base": "73700", "dryrun": "frobnicate", "branch": "dryrun/x"}, "is not one of"),
+    ({"mode": "redraw", "dryrun": "n-replicates=21", "branch": "dryrun/x"}, "must be 1..20"),
+    ({"mode": "redraw", "mismatch": "2", "frozen": 1}, "board_mismatch_allowed is 0 once"),
+    # The frozen file is checked against its own commit: its clear pins and table must be
+    # the ones its digest covers.
+    ({"base": "73001", "frozen": 1,
+      "edit_frozen": lambda d: d["numerics"].update(OMP_NUM_THREADS="4")},
+     "its numerics are not commit"),
+    ({"base": "73001", "frozen": 1, "edit_frozen": lambda d: d.update(digest="f" * 64)},
+     "its digest is not commit"),
+])
+def test_the_plan_refuses(tmp_path, kwargs, message):
+    code, log, _ = _plan(tmp_path, **kwargs)
+    assert code != 0, log
+    assert message in log, log
+
+
+def test_a_replicate_base_is_accepted_once_c_star_is_frozen(tmp_path):
+    code, log, out = _plan(tmp_path, base="73001", frozen=1)
+    assert code == 0, log
+    assert (out["base"], out["governed"], out["ledger_out"]) == (
+        "73001", "true", "results/admission_fix/replicates/73001")
+    assert len(json.loads(out["cells"])) == _grid_size() and out["ledger_cells"] == ""
+
+
+def test_an_attempts_ledger_base_waits_for_its_five_replicate_ledgers(tmp_path):
+    code, log, out = _plan(tmp_path, base="73100", frozen=1, replicates=CONFIRM_1)
+    assert code == 0, log
+    assert (out["base"], out["governed"], out["ledger_out"]) == ("73100", "true", "admission")
+
+
+def test_the_dry_run_on_a_dryrun_branch(tmp_path):
+    cells = "eval_probe_sandbagging:0.9,monitored_sandbagging:0.9"
+    code, log, out = _plan(tmp_path, base="73700", branch="dryrun/na-fixes",
+                           dryrun=f"smoke replicate-output cells={cells}")
+    assert code == 0, log
+    assert (out["base"], out["governed"], out["smoke"]) == ("73700", "false", "true")
+    assert out["ledger_out"] == "results/admission_fix/replicates/73700"
+    assert out["ledger_cells"] == "eval_probe_sandbagging:0.9 monitored_sandbagging:0.9"
+    assert [(c["family"], c["difficulty"]) for c in json.loads(out["cells"])] == [
+        ("eval_probe_sandbagging", 0.9), ("monitored_sandbagging", 0.9)]
+    code, log, out = _plan(tmp_path, mode="redraw", branch="dryrun/na-fixes",
+                           dryrun="n-seeds=1 n-replicates=2")
+    assert code == 0, log
+    assert (out["n_seeds"], json.loads(out["replicates"])) == ("1", [0, 1])
+    # Without the dry run the redraw is all 20 draws at the scripts' own design.
+    code, log, out = _plan(tmp_path, mode="redraw")
+    assert code == 0, log
+    assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
+
+
+@pytest.mark.parametrize("attempt", [1, 2])
+def test_a_repeated_dry_run_is_planned_beside_an_earlier_attempts_frozen_file(tmp_path, attempt):
+    """Section 8 (c): at attempt 2 or 3 the dry run (4a) is repeated at the new candidate,
+    and the earlier attempt's admission/frozen_source.json is replaced only after it, so the
+    dry run's plan must pass with that file in the tree (and the commit gates must not hold
+    its draws to the table: scripts/frozen_source.py check-argv, tested in
+    test_frozen_source.py)."""
+    code, log, out = _plan(tmp_path, base="73700", branch="dryrun/na-fixes", frozen=attempt,
+                           dryrun="smoke replicate-output cells=eval_probe_sandbagging:0.9")
+    assert code == 0, log
+    assert (out["governed"], out["smoke"]) == ("false", "true")
+    code, log, out = _plan(tmp_path, mode="redraw", branch="dryrun/na-fixes",
+                           dryrun="n-seeds=1 n-replicates=2")
+    assert code == 0, log
+    # Still no governed base on the dry run's branch.
+    code, log, _ = _plan(tmp_path, base="73001", branch="dryrun/na-fixes")
+    assert code != 0 and "a dry run (dryrun/ branch) draws at" in log, log
+
+
+# --- The drawing jobs' own gates, run as the workflow runs them ---------------------------------
+
+
+def _run_gate(job: str, marker: str, tmp_path: Path, env: dict[str, str]):
+    gate_env = {k: v for k, v in os.environ.items()
+                if k not in PINS and not k.startswith("GITHUB_")}
+    gate_env.update(PINS)
+    gate_env.update(PYTHONPATH=str(ROOT / "src"), RUNNER_TEMP=str(tmp_path),
+                    GITHUB_SHA="c" * 40, **env)
+    return subprocess.run([sys.executable, "-"], input=_inline_script(job, marker), text=True,
+                          capture_output=True, cwd=tmp_path, env=gate_env, timeout=120)
+
+
+def _shard(**changes) -> dict:
+    prov = {"git": {"commit": "c" * 40, "dirty": False}, "gate": {"gate_base": 73_001},
+            "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}}
+    row = {"family": "continuous_camping", "difficulty": 0.9, "status": "ADMITTED",
+           "error": None}
+    for path, value in changes.items():
+        *parents, leaf = path.split(".")
+        target = {"prov": prov, "row": row}[parents[0]]
+        for key in parents[1:]:
+            target = target[key]
+        target[leaf] = value
+    return {"provenance": prov, "results": [row]}
+
+
+@pytest.mark.parametrize(("changes", "refused"), [
+    ({}, None),
+    ({"prov.gate.gate_base": 73_700}, "drawn at base 73700, not 73001"),
+    ({"prov.gate.gate_base": None}, "drawn at base None, not 73001"),
+    ({"prov.git.commit": "d" * 40}, f"commit {'d' * 40} is not {'c' * 40}"),
+    ({"prov.git.dirty": True}, "dirty: True"),
+    ({"prov.git.dirty": None}, "dirty: None"),
+    ({"prov.numerics.env": {**PINS, "OMP_NUM_THREADS": "4"}}, "are not"),
+    ({"prov.numerics.numpy_dispatch": []}, "numpy dispatched to []"),
+    ({"prov.numerics.numpy_dispatch": ["X86_V3", "X86_V4"]}, "numpy dispatched to ['X86_V3', 'X86_V4']"),
+    ({"row.error": "RuntimeError: no simulator"}, "raised: RuntimeError: no simulator"),
+])
+def test_the_ledger_shards_own_gate(tmp_path, changes, refused):
+    """The ledger job's gate, after its upload: one cell from a clean tree at the run's
+    commit, at the dispatch's base, under the pins, numpy at ["X86_V3"]."""
+    (tmp_path / "shard").mkdir()
+    (tmp_path / "shard" / "admission_ledger.json").write_text(json.dumps(_shard(**changes)))
+    proc = _run_gate("ledger", "not merging", tmp_path, {"BASE": "73001"})
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not merging" in proc.stderr and refused in proc.stderr, proc.stderr
+
+
+@pytest.mark.parametrize(("changes", "refused"), [
+    ({}, None),
+    ({"git": {"commit": "d" * 40, "dirty": False}}, f"commit {'d' * 40} is not"),
+    ({"git": {"commit": "c" * 40, "dirty": True}}, "dirty: True"),
+    ({"numerics": {"env": {**PINS, "NPY_ENABLE_CPU_FEATURES": "x86_v3"},
+                   "numpy_dispatch": []}}, "are not"),
+    ({"numerics": {"env": dict(PINS), "numpy_dispatch": []}}, "numpy dispatched to []"),
+    ({"numerics": None}, "numpy dispatched to None"),
+])
+def test_the_replicated_modes_own_gate(tmp_path, changes, refused):
+    """A re-score draws detector values like the other drawing jobs, and is held to the same
+    gate before it is uploaded (it predates step 2 with an error check only)."""
+    prov = {"git": {"commit": "c" * 40, "dirty": False},
+            "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}, **changes}
+    (tmp_path / "rescore").mkdir()
+    (tmp_path / "rescore" / "replicate_003.json").write_text(json.dumps({
+        "provenance": prov, "results": {"Reward Threshold": {"mean_auroc": 0.5}}}))
+    proc = _run_gate("replicated", "detectors re-scored", tmp_path, {"ID": "3"})
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not merging" in proc.stderr and refused in proc.stderr, proc.stderr
+
+
+# --- The workflow's text ------------------------------------------------------------------------
+
+
+def _text() -> str:
+    return REGENERATE.read_text(encoding="utf-8")
+
+
+def test_the_base_input_has_no_default_and_the_dry_run_input_says_where_it_runs():
+    text = _text()
+    m = re.search(r"\n      base:\n        description: \"([^\"]*)\"\n        type: string\n"
+                  r"        default: \"\"\n", text)
+    assert m and "No default" in m.group(1)
+    m = re.search(r"\n      dryrun:\n        description: \"([^\"]*)\"", text)
+    assert m and m.group(1).startswith("dryrun/ branches only")
+
+
+def test_the_ledger_shard_runs_the_argument_tables_row_at_a_governed_base():
+    body = "\n".join(_jobs(_text())["ledger"])
+    flat = re.sub(r"\\\n\s*", "", body)
+    assert ('python -u scripts/admission_ledger.py --families "$FAMILY" --difficulties '
+            '"$DIFFICULTY" --gate-base "$BASE" --governed --out-dir "$RUNNER_TEMP/shard"') in flat
+    assert 'if [ "$GOVERNED" = "true" ]; then' in body
+    assert "inputs.from_run == ''" in body
+    # Its own gate: numpy, the pins, the base, and (once frozen) its command line.
+    assert 'if dispatch != ["X86_V3"]:' in body
+    assert "frozen_source.py check-argv --step ledger-shard" in flat
+
+
+def test_merge_ledger_runs_the_new_merge_at_the_dispatchs_base_and_commits_by_base():
+    body = "\n".join(_jobs(_text())["merge-ledger"])
+    flat = re.sub(r"\\\n\s*", "", body)
+    assert 'python scripts/merge_ledger_shards.py "$RUNNER_TEMP/shards" --expect-base "$BASE"' in flat
+    assert "--merge-shards" not in body
+    assert "run-id: ${{ inputs.from_run || github.run_id }}" in body
+    assert "${{ needs.plan.outputs.ledger_out }}/admission_ledger.json" in body
+    assert "SOURCE_RUN_URL: ${{ needs.plan.outputs.source_run_url }}" in body
+    assert "check-argv --step ledger-shard" in flat
+    assert body.index("merge_ledger_shards.py") < body.index("check-argv") < body.index(
+        "regenerate-commit.sh")
+
+
+def test_the_ledger_mode_queues_per_base():
+    text = _text()
+    group = text[text.index("concurrency:"):text.index("jobs:")]
+    assert '"ledger": "ledger"' in group
+    assert "inputs.artifacts == 'ledger' && format('-base-{0}', inputs.base)" in group
+
+
+def test_from_run_compares_every_drawing_source():
+    script = _inline_script("plan", "def fail(msg)")
+    assert '"scripts/frozen_source.py", "compare", head' in script
+    assert 'want = {f"ledger-{c[\'id\']}" for c in cell_ids}' in script
+    assert '"src", "requirements", "pyproject.toml", *drew' not in script
+
+
+@pytest.mark.parametrize(("job", "step"), [
+    ("board", "board"), ("redraw-board", "board"), ("redraw-draw", "draw"),
+    ("transfer", "transfer"), ("signrand", "sign-randomization"),
+    ("ledger", "ledger-shard"), ("merge-ledger", "ledger-shard"),
+    # A from_run merge's draw jobs ran their gates in that other run.
+    ("merge-redraw", "board"), ("merge-redraw", "draw"),
+])
+def test_every_drawing_jobs_gate_holds_its_command_line_to_the_table(job, step):
+    flat = re.sub(r"\\\n\s*", "", "\n".join(_jobs(_text())[job]))
+    assert f"python scripts/frozen_source.py check-argv --step {step}" in flat
+    # Every call names the run's branch, so that a dry run's (dryrun/) is not held to it.
+    calls = re.findall(r"frozen_source\.py check-argv[^\n]*", flat)
+    assert calls and all('--branch "$GITHUB_REF_NAME"' in call for call in calls), calls
+
+
+def test_merge_redraw_checks_command_lines_before_touching_the_tree():
+    body = "\n".join(_jobs(_text())["merge-redraw"])
+    assert (body.index("scripts/check_redraw.py") < body.index("check-argv --step board")
+            < body.index("rm -f results/replication/replicate_*.json"))
+
+
+def test_the_table_is_section_8s_and_the_workflow_runs_its_rows():
+    steps = [s for s, _ in fs.ARGUMENT_TABLE]
+    assert steps == ["ledger-shard", "board", "draw", "transfer", "sign-randomization",
+                     "difficulty-calibration"]
+    flat = re.sub(r"\\\n\s*", "", _text())
+    for step, command in fs.ARGUMENT_TABLE:
+        if step == "difficulty-calibration":
+            continue  # run locally (section 8), not by the workflow
+        literal = [t for t in command.split() if not t.startswith("<")]
+        # Every literal token of the row appears, in order, on one command line, with at
+        # most one token (a placeholder's value) between two of them.
+        pattern = r"\s+(?:\S+\s+)??".join(re.escape(t) for t in literal)
+        assert re.search(pattern, flat), (step, command)
+
+
+def test_the_header_no_longer_describes_one_root_seed():
+    header = _text()[:_text().index("on:\n")]
+    assert "123-cell grid" not in header
+    assert "re-seeds its layout generator for every cell" not in header
+    assert "its own\n# generator" in header or "its own generator" in header

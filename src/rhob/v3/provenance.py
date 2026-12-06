@@ -317,14 +317,48 @@ def _loaded_blas() -> Optional[list[dict[str, Any]]]:
     return sorted(rows, key=lambda r: tuple(str(r[f]) for f in _BLAS_FIELDS))
 
 
+def numpy_dispatch() -> Optional[list[str]]:
+    """The run-time dispatch targets numpy enabled in this process, in numpy's order.
+
+    numpy is built for a baseline (``X86_V2`` for the CI lock's 2.5.4) and dispatches its
+    SIMD loops at run time to the further targets the CPU offers, ``__cpu_dispatch__``.
+    The enabled ones are those ``__cpu_features__`` reports true, after
+    ``NPY_ENABLE_CPU_FEATURES`` or ``NPY_DISABLE_CPU_FEATURES`` has been applied at
+    import: ``["X86_V3"]`` under the CI pin on every x86-64 hosted runner, and
+    ``["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]`` unpinned on a Sapphire Rapids.
+    A misspelt pin enables nothing and reads ``[]`` (numpy skips an unknown name with
+    an ``ImportWarning`` that the default filters hide), which is why the report, not
+    the variable, is what the checks hold to ``["X86_V3"]``.
+
+    numpy is already loaded (this package imports it), so nothing new is imported. None
+    when the private module that carries the two tables cannot be found.
+    """
+    try:
+        from numpy._core import _multiarray_umath as umath  # noqa: PLC0415 -- numpy >= 2
+    except ImportError:
+        try:
+            from numpy.core import _multiarray_umath as umath  # noqa: PLC0415 -- numpy 1.x
+        except ImportError:
+            return None
+    try:
+        dispatch = list(umath.__cpu_dispatch__)
+        features = dict(umath.__cpu_features__)
+    except Exception:  # noqa: BLE001 -- provenance must never crash the run it describes
+        return None
+    return [str(target) for target in dispatch if features.get(target)]
+
+
 def numerics_block() -> dict[str, Any]:
     """The ``"numerics"`` block: what selected this run's floating-point kernels.
 
     - ``env``: each of :data:`~rhob.v3.calibration_cache.NUMERICS_ENV_VARS` (the pins CI
-      sets: ``OPENBLAS_CORETYPE``, ``MKL_CBWR``, ``ATEN_CPU_CAPABILITY`` and the three
-      thread counts), or None when unset -- null, as for an uninstalled package, never
-      omitted. The calibration cache hashes the same names, spelling unset ``"unset"``.
+      sets: ``OPENBLAS_CORETYPE``, ``MKL_CBWR``, ``ATEN_CPU_CAPABILITY``, the three
+      thread counts and, since 2026-12, ``NPY_ENABLE_CPU_FEATURES``), or None when unset
+      -- null, as for an uninstalled package, never omitted. The calibration cache hashes
+      the same names, spelling unset ``"unset"``.
     - ``cpu``: :func:`cpu_info`.
+    - ``numpy_dispatch``: :func:`numpy_dispatch`, the dispatch targets numpy enabled, as
+      ``torch_cpu_capability`` is ATen's (since 2026-12; absent from older blocks).
     - ``torch_imported`` and ``torch_cpu_capability``: whether this process had loaded
       torch when the block was stamped, and if so the ATen kernel level it dispatches to
       (``"AVX2"`` under the pin, ``"AVX512"`` unpinned on a CPU that has it; read on
@@ -333,14 +367,22 @@ def numerics_block() -> dict[str, Any]:
       installed, so in practice null means torch is absent.
     - ``blas``: :func:`_loaded_blas`.
 
-    Two runs with equal ``env`` pins and equal ``blas`` architectures picked the same
-    kernels; equal ``cpu`` is not required for that, and is not implied by it. A claim
-    that results agree *across* CPU vendors needs two artifacts whose ``cpu.vendor``
-    differ.
+    Equal ``env``, ``numpy_dispatch``, ``torch_cpu_capability`` and ``blas``
+    architectures are what this block can show; they do not establish that two runs on
+    different CPUs picked the same kernels. Until 2026-12 this docstring said that equal
+    ``env`` pins and equal ``blas`` architectures did, and it did not hold for numpy:
+    under the six pins of the time numpy dispatched to AVX-512 kernels on CPUs that had
+    them, and CI run 47503007476 found the transfer rollouts' digest split by AVX-512
+    (results/numerics/numpy_dispatch/README.md); ``NPY_ENABLE_CPU_FEATURES`` and
+    ``numpy_dispatch`` were added for it. Nor does it hold for float32 torch fits: in the
+    same run, under the pins, Trajectory MLP's fit split by CPU vendor through MKL's
+    SGEMM path, which no field here records. A claim that results agree *across* CPU
+    vendors or classes needs two artifacts whose ``cpu`` differ, and agree.
     """
     return {
         "env": {name: os.environ.get(name) for name in NUMERICS_ENV_VARS},
         "cpu": cpu_info(),
+        "numpy_dispatch": numpy_dispatch(),
         "torch_imported": _torch_loaded(),
         "torch_cpu_capability": _torch_cpu_capability(),
         "blas": _loaded_blas(),

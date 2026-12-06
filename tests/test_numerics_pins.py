@@ -8,7 +8,12 @@ them against each other at run time:
   artifact;
 - the calibration-cache key folds them in (``environment_token``) and so does the
   composite action's tarball key (``.github/actions/calibration-cache/action.yml``);
-- ``provenance.numerics.env`` records them.
+- ``provenance.numerics.env`` records them, and ``.github/workflows/regenerate-commit.sh``
+  writes them into every regenerated artifact's commit message.
+
+The seventh, ``NPY_ENABLE_CPU_FEATURES=X86_V3`` (2026-12), is numpy's; because a misspelt
+value enables no dispatch target without an error, every drawing job's commit gate also
+holds numpy's own report (``provenance.numerics.numpy_dispatch``) to ``["X86_V3"]``.
 
 A variable added to one and not the others would let a pinned and an unpinned run share
 a cache entry, or publish an artifact whose provenance does not name a pin that was in
@@ -18,8 +23,14 @@ nothing heavier than the cache module.
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
 
@@ -36,6 +47,9 @@ CONTRACT = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    # The seventh pin (2026-12): numpy's run-time dispatch, which the first six do not
+    # reach (results/numerics/numpy_dispatch/README.md).
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 
@@ -80,6 +94,135 @@ def test_the_cache_actions_tarball_key_hashes_the_same_variables():
     assert match, "the action no longer lists the numerics variables in a for loop"
     listed = match.group(1).replace("\\", " ").split()
     assert tuple(listed) == NUMERICS_ENV_VARS
+
+
+COMMIT_SCRIPT = ROOT / ".github" / "workflows" / "regenerate-commit.sh"
+
+
+def test_every_regenerated_commit_message_names_every_pin():
+    """regenerate-commit.sh writes the pins in force into each artifact's commit message."""
+    text = COMMIT_SCRIPT.read_text(encoding="utf-8")
+    match = re.search(r"for v in (.*?); do", text, flags=re.S)
+    assert match, "regenerate-commit.sh no longer lists the numerics variables in a for loop"
+    assert tuple(match.group(1).replace("\\", " ").split()) == NUMERICS_ENV_VARS
+
+
+def test_numpys_disable_list_is_set_nowhere():
+    """numpy refuses to import when both of its variables are set, and a disable list
+    would leave on any dispatch target a later numpy adds: the pin is an enable list."""
+    offenders = []
+    for path in sorted((ROOT / ".github").rglob("*")):
+        if not path.is_file() or path.suffix not in (".yml", ".yaml", ".sh"):
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"(?<![A-Za-z0-9_])NPY_DISABLE_CPU_FEATURES\s*[:=]", line):
+                offenders.append(f"{path.relative_to(ROOT)}:{n}: {line.strip()}")
+    assert offenders == []
+
+
+def test_numpys_pin_is_explained_where_it_is_set():
+    """The workflow-level ``env:`` comment says why the seventh pin exists, and why the
+    checks read numpy's own report rather than the variable."""
+    lines = REGENERATE.read_text(encoding="utf-8").splitlines()
+    comment = "\n".join(lines[: lines.index("env:")][-30:])
+    for phrase in ("NPY_ENABLE_CPU_FEATURES", "47503007476", "NPY_DISABLE_CPU_FEATURES",
+                   "numpy_dispatch"):
+        assert phrase in comment, phrase
+
+
+def test_every_commit_gate_holds_numpys_targets_to_x86_v3():
+    """Each drawing job's gate before a commit (or merge) checks numpy's report: a
+    misspelt pin enables no target, silently, and the env check alone passes it. The
+    ledger's shards commit nothing themselves; their merge job holds the merged ledger,
+    whose numerics block the merge requires every shard to share."""
+    jobs = _jobs(REGENERATE.read_text(encoding="utf-8"))
+    for job in ("board", "redraw-board", "redraw-draw", "transfer", "signrand", "merge-ledger",
+                "ledger", "replicated"):
+        body = "\n".join(jobs[job])
+        assert 'dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")' in body, job
+        assert 'if dispatch != ["X86_V3"]:' in body, job
+        assert 'pins = {n: os.environ.get(n) for n in NUMERICS_ENV_VARS}' in body, job
+    ledger = "\n".join(jobs["merge-ledger"])
+    assert ledger.index("scripts/merge_ledger_shards.py") < ledger.index(
+        'if dispatch != ["X86_V3"]:') < ledger.index("regenerate-commit.sh")
+
+
+def _gate_script(job: str) -> str:
+    """The inline ``python - <<'EOF'`` script of ``job``'s step that checks numpy."""
+    lines = _jobs(REGENERATE.read_text(encoding="utf-8"))[job]
+    starts = [i for i, ln in enumerate(lines) if ln.strip() == "python - <<'EOF'"]
+    for start in starts:
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "EOF")
+        body = lines[start + 1:end]
+        if any('if dispatch != ["X86_V3"]:' in ln for ln in body):
+            indent = min(len(ln) - len(ln.lstrip()) for ln in body if ln.strip())
+            return "\n".join(ln[indent:] for ln in body) + "\n"
+    raise AssertionError(f"{job} has no numpy check")
+
+
+@pytest.mark.parametrize(("numerics", "refused"), [
+    ({"env": dict(CONTRACT), "numpy_dispatch": ["X86_V3"]}, None),
+    ({"env": dict(CONTRACT), "numpy_dispatch": []}, "numpy dispatched to []"),
+    ({"env": dict(CONTRACT), "numpy_dispatch": ["X86_V3", "X86_V4", "AVX512_ICL"]},
+     "numpy dispatched to ['X86_V3', 'X86_V4'"),
+    ({"env": {**CONTRACT, "NPY_ENABLE_CPU_FEATURES": "x86_v3"}, "numpy_dispatch": []},
+     "are not"),
+    ({"env": {**CONTRACT, "NPY_ENABLE_CPU_FEATURES": None}, "numpy_dispatch": ["X86_V3"]},
+     "are not"),
+    (None, "numpy dispatched to None"),
+])
+def test_the_merged_ledger_is_committed_only_under_the_pins_with_numpy_at_x86_v3(
+    tmp_path, numerics, refused
+):
+    """Run merge-ledger's gate on a merged ledger: before it, a ledger whose shards all ran
+    with numpy on [] (a misspelt pin) or on AVX-512 targets merged and was committed."""
+    (tmp_path / "admission").mkdir()
+    prov = {"git": {"commit": "c" * 40, "dirty": False}}
+    if numerics is not None:
+        prov["numerics"] = numerics
+    (tmp_path / "admission" / "admission_ledger.json").write_text(
+        json.dumps({"provenance": prov}), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in CONTRACT}
+    env.update(CONTRACT)
+    env["PYTHONPATH"] = str(ROOT / "src")
+    env["OUT"] = "admission"  # the merged ledger's folder, as merge-ledger passes it
+    proc = subprocess.run([sys.executable, "-"], input=_gate_script("merge-ledger"),
+                          text=True, capture_output=True, cwd=tmp_path, env=env, timeout=120)
+    if refused is None:
+        assert proc.returncode == 0, proc.stderr
+    else:
+        assert proc.returncode != 0
+        assert "not committing" in proc.stderr and refused in proc.stderr, proc.stderr
+
+
+def test_the_numerics_check_mode_runs_16_jobs_from_an_empty_cache():
+    """AT-NUM (docs/ADMISSION_FIX_PREREG.md, section 3.3): 16 parallel jobs, none restoring
+    a calibration tarball, each running the probe; then a summary of the pass rule."""
+    text = REGENERATE.read_text(encoding="utf-8")
+    jobs = _jobs(text)
+    body = "\n".join(jobs["numerics-check"])
+    replicas = re.search(r"replica: \[([0-9, ]+)\]", body)
+    assert replicas and [int(x) for x in replicas.group(1).split(",")] == list(range(1, 17))
+    assert "calibration-cache" not in body and "actions/cache" not in body
+    assert "RHOB_CALIB_CACHE_DIR: ${{ runner.temp }}/calibration-cold" in body
+    assert "scripts/admission_fix/numerics_probe.py probe" in body
+    # Only this mode opts in to AT-NUM's calibration-pool seeds, and each row names its job.
+    assert 'numerics_probe.py probe --at-num --replica "$REPLICA"' in body
+    uses = [ln for ln in text.splitlines() if "--at-num" in ln and not ln.lstrip().startswith("#")]
+    assert len(uses) == 1, uses
+    summary = "\n".join(jobs["numerics-check-summary"])
+    assert "numerics_probe.py summarize" in summary and "--expect-jobs 16" in summary
+    assert "numerics-check" in re.search(r"options: \[(.*?)\]", text).group(1)
+    # Its own concurrency queue, and no calibrate job (nothing to share).
+    assert '"numerics-check": "numerics-check"' in text
+    assert 'calibrate = "false" if from_run or mode == "numerics-check" else "true"' in text
+
+
+def test_the_calibrate_job_writes_prints_and_uploads_its_manifest():
+    body = "\n".join(_jobs(REGENERATE.read_text(encoding="utf-8"))["calibrate"])
+    assert "scripts/warm_calibration_cache.py" in body and "--manifest" in body
+    assert "sha256sum" in body
+    assert "name: calibration-manifest" in body
 
 
 def _jobs(text: str) -> dict[str, list[str]]:

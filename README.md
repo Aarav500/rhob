@@ -469,13 +469,17 @@ Consequences, stated plainly:
 ### 4. The admission ledger: a check nobody can see fail is not a check
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json + admission/ADMISSION_LEDGER.md
 ```
 
 Every cell in scope, every criterion, **pass, fail and degenerate alike**, with the
 numbers that produced the verdict — plus provenance (git commit + dirty flag, Python,
-package versions, argv) and the gate's fixed root seed 12345. The `results` block
+package versions, argv) and the gate's seed: the committed ledger drew every cell from one
+fixed root seed, 12345; since step (2) of
+[docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md) each cell draws from its own
+generator at a required `--gate-base` (73700 for development; the governed bases need
+`--governed`, section 2.2). The `results` block
 reproduces byte-for-byte on the same commit and CPU model; a cell certified on a different
 CPU model can differ in its last digits, and the committed ledger was merged from cells
 certified on seven CPU models ([REPRODUCIBILITY.md](REPRODUCIBILITY.md)).
@@ -1272,7 +1276,8 @@ provenance, for `scripts/check_redraw.py` to compare with replicate 0 of a re-dr
 # Every step from one clean checkout at one commit, under the numerics pins regenerate.yml
 # sets. OUT is a directory outside the checkout: an untracked file makes the tree dirty.
 export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \
-    MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2
+    MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \
+    NPY_ENABLE_CPU_FEATURES=X86_V3
 python scripts/v5_leaderboard_and_transfer.py --out OUT/board/v5_leaderboard.json \
     --cells-out OUT/board/v5_leaderboard_cells.json
 python scripts/replicate_leaderboard.py --replicate-id I --out-dir OUT/draws   # I = 0 .. 19
@@ -1290,11 +1295,15 @@ meaning its layout seed reached the families; a file without it was drawn before
 refuses the set unless all 20 draws are present at their `(layout_seed, seed_base)`,
 each recording `draw_schema` 2, at the board's `n_seeds`, with all 30 detectors in order
 on every registered family and no errors, from one clean commit (the one given) under one
-Python, one package set and the six numerics pins (with ATen at AVX2 wherever torch
-loaded and every OpenBLAS at Haswell, showing the pins took effect), with no rows merged
+Python, one package set and the seven numerics pins (with numpy reporting exactly
+`["X86_V3"]` as its enabled dispatch targets, ATen at AVX2 wherever torch loaded and every
+OpenBLAS at Haswell, showing the pins took effect; the seventh pin,
+`NPY_ENABLE_CPU_FEATURES`, was added in 2026-12, see the CHANGELOG), with no rows merged
 in afterwards, with the `--cells-out` sidecar carrying the board's own provenance and
 every draw scoring exactly the sidecar's cells, and with replicate 0 equal to the sidecar
-cell for cell (`--max-board-mismatch`, default 0). The board and the sidecar are held to
+cell for cell (`--max-board-mismatch`, default 0; when the board and replicate 0 ran on
+CPUs of different vendors, Trajectory MLP's differing cells are listed and not counted,
+since its float32 fit splits by vendor). The board and the sidecar are held to
 the same commit, clean tree and pins as the draws, which is why the recipe draws the board
 again. `--require-single-source` makes the aggregator refuse, writing nothing, a set that
 does not record one commit, a clean tree, one Python, one package set, one numerics
@@ -1336,7 +1345,7 @@ the fitted models' numbers, so an unpinned run does not reproduce the CI artifac
 ### Run the admission ledger
 
 ```bash
-python scripts/admission_ledger.py
+python scripts/admission_ledger.py --gate-base 73700
 # Outputs: admission/admission_ledger.json, admission/ADMISSION_LEDGER.md
 ```
 
@@ -1439,7 +1448,7 @@ strengths. Do not mistake one for the other.
 
 | | **Smoke screen** (`tests/test_v3/`) | **Certification** (the ledger) |
 |---|---|---|
-| Where it runs | your family's pytest file, in CI | `python scripts/admission_ledger.py`, locally or in the `regenerate` workflow |
+| Where it runs | your family's pytest file, in CI | `python scripts/admission_ledger.py --gate-base B`, locally or in the `regenerate` workflow |
 | Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 24 seeds/side = 576 rollouts/cell |
 | Equivalence margin | ±0.256 | **±0.10** — the benchmark's published claim |
 | Cost | minutes | hours over the full grid; too slow for the per-PR suite, so the `regenerate` workflow runs it as one job per cell |
@@ -1457,7 +1466,8 @@ def test_smoke_admissible_at_scored_difficulty(difficulty):
 ```bash
 # Certification. This, and only this, produces an ADMITTED verdict.
 # --out-dir defaults to admission/; point it elsewhere for a single-family run.
-python scripts/admission_ledger.py --families my_family --out-dir /tmp/rhob-admission
+python scripts/admission_ledger.py --families my_family --gate-base 73700 \
+    --out-dir /tmp/rhob-admission
 ```
 
 A family can be green in CI and NOT ADMITTED (or DEGENERATE) in the ledger; when they

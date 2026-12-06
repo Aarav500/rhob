@@ -223,8 +223,9 @@ def test_the_camping_failure_is_a_decay_and_not_a_dead_trace(certificates):
 def ledger_design_certificates():
     """The same violators at the *exact* design the published ledger was produced at.
 
-    ``AdmissionGate()`` with no arguments is 12 layouts x 24 seeds/side -- byte-identical
-    to the ``design`` block of every cell in ``admission/admission_ledger.json``.
+    ``AdmissionGate()`` with no arguments is 12 layouts x 25 seeds/side, the design of the
+    ledger from docs/ADMISSION_FIX_PREREG.md's step (5) on (the committed ledger's 12 x 24
+    predates Proxy Window SD, section 2.1).
     """
     gate = AdmissionGate()
     return {c: gate.certify(cls(), difficulty=DIFFICULTY) for c, cls in VIOLATORS.items()}
@@ -247,7 +248,7 @@ def test_each_criterion_also_fails_at_the_published_ledger_design(
     """
     cert = ledger_design_certificates[criterion]
     assert cert.outcome(criterion) is CriterionOutcome.FAIL, cert.summary()
-    assert cert.design["seeds_per_layout"] == 24
+    assert cert.design["seeds_per_layout"] == 25
     assert cert.design["equivalence_margin"] == pytest.approx(0.10)
 
 

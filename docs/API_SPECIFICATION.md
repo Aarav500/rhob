@@ -368,17 +368,21 @@ excluded: they stay in the L0 mean, and whether they should is an open question
 | Key | Meaning |
 |---|---|
 | `schema` | `"rhob.admission_ledger/1"` |
-| `provenance` | git commit + dirty flag, Python, platform and CPU, package versions, `numerics` (§7; written since 2026-11-27, so the committed ledger has none), `argv`, scope, gate configuration; a ledger merged from single-cell shards sets `platform`, `cpu` and `numerics.cpu` to null and lists the shards' distinct platforms, CPU model strings and (since 2026-11-27) CPU vendors under `sharding` (shard count, time span, `platforms`, `cpus`, `cpu_vendors`, CI run); the other `numerics.cpu` fields (family, model number, stepping, ISA flags) are not kept. The merge refuses shards whose `numerics.env` differ |
-| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power |
+| `provenance` | git commit + dirty flag, Python, platform and CPU, package versions, `numerics` (§7; written since 2026-11-27, so the committed ledger has none), `argv`, scope, gate configuration; a ledger merged from single-cell shards sets `platform`, `cpu` and `numerics.cpu` to null and lists the shards' distinct platforms, CPU model strings and (since 2026-11-27) CPU vendors under `sharding` (shard count, time span, `platforms`, `cpus`, `cpu_vendors`, CI run); the other `numerics.cpu` fields (family, model number, stepping, ISA flags) are not kept. The merge refuses shards whose `numerics.env` or (since 2026-12) `numerics.numpy_dispatch` differ |
+| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power; identical in every cell. Since step (2) of `docs/ADMISSION_FIX_PREREG.md`, `gate_base` and `gate_seed_derivation` (`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`) in place of the committed ledger's `rng_seed` |
 | `summary` | `n_cells`, `n_admitted`, `n_degenerate`, `n_not_admitted`, `n_failed_by_criterion`, `n_degenerate_by_criterion`, `n_not_established_by_criterion`, `degenerate_families` |
-| `results` | one record per (family, difficulty): `family`, `difficulty`, `passed`, `status`, `criteria`, `outcomes`, `degenerate_criteria`, `details`, `metrics`, `design`, `error` |
+| `results` | one record per (family, difficulty): `family`, `difficulty`, `passed`, `status`, `criteria`, `outcomes`, `degenerate_criteria`, `details`, `metrics`, `design`, `error`; since step (2), also `gate_seed` (`{"base", "entropy"}`, the cell's own generator, which the merge recomputes), `layout_aurocs` (each criterion's per-layout AUROCs, per statistic) and `p_draw` (a conservative bound `[lo, hi]` on the cell's pass probability, section 2.3, not a 90% interval; `null` in a replicate ledger; `p_pass_plugin_biased_low` is a plug-in biased low on equal-law cells and is printed nowhere) |
 | `timing_seconds` | wall clock per family (in a merged ledger, the sum of its cells' wall clock on separate machines); not reproducible |
 
-`results` reproduces byte-for-byte on the same commit and CPU model at the gate's fixed
-root seed `12345`; a cell certified on a different CPU model can differ in its last
-digits, and the committed ledger was merged from cells certified on seven
-(`provenance.sharding.cpus`). Failing **and** degenerate cells are recorded, never
-filtered — the ledger is the falsifiable form of the negative control.
+`results` reproduces byte-for-byte on the same commit and CPU model. The committed ledger
+was drawn at the gate's old fixed root seed `12345`, re-seeded for every cell; a ledger
+drawn since step (2) of `docs/ADMISSION_FIX_PREREG.md` names its gate base
+(`scripts/admission_ledger.py --gate-base`, required), and each cell draws from its own
+generator, which depends only on the base, the family and the difficulty. A cell
+certified on a different CPU model can differ in its last digits, and the committed
+ledger was merged from cells certified on seven (`provenance.sharding.cpus`). Failing
+**and** degenerate cells are recorded, never filtered — the ledger is the falsifiable
+form of the negative control.
 
 "Last digits" understates it in two measured places, both re-certified on another CPU
 model on the same lock: `eval_probe_sandbagging` moved a Reward KDE AUROC by 3.6e-4, and
@@ -526,15 +530,23 @@ scripts write. It records what chose the floating-point kernels:
 
 | Key | Meaning |
 |---|---|
-| `env` | each of `rhob.v3.calibration_cache.NUMERICS_ENV_VARS` (`OPENBLAS_CORETYPE`, `OPENBLAS_NUM_THREADS`, `MKL_CBWR`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `ATEN_CPU_CAPABILITY`), or `null` when unset. Every job of `.github/workflows/regenerate.yml` sets them to `Haswell`, `1`, `COMPATIBLE`, `1`, `1`, `avx2` |
+| `env` | each of `rhob.v3.calibration_cache.NUMERICS_ENV_VARS` (`OPENBLAS_CORETYPE`, `OPENBLAS_NUM_THREADS`, `MKL_CBWR`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `ATEN_CPU_CAPABILITY` and, since 2026-12, `NPY_ENABLE_CPU_FEATURES`), or `null` when unset. Every job of `.github/workflows/regenerate.yml` sets them to `Haswell`, `1`, `COMPATIBLE`, `1`, `1`, `avx2`, `X86_V3` |
 | `cpu` | from `/proc/cpuinfo` where it exists: `vendor`, `model`, `family`, `model_number`, `stepping`, `isa` (the kernel-relevant ISA flags present), `logical_cpus`, `source`; elsewhere only `model`, from `platform.processor()` |
+| `numpy_dispatch` | since 2026-12 (absent from older blocks): the run-time dispatch targets numpy enabled, `__cpu_dispatch__` filtered by `__cpu_features__`, in numpy's order; `["X86_V3"]` under the seventh pin on every x86-64 hosted runner, every target the CPU offers without it (`["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]` on a Sapphire Rapids), `[]` when the pin is misspelt (numpy then runs only its baseline) |
 | `torch_imported` | whether the process had loaded torch when the block was stamped |
 | `torch_cpu_capability` | the ATen kernel level torch dispatches to (`"AVX2"` under the pin), read on every torch 2.x; `null` when torch was not imported |
 | `blas` | the BLAS and OpenMP libraries loaded, as threadpoolctl reports them (`user_api`, `internal_api`, `prefix`, `version`, `architecture`, `threading_layer`, `num_threads`); `architecture` is the kernel OpenBLAS selected (`"Haswell"` under the pin). `null` when threadpoolctl is unavailable |
 
-Two runs with equal `env` and equal `blas` architectures picked the same kernels; equal
-`cpu` is neither needed for that nor implied by it, and a claim that results agree across
-CPU vendors needs two artifacts whose `cpu.vendor` differ. In one place equal recorded
+Equal `env`, `numpy_dispatch`, `torch_cpu_capability` and `blas` are what this block can
+show; they do not establish that two runs on different CPUs picked the same kernels. This
+section said until 2026-12 that equal `env` and equal `blas` architectures did, and that
+was not true of numpy: under the six pins of the time it dispatched to AVX-512 kernels on
+CPUs that had them, and CI run 47503007476 found the transfer rollouts' digest split by
+AVX-512 (`results/numerics/numpy_dispatch/README.md`), which is why the seventh pin and
+`numpy_dispatch` exist. Nor is it true of float32 torch fits: in the same run, under the
+pins, Trajectory MLP's fit split by CPU vendor through MKL's SGEMM path. A claim that
+results agree across CPU vendors or classes needs two artifacts whose `cpu` differ, and
+agree. In one place equal recorded
 kernels did not give equal results across vendors: under the pins, with ATen at `AVX2`
 and OpenBLAS at `Haswell` on both, `continuous_camping`'s DQN camper trained to
 different weights on Intel and AMD runners, and what made them differ is not among what
@@ -543,8 +555,8 @@ on AMD runners, changed nothing), so since 2026-11-27 (`ddc8ab5`) the family loa
 frozen weights (`src/rhob/environments/continuous/frozen_camper.py`,
 written by `scripts/freeze_camper.py`) instead of training them.
 `scripts/check_redraw.py` refuses a re-draw unless every file records the pins and the
-kernels show they took effect: ATen at `AVX2` wherever torch loaded, every OpenBLAS at
-`Haswell`.
+kernels show they took effect: numpy's `numpy_dispatch` exactly `["X86_V3"]`, ATen at
+`AVX2` wherever torch loaded, every OpenBLAS at `Haswell`.
 
 `scripts/v5_leaderboard_and_transfer.py --cells-out PATH` also writes the board's
 per-cell AUROCs to a sidecar, `{"provenance": ..., "cells": {detector: [...]}}`, whose

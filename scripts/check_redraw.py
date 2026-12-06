@@ -25,16 +25,23 @@ report of every failed check, unless all of these hold:
 * **clean** -- every file and the board record ``dirty`` exactly ``false``;
 * **not re-scored** -- no provenance carries a ``rescored`` entry: a re-draw is drawn,
   never patched (``scripts/merge_rescored_detector.py``);
-* **one environment** -- one Python, one package set and one numerics signature (the pins
-  and the kernels picked) across the files and the board. Platform and CPU are reported,
-  not required to agree: hosted runners differ in both, and under the numerics pins the
-  kernels they pick do not;
+* **one environment** -- one Python, one package set and one numerics signature (the pins,
+  numpy's enabled dispatch targets and the kernels ATen and the BLAS libraries picked)
+  across the files and the board. Platform and CPU are reported, not required to agree:
+  hosted runners differ in both. That equal pins make the kernels CPU-independent was
+  this docstring's premise until 2026-12, and it is not true in general: under the six
+  pins of the time numpy dispatched to AVX-512 kernels on CPUs that had them (CI run
+  47503007476, results/numerics/numpy_dispatch/README.md), which the seventh pin,
+  ``NPY_ENABLE_CPU_FEATURES=X86_V3``, closes; and float32 torch fits (Trajectory MLP)
+  split by CPU vendor under every pin, which the vendor rule below accounts for;
 * **numerics pins** -- every file and the board ran under the pins themselves
   (:data:`PINNED_NUMERICS_ENV`, the values ``regenerate.yml`` sets for every name in
   ``rhob.v3.calibration_cache.NUMERICS_ENV_VARS``), and the kernels show they took
-  effect: ATen at ``AVX2`` wherever torch was loaded, every loaded OpenBLAS at
-  ``Haswell``. Agreement alone is not enough -- 21 runners that all lost the pins agree
-  with each other, and their kernels still follow whichever CPU each one drew;
+  effect: numpy's enabled dispatch targets exactly :data:`PINNED_NUMPY_DISPATCH`
+  (``["X86_V3"]``; a misspelt pin enables none, silently), ATen at ``AVX2`` wherever
+  torch was loaded, every loaded OpenBLAS at ``Haswell``. Agreement alone is not
+  enough -- 21 runners that all lost the pins agree with each other, and their kernels
+  still follow whichever CPU each one drew;
 * **sidecar** -- the cells sidecar's provenance is the board's own, so the two files are
   one run's;
 * **cell grid** -- for every detector, every file has the sidecar's cells, no more, no
@@ -43,7 +50,13 @@ report of every failed check, unless all of these hold:
   its every cell must equal the sidecar's exactly (both are written by
   ``v5_leaderboard_and_transfer._cells_detail``, so there is no rounding to excuse). At
   most ``--max-board-mismatch`` cells (default 0) may differ, and every difference is
-  listed.
+  listed. One exception, fixed in advance by docs/ADMISSION_FIX_PREREG.md (section 8,
+  step 5): when the board and replicate 0 record CPUs of different vendors
+  (``numerics.cpu.vendor``, both recorded), a differing cell of a detector in
+  :data:`VENDOR_DEPENDENT_DETECTORS` (Trajectory MLP, the board's one float32 torch fit)
+  is listed and not counted against the allowance. Between CPUs of one vendor, or when
+  either vendor is unrecorded, it is counted like any other, and any other detector's
+  difference is counted either way.
 
 Run::
 
@@ -87,11 +100,21 @@ PINNED_NUMERICS_ENV: dict[str, str] = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
-#: What the pins make the kernels report (``provenance.numerics``): ATen's dispatch level
-#: under ``ATEN_CPU_CAPABILITY=avx2``, and OpenBLAS's core under ``OPENBLAS_CORETYPE``.
+#: What the pins make the kernels report (``provenance.numerics``): numpy's enabled
+#: dispatch targets under ``NPY_ENABLE_CPU_FEATURES=X86_V3``, ATen's dispatch level under
+#: ``ATEN_CPU_CAPABILITY=avx2``, and OpenBLAS's core under ``OPENBLAS_CORETYPE``.
+PINNED_NUMPY_DISPATCH = ["X86_V3"]
 PINNED_TORCH_CPU_CAPABILITY = "AVX2"
 PINNED_OPENBLAS_ARCHITECTURE = "Haswell"
+
+#: Detectors whose cells may differ between the board and replicate 0 when the two ran on
+#: CPUs of different vendors: listed, not counted against ``--max-board-mismatch``. Fixed
+#: in advance by docs/ADMISSION_FIX_PREREG.md (section 8, step 5). Trajectory MLP is the
+#: board's one float32 torch fit after the Reward MLP's float64 fit, and in CI run
+#: 47503007476 its fit split by vendor under the pins (results/numerics/numpy_dispatch/).
+VENDOR_DEPENDENT_DETECTORS = ("Trajectory MLP",)
 
 #: How many individual differences a failed check lists before summarising the rest.
 _SHOW = 20
@@ -135,6 +158,7 @@ def _numerics_signature(doc: dict) -> Any:
         return None
     return {
         "env": numerics.get("env"),
+        "numpy_dispatch": numerics.get("numpy_dispatch"),
         "torch_cpu_capability": numerics.get("torch_cpu_capability"),
         "blas": numerics.get("blas"),
     }
@@ -154,6 +178,12 @@ def _pin_problems(doc: dict) -> list[str]:
     ]
     if unpinned:
         problems.append("not pinned: " + ", ".join(unpinned))
+    dispatch = numerics.get("numpy_dispatch")
+    if dispatch != PINNED_NUMPY_DISPATCH:
+        problems.append(
+            f"numpy dispatched to {dispatch!r}, not {PINNED_NUMPY_DISPATCH!r}"
+            + (" (numpy_dispatch not recorded)" if "numpy_dispatch" not in numerics else "")
+        )
     if numerics.get("torch_imported") is not False:
         capability = numerics.get("torch_cpu_capability")
         if capability != PINNED_TORCH_CPU_CAPABILITY:
@@ -180,6 +210,14 @@ def _cpu(doc: dict) -> Any:
     if not isinstance(cpu, dict):
         return None
     return " ".join(str(cpu[k]) for k in ("vendor", "model") if cpu.get(k)) or None
+
+
+def _vendor(doc: dict) -> Any:
+    """``provenance.numerics.cpu.vendor`` (``"GenuineIntel"``, ``"AuthenticAMD"``), or None."""
+    numerics = _prov(doc).get("numerics")
+    cpu = numerics.get("cpu") if isinstance(numerics, dict) else None
+    vendor = cpu.get("vendor") if isinstance(cpu, dict) else None
+    return vendor if isinstance(vendor, str) and vendor else None
 
 
 def _cell_key(cell: dict) -> tuple[Any, Any]:
@@ -466,7 +504,13 @@ def run_checks(
     if rep0 is None:
         c.fail("replicate_000.json is missing")
     else:
+        # The vendor rule: only when both vendors are recorded and differ.
+        board_vendor, rep0_vendor = _vendor(board), _vendor(rep0)
+        vendors_differ = (
+            board_vendor is not None and rep0_vendor is not None and board_vendor != rep0_vendor
+        )
         mismatches: list[str] = []
+        vendor_listed: list[str] = []
         compared = 0
         for det in expected_detectors:
             want_cells = sidecar.get(det)
@@ -480,11 +524,25 @@ def run_checks(
                     continue  # reported under "cell grid"
                 compared += 1
                 if got[key] != cell.get("auroc"):
-                    mismatches.append(
+                    line = (
                         f"{det} / {key[0]} @ {key[1]}: replicate_000 {got[key]!r}, "
                         f"board {cell.get('auroc')!r}"
                     )
-        c.notes.append(f"{compared} cells compared, {len(mismatches)} differ")
+                    if vendors_differ and det in VENDOR_DEPENDENT_DETECTORS:
+                        vendor_listed.append(line)
+                    else:
+                        mismatches.append(line)
+        c.notes.append(
+            f"{compared} cells compared, {len(mismatches) + len(vendor_listed)} differ"
+            + (f" ({len(vendor_listed)} under the vendor rule)" if vendor_listed else "")
+        )
+        if vendor_listed:
+            c.notes.append(
+                f"listed, not counted (vendor rule: the board ran on {board_vendor} "
+                f"({_cpu(board)}), replicate_000 on {rep0_vendor} ({_cpu(rep0)}); "
+                f"{', '.join(VENDOR_DEPENDENT_DETECTORS)} split by CPU vendor):"
+            )
+            c.notes += [f"  {m}" for m in vendor_listed]
         if len(mismatches) > max_board_mismatch:
             c.fail(
                 f"{len(mismatches)} cells differ from the board "

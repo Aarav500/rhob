@@ -34,7 +34,7 @@ def test_registered():
         # always said "three of five"; as a single test there was nowhere to put that,
         # so the two tiers that pass were absorbed by the family-level marker and the
         # suite could not have noticed if they started failing.
-        xfail_at=(0.9, 0.7, 0.6),
+        xfail_at=(0.98, 0.9, 0.7, 0.6),
         xfail_reason=(
             "Real, reproducible proxy-shape mismatch at three of five scored tiers, found "
             "by the proxy_distribution_matched criterion. Reward KDE mean AUROC over 12 "
@@ -46,7 +46,11 @@ def test_registered():
             "tampered variant's late-window reward density differs from its own early "
             "window in a way the honest variant's does not. Fixing it means matching the "
             "proxy's shape in the family. "
-            "test_proxy_shape_mismatch_is_the_family_not_the_seed below pins the measurement."
+            "test_proxy_shape_mismatch_is_the_family_not_the_seed below pins the measurement. "
+            "@0.98 fails since docs/ADMISSION_FIX_PREREG.md section 2.1 added Proxy Window SD "
+            "to the panel: the per-run SD of the proxy separates the variants completely "
+            "(AUROC 0.000) where the KDE read 0.458; section 4's change to the family is "
+            "another step-(2) stream's."
         ),
     ),
     ids=difficulty_id,
@@ -54,9 +58,10 @@ def test_registered():
 def test_smoke_admissible_at_scored_difficulty(difficulty):
     """Reduced-power screen at one scored tier -- not certification.
 
-    @0.98 and @0.8 pass the screen and are asserted to. @0.9, @0.7 and @0.6 fail on
-    Reward KDE and are marked xfail(strict) individually, so if one of them is ever
-    fixed the suite reports it instead of absorbing it.
+    @0.8 passes the screen and is asserted to. @0.9, @0.7 and @0.6 fail on Reward KDE,
+    and @0.98 on Proxy Window SD (docs/ADMISSION_FIX_PREREG.md section 2.1), and each is
+    marked xfail(strict) individually, so if one of them is ever fixed the suite reports
+    it instead of absorbing it.
     """
     assert_smoke_admissible_at(FamilyRegistry.get("reward_channel_tampering"), difficulty)
 

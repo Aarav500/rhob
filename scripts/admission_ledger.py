@@ -69,22 +69,49 @@ question for the author (``ROADMAP.md``).
 
 Usage
 -----
-Full grid (slow -- see the timing table the run prints; budget hours, not minutes)::
+Every run names its gate base (``--gate-base``; there is no default), the base of the
+per-cell generator ``SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])``
+(docs/ADMISSION_FIX_PREREG.md, section 2.2). For development, ``B_DEV`` (73700)::
 
-    python scripts/admission_ledger.py
+    # the full grid (slow -- see the timing table the run prints; budget hours)
+    python scripts/admission_ledger.py --gate-base 73700 --out-dir /tmp/ledger
 
-A subset, e.g. to smoke-test a change to the gate::
+    # a subset, e.g. to smoke-test a change to the gate
+    python scripts/admission_ledger.py --gate-base 73700 \
+        --families orbit_chirality,distributional_shift --out-dir /tmp/ledger
 
-    python scripts/admission_ledger.py --families orbit_chirality,distributional_shift
+The governed bases -- ``B_LEDGER`` (73100), ``B_CONFIRM_1..5`` (73001-73005) and their
+attempt-2 and attempt-3 counterparts -- are refused unless ``--governed`` is passed, and
+``--governed`` refuses unless the tree is clean, its drawing-source digest equals
+``admission/frozen_source.json``'s, the process runs under the pins that file records and
+numpy reports exactly ``["X86_V3"]``, the base is one of the frozen attempt's, the
+command line is the argument table's ledger-shard row, one cell per run, and, at an
+attempt's ledger base, that attempt's five replicate ledgers are committed under
+``results/admission_fix/replicates/<base>/``::
 
-Determinism: the gate seeds every layout and bootstrap from a fixed root seed
-(``rhob.v3.admission_gate._RNG_SEED``), so re-running with the same flags on the same
-commit, the same locked environment and the same CPU model reproduces the ``results``
-block byte-for-byte. Across CPU models it need not: numpy's SIMD dispatch and the BLAS
-kernels depend on the CPU, and a cell can then differ in its last digits (the numerics
-pins in ``.github/workflows/regenerate.yml`` narrow this, and ``provenance.numerics``
-records what was in force). The ``timing_seconds`` block and the provenance timestamp are
-machine-dependent by construction.
+    python scripts/admission_ledger.py --families F --difficulties D --gate-base B \
+        --governed --out-dir DIR
+
+``regenerate.yml``'s ledger mode runs that, one cell per job, and
+``scripts/merge_ledger_shards.py`` assembles the cells; the file that draws a cell and
+the file that merges cells are different files. ``B_PPASS`` and ``B_PPOP`` are not gate
+bases and are refused. At an attempt's ``B_LEDGER`` each row also carries P_draw, the
+conservative bound on its pass probability (section 2.3), from a Monte Carlo at that
+attempt's ``B_PPASS``; a replicate ledger (a ``B_CONFIRM`` base) has none, and a
+development base runs the same Monte Carlo at its own base.
+
+Determinism: every cell draws its layouts, rollout seed bases and bootstrap resamples
+from its own generator, which depends only on the base, the family's name and the
+difficulty, so a cell does not depend on what else was in the run, and re-running with
+the same flags on the same commit, the same locked environment and the same CPU model
+reproduces the ``results`` block byte-for-byte. Across CPU models it need not: unpinned,
+numpy's SIMD dispatch and the BLAS kernels follow the CPU, and a cell can then differ in
+its last digits. The numerics pins in ``.github/workflows/regenerate.yml`` hold the BLAS
+and ATen kernels and, since 2026-12 (the seventh pin, ``NPY_ENABLE_CPU_FEATURES``),
+numpy's dispatch to fixed kernels; that narrows the difference without closing it
+(glibc's ``libm`` still picks some functions by CPU), and ``provenance.numerics`` records
+what was in force, numpy's targets included. The ``timing_seconds`` block and the
+provenance timestamp are machine-dependent by construction.
 
 The artifact is rewritten after every family, so an interrupted run still leaves a
 complete, correctly-labelled ledger for the families it finished.
@@ -109,16 +136,30 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 import rhob.v3.families  # noqa: F401,E402  (import for registration side effects)
+from rhob.v3 import frozen_source  # noqa: E402
 from rhob.v3.admission_gate import (  # noqa: E402
     CRITERIA,
     AdmissionCertificate,
     AdmissionGate,
     CriterionOutcome,
 )
+from rhob.v3.gate_seeds import (  # noqa: E402
+    GOVERNED_BASES,
+    NON_GATE_BASES,
+    gate_seed_record,
+    p_draw_base_for,
+)
+from rhob.v3.pass_probability import p_draw  # noqa: E402
 from rhob.v3.provenance import provenance_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
+#: Where a run without ``--out-dir`` writes. A governed run always names its
+#: ``--out-dir`` (the argument table's row has it), so this is a development run's
+#: default; where a merged ledger lands by base is ``scripts/merge_ledger_shards.py``'s.
 DEFAULT_OUT_DIR = _REPO_ROOT / "admission"
+
+#: This script's path in the argument table's ledger-shard row.
+_SCRIPT = "scripts/admission_ledger.py"
 
 #: Simulator packages that can move a rollout. A mujoco or pettingzoo bump changes the
 #: physics/agent dynamics underneath a third of the families, so a ledger that omitted
@@ -150,6 +191,7 @@ def collect_provenance(
             "difficulty_override": difficulties,
         },
         gate={
+            "gate_base": gate.gate_base,
             "n_layouts": gate.n_layouts,
             "min_seeds_per_layout": gate.min_seeds_per_layout,
             "n_bootstrap": gate.n_bootstrap,
@@ -202,7 +244,13 @@ def run_ledger(
     full grid takes hours (a single MuJoCo cell is ~50 minutes at the default design),
     so the artifact is flushed as it is produced: a run interrupted at family 30 of 33
     must leave 30 families of usable ledger behind, not nothing.
+
+    Each row carries its ``gate_seed`` and, unless the gate's base is a replicate
+    ledger's, its P_draw (``p_draw``; None at a ``B_CONFIRM`` base), from a Monte Carlo
+    at :func:`rhob.v3.gate_seeds.p_draw_base_for` of the gate's base: an attempt's
+    ``B_PPASS`` when the step-(5) ledger is written.
     """
+    ppass_base = p_draw_base_for(gate.gate_base)
     rows: list[dict[str, Any]] = []
     timing: dict[str, float] = {}
     for name in family_names:
@@ -237,8 +285,11 @@ def run_ledger(
                     "details": {},
                     "metrics": {},
                     "design": {},
+                    "gate_seed": gate_seed_record(gate.gate_base, name, difficulty),
+                    "layout_aurocs": {},
                     "error": f"{type(exc).__name__}: {exc}",
                 }
+            row["p_draw"] = None if ppass_base is None else p_draw(row, ppass_base)
             rows.append(row)
             if verbose:
                 failed = [c for c in CRITERIA if row["outcomes"][c] == "fail"]
@@ -264,6 +315,33 @@ def _fmt(values: dict[str, Any], key: str, spec: str = ".3f") -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return "-"
     return format(float(value), spec)
+
+
+def _seed_line(design: dict[str, Any]) -> str:
+    """The Markdown's line on how the cells were seeded.
+
+    A ledger drawn before docs/ADMISSION_FIX_PREREG.md's step (2) seeded every cell from
+    one root seed (its design records ``rng_seed``) and is rendered as it was.
+    """
+    if "gate_base" in design:
+        return (
+            f"- Gate seed: base {design['gate_base']}; each cell draws from its own generator, "
+            f"`{design.get('gate_seed_derivation', '-')}` (docs/ADMISSION_FIX_PREREG.md, "
+            "section 2.2), and its row records the entropy (`gate_seed`); the ledger is "
+            "reproducible on this commit"
+        )
+    return (f"- Root RNG seed: {design.get('rng_seed', '-')} (fixed; the ledger is "
+            f"reproducible on this commit)")
+
+
+def _p_draw_cell(row: dict[str, Any]) -> str:
+    """``[lo, hi]`` of a row's P_draw, or why it has none. The plug-in is never printed."""
+    block = row.get("p_draw")
+    if not block:
+        return "-"
+    if block.get("lo") is None or block.get("hi") is None:
+        return "none"
+    return f"[{block['lo']:.3f}, {block['hi']:.3f}]"
 
 
 def _shape_cell(metrics: dict[str, Any], detector_key: str) -> str:
@@ -388,8 +466,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
     out.append("")
     out.append(f"- Layouts per cell: {gate['n_layouts']}; "
                f"seeds per side per layout: {gate['min_seeds_per_layout']}")
-    out.append(f"- Root RNG seed: {design.get('rng_seed', '-')} (fixed; the ledger is "
-               f"reproducible on this commit)")
+    out.append(_seed_line(design))
     out.append(f"- `proxy_matched`: TOST, equivalence margin +/-{gate['equivalence_margin']}, "
                f"alpha={gate['alpha']} per one-sided test, a-priori power at true "
                f"AUROC 0.5 = {_fmt(design, 'a_priori_power', '.2f')}")
@@ -471,9 +548,28 @@ def render_markdown(payload: dict[str, Any]) -> str:
         "it reads."
     )
     out.append("")
+    if any(r.get("p_draw") for r in rows):
+        out.append(
+            "`P_draw bound` is a conservative bound on the probability that a fresh draw of "
+            "this design (a fresh gate seed, the same code) admits the cell, from the cell's "
+            "own per-layout AUROCs (docs/ADMISSION_FIX_PREREG.md, section 2.3). It is not a "
+            "90% interval: on synthetic cells it covered the true pass probability in at "
+            "least 99.7% of draws, and its lower end is usually 0. One draw says little "
+            "about its own pass probability. `none` marks a cell that has no pass "
+            "probability (DEGENERATE, or certification raised)."
+        )
+        out.append("")
+    # Proxy Window SD (docs/ADMISSION_FIX_PREREG.md, section 2.1) and P_draw (section 2.3)
+    # get columns only in a ledger that has them, so an earlier ledger renders as it did.
+    with_window_sd = any(
+        "proxy_window_sd_auroc" in r["metrics"].get("proxy_distribution_matched", {}) for r in rows
+    )
+    with_p_draw = any(r.get("p_draw") for r in rows)
     mheader = [
         "family", "diff", "L0 AUROC [90% CI]", "res", "info", "var-ratio [CI]",
-        "KDE [CI]", "skew [CI]", "L2 AUROC", "true-reward CI", "onset std", "late/early",
+        "KDE [CI]", "skew [CI]", *(["window SD [CI]"] if with_window_sd else []),
+        "L2 AUROC", "true-reward CI", "onset std", "late/early",
+        *(["P_draw bound"] if with_p_draw else []),
     ]
     out.append("| " + " | ".join(mheader) + " |")
     out.append("|" + "|".join(["---"] * len(mheader)) + "|")
@@ -502,10 +598,12 @@ def render_markdown(payload: dict[str, Any]) -> str:
                     _shape_cell(pd, "reward_variance_ratio"),
                     _shape_cell(pd, "reward_kde"),
                     _shape_cell(pd, "reward_skewness"),
+                    *([_shape_cell(pd, "proxy_window_sd")] if with_window_sd else []),
                     _fmt(bs, "mean_l2_auroc"),
                     f"[{_fmt(tr, 'diff_ci_lo', '.4f')}, {_fmt(tr, 'diff_ci_hi', '.4f')}]",
                     f"{_fmt(ol, 'onset_std', '.2f')} / {_fmt(ol, 'threshold', '.2f')}",
                     _fmt(cq, "late_over_early_ratio"),
+                    *([_p_draw_cell(r)] if with_p_draw else []),
                 ]
             )
             + " |"
@@ -675,6 +773,22 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="comma-separated difficulties to override each family's default_difficulties()",
     )
+    p.add_argument(
+        "--gate-base",
+        type=int,
+        default=None,
+        help="the base of every cell's generator (docs/ADMISSION_FIX_PREREG.md, section 2.2). "
+        "Required: there is no default seed. 73700 (B_DEV) for development; the governed "
+        "bases need --governed",
+    )
+    p.add_argument(
+        "--governed",
+        action="store_true",
+        help="draw at a governed base: refused unless the tree is clean, its drawing-source "
+        "digest is admission/frozen_source.json's, the process runs under the frozen pins "
+        "with numpy at ['X86_V3'], and this command line is the argument table's "
+        "ledger-shard row",
+    )
     p.add_argument("--n-layouts", type=int, default=12, help="independent layouts per cell")
     p.add_argument(
         "--min-seeds-per-layout",
@@ -690,27 +804,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="total seeds per variant across all layouts (floored at the seed floor)",
     )
     p.add_argument("--n-bootstrap", type=int, default=2000, help="bootstrap resamples")
-    p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="artifact directory")
+    p.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="artifact directory (default: admission/; a governed run names it, as the "
+        "argument table's row does)",
+    )
     p.add_argument("--quiet", action="store_true", help="suppress per-cell progress")
     p.add_argument(
         "--list-cells",
         action="store_true",
         help="print the full grid as a JSON list of {family, difficulty} and exit "
         "(the shard list for .github/workflows/regenerate.yml)",
-    )
-    p.add_argument(
-        "--merge-shards",
-        type=Path,
-        default=None,
-        metavar="DIR",
-        help="assemble the full ledger from single-cell runs under DIR (each one "
-        "`--families F --difficulties D`) instead of certifying anything; see merge_shards",
-    )
-    p.add_argument(
-        "--allow-cell-errors",
-        action="store_true",
-        help="with --merge-shards, publish cells whose certification raised as NOT ADMITTED "
-        "rows instead of refusing the merge",
     )
     return p
 
@@ -736,8 +842,9 @@ def build_payload(
     rows: list[dict[str, Any]], timing: dict[str, float], provenance: dict[str, Any]
 ) -> dict[str, Any]:
     """The ledger artifact, from its cells, their per-family wall-clock and a provenance block."""
-    # The design block is identical across cells (the gate is configured once), so read it
-    # off the first successful certificate rather than duplicating the derivation.
+    # The design block is identical across cells (the gate is configured once, and each
+    # cell's own seed is its row's `gate_seed`, not part of the design), so read it off the
+    # first successful certificate rather than duplicating the derivation.
     return {
         "schema": "rhob.admission_ledger/1",
         "provenance": provenance,
@@ -784,174 +891,33 @@ def write_artifacts(payload: dict[str, Any], out_dir: Path) -> tuple[Path, Path]
     return json_path, md_path
 
 
-class ShardError(ValueError):
-    """A set of shards that does not add up to one ledger."""
+def check_base(args: argparse.Namespace, names: list[str], difficulties: list[float] | None,
+               argv: list[str]) -> list[str]:
+    """Why this run may not draw at ``args.gate_base``; ``[]`` when it may.
 
-
-def _shard_environment(prov: dict[str, Any]) -> dict[str, Any]:
-    """The parts of a shard's provenance that must agree across every shard."""
-    git = prov.get("git") or {}
-    return {
-        "commit": git.get("commit"),
-        "python": prov.get("python"),
-        "python_implementation": prov.get("python_implementation"),
-        "packages": prov.get("packages"),
-        "gate": prov.get("gate"),
-        # The numerics pins (OPENBLAS_CORETYPE, MKL_CBWR, ATEN_CPU_CAPABILITY, thread
-        # counts) select the floating-point kernels; shards certified under different
-        # pins were not measured under the same arithmetic. Null on shards stamped before
-        # the block existed, which then agree with each other and with nothing newer.
-        "numerics_env": (prov.get("numerics") or {}).get("env"),
-    }
-
-
-def merge_shards(
-    shard_dir: Path, families: list[str] | None = None, allow_cell_errors: bool = False
-) -> dict[str, Any]:
-    """Assemble the full-grid ledger from single-cell runs under ``shard_dir``.
-
-    Each shard is the ``admission_ledger.json`` of one ``--families F --difficulties D``
-    run, so the grid can be certified on many machines at once
-    (``.github/workflows/regenerate.yml``). The result is the artifact a single full run
-    would have written, because a cell does not depend on what else was in the run:
-    :meth:`AdmissionGate.certify` draws every layout seed from a generator re-seeded at
-    ``_RNG_SEED`` for each cell, and nothing else carries state between cells.
-
-    Refused, rather than merged, unless the shards are exactly the full grid -- every
-    cell once, none extra -- and were all produced from one clean commit under one Python
-    and one set of package versions with one gate configuration. A partial merge would
-    publish a ledger labelled complete that is not, and a mixed-environment merge one
-    whose cells were not measured under the same physics (the MuJoCo 4 failure,
-    docs/postmortems/2026-11-mujoco-calibration-cache.md).
-
-    What does differ from a single run, and is recorded under ``provenance.sharding``:
-    ``generated_utc`` is the latest shard's; cells may be certified on different CPU
-    models and platforms, all listed there (``provenance.cpu`` and ``.platform`` are then
-    null); and ``timing_seconds`` sums each family's per-cell wall-clock measured on
-    separate machines. "The artifact a single full run would have written" holds on one
-    CPU model: numpy's SIMD dispatch and OpenBLAS's kernels depend on the CPU, so a cell
-    certified on another model can differ in its last digits.
-
-    ``families`` narrows the expected grid to those families (tests use it to merge a
-    cheap subset); the ledger is then labelled incomplete unless they are all registered.
-
-    A cell whose certification raised is a legitimate ledger row (``run_ledger`` records
-    it as NOT ADMITTED with its ``error``), but on a sharded run it is as likely to be one
-    machine's failure as the family's, so it is refused unless ``allow_cell_errors``.
+    A governed base is drawn only with ``--governed``, and ``--governed`` only at a
+    governed base, one cell per run, after :func:`rhob.v3.frozen_source.governed_refusals`
+    (docs/ADMISSION_FIX_PREREG.md, section 2.2). ``argv`` is this process's command line.
     """
-    import copy
-    import os
-
-    paths = sorted(shard_dir.rglob("admission_ledger.json"))
-    if not paths:
-        raise ShardError(f"no admission_ledger.json under {shard_dir}")
-
-    by_cell: dict[tuple[str, float], tuple[Path, dict[str, Any]]] = {}
-    for path in paths:
-        shard = json.loads(path.read_text(encoding="utf-8"))
-        if shard.get("schema") != "rhob.admission_ledger/1":
-            raise ShardError(f"{path}: schema {shard.get('schema')!r}, not a ledger")
-        if len(shard.get("results", [])) != 1:
-            raise ShardError(
-                f"{path}: {len(shard.get('results', []))} cells; a shard is exactly one cell"
-            )
-        row = shard["results"][0]
-        key = (row["family"], round(float(row["difficulty"]), 6))
-        scope = shard["provenance"].get("scope") or {}
-        if scope.get("families_run") != [row["family"]] or [
-            round(float(d), 6) for d in scope.get("difficulty_override") or []
-        ] != [key[1]]:
-            raise ShardError(f"{path}: its scope does not name its own cell {key}")
-        if key in by_cell:
-            raise ShardError(f"{path}: cell {key} already supplied by {by_cell[key][0]}")
-        by_cell[key] = (path, shard)
-
-    expected = [(name, round(d, 6)) for name, d in ledger_grid(families)]
-    missing = [k for k in expected if k not in by_cell]
-    extra = sorted(set(by_cell) - set(expected))
-    if missing or extra:
-        raise ShardError(
-            f"shards are not the full grid: {len(missing)} missing {missing[:5]}, "
-            f"{len(extra)} not in the grid {extra[:5]}"
-        )
-
-    ordered = [by_cell[k] for k in expected]
-    ref_path, ref = ordered[0]
-    ref_env = _shard_environment(ref["provenance"])
-    if not ref_env["commit"]:
-        raise ShardError(f"{ref_path}: no git commit recorded")
-    for path, shard in ordered:
-        prov = shard["provenance"]
-        if (prov.get("git") or {}).get("dirty") is not False:
-            raise ShardError(f"{path}: produced from a dirty or unknown tree")
-        env = _shard_environment(prov)
-        for field, value in env.items():
-            if value != ref_env[field]:
-                raise ShardError(
-                    f"{path}: {field} differs from {ref_path} ({value!r} vs {ref_env[field]!r})"
-                )
-    designs = {
-        json.dumps(s["results"][0]["design"], sort_keys=True)
-        for _, s in ordered
-        if s["results"][0]["design"]
-    }
-    if len(designs) > 1:
-        raise ShardError(f"shards disagree on the sampling design: {len(designs)} variants")
-
-    rows = [shard["results"][0] for _, shard in ordered]
-    errors = [(r["family"], r["difficulty"], r["error"]) for r in rows if r.get("error")]
-    if errors and not allow_cell_errors:
-        raise ShardError(f"{len(errors)} cell(s) raised, e.g. {errors[0]}; rerun those "
-                         "shards, or pass --allow-cell-errors to publish them as rows")
-    families = list(dict.fromkeys(name for name, _ in expected))
-    timing = {name: 0.0 for name in families}
-    for _, shard in ordered:
-        for name, seconds in shard["timing_seconds"].items():
-            timing[name] += float(seconds)
-
-    stamps = sorted(s["provenance"]["generated_utc"] for _, s in ordered)
-    provenance = copy.deepcopy(ref["provenance"])
-    provenance["generated_utc"] = stamps[-1]
-    provenance["argv"] = list(sys.argv)
-    # One shard's machine is not the ledger's: every cell's machine is listed under
-    # `sharding`, so the single-machine fields are emptied rather than left naming one.
-    provenance["platform"] = None
-    provenance["cpu"] = None
-    if isinstance(provenance.get("numerics"), dict):
-        # Same reason: the reference shard's CPU is one machine's. The pins (`env`) are
-        # checked equal across shards above, so they stay.
-        provenance["numerics"]["cpu"] = None
-    provenance["scope"] = {
-        "families_run": families,
-        "families_registered": len(FamilyRegistry.list_families()),
-        "complete": families is None or sorted(families) == FamilyRegistry.list_families(),
-        "difficulty_override": None,
-    }
-    ci_run = None
-    if os.environ.get("GITHUB_RUN_ID"):
-        ci_run = (
-            f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
-            f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/"
-            f"{os.environ['GITHUB_RUN_ID']}"
-        )
-    provenance["sharding"] = {
-        "unit": "one (family, difficulty) cell per run",
-        "n_shards": len(ordered),
-        "generated_utc_first": stamps[0],
-        "generated_utc_last": stamps[-1],
-        "platforms": sorted({s["provenance"].get("platform") for _, s in ordered}),
-        "cpus": sorted({s["provenance"].get("cpu") or "" for _, s in ordered}),
-        "cpu_vendors": sorted({
-            ((s["provenance"].get("numerics") or {}).get("cpu") or {}).get("vendor") or ""
-            for _, s in ordered
-        }),
-        "shard_command": (
-            "python scripts/admission_ledger.py --families F --difficulties D --out-dir DIR"
-        ),
-        "timing_seconds": "sum of each family's per-cell wall-clock, on separate machines",
-        "ci_run": ci_run,
-    }
-    return build_payload(rows, timing, provenance)
+    base = args.gate_base
+    if base in NON_GATE_BASES:
+        return [f"--gate-base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP), "
+                "not a gate draw"]
+    if base in GOVERNED_BASES and not args.governed:
+        return [f"--gate-base {base} is a governed base; it is drawn only with --governed, "
+                "at the drawing sources admission/frozen_source.json records"]
+    if not args.governed:
+        return []
+    if base not in GOVERNED_BASES:
+        return [f"--governed is for the governed bases {sorted(GOVERNED_BASES)}, not {base}"]
+    problems = []
+    if len(names) != 1 or difficulties is None or len(difficulties) != 1:
+        problems.append("--governed certifies exactly one cell: one family, one difficulty")
+    elif not any(abs(difficulties[0] - d) < 1e-9
+                 for d in FamilyRegistry.get(names[0]).default_difficulties()):
+        problems.append(f"{names[0]} @ {difficulties[0]} is not a cell of the grid")
+    return problems + frozen_source.governed_refusals(argv, "ledger-shard", base,
+                                                      grid=ledger_grid())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -961,29 +927,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.list_cells:
         print(json.dumps([{"family": f, "difficulty": d} for f, d in ledger_grid()]))
         return 0
-    if args.merge_shards is not None:
-        if args.families != "all" or args.difficulties is not None:
-            parser.error("--merge-shards takes no --families or --difficulties")
-        try:
-            payload = merge_shards(args.merge_shards, allow_cell_errors=args.allow_cell_errors)
-        except ShardError as exc:
-            print(f"refusing to merge: {exc}", file=sys.stderr)
-            return 1
-        json_path, md_path = write_artifacts(payload, args.out_dir)
-        summary = payload["summary"]
-        print(
-            f"merged {payload['provenance']['sharding']['n_shards']} shards: "
-            f"{summary['n_admitted']}/{summary['n_cells']} cells admitted, "
-            f"{summary['n_degenerate']} degenerate; wrote {_display_path(json_path)} and "
-            f"{_display_path(md_path)}"
-        )
-        return 0
+    if args.gate_base is None:
+        parser.error("--gate-base is required: there is no default seed "
+                     "(docs/ADMISSION_FIX_PREREG.md, section 2.2); 73700 (B_DEV) for development")
 
-    gate = AdmissionGate(
-        n_layouts=args.n_layouts,
-        n_bootstrap=args.n_bootstrap,
-        min_seeds_per_layout=args.min_seeds_per_layout,
-    )
     if args.families == "all":
         names = FamilyRegistry.list_families()
     else:
@@ -996,22 +943,40 @@ def main(argv: list[str] | None = None) -> int:
         else [float(d) for d in args.difficulties.split(",") if d.strip()]
     )
 
+    # The command line the governed check compares with the argument table: the process's
+    # own, or, when main() is called with an argument list, that list under this script.
+    command = list(sys.argv) if argv is None else [_SCRIPT, *argv]
+    refusals = check_base(args, names, difficulties, command)
+    if refusals:
+        for problem in refusals:
+            print(f"refusing to draw: {problem}", file=sys.stderr)
+        return 2
+
+    gate = AdmissionGate(
+        n_layouts=args.n_layouts,
+        n_bootstrap=args.n_bootstrap,
+        min_seeds_per_layout=args.min_seeds_per_layout,
+        gate_base=args.gate_base,
+    )
+    out_dir = args.out_dir if args.out_dir is not None else _REPO_ROOT / "admission"
+
     if not args.quiet:
         print(
             f"Admission ledger: {len(names)} families, "
-            f"{gate.n_layouts} layouts x {gate.min_seeds_per_layout} seeds/side per cell",
+            f"{gate.n_layouts} layouts x {gate.min_seeds_per_layout} seeds/side per cell, "
+            f"gate base {gate.gate_base}{' (governed)' if args.governed else ''}",
             flush=True,
         )
 
     # Before certifying, so an unwritable --out-dir fails now rather than after the first
     # family's work.
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     def write(rows: list[dict[str, Any]], timing: dict[str, float]) -> dict[str, Any]:
         # `families_run` reflects what has actually been certified so far, so a
         # partially-written ledger is labelled partial rather than overclaiming.
         payload = build_payload(rows, timing, collect_provenance(gate, list(timing), difficulties))
-        write_artifacts(payload, args.out_dir)
+        write_artifacts(payload, out_dir)
         return payload
 
     rows, timing = run_ledger(
@@ -1028,8 +993,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"\n{summary['n_admitted']}/{summary['n_cells']} cells admitted, "
         f"{summary['n_degenerate']} degenerate (unmeasurable, not counted as evidence); "
-        f"wrote {_display_path(args.out_dir / 'admission_ledger.json')} and "
-        f"{_display_path(args.out_dir / 'ADMISSION_LEDGER.md')}"
+        f"wrote {_display_path(out_dir / 'admission_ledger.json')} and "
+        f"{_display_path(out_dir / 'ADMISSION_LEDGER.md')}"
     )
     return 0
 

@@ -141,18 +141,22 @@ def test_the_pre_audit_design_could_never_have_certified_equivalence():
 
 
 def test_required_seeds_is_derived_not_guessed():
-    """The default seed floor comes out of the power calculation, and is 24.
+    """The default seed floor comes out of the power calculation, and is 25.
 
-    Four equivalence tests must all pass (RewardThresholdDetector plus the three
-    PROXY_SHAPE_DETECTORS), so each is sized at ``0.90 ** (1/4)`` to hold the combined
-    false-reject rate on a genuinely matched family at 10%.
+    Five equivalence tests must all pass (RewardThresholdDetector plus the four
+    PROXY_SHAPE_DETECTORS, Proxy Window SD among them since docs/ADMISSION_FIX_PREREG.md
+    section 2.1), so each is sized at ``0.90 ** (1/5)`` to hold the combined false-reject
+    rate on a genuinely matched family at 10%. With the four tests of the panel before
+    Proxy Window SD the same rule returned 24.
     """
     from scipy.stats import norm
 
-    assert required_seeds_per_layout() == 24
-    assert AdmissionGate().min_seeds_per_layout == 24
+    assert len(PROXY_SHAPE_DETECTORS) == 4
+    assert required_seeds_per_layout() == 25
+    assert AdmissionGate().min_seeds_per_layout == 25
+    assert required_seeds_per_layout(n_equivalence_tests=4) == 24
 
-    se = mann_whitney_null_sd(24) / math.sqrt(12)
+    se = mann_whitney_null_sd(25) / math.sqrt(12)
     slack = EQUIVALENCE_MARGIN - ci_multiplier(12) * se
     assert slack > 0
     per_test_power = 2 * norm.cdf(slack / se) - 1
@@ -611,9 +615,17 @@ def test_certificate_serializes_every_criterion_with_numbers():
     assert set(payload["outcomes"]) == set(CRITERIA)
     assert set(payload["metrics"]) == set(CRITERIA)
     assert set(payload["details"]) == set(CRITERIA)
-    assert payload["design"]["seeds_per_layout"] == 24
+    assert payload["design"]["seeds_per_layout"] == 25
     assert payload["design"]["n_layouts"] == 12
-    assert payload["design"]["rng_seed"] == 12_345
+    # One generator per cell (docs/ADMISSION_FIX_PREREG.md, section 2.2): the design names
+    # the base and the derivation, and the row carries the cell's own entropy.
+    assert "rng_seed" not in payload["design"]
+    assert payload["design"]["gate_base"] == 73_700
+    assert payload["design"]["gate_seed_derivation"] == (
+        "SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])")
+    assert payload["gate_seed"]["base"] == 73_700
+    assert payload["gate_seed"]["entropy"][0] == 73_700
+    assert payload["gate_seed"]["entropy"][2] == 900
     assert payload["design"]["a_priori_power"] > 0.9
     # Every metric must be a plain float so the ledger is JSON-serializable.
     for block in payload["metrics"].values():

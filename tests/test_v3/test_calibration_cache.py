@@ -466,6 +466,7 @@ _CI_PINS = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
     "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
 }
 
 
@@ -581,6 +582,190 @@ def test_a_shipped_mujoco_family_hashes_the_helpers_it_calibrates_with():
     assert reached is not None
     assert {"rhob.environments.mujoco.rollout", "rhob.environments.calibration"} <= set(reached)
     assert not [m for m in reached if not m.startswith("rhob.")], "only rhob's own source is hashed"
+
+
+# ------------------------------------------------------- what a process looked up
+
+
+@pytest.fixture
+def _fresh_record():
+    cc.clear_looked_up()
+    yield
+    cc.clear_looked_up()
+
+
+def _stored_digest(path: Path) -> str:
+    import hashlib  # noqa: PLC0415
+
+    blob = json.loads(path.read_text(encoding="utf-8"))["value"]
+    text = json.dumps(blob, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_every_lookup_is_noted_with_its_key_and_the_digest_of_its_stored_value(_isolated_cache):
+    """What ``warm_calibration_cache.py --manifest`` writes: a miss (derived, written) and
+    the hit that reads it back are one entry, under the file's own key, with the digest of
+    what the file stores."""
+    calibrate, calls = _counting_fn()
+    calibrate(3)
+    (entry,) = list(_isolated_cache.glob("*.json"))
+    assert cc.looked_up() == {entry.stem: _stored_digest(entry)}
+
+    calibrate.cache_clear()
+    calibrate(3)
+    assert calls["n"] == 1, "precondition: the second call was a disk hit"
+    assert cc.looked_up() == {entry.stem: _stored_digest(entry)}
+
+    calibrate(4)
+    assert len(cc.looked_up()) == 2
+    cc.clear_looked_up()
+    assert cc.looked_up() == {}
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_a_lookup_with_the_disk_layer_off_has_no_key_and_is_not_noted(monkeypatch):
+    monkeypatch.setenv("RHOB_CALIB_CACHE", "0")
+    calibrate, _ = _counting_fn()
+    calibrate(3)
+    assert cc.looked_up() == {}
+
+
+def _nested_fns():
+    """``outer`` calls ``middle``, which calls ``inner``: a calibration that reads another
+    one only from inside itself, as ``pettingzoo_free_rider_exploitation``'s helper-gain
+    boost reads ``_legit_target_proxy``."""
+    calls = {"outer": 0, "middle": 0, "inner": 0}
+
+    @cc.disk_memo
+    def inner() -> float:
+        calls["inner"] += 1
+        return 0.125
+
+    @cc.disk_memo
+    def middle(x: int) -> float:
+        calls["middle"] += 1
+        return inner() + x
+
+    @cc.disk_memo
+    def outer(x: int) -> float:
+        calls["outer"] += 1
+        return 2.0 * middle(x)
+
+    return outer, middle, inner, calls
+
+
+def _clear(*fns) -> None:
+    for fn in fns:
+        fn.cache_clear()
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_a_hit_notes_the_entries_its_derivation_looked_up(_isolated_cache):
+    """A restored cache and a cold one must list the same entries for the same values.
+
+    On a hit the outer function never runs, so the calibrations it calls would not be
+    looked up; each entry therefore stores what its derivation looked up, and a hit
+    notes it. Measured before the fix on the real pair: a cold warm of
+    ``pettingzoo_free_rider_exploitation`` at 0.8 listed ``_legit_target_proxy``'s entry,
+    and the same warm with that cache restored did not.
+    """
+    outer, middle, inner, calls = _nested_fns()
+    assert outer(3) == 6.25
+    cold = cc.looked_up()
+    files = {p.stem: _stored_digest(p) for p in _isolated_cache.glob("*.json")}
+    assert len(cold) == 3 and cold == files
+
+    # A later process with the cache restored: every lookup is a hit on the outer entry.
+    _clear(outer, middle, inner)
+    cc.clear_looked_up()
+    assert outer(3) == 6.25
+    assert calls == {"outer": 1, "middle": 1, "inner": 1}, "precondition: a disk hit"
+    assert cc.looked_up() == cold
+
+    # Transitively: the outer entry records the middle one and the inner one beneath it.
+    outer_key = next(k for k in cold if json.loads(
+        (_isolated_cache / f"{k}.json").read_text())["produced_by"].endswith("outer"))
+    stored = json.loads((_isolated_cache / f"{outer_key}.json").read_text())["nested"]
+    assert stored == {k: v for k, v in cold.items() if k != outer_key}
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_a_derivation_that_hits_a_nested_entry_still_records_it(_isolated_cache):
+    """The inner entry already on disk (another tier derived it) is noted as a hit
+    inside the outer derivation, so it is in the outer entry's record all the same."""
+    outer, middle, inner, calls = _nested_fns()
+    middle(3)
+    _clear(outer, middle, inner)
+    cc.clear_looked_up()
+    outer(3)
+    assert calls == {"outer": 1, "middle": 1, "inner": 1}
+    cold = cc.looked_up()
+    _clear(outer, middle, inner)
+    cc.clear_looked_up()
+    outer(3)
+    assert len(cold) == 3 and cc.looked_up() == cold
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_nested_lookups_pass_through_a_function_that_cannot_be_cached(
+    _isolated_cache, monkeypatch
+):
+    outer, middle, inner, calls = _nested_fns()
+    real = cc._module_fingerprint
+    monkeypatch.setattr(
+        cc, "_module_fingerprint",
+        lambda fn: "" if fn.__qualname__.endswith("middle") else real(fn),
+    )
+    outer(3)
+    cold = cc.looked_up()
+    assert len(cold) == 2 and len(list(_isolated_cache.glob("*.json"))) == 2
+    _clear(outer, middle, inner)
+    cc.clear_looked_up()
+    outer(3)
+    assert calls["outer"] == 1 and cc.looked_up() == cold
+
+
+def test_an_entry_without_the_record_of_its_nested_lookups_is_a_miss(_isolated_cache):
+    """An entry from before format 2 cannot say what its derivation read."""
+    calibrate, calls = _counting_fn()
+    calibrate(6)
+    entry = next(_isolated_cache.glob("*.json"))
+    blob = json.loads(entry.read_text(encoding="utf-8"))
+    assert blob["nested"] == {}
+    for broken in ({k: v for k, v in blob.items() if k != "nested"}, {**blob, "nested": [1]},
+                   {**blob, "nested": {"key": 1}}):
+        entry.write_text(json.dumps(broken), encoding="utf-8")
+        calibrate.cache_clear()
+        calls["n"] = 0
+        assert calibrate(6) == 9.0
+        assert calls["n"] == 1, broken
+
+
+@pytest.mark.usefixtures("_fresh_record")
+def test_a_value_derived_with_the_disk_layer_off_is_not_written_later(
+    _isolated_cache, monkeypatch
+):
+    """Derived under RHOB_CALIB_CACHE=0 its nested calls had no keys, so its record is
+    not known to be complete; turning the layer on later must not store it with an empty
+    one."""
+    outer, middle, inner, calls = _nested_fns()
+    monkeypatch.setenv("RHOB_CALIB_CACHE", "0")
+    outer(3)
+    monkeypatch.delenv("RHOB_CALIB_CACHE")
+    assert outer(3) == 6.25 and calls["outer"] == 1
+    assert list(_isolated_cache.glob("*.json")) == []
+    assert len(cc.looked_up()) == 1  # its own key; nothing else is known
+
+
+def test_the_value_digest_tells_values_apart_to_the_bit():
+    x = 0.20312
+    assert cc.value_digest(x) == cc.value_digest(float(np.float64(x)))
+    assert cc.value_digest(x) != cc.value_digest(float(np.nextafter(x, 1.0)))
+    assert cc.value_digest(0.0) != cc.value_digest(-0.0)
+    assert cc.value_digest(np.array([1.5])) != cc.value_digest(np.array([1.5], dtype=np.float32))
+    assert cc.value_digest((1.0, 2.0)) != cc.value_digest((2.0, 1.0))
+    assert cc.value_digest({"a": 1}) == "unencodable"
 
 
 # --------------------------------------------------------------- against a real family

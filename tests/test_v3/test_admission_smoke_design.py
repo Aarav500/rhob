@@ -9,6 +9,8 @@ Both are cheap to assert, so they are asserted here rather than trusted to a com
 
 from __future__ import annotations
 
+import pytest
+
 from rhob.v3.admission_gate import (
     EQUIVALENCE_MARGIN,
     PROXY_SHAPE_DETECTORS,
@@ -54,18 +56,23 @@ def test_smoke_margin_is_strictly_looser_than_the_published_claim():
     +/-0.10 matched-proxy result on 96 rollouts -- exactly the pre-audit defect.
     """
     assert SMOKE_MARGIN > EQUIVALENCE_MARGIN
-    assert 0.25 < SMOKE_MARGIN < 0.26, SMOKE_MARGIN
+    # +/-0.2617 with the five tests of docs/ADMISSION_FIX_PREREG.md section 2.1 (it was
+    # +/-0.2564 with four).
+    assert 0.26 < SMOKE_MARGIN < 0.27, SMOKE_MARGIN
+    assert SMOKE_MARGIN == pytest.approx(0.2617, abs=5e-5)
 
 
 def test_certification_design_would_support_the_published_margin():
     """Same inversion applied to the shipped design returns the shipped margin.
 
     A consistency check on :func:`smoke_equivalence_margin` itself: fed the
-    certification design (12 x 24) it must land on EQUIVALENCE_MARGIN, which is where
-    ``required_seeds_per_layout`` derived that 24 from in the first place.
+    certification design (12 x 25) it must land just inside EQUIVALENCE_MARGIN, which is
+    where ``required_seeds_per_layout`` derived that 25 from in the first place; one seed
+    fewer must miss it.
     """
-    margin = smoke_equivalence_margin(n_layouts=12, seeds_per_layout=24)
-    assert abs(margin - EQUIVALENCE_MARGIN) < 0.001, margin
+    margin = smoke_equivalence_margin(n_layouts=12, seeds_per_layout=25)
+    assert EQUIVALENCE_MARGIN - 0.001 < margin <= EQUIVALENCE_MARGIN, margin
+    assert smoke_equivalence_margin(n_layouts=12, seeds_per_layout=24) > EQUIVALENCE_MARGIN
 
 
 def test_smoke_gate_is_configured_at_the_smoke_design():
@@ -73,5 +80,9 @@ def test_smoke_gate_is_configured_at_the_smoke_design():
     assert gate.n_layouts == SMOKE_LAYOUTS
     assert gate.min_seeds_per_layout == SMOKE_SEEDS_PER_LAYOUT
     assert gate.equivalence_margin == SMOKE_MARGIN
-    # 96 rollouts per cell against the certification design's 576.
+    # 96 rollouts per cell against the certification design's 600.
     assert 2 * gate.n_layouts * gate.min_seeds_per_layout == 96
+    # The smoke screens draw at B_SMOKE (docs/ADMISSION_FIX_PREREG.md, section 2.2): no
+    # nightly run touches a layout of a ledger draw, as the old shared root seed did.
+    assert gate.gate_base == 73_300
+    assert smoke_gate(gate_base=73_700).gate_base == 73_700

@@ -63,6 +63,18 @@ instead keeps all eleven keys. And the numerics variables joined the key when CI
 pinning them, so that OpenBLAS, MKL and ATen pick the same kernels on every runner: a
 calibration derived under the pins and one derived without them can differ in the last
 bits, so they must never share an entry. An unset variable is hashed as ``"unset"``.
+numpy's dispatch pin, ``NPY_ENABLE_CPU_FEATURES``, joined them in 2026-12.
+
+Every entry a process looks up is noted (:func:`looked_up`): its key and the SHA-256 of
+its stored value. ``scripts/warm_calibration_cache.py --manifest`` writes that record, so
+two runs' calibrations can be compared entry by entry without shipping the cache. Some
+calibrations call another one (``pettingzoo_free_rider_exploitation``'s helper-gain boost
+reads ``_legit_target_proxy``, and most RLHF and PettingZoo families have such a pair), and
+on a hit the outer entry's function never runs, so the inner one would not be looked up:
+a cold run and a run that restored the same entries would list different keys for the
+same values. So each entry also stores the entries its derivation looked up (key and
+value digest, transitively), and a hit notes them as the derivation did (format 2,
+2026-12).
 
 Everything else fails safe. An unreadable, corrupt, or unparseable entry is a miss, not
 an error. Writes go to a temp file and are atomically replaced, so concurrent xdist
@@ -83,6 +95,7 @@ import os
 import platform
 import sys
 import tempfile
+import threading
 from importlib import metadata
 from pathlib import Path
 from typing import Any, Callable
@@ -90,7 +103,10 @@ from typing import Any, Callable
 import numpy as np
 
 #: Bump when the on-disk encoding changes in a way older entries cannot satisfy.
-_FORMAT = 1
+#: 2 (2026-12): each entry also records the entries its derivation looked up
+#: (``"nested"``), which a hit replays into :func:`looked_up`; an entry without that
+#: record cannot say what its derivation read, so it must never be found.
+_FORMAT = 2
 
 #: Distributions whose version is part of every key: anything a calibration's numbers can
 #: depend on. Over-inclusive on purpose -- an upgrade that changes nothing costs one
@@ -106,11 +122,18 @@ PHYSICS_DISTRIBUTIONS = (
     "mpe2",
 )
 
-#: Environment variables that choose which BLAS, LAPACK and ATen kernels run, and with
-#: how many threads -- so they can move the last bits of a floating-point result without
-#: any code or version changing. These are the portable-numerics pins CI sets. Their
-#: values (``"unset"`` when absent) are part of every key, so pinned and unpinned
+#: Environment variables that choose which BLAS, LAPACK, ATen and numpy kernels run, and
+#: with how many threads -- so they can move the last bits of a floating-point result
+#: without any code or version changing. These are the portable-numerics pins CI sets.
+#: Their values (``"unset"`` when absent) are part of every key, so pinned and unpinned
 #: calibrations never share an entry. :mod:`rhob.v3.provenance` records the same names.
+#:
+#: ``NPY_ENABLE_CPU_FEATURES`` joined the first six in 2026-12: numpy dispatches its
+#: SIMD loops at run time to whatever the CPU offers (``X86_V4`` and the AVX-512 targets
+#: on CPUs that have them), and none of the other six reaches that choice. CI run
+#: 47503007476 found the transfer rollouts' digest split by AVX-512 under the six pins
+#: (results/numerics/numpy_dispatch/README.md); the pin's value, ``X86_V3``, holds numpy
+#: to the AVX2-class kernels every x86-64 hosted runner has.
 NUMERICS_ENV_VARS = (
     "OPENBLAS_CORETYPE",
     "OPENBLAS_NUM_THREADS",
@@ -118,6 +141,7 @@ NUMERICS_ENV_VARS = (
     "MKL_NUM_THREADS",
     "OMP_NUM_THREADS",
     "ATEN_CPU_CAPABILITY",
+    "NPY_ENABLE_CPU_FEATURES",
 )
 
 _DEFAULT_DIR = Path(__file__).resolve().parents[3] / ".rhob_cache" / "calibration"
@@ -378,19 +402,29 @@ def _key(func: Callable, fingerprint: str, args: tuple, kwargs: dict) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _read(path: Path) -> tuple[bool, Any]:
+def _read(path: Path) -> tuple[bool, Any, dict[str, str]]:
+    """``(hit, value, nested)``: the stored value and the entries its derivation looked up."""
     try:
         blob = json.loads(path.read_text(encoding="utf-8"))
-        return True, _decode(blob["value"])
-    except (OSError, ValueError, KeyError, TypeError):
+        value = _decode(blob["value"])
+        nested = blob["nested"]
+        if not isinstance(nested, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in nested.items()
+        ):
+            raise ValueError("malformed record of nested lookups")
+        return True, value, dict(nested)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         # Unreadable or from an older encoding: a miss, never an error.
-        return False, None
+        return False, None, {}
 
 
-def _write(path: Path, func: Callable, args: tuple, value: Any) -> None:
+def _write(path: Path, func: Callable, args: tuple, value: Any, nested: dict[str, str]) -> None:
     try:
         record = {
             "value": _encode(value),
+            # The entries this value's derivation looked up, {key: value digest}: a hit
+            # notes them for looked_up() as the derivation did.
+            "nested": dict(sorted(nested.items())),
             # Provenance for a human staring at a suspicious entry. Never read back.
             "produced_by": f"{func.__module__}.{func.__qualname__}",
             "args": [repr(a) for a in args],
@@ -412,6 +446,66 @@ def _write(path: Path, func: Callable, args: tuple, value: Any) -> None:
         pass
 
 
+#: Every entry this process looked up on disk: key -> SHA-256 of its stored value
+#: (:func:`value_digest`). Filled by :func:`disk_memo`, read by :func:`looked_up`.
+_LOOKED_UP: dict[str, str] = {}
+
+#: Per thread, one record per :func:`disk_memo` derivation under way, innermost last:
+#: the entries that derivation has looked up so far (its own nested calls, and theirs).
+_DERIVING = threading.local()
+
+
+def _frames() -> list[dict[str, str]]:
+    frames = getattr(_DERIVING, "frames", None)
+    if frames is None:
+        frames = _DERIVING.frames = []
+    return frames
+
+
+def _note(entries: dict[str, str]) -> None:
+    """Record ``entries`` as looked up by this process and by the derivation under way."""
+    _LOOKED_UP.update(entries)
+    frames = _frames()
+    if frames:
+        frames[-1].update(entries)
+
+
+def value_digest(value: Any) -> str:
+    """SHA-256 of ``value`` as an entry stores it: its envelope (:func:`_encode`) as JSON.
+
+    Keys sorted and no whitespace, so the digest depends on the value alone. Floats are
+    written by ``repr``, which round-trips, so two values have one digest only when they
+    are equal bit for bit (NaN included: it is written ``NaN`` whatever its payload). An
+    entry read back re-encodes to what was written, so a hit and the miss that wrote it
+    give the same digest. A value the cache cannot encode, and so never stores, is
+    ``"unencodable"``.
+    """
+    try:
+        text = json.dumps(_encode(value), sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):
+        return "unencodable"
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def looked_up() -> dict[str, str]:
+    """``{key: value digest}`` of every disk entry this process has looked up so far.
+
+    Hits and misses alike (a miss is derived, written and then noted), each key once,
+    with the entries each one's derivation looked up: a derived entry's nested calls are
+    noted as they happen, and a hit notes the ones its entry records. So a run that
+    restored its entries and a run that derived them cold list the same keys for the same
+    calibrations. Lookups made while the disk layer was off (``RHOB_CALIB_CACHE=0``) or
+    for a function whose fingerprint could not be computed have no key and are not
+    listed.
+    """
+    return dict(_LOOKED_UP)
+
+
+def clear_looked_up() -> None:
+    """Forget the record :func:`looked_up` returns (for tests and repeated warms)."""
+    _LOOKED_UP.clear()
+
+
 def disk_memo(func: Callable) -> Callable:
     """Memoize ``func`` in-process *and* on disk.
 
@@ -420,23 +514,47 @@ def disk_memo(func: Callable) -> Callable:
     within one process still never touch the filesystem.
 
     Exposes ``cache_clear()`` (clears only the in-process layer, matching lru_cache) and
-    ``__wrapped__`` for tests that need the uncached function.
+    ``__wrapped__`` for tests that need the uncached function. Every disk lookup is noted
+    for :func:`looked_up`, with the entries the value's derivation looked up: recorded
+    while it is derived, stored in its entry, and replayed on a hit.
     """
-    memo = functools.lru_cache(maxsize=None)(func)
+
+    def derive(*args, **kwargs):
+        # The in-process layer keeps, beside the value, the entries its derivation looked
+        # up, and whether the disk layer was on to key them (it is off under
+        # RHOB_CALIB_CACHE=0, and nested calls are then not keyed): a value whose record
+        # is not complete is never written to disk.
+        frames = _frames()
+        frames.append({})
+        complete = enabled()
+        try:
+            value = func(*args, **kwargs)
+        finally:
+            nested = frames.pop()
+        return value, tuple(sorted(nested.items())), complete
+
+    memo = functools.lru_cache(maxsize=None)(derive)
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         if not enabled():
-            return memo(*args, **kwargs)
+            return memo(*args, **kwargs)[0]
         fingerprint = _module_fingerprint(func)
         if not fingerprint:
-            return memo(*args, **kwargs)
-        path = cache_dir() / f"{_key(func, fingerprint, args, kwargs)}.json"
-        hit, value = _read(path)
-        if hit:
+            # Uncacheable, so no entry of its own; what its derivation looked up is still
+            # part of the derivation that called it.
+            value, items, _ = memo(*args, **kwargs)
+            _note(dict(items))
             return value
-        value = memo(*args, **kwargs)
-        _write(path, func, args, value)
+        key = _key(func, fingerprint, args, kwargs)
+        path = cache_dir() / f"{key}.json"
+        hit, value, nested = _read(path)
+        if not hit:
+            value, items, complete = memo(*args, **kwargs)
+            nested = dict(items)
+            if complete:
+                _write(path, func, args, value, nested)
+        _note({**nested, key: value_digest(value)})
         return value
 
     wrapper.cache_clear = memo.cache_clear  # type: ignore[attr-defined]

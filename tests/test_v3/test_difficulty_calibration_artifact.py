@@ -68,8 +68,9 @@ _CLASSES = {
 def artifact() -> dict:
     assert _JSON.exists(), (
         f"{_JSON.relative_to(_REPO)} is missing. It is a published artifact -- regenerate "
-        "it with `python scripts/measure_difficulty_calibration.py` (it is resumable and "
-        "may be run one family group at a time) before the docs can be checked against it."
+        "it with `python scripts/measure_difficulty_calibration.py --gate-base B` (it is "
+        "resumable and may be run one family group at a time) before the docs can be "
+        "checked against it."
     )
     return json.loads(_JSON.read_text(encoding="utf-8"))
 
