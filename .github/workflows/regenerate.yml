@@ -1290,7 +1290,11 @@ jobs:
           pip check
           python scripts/check_ci_lock.py --installed
       # The probe refuses a cache directory that already holds entries; the repository's
-      # default one must not exist either, since nothing restored it.
+      # default one must not exist either, since nothing restored it. --at-num is what
+      # lets the probe draw its paired runs at AT-NUM's calibration-pool seeds
+      # (30_000_000 + k, k = 0..15, and no more); run anywhere else it refuses them. If
+      # the probe raises, it still writes a row with the error and this job's CPU, so the
+      # summary can name the kind of runner that failed.
       - name: Derive cold and probe
         timeout-minutes: 130
         env:
@@ -1301,7 +1305,7 @@ jobs:
             echo "::error::a calibration cache exists before the cold derivation"; exit 1
           fi
           mkdir -p "$RUNNER_TEMP/numerics-check"
-          python -u scripts/admission_fix/numerics_probe.py probe \
+          python -u scripts/admission_fix/numerics_probe.py probe --at-num --replica "$REPLICA" \
             --manifest "$RUNNER_TEMP/numerics-check/calibration_manifest.txt" \
             --out "$RUNNER_TEMP/numerics-check/row_${REPLICA}.json"
       - uses: actions/upload-artifact@v7
@@ -1315,8 +1319,11 @@ jobs:
   numerics-check-summary:
     # The pass rule over the jobs' rows. PASS and FAIL are this job's success and failure.
     # A run whose jobs lack a CPU kind the rule needs is DISPATCH AGAIN: a warning, not a
-    # failure, and not a pass. Fewer rows than jobs (a job that failed or was lost) fails
-    # as INCOMPLETE, for "Re-run failed jobs".
+    # failure, and not a pass. Fewer results than jobs (a job that failed or was lost)
+    # fails as INCOMPLETE, naming each replica without a result and, where its probe
+    # wrote a failure row, its CPU and error, for "Re-run failed jobs". A job that fails
+    # the same way again is not infrastructure (docs/ADMISSION_FIX_PREREG.md, section 8,
+    # failure rule (a)) but a finding about that kind of CPU or the code.
     needs: [plan, numerics-check]
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success' &&

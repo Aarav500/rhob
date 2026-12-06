@@ -145,6 +145,10 @@ def test_the_numerics_check_mode_runs_16_jobs_from_an_empty_cache():
     assert "calibration-cache" not in body and "actions/cache" not in body
     assert "RHOB_CALIB_CACHE_DIR: ${{ runner.temp }}/calibration-cold" in body
     assert "scripts/admission_fix/numerics_probe.py probe" in body
+    # Only this mode opts in to AT-NUM's calibration-pool seeds, and each row names its job.
+    assert 'numerics_probe.py probe --at-num --replica "$REPLICA"' in body
+    uses = [ln for ln in text.splitlines() if "--at-num" in ln and not ln.lstrip().startswith("#")]
+    assert len(uses) == 1, uses
     summary = "\n".join(jobs["numerics-check-summary"])
     assert "numerics_probe.py summarize" in summary and "--expect-jobs 16" in summary
     assert "numerics-check" in re.search(r"options: \[(.*?)\]", text).group(1)

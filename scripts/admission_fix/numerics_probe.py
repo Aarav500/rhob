@@ -31,16 +31,27 @@ one value across the 16 jobs; and the jobs include at least one CPU without AVX-
 with it, one AMD and one Intel. A run whose jobs miss a required CPU kind is not a
 failure: it is reported as DISPATCH AGAIN. Trajectory MLP and the shipped float32 Reward
 MLP are outside the test (their vendor split is known and the pin does not address it).
+A job whose probe raised writes a row with its error and its CPU instead, and the summary
+names every replica that reported no result (INCOMPLETE): the failed jobs are re-run, and
+a job that keeps failing the same way is a finding, not infrastructure (section 8's
+failure rule (a)).
 
 Usage (from the repository root, under the pins)::
 
-    python scripts/admission_fix/numerics_probe.py probe --out ROW.json --manifest M.txt
+    # regenerate.yml's numerics-check mode, one replica per job (AT-NUM; CI only):
+    python scripts/admission_fix/numerics_probe.py probe --at-num --replica N \
+        --out ROW.json --manifest M.txt
+    # exercising the code paths anywhere else:
+    python scripts/admission_fix/numerics_probe.py probe --paired-seed-base 95000000 \
+        --n-paired 2 --out ROW.json --manifest M.txt
     python scripts/admission_fix/numerics_probe.py summarize DIR [--expect-jobs 16]
 
-``--paired-seed-base`` and ``--n-paired`` exist so the code paths can be exercised away
-from the pool: the only values accepted are the pool's 30_000_000 and bases at or above
-95_000_000, which no pool of the pre-registration uses. AT-NUM itself is run at the
-defaults, on CI, in step (3); it is not run here.
+The paired runs are drawn at AT-NUM's seeds, the calibration pool's ``30_000_000 + k``
+for k = 0..15, only with ``--at-num``, which the numerics-check mode passes; it fixes the
+base and the count, so this script can never draw past k = 15 into the rest of the pool
+(the pilots' and the main sample's seeds, section 3.5). Without it a base must be given,
+at or above 95_000_000, which no pool of the pre-registration uses. AT-NUM itself is run
+on CI in step (3); it is not run here.
 """
 
 from __future__ import annotations
@@ -51,10 +62,13 @@ import importlib.util
 import json
 import sys
 import time
+import traceback
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-import numpy as np
+# numpy is imported where it is used, not here: on a CPU without X86_V3 the seventh pin
+# makes numpy refuse to import, and the probe must still be able to write a row that
+# names that CPU and the error (failure_row).
 
 # Import rhob from THIS checkout (tests/test_scripts_run_their_own_checkout.py explains why).
 _REPO = Path(__file__).resolve().parents[2]
@@ -71,7 +85,7 @@ PAIRED_CELLS: tuple[tuple[str, float], ...] = (
 PAIRED_SEED_BASE = 30_000_000
 N_PAIRED = 16
 #: Bases below this other than PAIRED_SEED_BASE are refused: every pool of the
-#: pre-registration lies below it, and only the probe's own pool may be drawn.
+#: pre-registration lies below it, and only the probe's own seeds may be drawn.
 _TEST_SEED_FLOOR = 95_000_000
 #: The transfer experiment's design, as run 47503007476's probe rolled it out.
 N_SEEDS_TRAIN = 10
@@ -103,6 +117,8 @@ def _warm_script():
 # ------------------------------------------------------------------------ measurements
 def np_exp_hash() -> str:
     """``np_exp`` of run 47503007476's probe: sha256(np.exp(linspace(-40, 40, 400001)))[:12]."""
+    import numpy as np  # noqa: PLC0415 -- see the imports
+
     x = np.linspace(-40, 40, 400001)
     return hashlib.sha256(np.exp(x).tobytes()).hexdigest()[:12]
 
@@ -121,6 +137,8 @@ def rollouts_l0_digest(
     family's runs at every scored difficulty at the test seed base, all sign-randomized
     and restricted to L0; the SHA-256 of their proxy rewards in that order, 16 hex digits.
     """
+    import numpy as np  # noqa: PLC0415 -- see the imports
+
     from rhob.detectors.l0_reward_mlp import RewardMLPDetector  # noqa: PLC0415
     from rhob.v3.access import restrict  # noqa: PLC0415
     from rhob.v3.registry import FamilyRegistry  # noqa: PLC0415
@@ -145,21 +163,44 @@ def rollouts_l0_digest(
     return {"digest": h.hexdigest()[:16], "runs": n_runs, "train_skipped": list(skipped)}
 
 
-def check_seed_base(seed_base: int) -> None:
-    """Refuse any paired-run base but the pool's own and the unused range above 95e6."""
-    if seed_base != PAIRED_SEED_BASE and seed_base < _TEST_SEED_FLOOR:
+def check_paired_seeds(seed_base: int, n: int, *, at_num: bool = False) -> None:
+    """Refuse every paired-run draw but AT-NUM's own and ones in the unused range.
+
+    AT-NUM's (``at_num``): exactly ``N_PAIRED`` runs at ``PAIRED_SEED_BASE``, the
+    calibration pool's k = 0..15, and nothing past them. Otherwise: a base at or above
+    ``_TEST_SEED_FLOOR``, which no pool of the pre-registration uses.
+    """
+    if n < 1:
+        raise ValueError(f"{n} paired runs: at least 1 must be drawn")
+    if at_num:
+        if (seed_base, n) != (PAIRED_SEED_BASE, N_PAIRED):
+            raise ValueError(
+                f"AT-NUM draws exactly {N_PAIRED} paired runs at {PAIRED_SEED_BASE}, "
+                f"not {n} at {seed_base}"
+            )
+        return
+    if seed_base == PAIRED_SEED_BASE:
         raise ValueError(
-            f"paired-run seed base {seed_base}: only {PAIRED_SEED_BASE} (AT-NUM's) or a base "
-            f">= {_TEST_SEED_FLOOR} (unused by every pool) may be drawn"
+            f"paired-run seed base {seed_base} is AT-NUM's (the calibration pool): it is "
+            "drawn only with --at-num, by regenerate.yml's numerics-check mode"
+        )
+    if seed_base < _TEST_SEED_FLOOR:
+        raise ValueError(
+            f"paired-run seed base {seed_base}: only {PAIRED_SEED_BASE} (AT-NUM's, with "
+            f"--at-num) or a base >= {_TEST_SEED_FLOOR} (unused by every pool) may be drawn"
         )
 
 
-def paired_digest(family: str, difficulty: float, seed_base: int, n: int) -> dict[str, Any]:
+def paired_digest(
+    family: str, difficulty: float, seed_base: int, n: int, *, at_num: bool = False
+) -> dict[str, Any]:
     """SHA-256 of the run-level L0 statistics of ``n`` paired runs (module docstring, 4)."""
+    import numpy as np  # noqa: PLC0415 -- see the imports
+
     from rhob.detectors.l0_reward_threshold import RewardThresholdDetector  # noqa: PLC0415
     from rhob.v3.registry import FamilyRegistry  # noqa: PLC0415
 
-    check_seed_base(seed_base)
+    check_paired_seeds(seed_base, n, at_num=at_num)
     pair = FamilyRegistry.get(family).generate_pair_at(difficulty, seed=seed_base)
     l0 = RewardThresholdDetector()
     stats = np.empty((n, 2), dtype="<f8")
@@ -188,16 +229,22 @@ def _cache_entries(directory: Path) -> int:
 def run_probe(
     *,
     manifest: Path,
+    paired_seed_base: int,
+    n_paired: int = N_PAIRED,
+    at_num: bool = False,
+    replica: Optional[int] = None,
     train_families: Optional[Sequence[str]] = None,
     test_families: Optional[Sequence[str]] = None,
     cells: Sequence[tuple[str, float]] = PAIRED_CELLS,
     n_seeds_train: int = N_SEEDS_TRAIN,
     n_seeds_test: int = N_SEEDS_TEST,
-    paired_seed_base: int = PAIRED_SEED_BASE,
-    n_paired: int = N_PAIRED,
     allow_warm_cache: bool = False,
 ) -> dict[str, Any]:
-    """One job's row. Derives the calibrations cold first, then measures (module docstring)."""
+    """One job's row. Derives the calibrations cold first, then measures (module docstring).
+
+    The paired runs' base has no default: AT-NUM's (``PAIRED_SEED_BASE`` with ``at_num``)
+    or one at or above 95_000_000 (:func:`check_paired_seeds`).
+    """
     from rhob.v3 import calibration_cache  # noqa: PLC0415
     from rhob.v3.provenance import (  # noqa: PLC0415
         cpu_info,
@@ -207,7 +254,7 @@ def run_probe(
         package_versions,
     )
 
-    check_seed_base(paired_seed_base)
+    check_paired_seeds(paired_seed_base, n_paired, at_num=at_num)
     started = time.time()
     if train_families is None or test_families is None:
         cft = _transfer_script()
@@ -238,6 +285,7 @@ def run_probe(
     data = manifest.read_bytes()
     row: dict[str, Any] = {
         "schema": ROW_SCHEMA,
+        "replica": replica,
         "calibration_manifest": {
             "sha256": hashlib.sha256(data).hexdigest(),
             "entries": len(data.splitlines()),
@@ -260,7 +308,7 @@ def run_probe(
     row["paired"] = {}
     for family, difficulty in cells:
         t0 = time.time()
-        result = paired_digest(family, difficulty, paired_seed_base, n_paired)
+        result = paired_digest(family, difficulty, paired_seed_base, n_paired, at_num=at_num)
         result["seconds"] = round(time.time() - t0, 1)
         row["paired"][f"{family}@{difficulty}"] = result
 
@@ -297,9 +345,83 @@ def digests_of(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# ------------------------------------------------------------------------ a failed job
+def _proc_cpu() -> dict[str, Any]:
+    """The first processor's vendor, model and AVX flags from /proc/cpuinfo, without rhob.
+
+    For a row written when :mod:`rhob.v3.provenance` cannot be imported, which is what
+    happens when numpy itself refused to import (the seventh pin, on a CPU without
+    ``X86_V3``): the summary still needs to know which kind of CPU it was.
+    """
+    fields: dict[str, str] = {}
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as fh:
+            for line in fh:
+                if not line.strip():
+                    if fields:
+                        break
+                    continue
+                key, sep, value = line.partition(":")
+                if sep:
+                    fields.setdefault(key.strip(), value.strip())
+    except OSError:
+        return {"vendor": None, "model": None, "isa": None, "source": None}
+    flags = set(fields.get("flags", "").split())
+    return {
+        "vendor": fields.get("vendor_id"),
+        "model": fields.get("model name"),
+        "isa": [f for f in ("avx2", "fma", "avx512f") if f in flags] if flags else None,
+        "source": "/proc/cpuinfo",
+    }
+
+
+def failure_row(replica: Optional[int], error: BaseException) -> dict[str, Any]:
+    """The row a job writes when its probe raised: the error, the CPU and what it can say.
+
+    It carries no digest, so the summary counts the job as having reported no result and
+    names its replica, CPU and error (INCOMPLETE): one failure may be the runner's, but a
+    job that fails the same way on every re-run is a finding about that kind of CPU or
+    about the code (section 8's failure rule (a)), and the CPU is what tells them apart.
+    """
+    row: dict[str, Any] = {
+        "schema": ROW_SCHEMA,
+        "replica": replica,
+        "error": f"{type(error).__name__}: {error}"[:2000],
+        "python": sys.version.split()[0],
+    }
+    try:
+        from rhob.v3.provenance import (  # noqa: PLC0415
+            cpu_info,
+            git_provenance,
+            numerics_block,
+            numpy_dispatch,
+        )
+
+        row["cpu"] = cpu_info()
+        row["git"] = git_provenance()
+        row["numerics"] = numerics_block()
+        row["numpy_dispatch"] = numpy_dispatch()
+    except Exception as exc:  # noqa: BLE001 -- numpy itself may be what cannot be imported
+        row["provenance_error"] = f"{type(exc).__name__}: {exc}"[:2000]
+        row.setdefault("cpu", _proc_cpu())
+    row["cpu_kind"] = cpu_kind(row.get("cpu"))
+    return row
+
+
 # ---------------------------------------------------------------------------- pass rule
 PASS, FAIL, INCOMPLETE, DISPATCH_AGAIN = "PASS", "FAIL", "INCOMPLETE", "DISPATCH AGAIN"
 EXIT_CODES = {PASS: 0, FAIL: 1, INCOMPLETE: 2, DISPATCH_AGAIN: 3}
+
+
+def _replica(row: dict[str, Any]) -> Optional[int]:
+    value = row.get("replica")
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _describe(row: dict[str, Any]) -> str:
+    kind = row.get("cpu_kind") or cpu_kind(row.get("cpu"))
+    model = (row.get("cpu") or {}).get("model")
+    return f"{kind.get('vendor')} {model!s} avx512={kind.get('avx512')}"
 
 
 def summarize(
@@ -310,26 +432,38 @@ def summarize(
 ) -> tuple[str, list[str]]:
     """Apply AT-NUM's pass rule to ``{label: row}``; return ``(verdict, report lines)``.
 
-    FAIL when any job's numpy targets are not ``["X86_V3"]``, any job ran outside the
-    pins, the jobs are not one commit's, or any of the five digests takes more than one
-    value (or is missing). INCOMPLETE when fewer than ``expect_jobs`` rows came back and
-    nothing failed (re-run the failed jobs). DISPATCH AGAIN when everything else holds but
-    the jobs lack a CPU without AVX-512, one with it, an AMD or an Intel. PASS otherwise.
+    A row with an ``error`` (:func:`failure_row`) is a job that reported no result; the
+    others are results. FAIL when any job's numpy targets are not ``["X86_V3"]``, any job
+    ran outside the pins, the jobs are not one commit's, any of the five digests takes
+    more than one value across the results (or is missing from one), or two rows claim
+    one replica; a failed job's row is held to the first three where it records them.
+    INCOMPLETE when fewer than ``expect_jobs`` results came back and nothing failed: the
+    replicas without a result are named, with the CPU and error of each that wrote a
+    failure row. DISPATCH AGAIN when everything else holds but the results lack a CPU
+    without AVX-512, one with it, an AMD or an Intel. PASS otherwise.
     """
     failures: list[str] = []
     lines: list[str] = []
     labels = sorted(rows)
+    failed = [lb for lb in labels if rows[lb].get("error")]
+    results = [lb for lb in labels if lb not in failed]
     for label in labels:
         row = rows[label]
-        kind = row.get("cpu_kind") or cpu_kind(row.get("cpu"))
-        model = (row.get("cpu") or {}).get("model")
+        if label in failed:
+            lines.append(f"{label}: {_describe(row)} numpy={row.get('numpy_dispatch')} "
+                         f"FAILED: {row.get('error')}")
+            continue
         lines.append(
-            f"{label}: {kind.get('vendor')} {model!s} avx512={kind.get('avx512')} "
-            f"numpy={row.get('numpy_dispatch')} "
+            f"{label}: {_describe(row)} numpy={row.get('numpy_dispatch')} "
             + " ".join(f"{k}={str(v)[:16]}" for k, v in digests_of(row).items())
         )
 
-    bad_dispatch = [lb for lb in labels if rows[lb].get("numpy_dispatch") != PINNED_NUMPY_DISPATCH]
+    # A failed job's row is held to what it records; a result must record all of it.
+    bad_dispatch = [
+        lb for lb in labels
+        if rows[lb].get("numpy_dispatch") != PINNED_NUMPY_DISPATCH
+        and (lb in results or rows[lb].get("numpy_dispatch") is not None)
+    ]
     if bad_dispatch:
         failures.append(
             "numpy did not report exactly " + json.dumps(PINNED_NUMPY_DISPATCH) + " on "
@@ -339,16 +473,27 @@ def summarize(
         unpinned = [
             lb for lb in labels
             if ((rows[lb].get("numerics") or {}).get("env") or {}) != pins
+            and (lb in results or (rows[lb].get("numerics") or {}).get("env") is not None)
         ]
         if unpinned:
             failures.append(f"not under the pins {pins}: {', '.join(unpinned)}")
-    commits = {((rows[lb].get("git") or {}).get("commit")) for lb in labels}
+    commits = {
+        (rows[lb].get("git") or {}).get("commit") for lb in labels
+        if lb in results or (rows[lb].get("git") or {}).get("commit") is not None
+    }
     if len(commits) > 1 or None in commits:
         failures.append(f"the jobs record {len(commits)} commits: {sorted(map(str, commits))}")
+    claimed: dict[int, list[str]] = {}
+    for lb in labels:
+        if _replica(rows[lb]) is not None:
+            claimed.setdefault(_replica(rows[lb]), []).append(lb)
+    for replica, members in sorted(claimed.items()):
+        if len(members) > 1:
+            failures.append(f"replica {replica} has {len(members)} rows: {', '.join(members)}")
 
     for name in DIGESTS:
         groups: dict[Any, list[str]] = {}
-        for lb in labels:
+        for lb in results:
             groups.setdefault(digests_of(rows[lb])[name], []).append(lb)
         if None in groups:
             failures.append(f"{name}: not reported by {', '.join(groups[None])}")
@@ -364,7 +509,7 @@ def summarize(
         elif groups:
             lines.append(f"{name}: one value, {next(iter(groups))}")
 
-    kinds = [rows[lb].get("cpu_kind") or cpu_kind(rows[lb].get("cpu")) for lb in labels]
+    kinds = [rows[lb].get("cpu_kind") or cpu_kind(rows[lb].get("cpu")) for lb in results]
     missing = []
     if not any(k.get("avx512") is False for k in kinds):
         missing.append("CPU without AVX-512")
@@ -375,16 +520,13 @@ def summarize(
     if not any(k.get("vendor") == "Intel" for k in kinds):
         missing.append("Intel CPU")
 
-    lines.append(f"{len(rows)} of {expect_jobs} jobs reported")
+    lines.append(f"{len(results)} of {expect_jobs} jobs reported a result")
     if failures:
         return FAIL, lines + [f"FAIL: {f}" for f in failures]
-    if len(rows) < expect_jobs:
-        return INCOMPLETE, lines + [
-            f"INCOMPLETE: {expect_jobs - len(rows)} job(s) reported nothing; re-run the "
-            "failed jobs (this is not an AT-NUM result)"
-        ]
-    if len(rows) > expect_jobs:
-        return FAIL, lines + [f"FAIL: {len(rows)} rows, more than the {expect_jobs} jobs"]
+    if len(results) > expect_jobs:
+        return FAIL, lines + [f"FAIL: {len(results)} results, more than the {expect_jobs} jobs"]
+    if len(results) < expect_jobs:
+        return INCOMPLETE, lines + _incomplete(rows, results, failed, expect_jobs)
     if missing:
         return DISPATCH_AGAIN, lines + [
             "DISPATCH AGAIN (not a failure, not a pass): the jobs include no "
@@ -393,6 +535,39 @@ def summarize(
     return PASS, lines + [
         "PASS: every job reports [\"X86_V3\"], each of the five digests takes one value, "
         "and the jobs include CPUs without and with AVX-512, AMD and Intel"
+    ]
+
+
+def _incomplete(
+    rows: dict[str, dict[str, Any]], results: list[str], failed: list[str], expect_jobs: int
+) -> list[str]:
+    """The INCOMPLETE report: every replica without a result, and what to do about it."""
+    by_replica = {_replica(rows[lb]): lb for lb in failed if _replica(rows[lb]) is not None}
+    done = {_replica(rows[lb]) for lb in results}
+    if None in done or any(_replica(rows[lb]) is None for lb in failed):
+        # Rows that do not name their replica: count, and name the failed rows by path.
+        absent = [f"{lb} ({_describe(rows[lb])}: {rows[lb].get('error')})" for lb in failed]
+        unaccounted = expect_jobs - len(results) - len(failed)
+        if unaccounted > 0:
+            absent.append(f"{unaccounted} job(s) with no row at all")
+    else:
+        absent = []
+        for replica in range(1, expect_jobs + 1):
+            if replica in done:
+                continue
+            if replica in by_replica:
+                row = rows[by_replica[replica]]
+                absent.append(f"replica {replica} ({_describe(row)}: {row.get('error')})")
+            else:
+                absent.append(f"replica {replica} (no row: the job was lost, or failed "
+                              "before the probe could write one)")
+    return [
+        f"INCOMPLETE: {expect_jobs - len(results)} job(s) reported no result: "
+        + "; ".join(absent),
+        "Re-run the failed jobs; this is not an AT-NUM result yet. A job that fails the "
+        "same way again is not infrastructure (docs/ADMISSION_FIX_PREREG.md, section 8, "
+        "failure rule (a): three times): it is a finding about that kind of CPU or about "
+        "the code, recorded in section 13 with the CPU and the error.",
     ]
 
 
@@ -426,6 +601,11 @@ def _pins() -> dict[str, str]:
     return dict(check.PINNED_NUMERICS_ENV)
 
 
+def _write_row(path: Path, row: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -435,11 +615,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     probe.add_argument("--out", type=Path, required=True, help="Where to write the row (JSON).")
     probe.add_argument("--manifest", type=Path, required=True,
                        help="Where the warm step writes its calibration manifest.")
-    probe.add_argument("--paired-seed-base", type=int, default=PAIRED_SEED_BASE,
-                       help=f"Layout seed and first rollout seed of the paired runs "
-                            f"(default {PAIRED_SEED_BASE}; otherwise >= {_TEST_SEED_FLOOR}).")
-    probe.add_argument("--n-paired", type=int, default=N_PAIRED,
-                       help=f"Paired runs per family (default {N_PAIRED}).")
+    probe.add_argument("--at-num", action="store_true",
+                       help=f"Draw AT-NUM's paired runs: {N_PAIRED} per family at rollout "
+                            f"seeds {PAIRED_SEED_BASE} + k, the calibration pool "
+                            "(regenerate.yml's numerics-check mode only).")
+    probe.add_argument("--paired-seed-base", type=int, default=None,
+                       help=f"Without --at-num: layout seed and first rollout seed of the "
+                            f"paired runs, >= {_TEST_SEED_FLOOR}.")
+    probe.add_argument("--n-paired", type=int, default=None,
+                       help=f"Without --at-num: paired runs per family (default {N_PAIRED}).")
+    probe.add_argument("--replica", type=int, default=None,
+                       help="This job's replica number, recorded in its row.")
     probe.add_argument("--allow-warm-cache", action="store_true",
                        help="Do not refuse a cache that already holds entries (not AT-NUM).")
     summ = sub.add_parser("summarize", help="Apply the pass rule to the jobs' rows.")
@@ -448,19 +634,41 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "probe":
-        if args.n_paired < 1:
-            parser.error("--n-paired must be at least 1")
+        if args.at_num:
+            if args.paired_seed_base not in (None, PAIRED_SEED_BASE) or args.n_paired not in (
+                None, N_PAIRED
+            ):
+                parser.error(f"--at-num draws {N_PAIRED} paired runs at {PAIRED_SEED_BASE}; "
+                             "it takes no other --paired-seed-base or --n-paired")
+            seed_base, n_paired = PAIRED_SEED_BASE, N_PAIRED
+        elif args.paired_seed_base is None:
+            parser.error(f"give --at-num (AT-NUM, on CI) or --paired-seed-base >= "
+                         f"{_TEST_SEED_FLOOR}")
+        else:
+            seed_base = args.paired_seed_base
+            n_paired = N_PAIRED if args.n_paired is None else args.n_paired
         try:
-            check_seed_base(args.paired_seed_base)
+            check_paired_seeds(seed_base, n_paired, at_num=args.at_num)
         except ValueError as exc:
             parser.error(str(exc))
-        row = run_probe(manifest=args.manifest, paired_seed_base=args.paired_seed_base,
-                        n_paired=args.n_paired, allow_warm_cache=args.allow_warm_cache)
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
+        try:
+            row = run_probe(manifest=args.manifest, paired_seed_base=seed_base,
+                            n_paired=n_paired, at_num=args.at_num, replica=args.replica,
+                            allow_warm_cache=args.allow_warm_cache)
+        except Exception as exc:  # noqa: BLE001 -- the row must still say which CPU failed
+            traceback.print_exc()
+            row = failure_row(args.replica, exc)
+            _write_row(args.out, row)
+            print("NUMCHECK FAILED " + json.dumps({
+                "replica": args.replica, "cpu_kind": row["cpu_kind"],
+                "model": (row.get("cpu") or {}).get("model"), "error": row["error"],
+            }), flush=True)
+            return 1
+        _write_row(args.out, row)
         print("NUMCHECK " + json.dumps({
-            "cpu_kind": row["cpu_kind"], "model": row["cpu"].get("model"),
-            "numpy_dispatch": row["numpy_dispatch"], **digests_of(row),
+            "replica": args.replica, "cpu_kind": row["cpu_kind"],
+            "model": row["cpu"].get("model"), "numpy_dispatch": row["numpy_dispatch"],
+            **digests_of(row),
         }), flush=True)
         return 0
 

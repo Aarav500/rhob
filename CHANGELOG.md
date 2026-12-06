@@ -114,7 +114,13 @@ digest of the manifest of the calibrations it derived cold, for the transfer exp
 for those two at 0.8, a digest of 16 paired runs' L0 statistics at calibration-pool seeds
 `30_000_000 + k`), and a summary job that applies the pass rule: every job `["X86_V3"]`,
 each of the five digests one value, and CPUs without and with AVX-512, AMD and Intel among
-the jobs, a missing kind reported as DISPATCH AGAIN rather than as a failure. Nothing in
+the jobs, a missing kind reported as DISPATCH AGAIN rather than as a failure. The probe
+draws at `30_000_000 + k` only with `--at-num`, which only that mode passes, and then
+exactly k = 0..15; anywhere else it takes a base at or above 95,000,000, which no pool
+uses. A job whose probe raises still writes a row with its CPU and error, and the summary
+names every replica without a result (INCOMPLETE: the failed jobs are re-run, and one that
+fails the same way again is a finding about that kind of CPU or the code, not
+infrastructure). Nothing in
 this change runs it. At this commit none of the 14 transfer families reads the calibration
 cache, so their part of the manifest is empty; the manifest's entries come from the two
 named families.

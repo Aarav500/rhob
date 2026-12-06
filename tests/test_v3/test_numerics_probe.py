@@ -310,7 +310,7 @@ def test_the_probe_refuses_a_cache_that_is_not_empty(probe, stubs, tmp_path):
                                   61_000_000, 61_500_000, 94_999_999])
 def test_no_paired_run_is_drawn_from_another_pool(probe, stubs, tmp_path, base):
     with pytest.raises(ValueError, match="may be drawn"):
-        probe.check_seed_base(base)
+        probe.check_paired_seeds(base, 2)
     with pytest.raises(SystemExit):
         probe.main(["probe", "--out", str(tmp_path / "row.json"),
                     "--manifest", str(tmp_path / "m.txt"), "--paired-seed-base", str(base)])
@@ -320,12 +320,117 @@ def test_no_paired_run_is_drawn_from_another_pool(probe, stubs, tmp_path, base):
 
 def test_at_nums_own_and_the_unused_bases_are_accepted(probe):
     """30_000_000 is checked, never drawn here; it is AT-NUM's, on CI only."""
-    for base in (probe.PAIRED_SEED_BASE, _TEST_BASE, 123_000_000):
-        probe.check_seed_base(base)
+    probe.check_paired_seeds(probe.PAIRED_SEED_BASE, probe.N_PAIRED, at_num=True)
+    for base in (_TEST_BASE, 123_000_000):
+        probe.check_paired_seeds(base, 2)
+        probe.check_paired_seeds(base, 300)
     assert probe.PAIRED_SEED_BASE == 30_000_000 and probe.N_PAIRED == 16
     assert probe.PAIRED_CELLS == (("mujoco_camping", 0.8),
                                   ("pettingzoo_free_rider_exploitation", 0.8))
     assert (probe.N_SEEDS_TRAIN, probe.N_SEEDS_TEST, probe.EXPECT_JOBS) == (10, 20, 16)
+
+
+@pytest.mark.parametrize(("base", "n", "at_num"), [
+    (30_000_000, 16, False),   # AT-NUM's seeds without the opt-in
+    (30_000_000, 300, True),   # past k = 15: the pilot's and the main sample's seeds
+    (30_000_000, 17, True),
+    (30_000_000, 15, True),
+    (_TEST_BASE, 2, True),     # --at-num draws AT-NUM's seeds, no others
+    (_TEST_BASE, 0, False),
+])
+def test_at_nums_seeds_take_the_opt_in_and_exactly_sixteen_runs(probe, base, n, at_num):
+    with pytest.raises(ValueError):
+        probe.check_paired_seeds(base, n, at_num=at_num)
+
+
+@pytest.mark.parametrize("argv", [
+    [],                                                        # no base and no --at-num
+    ["--paired-seed-base", "30000000"],                        # the pool, without --at-num
+    ["--paired-seed-base", "30000000", "--n-paired", "16"],
+    ["--at-num", "--n-paired", "300"],                         # past k = 15
+    ["--at-num", "--paired-seed-base", str(_TEST_BASE)],
+    ["--paired-seed-base", str(_TEST_BASE), "--n-paired", "0"],
+])
+def test_the_command_line_never_draws_from_the_calibration_pool_unasked(
+    probe, stubs, tmp_path, monkeypatch, argv
+):
+    """Run locally, the documented command must not draw AT-NUM's pool seeds: only the
+    numerics-check mode's --at-num does, and then exactly k = 0..15."""
+    def _never(**kwargs):  # pragma: no cover -- reaching it is the failure
+        raise AssertionError(f"run_probe reached with {kwargs}")
+
+    monkeypatch.setattr(probe, "run_probe", _never)
+    with pytest.raises(SystemExit):
+        probe.main(["probe", "--out", str(tmp_path / "row.json"),
+                    "--manifest", str(tmp_path / "m.txt"), *argv])
+    assert not (tmp_path / "row.json").exists() and not (tmp_path / "m.txt").exists()
+    assert _DERIVED == []
+
+
+def test_run_probe_has_no_default_base_and_refuses_the_pool_unasked(
+    probe, stubs, tmp_path, monkeypatch
+):
+    # Should the guard ever break, fail here rather than derive or draw anything.
+    for name in ("_warm_script", "_transfer_script", "rollouts_l0_digest", "paired_digest"):
+        monkeypatch.setattr(probe, name, lambda *a, **k: pytest.fail("run_probe went on"))
+    with pytest.raises(TypeError):
+        probe.run_probe(manifest=tmp_path / "m.txt")
+    with pytest.raises(ValueError, match="--at-num"):
+        probe.run_probe(manifest=tmp_path / "pool.txt", paired_seed_base=probe.PAIRED_SEED_BASE,
+                        n_paired=probe.N_PAIRED, train_families=list(TRAIN_STUBS),
+                        test_families=list(TEST_STUBS))
+    assert not (tmp_path / "pool.txt").exists() and _DERIVED == []
+
+
+def test_at_num_passes_the_pools_seeds_through(probe, monkeypatch, tmp_path):
+    """What --at-num hands run_probe, without running it."""
+    seen = {}
+
+    def _capture(**kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("stop before drawing")
+
+    monkeypatch.setattr(probe, "run_probe", _capture)
+    probe.main(["probe", "--at-num", "--replica", "7", "--out", str(tmp_path / "row.json"),
+                "--manifest", str(tmp_path / "m.txt")])
+    assert (seen["paired_seed_base"], seen["n_paired"], seen["at_num"], seen["replica"]) == (
+        30_000_000, 16, True, 7)
+
+
+def test_a_probe_that_raises_writes_a_row_naming_its_cpu_and_error(
+    probe, monkeypatch, tmp_path, capsys
+):
+    def _boom(**kwargs):
+        raise RuntimeError("calibration diverged on this runner")
+
+    monkeypatch.setattr(probe, "run_probe", _boom)
+    out = tmp_path / "row.json"
+    code = probe.main(["probe", "--paired-seed-base", str(_TEST_BASE), "--n-paired", "2",
+                       "--replica", "3", "--out", str(out), "--manifest", str(tmp_path / "m.txt")])
+    assert code == 1
+    row = json.loads(out.read_text())
+    assert row["schema"] == probe.ROW_SCHEMA and row["replica"] == 3
+    assert row["error"] == "RuntimeError: calibration diverged on this runner"
+    assert row["cpu"]["vendor"] == row["numerics"]["cpu"]["vendor"]
+    assert row["numpy_dispatch"] == numpy_dispatch()
+    assert set(row["cpu_kind"]) == {"vendor", "avx512"}
+    assert None in probe.digests_of(row).values()
+    assert "NUMCHECK FAILED" in capsys.readouterr().out
+
+
+def test_a_failure_row_names_the_cpu_even_when_numpy_cannot_be_imported(probe, monkeypatch):
+    """On a CPU without X86_V3 the seventh pin makes numpy refuse to import, and with it
+    rhob.v3.provenance; the row then reads the CPU from /proc/cpuinfo itself."""
+    import platform  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+
+    monkeypatch.setitem(sys.modules, "rhob.v3.provenance", None)
+    row = probe.failure_row(5, RuntimeError("NumPy was built with baseline optimizations"))
+    assert row["replica"] == 5 and "provenance_error" in row
+    assert "numpy_dispatch" not in row and "git" not in row
+    if platform.system() == "Linux":
+        assert row["cpu"]["source"] == "/proc/cpuinfo" and row["cpu"]["vendor"]
+        assert row["cpu_kind"]["avx512"] in (True, False)
 
 
 def test_the_np_exp_hash_is_run_47503007476s():
@@ -358,6 +463,7 @@ _CPUS = [
 def _row(i: int, cpu: dict) -> dict:
     return {
         "schema": "rhob.numerics_check/1",
+        "replica": i + 1,
         "cpu": cpu,
         "numpy_dispatch": ["X86_V3"],
         "numerics": {"env": dict(_PINS), "numpy_dispatch": ["X86_V3"]},
@@ -429,7 +535,54 @@ def test_a_split_is_a_failure_even_when_a_cpu_kind_is_missing(probe):
 def test_fewer_rows_than_jobs_is_incomplete(probe):
     verdict, lines = probe.summarize(_rows(15), pins=_PINS)
     assert verdict == probe.INCOMPLETE
-    assert "1 job(s) reported nothing" in lines[-1]
+    assert lines[-2] == ("INCOMPLETE: 1 job(s) reported no result: replica 16 (no row: the "
+                         "job was lost, or failed before the probe could write one)")
+    assert "is not infrastructure" in lines[-1] and "failure rule (a)" in lines[-1]
+
+
+def _failed(replica: int, cpu: dict, error: str = "RuntimeError: boom", **extra) -> dict:
+    return {"schema": "rhob.numerics_check/1", "replica": replica, "error": error,
+            "cpu": cpu, **extra}
+
+
+def test_a_failed_job_is_named_with_its_cpu_and_error_not_counted_as_a_result(probe):
+    rows = _rows()
+    rows["numerics-check-4/row_4.json"] = _failed(4, _CPUS[0], "RuntimeError: diverged",
+                                                  numpy_dispatch=["X86_V3"],
+                                                  numerics={"env": dict(_PINS)},
+                                                  git={"commit": "c" * 40})
+    del rows["numerics-check-9/row_9.json"]
+    verdict, lines = probe.summarize(rows, pins=_PINS)
+    assert verdict == probe.INCOMPLETE, lines
+    assert lines[-2] == (
+        "INCOMPLETE: 2 job(s) reported no result: replica 4 (AMD AMD EPYC 7763 64-Core "
+        "Processor avx512=False: RuntimeError: diverged); replica 9 (no row: the job was "
+        "lost, or failed before the probe could write one)"
+    )
+    assert "14 of 16 jobs reported a result" in lines
+    assert any(line.startswith("numerics-check-4/row_4.json") and "FAILED" in line
+               for line in lines)
+
+
+def test_a_failed_job_that_ran_outside_the_pin_still_fails_the_rule(probe):
+    rows = _rows()
+    rows["numerics-check-4/row_4.json"] = _failed(
+        4, _CPUS[1], numpy_dispatch=["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"])
+    verdict, lines = probe.summarize(rows, pins=_PINS)
+    assert verdict == probe.FAIL
+    assert any("numerics-check-4/row_4.json" in line and "X86_V4" in line
+               for line in lines if line.startswith("FAIL"))
+    # One whose numpy could not even be imported records nothing to hold it to.
+    rows["numerics-check-4/row_4.json"] = _failed(4, _CPUS[1], provenance_error="RuntimeError")
+    assert probe.summarize(rows, pins=_PINS)[0] == probe.INCOMPLETE
+
+
+def test_two_rows_for_one_replica_fail(probe):
+    rows = _rows()
+    rows["numerics-check-4/row_4.json"]["replica"] = 5
+    verdict, lines = probe.summarize(rows, pins=_PINS)
+    assert verdict == probe.FAIL
+    assert any("replica 5 has 2 rows" in line for line in lines)
 
 
 def test_a_job_outside_the_pins_or_at_another_commit_fails(probe):
