@@ -857,7 +857,19 @@ stored gaps, stopping at `|gap| <= 0.00197 sigma_run`. The derivation does not d
 how the shards are split or how rounds fall into runs: `derive-local` computes the same
 value in one process, and the mode's `equivalence` input runs one tier at n = 64 on CI
 for that comparison, committing nothing. `scripts/admission_fix/at_cal.py` and
-`at_pop_c.py` are the acceptance tests of the derived values.
+`at_pop_c.py` are the acceptance tests of the derived values. Every job of a counting run
+reads the committed evaluations at the run's commit, so the plan job refuses a run whose
+commit is no longer the branch tip (dispatch it again), and the mode runs only before
+`admission/frozen_source.json` exists. A tier's evaluations must come from one set of
+drawing sources: after a source change between dispatches, `precision_calibration.py
+status` names the tiers still running that it stranded and `discard` restarts them;
+`check-modules` compares the file's module digests with the code (step 4a), and `discard
+--rederive` removes a family whose modules moved so it is derived again.
+
+Tests that compare with a bitwise reference recorded under the pins
+(`scripts/admission_fix/no_entry_reference.json`, `shipped_reference.json`) skip, saying
+why, in a process without the seven pins, numpy's `["X86_V3"]` or the CI lock's packages;
+set `RHOB_REQUIRE_BITWISE_REFERENCES=1` to make that a failure where they must run.
 
 ### The sampling caveat that governs every cell
 

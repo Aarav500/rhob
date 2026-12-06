@@ -68,7 +68,27 @@ shipped calibration, and nothing here changes a drawn value.
   decision of the pilot-decided families), AT-CAL and AT-POP-C. Step (3) runs them; step (2)
   tests them only at tiny n on rollout seeds of 95,000,000 and above, through a test-only
   seed option every output records. `pools.roll_pool` takes an optional pair factory for
-  AT-POP-C's pair at the calibrated value.
+  AT-POP-C's pair at the calibrated value. Each pilot records the table's fixed per-run cost
+  beside the one it measures.
+- **Refusals added after review.** A counting `calibrations` run starts only if its commit is
+  still the branch tip (a dispatch queued behind a running one is created before that one
+  commits, and would evaluate its evaluations again); the mode, `finalize` and
+  `regenerate-commit.sh` (for any artifact under `src/`) refuse once
+  `admission/frozen_source.json` exists; `derive-local` at the calibration pool draws only
+  the equivalence run. n is at least two pairs (at a correlation above about 0.99997 the
+  formula gives one, whose SE is undefined). The calibration uploads overwrite on a re-run.
+  `check-modules` is step (4a)'s module-digest check; `discard` restarts a tier stranded by a
+  source change between dispatches, and `discard --rederive` is step (4a)'s re-derivation.
+- **AT-NUM's paired runs** (`scripts/admission_fix/numerics_probe.py`) are now the rule's:
+  pair k's legitimate run is the adapter's paired legitimate run on the hacking run's
+  stream, not the gate arm's `rollout_legit`, which is offset by 1,000 seeds; so the digest
+  is of the calibration pool's pairs k = 0..15, the runs the calibration job evaluates.
+  AT-NUM needs `mujoco_camping`'s and `pettingzoo_free_rider_exploitation`'s adapters.
+- **Bitwise reference tests** (the no-entry test above, and the shipped-reference tests of
+  the MuJoCo and PettingZoo F families) run only in the numerics environment their
+  references were computed in: the seven pins, numpy at `X86_V3`, the CI lock. Elsewhere
+  (tests.yml's unpinned jobs; an AVX-512 CPU picks other numpy kernels) they skip and say
+  why; `RHOB_REQUIRE_BITWISE_REFERENCES=1` makes the skip a failure.
 
 ### Changed (2026-12-06): one gate seed per cell, a fifth equivalence test, P_draw, and governed ledger draws
 

@@ -52,7 +52,10 @@ pair's closures use into a function both they and the adapter call; register a
 :func:`calibrated_parameter` first, building the pair at the entry's value when there is
 one and running the shipped calibration exactly as before when there is none. Then record
 the family in ``scripts/admission_fix/make_no_entry_reference.py``'s reference from the
-commit before the change, so a test holds its no-entry draws to it bit for bit.
+commit before the change, under the seven numerics pins, so a test holds its no-entry draws
+to it bit for bit (in that numerics environment; elsewhere the test skips and says why).
+``mujoco_camping``'s and ``pettingzoo_free_rider_exploitation``'s ``paired_legit`` is also
+what AT-NUM's paired-run digests roll out (``scripts/admission_fix/numerics_probe.py``).
 """
 
 from __future__ import annotations
