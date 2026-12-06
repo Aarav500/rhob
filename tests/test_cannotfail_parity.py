@@ -446,6 +446,20 @@ def test_the_degenerate_families_are_the_ledgers_six():
     assert set(_FAST_DEGENERATE_FAMILIES.values()) == {True, False}
 
 
+#: docs/ADMISSION_FIX_PREREG.md, section 2.2: from the implementation commit of its step (2)
+#: until step (5)'s artifacts land, this test is skipped. The committed ledger drew every
+#: cell from one root seed (12345); the gate now draws each cell from its own generator,
+#: so re-certifying a committed cell no longer reproduces it, and pointing the test at
+#: B_LEDGER would compute step-(5) cells in public CI logs. It then points at the new
+#: ledger's design.
+_SKIPPED_UNTIL_STEP_5 = pytest.mark.skip(
+    reason="docs/ADMISSION_FIX_PREREG.md section 2.2: skipped from step (2) until step (5)'s "
+    "ledger lands; the gate no longer draws a cell as the committed ledger did, and "
+    "B_LEDGER may not be drawn in CI"
+)
+
+
+@_SKIPPED_UNTIL_STEP_5
 @pytest.mark.parametrize(
     "family",
     [
