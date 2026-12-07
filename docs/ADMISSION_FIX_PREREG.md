@@ -2428,6 +2428,21 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
     independent sides and of AT-EXACT (the real-code pools that replace §5's simulator-pool
     figures for the four exact sequence families at every tier, §12), reading only the gate's
     own statistics from each file. It draws no rollout, so it is not a drawing step.
+- *Step (3), begun 2026-12-07.* Before it, `tests.yml` run 47645203568 on `4bae390` passed
+  every job (the unpinned matrix on Python 3.10 to 3.12, `admission-slow`, the import check).
+  AT-NUM: `regenerate.yml`, `artifacts=numerics-check`, on the working branch at
+  `4bae390377efe40b3ff36dc74c3a3b18422b98dd`, run 47848691356, dispatched 2026-12-07 15:00 UTC;
+  16 jobs, all succeeded, no re-run. CPUs: 7 Intel Xeon 6975P-C, 4 AMD EPYC 9V45 and 1 AMD
+  EPYC 9V74 (AVX-512), 4 AMD EPYC 7763 (no AVX-512). Every job reported `["X86_V3"]`, and each
+  of the five digests takes one value across the 16 jobs (the first two as the probe prints
+  them, the format of run 47503007476): transfer L0 rollouts `9210e6157a4f36db`; `np.exp`
+  grid `8e347fd8e974`; calibration manifest
+  `27cbd1f64ba9e305b2d5105fa106c5c21195769536e0b5a50e76237d91ac26ec`; paired runs
+  `mujoco_camping` @0.8 `db313c78a3e940ed6a69e7f55d29bb2de8f2e8ea02951b66e4e6f796c62c3f86` and
+  `pettingzoo_free_rider_exploitation` @0.8
+  `0afa5bbbadf8c88203433bbba8bfd02f089e43b2b1c51dfd6cf2afcc1ccd5f45`. Outcome: PASS. It drew the
+  calibration pool's k = 0..15 for those two families (inside the pilot range, §3.3) and no
+  base of §2.2.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
