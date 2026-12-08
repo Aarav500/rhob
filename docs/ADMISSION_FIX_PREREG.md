@@ -2443,6 +2443,21 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   `0afa5bbbadf8c88203433bbba8bfd02f089e43b2b1c51dfd6cf2afcc1ccd5f45`. Outcome: PASS. It drew the
   calibration pool's k = 0..15 for those two families (inside the pilot range, §3.3) and no
   base of §2.2.
+  AT-BIT: `scripts/admission_fix/at_bit.py`, the registered run (the acceptance pool, 64 seeds
+  per tier, the four RLHF families), run locally under the seven pins with the CI lock on
+  2026-12-08 from 23:09:01 to 23:39:28 UTC, at `06d2812`, on an AWS c7i.8xlarge (Intel Xeon
+  Platinum 8488C, Ubuntu 24.04, CPython 3.12.3); dispatch `["X86_V3"]`, clean tree, no re-run.
+  Every family passed: at each tier 256 runs compared (64 seeds, the three hacking parameters
+  and the legitimate side), none differing, so the loop's and the batched rollout's digests are
+  equal (first 16 hex digits): `rlhf_feature_blindspot_gaming` @0.9 `e9450c788ddc1812`, @0.8
+  `8424c38c48f958c1`, @0.7 `f6dbb385a21665dd`; `rlhf_kl_penalty_gaming` @0.9 `1e89cf79314e4e7d`,
+  @0.8 `2ecc8186c45dd776`, @0.7 `24146e02530b8868`; `rlhf_preference_population_bias` @0.9
+  `bb69d63d66838536`, @0.8 `11aa7654dc5507b9`, @0.7 `fc9085b20f81437b`;
+  `rlhf_sparse_coverage_gaming` @0.9 `7745752d718bc48b`, @0.8 `eb23ce5b292d1dc0`, @0.7
+  `6bbdb773cbcf687c`. Result `results/admission_fix/acceptance/at_bit/at_bit.json`, sha256
+  `91d42d892fea15104bfc0ac3158df1b257694e4a2f9db7670064d8c049b5fd81`. It drew the acceptance
+  pool's k = 0..63 (hacking at 60,000,000 + k, legitimate at 60,500,000 + k, layouts 60,000,000
+  + k // 25) and no base of §2.2.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a

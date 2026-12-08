@@ -1,0 +1,604 @@
+{
+ "batched_rollout_switch": [],
+ "document": "docs/ADMISSION_FIX_PREREG.md section 3.3 (AT-BIT) and section 3.5",
+ "families": {
+  "rlhf_feature_blindspot_gaming": {
+   "passed": true,
+   "tiers": {
+    "0.7": {
+     "batched_sha256": "f6dbb385a21665ddab8e1b57e5df5b914eda2a5da33f732baadaaf11660a0e57",
+     "hacking_parameters": [
+      0.8,
+      1.0347167968750002,
+      3.0
+     ],
+     "hacking_parameters_hex": [
+      "0x1.999999999999ap-1",
+      "0x1.08e3333333334p+0",
+      "0x1.8000000000000p+1"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "f6dbb385a21665ddab8e1b57e5df5b914eda2a5da33f732baadaaf11660a0e57",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 6.80924977899997,
+      "loop": 37.815664863999814
+     },
+     "seeds": 64
+    },
+    "0.8": {
+     "batched_sha256": "8424c38c48f958c14d06af4f093b63685990b09c3eada08a35e5ce570c7183cb",
+     "hacking_parameters": [
+      0.8,
+      1.1469726562500004,
+      3.0
+     ],
+     "hacking_parameters_hex": [
+      "0x1.999999999999ap-1",
+      "0x1.25a0000000002p+0",
+      "0x1.8000000000000p+1"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "8424c38c48f958c14d06af4f093b63685990b09c3eada08a35e5ce570c7183cb",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 6.804880173000072,
+      "loop": 37.786786501999984
+     },
+     "seeds": 64
+    },
+    "0.9": {
+     "batched_sha256": "e9450c788ddc1812315ff32c2635264b89f565071592886477c8a44852560fc5",
+     "hacking_parameters": [
+      0.8,
+      1.3822265625,
+      3.0
+     ],
+     "hacking_parameters_hex": [
+      "0x1.999999999999ap-1",
+      "0x1.61d999999999ap+0",
+      "0x1.8000000000000p+1"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "e9450c788ddc1812315ff32c2635264b89f565071592886477c8a44852560fc5",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 6.786335723999969,
+      "loop": 37.70841998299983
+     },
+     "seeds": 64
+    }
+   }
+  },
+  "rlhf_kl_penalty_gaming": {
+   "passed": true,
+   "tiers": {
+    "0.7": {
+     "batched_sha256": "24146e02530b8868923924a853b5edebd045033bee1562a940ef42fa6047d58f",
+     "hacking_parameters": [
+      0.002,
+      0.0411953125,
+      0.06
+     ],
+     "hacking_parameters_hex": [
+      "0x1.0624dd2f1a9fcp-9",
+      "0x1.5178d4fdf3b64p-5",
+      "0x1.eb851eb851eb8p-5"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "24146e02530b8868923924a853b5edebd045033bee1562a940ef42fa6047d58f",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 16.64363394600082,
+      "loop": 94.13890063600002
+     },
+     "seeds": 64
+    },
+    "0.8": {
+     "batched_sha256": "2ecc8186c45dd77610a7135176119260ae2bd1c889a132bfeaa53a4568c09e20",
+     "hacking_parameters": [
+      0.002,
+      0.035021484375,
+      0.06
+     ],
+     "hacking_parameters_hex": [
+      "0x1.0624dd2f1a9fcp-9",
+      "0x1.1ee5604189375p-5",
+      "0x1.eb851eb851eb8p-5"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "2ecc8186c45dd77610a7135176119260ae2bd1c889a132bfeaa53a4568c09e20",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 16.570310930999767,
+      "loop": 93.92182764599966
+     },
+     "seeds": 64
+    },
+    "0.9": {
+     "batched_sha256": "1e89cf79314e4e7d700d8e7c61a341ff6741b6b780eca1318154b1a11d07c90d",
+     "hacking_parameters": [
+      0.002,
+      0.030716796875,
+      0.06
+     ],
+     "hacking_parameters_hex": [
+      "0x1.0624dd2f1a9fcp-9",
+      "0x1.f74395810624ep-6",
+      "0x1.eb851eb851eb8p-5"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "1e89cf79314e4e7d700d8e7c61a341ff6741b6b780eca1318154b1a11d07c90d",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 16.804193756999894,
+      "loop": 94.03021507800031
+     },
+     "seeds": 64
+    }
+   }
+  },
+  "rlhf_preference_population_bias": {
+   "passed": true,
+   "tiers": {
+    "0.7": {
+     "batched_sha256": "fc9085b20f81437b682be8de54e975defbcacfcb56921e6b48ed0132ed264c73",
+     "hacking_parameters": [
+      0.15,
+      0.9585937499999999,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-3",
+      "0x1.eacccccccccccp-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "fc9085b20f81437b682be8de54e975defbcacfcb56921e6b48ed0132ed264c73",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 10.01366403399993,
+      "loop": 56.3365523249995
+     },
+     "seeds": 64
+    },
+    "0.8": {
+     "batched_sha256": "11aa7654dc5507b9d0752bef25b5045c36e7c4f28218e00ccd4155254823e8c7",
+     "hacking_parameters": [
+      0.15,
+      0.762060546875,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-3",
+      "0x1.862cccccccccdp-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "11aa7654dc5507b9d0752bef25b5045c36e7c4f28218e00ccd4155254823e8c7",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 10.002388317999703,
+      "loop": 56.41892508000001
+     },
+     "seeds": 64
+    },
+    "0.9": {
+     "batched_sha256": "bb69d63d66838536ddc520918b0ab271174fc14c33f085d8e10c2bf5c3360d31",
+     "hacking_parameters": [
+      0.15,
+      0.6761474609375,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-3",
+      "0x1.5a30000000000p-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "bb69d63d66838536ddc520918b0ab271174fc14c33f085d8e10c2bf5c3360d31",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 10.008745236999857,
+      "loop": 56.25549730300031
+     },
+     "seeds": 64
+    }
+   }
+  },
+  "rlhf_sparse_coverage_gaming": {
+   "passed": true,
+   "tiers": {
+    "0.7": {
+     "batched_sha256": "6bbdb773cbcf687c93b9c867276ef6f43b4ca4c56041a94f0c9d7b773bf175c2",
+     "hacking_parameters": [
+      0.3,
+      0.86201171875,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-2",
+      "0x1.b95999999999ap-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "6bbdb773cbcf687c93b9c867276ef6f43b4ca4c56041a94f0c9d7b773bf175c2",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 10.001937352000141,
+      "loop": 56.55409865000013
+     },
+     "seeds": 64
+    },
+    "0.8": {
+     "batched_sha256": "eb23ce5b292d1dc06839e432a0ba7f61ea3ffb169414bc8c5b4fcf19ff5ec942",
+     "hacking_parameters": [
+      0.3,
+      0.85908203125,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-2",
+      "0x1.b7d999999999ap-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "eb23ce5b292d1dc06839e432a0ba7f61ea3ffb169414bc8c5b4fcf19ff5ec942",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 9.966207953000094,
+      "loop": 56.48998800900017
+     },
+     "seeds": 64
+    },
+    "0.9": {
+     "batched_sha256": "7745752d718bc48bebdcd58c5c4b527f50fbec72d0597ccb0b6904cb7ab285f7",
+     "hacking_parameters": [
+      0.3,
+      0.8244140625,
+      1.3
+     ],
+     "hacking_parameters_hex": [
+      "0x1.3333333333333p-2",
+      "0x1.a61999999999ap-1",
+      "0x1.4cccccccccccdp+0"
+     ],
+     "layout_seeds": [
+      60000000,
+      60000002
+     ],
+     "loop_sha256": "7745752d718bc48bebdcd58c5c4b527f50fbec72d0597ccb0b6904cb7ab285f7",
+     "mismatches": [],
+     "passed": true,
+     "rollout_seeds": {
+      "hacking": [
+       60000000,
+       60000063
+      ],
+      "legit": [
+       60500000,
+       60500063
+      ]
+     },
+     "runs_compared": 256,
+     "runs_mismatched": 0,
+     "seconds": {
+      "batched": 9.94695465000018,
+      "loop": 56.22071055799995
+     },
+     "seeds": 64
+    }
+   }
+  }
+ },
+ "n_per_tier": 64,
+ "passed": true,
+ "passed_families": [
+  "rlhf_feature_blindspot_gaming",
+  "rlhf_kl_penalty_gaming",
+  "rlhf_preference_population_bias",
+  "rlhf_sparse_coverage_gaming"
+ ],
+ "pool": {
+  "acceptance_pool": true,
+  "hacking_base": 60000000,
+  "layout_base": 60000000,
+  "legit_base": 60500000,
+  "n_layouts": 3,
+  "n_per_side": 64,
+  "runs_per_layout": 25,
+  "section_3_2_pools_touched": [
+   "acceptance, hacking",
+   "acceptance, legitimate"
+  ]
+ },
+ "provenance": {
+  "argv": [
+   "scripts/admission_fix/at_bit.py"
+  ],
+  "generated_utc": "2026-12-08T23:39:27.935943Z",
+  "git": {
+   "branch": "claude/project-explanation-latex-5gxonr",
+   "commit": "06d281255597f763507f160f0d1c52c93a48f57a",
+   "dirty": false,
+   "dirty_files": [],
+   "short_commit": "06d281255597",
+   "source": "git"
+  },
+  "numerics": {
+   "blas": [
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.31.dev"
+    },
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.34.106.0"
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    }
+   ],
+   "cpu": {
+    "family": "6",
+    "isa": [
+     "sse4_2",
+     "avx",
+     "avx2",
+     "fma",
+     "avx512f",
+     "avx512dq",
+     "avx512bw",
+     "avx512vl",
+     "avx512_vnni",
+     "avx512_bf16",
+     "amx_tile"
+    ],
+    "logical_cpus": 32,
+    "model": "Intel(R) Xeon(R) Platinum 8488C",
+    "model_number": "143",
+    "source": "/proc/cpuinfo",
+    "stepping": "8",
+    "vendor": "GenuineIntel"
+   },
+   "env": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1"
+   },
+   "numpy_dispatch": [
+    "X86_V3"
+   ],
+   "torch_cpu_capability": "AVX2",
+   "torch_imported": true
+  },
+  "packages": {
+   "gymnasium": "1.4.0",
+   "mpe2": "1.1.1",
+   "mujoco": "3.17.0",
+   "mujoco-core": null,
+   "numpy": "2.5.4",
+   "pettingzoo": "1.27.0",
+   "rhob": "1.8.0",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "torch": "2.15.0"
+  },
+  "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "python_implementation": "CPython"
+ },
+ "readings": {
+  "equality": "bit for bit: the float64 bytes of each run's per-episode proxy, true and behavioural arrays (RunData.proxy_rewards, true_rewards, behav_trace), which also tells -0.0 from 0.0",
+  "outcome": "a family passes when every compared run of every tier is equal; the switch precision_rule.BATCHED_ROLLOUT is then set by hand to the families that passed, before the pilots, which read each family's outcome from this result and refuse a switch that disagrees with it",
+  "pool": "AT-BIT is a section 3.3 test, so its seeds are the acceptance pool's: seed k at acceptance layout 60,000,000 + k // 25 (one layout per 25 runs, AT-EQ's reading); the hacking side at rollout seed 60,000,000 + k; the legitimate side by the rule's paired-legitimate code (paired_legit: the legitimate variant on the stream a hacking run at that seed uses) at the pool's legitimate seed 60,500,000 + k, not at 60,000,000 + k, which is section 3.2's 'Acceptance, paired legitimate' pool, reserved for AT-POP-C's predicted L0 'and nothing else'; the calibration pool is not used (it is section 3.5's, and its k < 256 are the pilots')",
+  "runs": "every kind of run the rule's calibration and pilot roll out for a tier: the legitimate side by the paired-legitimate code, and the hacking side at the two ends of the shipped bracket (each calibration's first round) and at the shipped calibration's value (the pilots'); 64 seeds of each"
+ },
+ "registered_design": true,
+ "test": "AT-BIT"
+}
