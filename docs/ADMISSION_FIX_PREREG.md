@@ -2502,6 +2502,17 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   0.9961, n 153, n_C 4,000, J 1. Result `results/admission_fix/pilots.json`, sha256
   `09eaed090f34fc652ad70f66635a24ff0aa4e347c714cd74d50405c7608863ea`. It drew the calibration
   pool's k = 0..255 for those eight families (the pilot range, §3.3) and no base of §2.2.
+  Equivalence (§3.5): `regenerate.yml`, `artifacts=calibrations`, `equivalence=true`, on the
+  working branch at `48c928faf54ba0363487a8a411a94978414defcd`. Run 48207252846, dispatched
+  2026-12-09 01:43 UTC, ran four rounds and stopped at five hacking evaluations ("not
+  finished"); run 48211912237, dispatched 02:17 with `from_run=48207252846`, continued it and
+  stopped at evaluation 7. Every job of both succeeded, no re-run. The CI value for
+  `rlhf_sparse_coverage_gaming` @0.8 at n = 64: 0.8595420793927013 = `0x1.b815e6410e12ep-1`,
+  after 7 hacking evaluations. `precision_calibration.py derive-local --equivalence`, under the
+  seven pins with the CI lock on the machine of AT-BIT and the pilots, at the same commit
+  (01:43:57 to 01:44:19 UTC): 0.8595420793927013 = `0x1.b815e6410e12ep-1`, after 7 hacking
+  evaluations. The two agree bit for bit. It drew the calibration pool's k = 0..63 for that
+  family (inside the pilot range, §3.3) and no base of §2.2.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
