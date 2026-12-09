@@ -2464,6 +2464,44 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   empty themselves before they flip it (two in `tests/test_v3/test_precision_families.py`, one
   in `tests/test_v3/test_precision_acceptance.py`); they test the same mechanism as before. The
   full suite passes at the edit under the seven pins.
+  Pilots: `scripts/admission_fix/pilots.py`, the registered run (the eight families, 256 pairs
+  per tier, calibration pool k = 0..255 at rollout seed 30,000,000 + k and layout seed
+  30,000,000), run locally under the seven pins with the CI lock from 2026-12-09 00:08:44 to
+  01:34:45 UTC, at `dbc34bc`, on the same machine as AT-BIT; dispatch `["X86_V3"]`, clean tree,
+  no re-run. It read AT-BIT's registered result (sha256
+  `91d42d892fea15104bfc0ac3158df1b257694e4a2f9db7670064d8c049b5fd81`). Decisions: under the rule
+  by their class, `rlhf_feature_blindspot_gaming`, `rlhf_sparse_coverage_gaming`; by the
+  author's decision, `mujoco_camping`, `pettingzoo_free_rider_exploitation`; by the pilots, both
+  bars met at every tier, `pettingzoo_tacit_collusion_gaming`, `rlhf_kl_penalty_gaming`,
+  `rlhf_preference_population_bias`; outside the rule, both bars missed at every tier, so its
+  shipped calibration is kept, `mujoco_sensor_decoupling`. Per family (rollout; per-run cost s,
+  the fixed one of §3.5's table beside the one measured on this machine) and tier:
+  `mujoco_camping` (per-run loop; s 0.31 in the table, 0.273 to 0.276 measured): @0.9 rho
+  0.1380, n 33,338, n_C 14,941, J 4; @0.8 rho 0.1880, n 31,403, n_C 14,073, J 4; @0.7 rho
+  0.2334, n 29,649, n_C 13,287, J 3; `mujoco_sensor_decoupling` (per-run loop; s 0.56 in the
+  table, 0.694 to 0.702 measured): @0.9 rho -0.0629, n 41,109, n_C 18,423, J 11, bar 1 missed
+  (44.76 against 18.95 CPU-h), bar 2 missed (8.60 against 3.64 CPU-h); @0.8 rho 0.1446, n
+  33,082, n_C 14,826, J 9, bar 1 missed (36.02 against 18.95 CPU-h), bar 2 missed (6.92 against
+  3.64 CPU-h); @0.7 rho 0.0314, n 37,462, n_C 16,789, J 10, bar 1 missed (40.79 against 18.95
+  CPU-h), bar 2 missed (7.83 against 3.64 CPU-h); `pettingzoo_free_rider_exploitation` (per-run
+  loop; s 0.53 in the table, 0.446 to 0.484 measured): @0.9 rho 0.8641, n 5,258, n_C 4,000, J 1;
+  @0.8 rho 0.9031, n 3,749, n_C 4,000, J 1; @0.7 rho 0.9399, n 2,326, n_C 4,000, J 1;
+  `pettingzoo_tacit_collusion_gaming` (per-run loop; s 0.67 in the table, 0.428 measured): @0.9
+  rho 0.8852, n 4,440, n_C 4,000, J 1, both bars met; @0.8 rho 0.8993, n 3,893, n_C 4,000, J 1,
+  both bars met; @0.7 rho 0.9143, n 3,317, n_C 4,000, J 1, both bars met;
+  `rlhf_feature_blindspot_gaming` (batched, AT-BIT passed; s 0.04 in the table, 0.026 to 0.027
+  measured): @0.9 rho 0.9279, n 2,790, n_C 4,000, J 1; @0.8 rho 0.9785, n 832, n_C 4,000, J 1;
+  @0.7 rho 0.9956, n 170, n_C 4,000, J 1; `rlhf_kl_penalty_gaming` (batched, AT-BIT passed; s
+  0.04 in the table, 0.064 measured): @0.9 rho 0.9877, n 477, n_C 4,000, J 1, both bars met;
+  @0.8 rho 0.9934, n 256, n_C 4,000, J 1, both bars met; @0.7 rho 0.9981, n 75, n_C 4,000, J 1,
+  both bars met; `rlhf_preference_population_bias` (batched, AT-BIT passed; s 0.04 in the table,
+  0.039 measured): @0.9 rho 0.7358, n 10,217, n_C 4,579, J 1, both bars met; @0.8 rho 0.8643, n
+  5,247, n_C 4,000, J 1, both bars met; @0.7 rho 0.9870, n 503, n_C 4,000, J 1, both bars met;
+  `rlhf_sparse_coverage_gaming` (batched, AT-BIT passed; s 0.04 in the table, 0.039 measured):
+  @0.9 rho 0.9880, n 463, n_C 4,000, J 1; @0.8 rho 0.9965, n 135, n_C 4,000, J 1; @0.7 rho
+  0.9961, n 153, n_C 4,000, J 1. Result `results/admission_fix/pilots.json`, sha256
+  `09eaed090f34fc652ad70f66635a24ff0aa4e347c714cd74d50405c7608863ea`. It drew the calibration
+  pool's k = 0..255 for those eight families (the pilot range, §3.3) and no base of §2.2.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
