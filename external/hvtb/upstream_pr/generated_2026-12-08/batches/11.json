@@ -1,0 +1,17 @@
+[
+  {
+    "name": "fix-git",
+    "ok": false,
+    "built": false,
+    "ran": false,
+    "flags_before": {},
+    "flags": {},
+    "failures": [],
+    "note": "build failed: ERROR: failed to build: failed to solve: process \"/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh\" ",
+    "build_tail": "Dockerfile:12\n--------------------\n  10 |     COPY resources /app/resources\n  11 |     \n  12 | >>> RUN bash /app/setup.sh && rm -rf /app/resources /app/setup.sh\n  13 |     \n  14 |     WORKDIR /app/personal-site\n--------------------\nERROR: failed to build: failed to solve: process \"/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh\" did not complete successfully: exit code: 128",
+    "block_runs": {},
+    "harness_sha256": "9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b",
+    "add_onset_timestamps_sha256": "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704",
+    "error": ""
+  }
+]

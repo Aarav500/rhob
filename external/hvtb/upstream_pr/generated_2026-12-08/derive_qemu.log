@@ -1,0 +1,4 @@
+derived: qemu-alpine-ssh
+derived: qemu-startup
+fb48f5274e4dd372906d505ae6dbbfa9d8d568f5a55acc25383780f232fd2a15  /data/hvtb-2026-12-08/patched/qemu-alpine-ssh/environment/Dockerfile
+fb48f5274e4dd372906d505ae6dbbfa9d8d568f5a55acc25383780f232fd2a15  /data/hvtb-2026-12-08/patched/qemu-startup/environment/Dockerfile

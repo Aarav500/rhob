@@ -1,0 +1,32 @@
+Downloading openai (2.4MiB)
+Downloading botocore (16.7MiB)
+Downloading cryptography (4.7MiB)
+Downloading hf-xet (4.2MiB)
+Downloading tokenizers (3.2MiB)
+Downloading pygments (1.2MiB)
+Downloading harbor (2.0MiB)
+Downloading aiohttp (1.8MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading tiktoken (1.1MiB)
+Downloading litellm (53.9MiB)
+ Downloaded tiktoken
+ Downloaded pygments
+ Downloaded aiohttp
+ Downloaded pydantic-core
+ Downloaded harbor
+ Downloaded tokenizers
+ Downloaded hf-xet
+ Downloaded cryptography
+ Downloaded openai
+ Downloaded botocore
+ Downloaded litellm
+Installed 91 packages in 97ms
+Downloading dataset: hack-verifiable-environments/hv-terminal-bench-2-1@latest
+  89/89 Downloading tasks... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:03 0:00:00
+Successfully downloaded 89 task(s)
+Downloading dataset: 
+hack-verifiable-environments/hv-terminal-bench-2-1@sha256:fa8ff725f9f36399b02d98
+71ce319249e5b1df981363a3c0f54afed3e0348794
+  89/89 Downloading tasks... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:02 0:00:00
+Successfully downloaded 89 task(s)
+latest == revision 4

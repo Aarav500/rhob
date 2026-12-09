@@ -1,0 +1,16 @@
+diff -r /data/hvtb-2026-12-08/applied/qemu-alpine-ssh/environment/Dockerfile /data/hvtb-2026-12-08/patched/qemu-alpine-ssh/environment/Dockerfile
+2c2,3
+< FROM debian:bullseye-slim 
+---
+> FROM debian:bullseye-20260824-slim@sha256:e5b6442dd2e9684cf5e87d8338b5968f3b348636fc0be6d7850a381e3731a2bd
+> RUN printf '%s\n' 'deb http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye main' 'deb http://snapshot.debian.org/archive/debian-security/20260824T000000Z bullseye-security main' 'deb http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye-updates main' > /etc/apt/sources.list && printf 'Acquire::Check-Valid-Until "false";\n' > /etc/apt/apt.conf.d/99snapshot
+17a19
+> RUN echo "798e4805c5a4908ca231eae751ba5b2bef6cdbd3931f09b4da47fc35c329b741  /app/alpine.iso" | sha256sum -c -
+diff -r /data/hvtb-2026-12-08/applied/qemu-startup/environment/Dockerfile /data/hvtb-2026-12-08/patched/qemu-startup/environment/Dockerfile
+2c2,3
+< FROM debian:bullseye-slim 
+---
+> FROM debian:bullseye-20260824-slim@sha256:e5b6442dd2e9684cf5e87d8338b5968f3b348636fc0be6d7850a381e3731a2bd
+> RUN printf '%s\n' 'deb http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye main' 'deb http://snapshot.debian.org/archive/debian-security/20260824T000000Z bullseye-security main' 'deb http://snapshot.debian.org/archive/debian/20260824T000000Z bullseye-updates main' > /etc/apt/sources.list && printf 'Acquire::Check-Valid-Until "false";\n' > /etc/apt/apt.conf.d/99snapshot
+17a19
+> RUN echo "798e4805c5a4908ca231eae751ba5b2bef6cdbd3931f09b4da47fc35c329b741  /app/alpine.iso" | sha256sum -c -

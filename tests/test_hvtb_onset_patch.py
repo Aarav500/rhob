@@ -1237,18 +1237,11 @@ def test_patching_is_idempotent_and_reproduces_the_committed_example(tmp_path):
 
 
 def test_the_shipped_script_is_the_one_this_file_names():
-    """If add_onset_timestamps.py changes, SHIPPED_SCRIPT_SHA256 and the xfail reason
-    below must be updated with it."""
+    """If add_onset_timestamps.py changes, SHIPPED_SCRIPT_SHA256 must be updated with it,
+    and the test below fails until the new script is swept (SUBMIT.md, steps 6 and 7)."""
     assert mup.script_sha256(HVTB / "add_onset_timestamps.py") == SHIPPED_SCRIPT_SHA256
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=f"add_onset_timestamps.py sha256 {SHIPPED_SCRIPT_SHA256} is not in "
-    "SWEPT_SCRIPTS: awaiting the author's Docker sweep (SUBMIT.md, step 6). Recording it "
-    "(step 7) makes this pass; then remove this marker.",
-)
 def test_the_shipped_script_has_been_swept_in_docker():
     assert SHIPPED_SCRIPT_SHA256 in mup.SWEPT_SCRIPTS
 
@@ -2049,7 +2042,7 @@ def _pr_files_section() -> set[str]:
     pr = (HVTB / "upstream_pr" / "PR_DESCRIPTION.md").read_text(encoding="utf-8")
     files = pr[pr.index("## Files") : pr.index("The task files are Apache-2.0")]
     return {
-        name.replace("FILL", "{date}")
+        re.sub(r"FILL|\d{4}-\d{2}-\d{2}", "{date}", name)  # before and after step 7 fills it
         for line in files.splitlines()
         if line.startswith("- ")
         for name in re.findall(r"`([^`]+)`", line.split(": ", 1)[0])

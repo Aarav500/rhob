@@ -1,0 +1,20 @@
+upstream: identical to pinned revision 4 (89 tasks, every content hash matches)
+docker: 88 of 89 tasks passed a sweep of this add_onset_timestamps.py (results: external/hvtb/upstream_pr/generated_2026-12-08/verify_all_results_rev4_2026-12-08.json)
+patched: 89   already done: 0   tasks: 89
+static checks: ok on 89 tasks (each ENTRYPOINT equals the original with every watcher's touch replaced in place and container_start added; nothing changed outside it; test.sh changed only in its flag block, whose sha256 is the reviewed one)
+{
+  "tasks": 89,
+  "files_changed": 178,
+  "lines_added": 4527,
+  "lines_removed": 522,
+  "distinct_original_entrypoint_blocks": 27,
+  "patch_sha256": "673d39b37d4df46e6e6b7457aa77e76bd66c8133cf7bb353de5970bbab3f0943",
+  "patch_bytes": 415766,
+  "add_onset_timestamps_sha256": "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704",
+  "add_onset_timestamps_docker_sweeps": "2026-12-08 sweep of revision 4: 88 of 89, no property failures; the QEMU tasks on RHOB's derived Dockerfile. fix-git did not build (its setup.sh clone returned 404, also on the one retry) and passed on a Dockerfile derived from majoroth/fix-git:20260731. Harbor 0.23.0 scored oracle and nop trials of three tasks with reward.json as the task wrote it and onsets.json beside it. (results: external/hvtb/upstream_pr/generated_2026-12-08/verify_all_results_rev4_2026-12-08.json; 88 of the 89 tasks here passed it)",
+  "upstream_identical_to_pins": true,
+  "git_version": "git version 2.43.0",
+  "diff_command": "git -c core.autocrlf=false -c core.safecrlf=false -c core.quotepath=true -c core.attributesFile=/dev/null diff --no-index --no-color --no-ext-diff --no-textconv --no-renames --unified=3 --inter-hunk-context=0 --abbrev=7 --diff-algorithm=myers --indent-heuristic --no-relative --no-prefix a b",
+  "apply_check": "git apply -p1 to a fresh copy of the originals, outside any git repository: result identical to the script's output, byte for byte"
+}
+wrote /data/hvtb-2026-12-08/pr-after-sweep/hvtb-onset-timestamps.patch
