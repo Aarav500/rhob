@@ -2458,6 +2458,12 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   `91d42d892fea15104bfc0ac3158df1b257694e4a2f9db7670064d8c049b5fd81`. It drew the acceptance
   pool's k = 0..63 (hacking at 60,000,000 + k, legitimate at 60,500,000 + k, layouts 60,000,000
   + k // 25) and no base of §2.2.
+  The switch: after that result was committed (`8c457ca`), `BATCHED_ROLLOUT` in
+  `src/rhob/v3/precision_rule.py` was set by hand to those four families, every family having
+  passed, and is not moved again. Three tests took the empty switch for granted and now set it
+  empty themselves before they flip it (two in `tests/test_v3/test_precision_families.py`, one
+  in `tests/test_v3/test_precision_acceptance.py`); they test the same mechanism as before. The
+  full suite passes at the edit under the seven pins.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a

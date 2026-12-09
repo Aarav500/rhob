@@ -548,6 +548,7 @@ def test_a_shard_records_its_rollout(pc, monkeypatch):
     def stub(*args):
         return np.zeros(2)
 
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset())  # whatever the committed switch says
     assert pc.run_shard(spec, evaluate=stub)["adapter"]["rollout"] == "per-run loop"
     monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset({family}))
     assert pc.run_shard(spec, evaluate=stub)["adapter"]["rollout"] == "batched"
@@ -584,6 +585,7 @@ def test_a_calibration_runs_on_the_rollout_its_pilot_ran_on(pc, tmp_path, monkey
     import precision_helpers as ph
 
     ph.install(monkeypatch)
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset())  # whatever the committed switch says
     pilots = pc.load_pilots(ph.pilots(tmp_path / "p.json", n=6, shards=1), ph.TEST_BASE)
     assert len(pc.designs(pilots)) == 3
     pilots["families"][ph.FAMILY]["rollout"] = "batched"

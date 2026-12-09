@@ -153,8 +153,9 @@ def test_the_pilots_refuse_a_switch_that_disagrees_with_at_bit(pilots_script, st
     assert not (tmp_path / "p.json").exists()
 
 
-def test_the_pilots_refuse_an_at_bit_result_without_the_family(pilots_script, stub_tiers, tmp_path):
+def test_the_pilots_refuse_an_at_bit_result_without_the_family(pilots_script, stub_tiers, tmp_path, monkeypatch):
     kl, pref = rule.RLHF_PILOT_FAMILIES
+    monkeypatch.setattr(rule, "BATCHED_ROLLOUT", frozenset())  # whatever the committed switch says
     result = _at_bit_result(tmp_path / "at_bit.json", {kl: False})
     with pytest.raises(SystemExit, match=f"no outcome for {pref}"):
         pilots_script.main(["--families", kl, pref, "--test-seed-base", str(BASE), "--n-pairs", "4",

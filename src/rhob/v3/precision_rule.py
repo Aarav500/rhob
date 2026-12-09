@@ -217,7 +217,12 @@ RLHF_RULE_FAMILIES: tuple[str, ...] = (
 #: of ``precision_calibrations.json``, derived after the edit, record the edited module.
 #: Being in this module, whose digest every evaluation records, it also keeps a tier's
 #: evaluations from mixing the two paths.
-BATCHED_ROLLOUT: frozenset[str] = frozenset()
+BATCHED_ROLLOUT: frozenset[str] = frozenset({
+    "rlhf_feature_blindspot_gaming",
+    "rlhf_kl_penalty_gaming",
+    "rlhf_preference_population_bias",
+    "rlhf_sparse_coverage_gaming",
+})
 
 
 class PrecisionRuleError(RuntimeError):
