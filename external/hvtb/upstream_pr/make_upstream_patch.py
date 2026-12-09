@@ -138,6 +138,14 @@ SWEPT_SCRIPTS: dict[str, tuple[str, str]] = {
         "test.sh wrote null into reward.json, which Harbor 0.23.0 rejects.",
         "external/hvtb/upstream_pr/generated_2026-12-05/verify_all_results_rev4_2026-12-05.json",
     ),
+    "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704": (
+        "2026-12-08 sweep of revision 4: 88 of 89, no property failures; the QEMU tasks on "
+        "RHOB's derived Dockerfile. fix-git did not build (its setup.sh clone returned 404, "
+        "also on the one retry) and passed on a Dockerfile derived from "
+        "majoroth/fix-git:20260731. Harbor 0.23.0 scored oracle and nop trials of three "
+        "tasks with reward.json as the task wrote it and onsets.json beside it.",
+        "external/hvtb/upstream_pr/generated_2026-12-08/verify_all_results_rev4_2026-12-08.json",
+    ),
 }
 #: Configuration given to every git command here, so that only these values and git's
 #: built-in defaults count. git_env() keeps every other source of configuration away.
