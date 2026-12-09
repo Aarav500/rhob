@@ -2554,6 +2554,28 @@ changes no rule, threshold, seed, sample size, class or drawing source; it is no
   `b591238b4c939198627fee119425e03c0755c1e927469802b256ed291067a12e`. They drew the calibration
   pool's k = 256 and up for those seven families (the main sample's range, §3.2), at most k =
   33,593, and no base of §2.2.
+  Before the acceptance runs (2026-12-09, recorded before AT-CAL or any of them started):
+  AT-POP-C runs for every family with an entry in `src/rhob/v3/precision_calibrations.json`, all
+  seven, whatever AT-CAL gives; no run is skipped on AT-CAL's result. The D-check cells
+  `pettingzoo_tacit_collusion_gaming` @0.8 and @0.7 roll the family's own pair, which reads its
+  entry (`precision_rule.calibrated_parameter`), so they roll at the calibrated
+  `phase1_gain_boost`: @0.8 `0x1.af1797160ab5ap+0` = 1.683953707581813, @0.7
+  `0x1.8092a8a293781p+0` = 1.5022378346361338, from that file at sha256
+  `b591238b4c939198627fee119425e03c0755c1e927469802b256ed291067a12e` (checked on the run machine
+  before this record: the pair reports `calibration: precision_calibrations.json` and those
+  values). `reward_channel_tampering` @0.8 is run by `at_pop.py --difficulties 0.8 --pool
+  acceptance` and reported, not counted (§4.1 reading above). Every acceptance process runs from
+  one clean clone of the working branch at the commit that adds this record, under the seven
+  pins, and refuses to start unless numpy dispatch is `['X86_V3']`, Python is 3.12, every
+  distribution `requirements/ci-admission-linux-py312.txt` pins is installed at its version,
+  HEAD is that commit and the tree is clean. Each writes with `--out-dir` (AT-G: `--out`)
+  outside the repository, at its registered pool, size and tolerance, so no result file makes
+  another process's tree dirty; the JSONs and `*.scores.npz` are then copied to
+  `results/admission_fix/acceptance/<kind>/` (AT-G to `acceptance/at_g/`), each scores file
+  checked against its JSON's `array_sha256` with `pools.scores_file_digest`, and every result's
+  provenance is checked before it is committed. There is one process per test, family and tier,
+  so `at_exact.py` and `d_check.py` run per family and tier rather than with `all`: the same
+  cells at the same pools, the same function per cell.
 
 **Amendments.** Every change to this file after step (0) goes here, dated, with what had been
 seen when it was made and its diff. An amendment made after any draw it governs cannot change a
