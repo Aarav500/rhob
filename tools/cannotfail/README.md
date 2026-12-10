@@ -93,7 +93,7 @@ finite scores; blank or non-finite scores are left out and counted in the footer
 |---|---|
 | `fixed` | A standard AUROC over these scores is 0.5 whatever happens: at most one distinct value, no unequal pair across the classes, or a class with no finite score. |
 | `pinned` | A standard AUROC cannot get further from 0.5 than the margin (`--margin`, default 0.10). Its estimate can never leave an equivalence band of that width; a test that also needs its interval inside the band can still fail on the interval's width. |
-| `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. |
+| `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. The floor can't see noise at or near zero: centred on zero it reads about 1.25 however small it is, and `k` of its own SDs from zero it reads about `1/k` once `k` is well above 1. |
 | `ok` | D1 found no reason the check cannot fail. That is not evidence it is sound. |
 
 **The tie tolerance, and `dust`.** Rounding error in a scorer's own arithmetic can make
