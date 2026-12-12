@@ -378,9 +378,8 @@ decision.
   the full-ledger coding or scope the earlier one to the 50-cell ledger before submission.
 - **One maintainer outside the author's network runs it on their own score vectors — by
   2026-12-15.** A run of the diagnostics on a benchmark the author did not build.
-- **The paper at a venue.** A submission to the NeurIPS 2027 Evaluations & Datasets track
-  (the track that replaced Datasets & Benchmarks in 2026 and takes analyses of existing
-  benchmarks), after the paper's claims are made to match the repository's. The arXiv
+- **The paper at a venue.** A submission to a peer-reviewed track that takes analyses of
+  existing benchmarks, after the paper's claims are made to match the repository's. The arXiv
   route has produced no endorsement; the venue needs none. Among those claims: App. G's thirty-second screen calls a design `CANNOT_FAIL`
   when a minimum detectable effect, computed with the null SD for the alternative too,
   exceeds the attainable range. That is a normal-approximation screen, not a power bound,
@@ -471,7 +470,7 @@ decision.
 
 Learned families as certified benchmark members, a multi-agent hacking class as a
 contribution, or new learned-agent trace collection for RHOB's own families before the
-NeurIPS submission. Each was designed and argued against; the arguments are in the paper's
+paper's submission. Each was designed and argued against; the arguments are in the paper's
 limitations section. The ledger extension above reran the scripted families through the
 gate and was not that. The learner probe above is scheduled after 2026-12-15, and it is a test of the
 construction, not a new benchmark member.
