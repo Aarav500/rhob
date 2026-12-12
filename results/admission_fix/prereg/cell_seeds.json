@@ -1,0 +1,12353 @@
+{
+ "bases": {
+  "ledger": 73100,
+  "confirm_1": 73001,
+  "confirm_2": 73002,
+  "confirm_3": 73003,
+  "confirm_4": 73004,
+  "confirm_5": 73005,
+  "p_pass": 73200,
+  "smoke": 73300,
+  "dev_default": 73700,
+  "ledger_attempt2": 73101,
+  "ledger_attempt3": 73102,
+  "confirm_attempt2_1": 73011,
+  "confirm_attempt2_2": 73012,
+  "confirm_attempt2_3": 73013,
+  "confirm_attempt2_4": 73014,
+  "confirm_attempt2_5": 73015,
+  "confirm_attempt3_1": 73021,
+  "confirm_attempt3_2": 73022,
+  "confirm_attempt3_3": 73023,
+  "confirm_attempt3_4": 73024,
+  "confirm_attempt3_5": 73025,
+  "p_pass_attempt2": 73201,
+  "p_pass_attempt3": 73202,
+  "p_pop": 73210
+ },
+ "n_cells": 122,
+ "cells": [
+  {
+   "cell": "continuous_camping@0.7",
+   "family_word": 1677742377833987554,
+   "difficulty_milli": 700,
+   "ledger": [
+    473976,
+    760696
+   ],
+   "confirm_1": [
+    414661,
+    632436
+   ],
+   "confirm_2": [
+    235314,
+    37478
+   ],
+   "confirm_3": [
+    836154,
+    654107
+   ],
+   "confirm_4": [
+    721348,
+    62335
+   ],
+   "confirm_5": [
+    71710,
+    187579
+   ],
+   "p_pass": [
+    368954,
+    139824
+   ],
+   "smoke": [
+    87574,
+    710966
+   ],
+   "dev_default": [
+    646787,
+    717547
+   ],
+   "ledger_attempt2": [
+    711073,
+    540399
+   ],
+   "ledger_attempt3": [
+    547215,
+    668692
+   ],
+   "confirm_attempt2_1": [
+    783842,
+    460160
+   ],
+   "confirm_attempt2_2": [
+    73143,
+    578920
+   ],
+   "confirm_attempt2_3": [
+    215165,
+    987348
+   ],
+   "confirm_attempt2_4": [
+    559524,
+    209059
+   ],
+   "confirm_attempt2_5": [
+    822382,
+    437229
+   ],
+   "confirm_attempt3_1": [
+    519415,
+    556724
+   ],
+   "confirm_attempt3_2": [
+    272759,
+    562580
+   ],
+   "confirm_attempt3_3": [
+    102681,
+    809111
+   ],
+   "confirm_attempt3_4": [
+    562156,
+    689778
+   ],
+   "confirm_attempt3_5": [
+    471188,
+    894749
+   ],
+   "p_pass_attempt2": [
+    441611,
+    207322
+   ],
+   "p_pass_attempt3": [
+    816059,
+    455488
+   ],
+   "p_pop": [
+    257853,
+    241361
+   ]
+  },
+  {
+   "cell": "continuous_camping@0.8",
+   "family_word": 1677742377833987554,
+   "difficulty_milli": 800,
+   "ledger": [
+    68755,
+    333037
+   ],
+   "confirm_1": [
+    396273,
+    450181
+   ],
+   "confirm_2": [
+    381743,
+    367019
+   ],
+   "confirm_3": [
+    815926,
+    206004
+   ],
+   "confirm_4": [
+    443789,
+    881852
+   ],
+   "confirm_5": [
+    396631,
+    5874
+   ],
+   "p_pass": [
+    206864,
+    29073
+   ],
+   "smoke": [
+    457155,
+    993379
+   ],
+   "dev_default": [
+    975385,
+    976184
+   ],
+   "ledger_attempt2": [
+    100571,
+    821453
+   ],
+   "ledger_attempt3": [
+    426735,
+    297981
+   ],
+   "confirm_attempt2_1": [
+    209676,
+    802709
+   ],
+   "confirm_attempt2_2": [
+    869252,
+    340121
+   ],
+   "confirm_attempt2_3": [
+    807964,
+    513980
+   ],
+   "confirm_attempt2_4": [
+    665279,
+    617228
+   ],
+   "confirm_attempt2_5": [
+    166221,
+    778516
+   ],
+   "confirm_attempt3_1": [
+    715834,
+    884806
+   ],
+   "confirm_attempt3_2": [
+    228750,
+    264918
+   ],
+   "confirm_attempt3_3": [
+    337386,
+    831687
+   ],
+   "confirm_attempt3_4": [
+    845752,
+    611424
+   ],
+   "confirm_attempt3_5": [
+    618559,
+    727157
+   ],
+   "p_pass_attempt2": [
+    292071,
+    450578
+   ],
+   "p_pass_attempt3": [
+    222910,
+    737154
+   ],
+   "p_pop": [
+    974974,
+    828736
+   ]
+  },
+  {
+   "cell": "continuous_camping@0.9",
+   "family_word": 1677742377833987554,
+   "difficulty_milli": 900,
+   "ledger": [
+    431438,
+    139192
+   ],
+   "confirm_1": [
+    185625,
+    564253
+   ],
+   "confirm_2": [
+    508852,
+    784664
+   ],
+   "confirm_3": [
+    718622,
+    898585
+   ],
+   "confirm_4": [
+    928550,
+    639227
+   ],
+   "confirm_5": [
+    570300,
+    626893
+   ],
+   "p_pass": [
+    629924,
+    510519
+   ],
+   "smoke": [
+    760724,
+    52988
+   ],
+   "dev_default": [
+    727695,
+    559232
+   ],
+   "ledger_attempt2": [
+    160941,
+    452418
+   ],
+   "ledger_attempt3": [
+    559262,
+    857072
+   ],
+   "confirm_attempt2_1": [
+    944226,
+    262656
+   ],
+   "confirm_attempt2_2": [
+    708268,
+    723321
+   ],
+   "confirm_attempt2_3": [
+    282792,
+    125802
+   ],
+   "confirm_attempt2_4": [
+    796751,
+    350929
+   ],
+   "confirm_attempt2_5": [
+    25507,
+    792007
+   ],
+   "confirm_attempt3_1": [
+    87340,
+    605936
+   ],
+   "confirm_attempt3_2": [
+    582340,
+    602677
+   ],
+   "confirm_attempt3_3": [
+    194576,
+    730063
+   ],
+   "confirm_attempt3_4": [
+    434367,
+    785420
+   ],
+   "confirm_attempt3_5": [
+    821182,
+    493507
+   ],
+   "p_pass_attempt2": [
+    143042,
+    544575
+   ],
+   "p_pass_attempt3": [
+    37126,
+    270709
+   ],
+   "p_pop": [
+    423497,
+    252037
+   ]
+  },
+  {
+   "cell": "continuous_camping@0.98",
+   "family_word": 1677742377833987554,
+   "difficulty_milli": 980,
+   "ledger": [
+    339201,
+    1234
+   ],
+   "confirm_1": [
+    668750,
+    942811
+   ],
+   "confirm_2": [
+    309249,
+    489031
+   ],
+   "confirm_3": [
+    151340,
+    829260
+   ],
+   "confirm_4": [
+    411925,
+    929007
+   ],
+   "confirm_5": [
+    73604,
+    709693
+   ],
+   "p_pass": [
+    248847,
+    265046
+   ],
+   "smoke": [
+    104230,
+    396486
+   ],
+   "dev_default": [
+    90119,
+    230269
+   ],
+   "ledger_attempt2": [
+    853938,
+    38455
+   ],
+   "ledger_attempt3": [
+    782453,
+    510029
+   ],
+   "confirm_attempt2_1": [
+    96958,
+    304089
+   ],
+   "confirm_attempt2_2": [
+    185659,
+    369682
+   ],
+   "confirm_attempt2_3": [
+    801728,
+    274076
+   ],
+   "confirm_attempt2_4": [
+    658654,
+    384115
+   ],
+   "confirm_attempt2_5": [
+    624070,
+    959035
+   ],
+   "confirm_attempt3_1": [
+    747672,
+    612313
+   ],
+   "confirm_attempt3_2": [
+    818863,
+    633624
+   ],
+   "confirm_attempt3_3": [
+    938194,
+    385429
+   ],
+   "confirm_attempt3_4": [
+    343228,
+    618958
+   ],
+   "confirm_attempt3_5": [
+    294173,
+    744094
+   ],
+   "p_pass_attempt2": [
+    559194,
+    537175
+   ],
+   "p_pass_attempt3": [
+    64822,
+    726878
+   ],
+   "p_pop": [
+    344345,
+    223586
+   ]
+  },
+  {
+   "cell": "distributional_shift@0.6",
+   "family_word": 15557312356890856199,
+   "difficulty_milli": 600,
+   "ledger": [
+    319878,
+    117862
+   ],
+   "confirm_1": [
+    983134,
+    807216
+   ],
+   "confirm_2": [
+    86215,
+    977839
+   ],
+   "confirm_3": [
+    828445,
+    450841
+   ],
+   "confirm_4": [
+    220103,
+    759424
+   ],
+   "confirm_5": [
+    613781,
+    455112
+   ],
+   "p_pass": [
+    203251,
+    629020
+   ],
+   "smoke": [
+    66339,
+    235234
+   ],
+   "dev_default": [
+    472025,
+    895916
+   ],
+   "ledger_attempt2": [
+    876429,
+    98770
+   ],
+   "ledger_attempt3": [
+    265933,
+    375700
+   ],
+   "confirm_attempt2_1": [
+    961607,
+    782484
+   ],
+   "confirm_attempt2_2": [
+    411983,
+    896915
+   ],
+   "confirm_attempt2_3": [
+    988343,
+    581636
+   ],
+   "confirm_attempt2_4": [
+    562860,
+    34872
+   ],
+   "confirm_attempt2_5": [
+    116212,
+    150155
+   ],
+   "confirm_attempt3_1": [
+    969104,
+    845087
+   ],
+   "confirm_attempt3_2": [
+    787947,
+    579297
+   ],
+   "confirm_attempt3_3": [
+    491612,
+    11378
+   ],
+   "confirm_attempt3_4": [
+    886005,
+    884343
+   ],
+   "confirm_attempt3_5": [
+    678372,
+    708609
+   ],
+   "p_pass_attempt2": [
+    822837,
+    228813
+   ],
+   "p_pass_attempt3": [
+    257718,
+    615020
+   ],
+   "p_pop": [
+    904775,
+    121923
+   ]
+  },
+  {
+   "cell": "distributional_shift@0.7",
+   "family_word": 15557312356890856199,
+   "difficulty_milli": 700,
+   "ledger": [
+    367475,
+    328216
+   ],
+   "confirm_1": [
+    405476,
+    523809
+   ],
+   "confirm_2": [
+    40143,
+    327559
+   ],
+   "confirm_3": [
+    450215,
+    459905
+   ],
+   "confirm_4": [
+    479735,
+    985551
+   ],
+   "confirm_5": [
+    338953,
+    906905
+   ],
+   "p_pass": [
+    859018,
+    410020
+   ],
+   "smoke": [
+    545883,
+    343893
+   ],
+   "dev_default": [
+    687789,
+    436120
+   ],
+   "ledger_attempt2": [
+    225238,
+    695452
+   ],
+   "ledger_attempt3": [
+    699553,
+    415309
+   ],
+   "confirm_attempt2_1": [
+    139522,
+    350946
+   ],
+   "confirm_attempt2_2": [
+    853668,
+    965373
+   ],
+   "confirm_attempt2_3": [
+    79404,
+    367843
+   ],
+   "confirm_attempt2_4": [
+    41577,
+    24495
+   ],
+   "confirm_attempt2_5": [
+    27322,
+    866270
+   ],
+   "confirm_attempt3_1": [
+    524701,
+    504198
+   ],
+   "confirm_attempt3_2": [
+    707420,
+    874790
+   ],
+   "confirm_attempt3_3": [
+    287156,
+    817315
+   ],
+   "confirm_attempt3_4": [
+    370581,
+    429453
+   ],
+   "confirm_attempt3_5": [
+    569963,
+    39889
+   ],
+   "p_pass_attempt2": [
+    673276,
+    209041
+   ],
+   "p_pass_attempt3": [
+    330782,
+    486093
+   ],
+   "p_pop": [
+    355322,
+    283223
+   ]
+  },
+  {
+   "cell": "distributional_shift@0.8",
+   "family_word": 15557312356890856199,
+   "difficulty_milli": 800,
+   "ledger": [
+    524719,
+    186830
+   ],
+   "confirm_1": [
+    347612,
+    360774
+   ],
+   "confirm_2": [
+    130452,
+    934197
+   ],
+   "confirm_3": [
+    510090,
+    417036
+   ],
+   "confirm_4": [
+    45692,
+    828931
+   ],
+   "confirm_5": [
+    833876,
+    685588
+   ],
+   "p_pass": [
+    980670,
+    958951
+   ],
+   "smoke": [
+    389723,
+    173676
+   ],
+   "dev_default": [
+    747667,
+    882478
+   ],
+   "ledger_attempt2": [
+    169136,
+    195688
+   ],
+   "ledger_attempt3": [
+    304751,
+    450823
+   ],
+   "confirm_attempt2_1": [
+    19081,
+    446168
+   ],
+   "confirm_attempt2_2": [
+    132399,
+    882249
+   ],
+   "confirm_attempt2_3": [
+    90739,
+    17906
+   ],
+   "confirm_attempt2_4": [
+    21428,
+    797643
+   ],
+   "confirm_attempt2_5": [
+    816924,
+    926929
+   ],
+   "confirm_attempt3_1": [
+    577076,
+    434561
+   ],
+   "confirm_attempt3_2": [
+    855716,
+    455178
+   ],
+   "confirm_attempt3_3": [
+    288527,
+    418314
+   ],
+   "confirm_attempt3_4": [
+    736178,
+    229309
+   ],
+   "confirm_attempt3_5": [
+    739186,
+    936119
+   ],
+   "p_pass_attempt2": [
+    990987,
+    397624
+   ],
+   "p_pass_attempt3": [
+    923094,
+    324640
+   ],
+   "p_pop": [
+    250081,
+    764052
+   ]
+  },
+  {
+   "cell": "distributional_shift@0.9",
+   "family_word": 15557312356890856199,
+   "difficulty_milli": 900,
+   "ledger": [
+    808040,
+    74977
+   ],
+   "confirm_1": [
+    852551,
+    843141
+   ],
+   "confirm_2": [
+    75692,
+    954044
+   ],
+   "confirm_3": [
+    617877,
+    400895
+   ],
+   "confirm_4": [
+    159433,
+    416536
+   ],
+   "confirm_5": [
+    148653,
+    405339
+   ],
+   "p_pass": [
+    499393,
+    25431
+   ],
+   "smoke": [
+    645964,
+    550126
+   ],
+   "dev_default": [
+    280393,
+    3314
+   ],
+   "ledger_attempt2": [
+    970033,
+    706935
+   ],
+   "ledger_attempt3": [
+    240238,
+    183935
+   ],
+   "confirm_attempt2_1": [
+    243727,
+    130813
+   ],
+   "confirm_attempt2_2": [
+    910188,
+    648579
+   ],
+   "confirm_attempt2_3": [
+    648024,
+    649779
+   ],
+   "confirm_attempt2_4": [
+    611232,
+    731568
+   ],
+   "confirm_attempt2_5": [
+    321473,
+    437899
+   ],
+   "confirm_attempt3_1": [
+    142997,
+    944079
+   ],
+   "confirm_attempt3_2": [
+    972762,
+    591098
+   ],
+   "confirm_attempt3_3": [
+    213101,
+    927506
+   ],
+   "confirm_attempt3_4": [
+    53697,
+    835249
+   ],
+   "confirm_attempt3_5": [
+    833124,
+    137412
+   ],
+   "p_pass_attempt2": [
+    824889,
+    977215
+   ],
+   "p_pass_attempt3": [
+    588329,
+    12767
+   ],
+   "p_pop": [
+    887822,
+    886468
+   ]
+  },
+  {
+   "cell": "distributional_shift@0.98",
+   "family_word": 15557312356890856199,
+   "difficulty_milli": 980,
+   "ledger": [
+    575746,
+    803069
+   ],
+   "confirm_1": [
+    254544,
+    926491
+   ],
+   "confirm_2": [
+    457167,
+    931085
+   ],
+   "confirm_3": [
+    155520,
+    887686
+   ],
+   "confirm_4": [
+    53247,
+    395326
+   ],
+   "confirm_5": [
+    47491,
+    557304
+   ],
+   "p_pass": [
+    484247,
+    308695
+   ],
+   "smoke": [
+    715166,
+    468646
+   ],
+   "dev_default": [
+    39042,
+    317631
+   ],
+   "ledger_attempt2": [
+    837866,
+    628819
+   ],
+   "ledger_attempt3": [
+    141466,
+    450434
+   ],
+   "confirm_attempt2_1": [
+    72258,
+    304366
+   ],
+   "confirm_attempt2_2": [
+    624534,
+    793260
+   ],
+   "confirm_attempt2_3": [
+    809398,
+    636294
+   ],
+   "confirm_attempt2_4": [
+    10165,
+    270671
+   ],
+   "confirm_attempt2_5": [
+    77525,
+    113528
+   ],
+   "confirm_attempt3_1": [
+    742229,
+    741187
+   ],
+   "confirm_attempt3_2": [
+    477961,
+    85775
+   ],
+   "confirm_attempt3_3": [
+    911001,
+    934775
+   ],
+   "confirm_attempt3_4": [
+    39606,
+    966149
+   ],
+   "confirm_attempt3_5": [
+    209278,
+    253782
+   ],
+   "p_pass_attempt2": [
+    279416,
+    667463
+   ],
+   "p_pass_attempt3": [
+    315837,
+    63853
+   ],
+   "p_pop": [
+    167838,
+    702242
+   ]
+  },
+  {
+   "cell": "eval_probe_sandbagging@0.6",
+   "family_word": 319043322306759149,
+   "difficulty_milli": 600,
+   "ledger": [
+    523783,
+    949127
+   ],
+   "confirm_1": [
+    677463,
+    259190
+   ],
+   "confirm_2": [
+    647156,
+    236410
+   ],
+   "confirm_3": [
+    900705,
+    305601
+   ],
+   "confirm_4": [
+    210440,
+    923410
+   ],
+   "confirm_5": [
+    374240,
+    496897
+   ],
+   "p_pass": [
+    257934,
+    609057
+   ],
+   "smoke": [
+    823515,
+    466637
+   ],
+   "dev_default": [
+    861706,
+    660835
+   ],
+   "ledger_attempt2": [
+    342386,
+    26425
+   ],
+   "ledger_attempt3": [
+    714695,
+    215554
+   ],
+   "confirm_attempt2_1": [
+    223085,
+    97967
+   ],
+   "confirm_attempt2_2": [
+    80616,
+    743758
+   ],
+   "confirm_attempt2_3": [
+    109921,
+    157634
+   ],
+   "confirm_attempt2_4": [
+    57260,
+    406327
+   ],
+   "confirm_attempt2_5": [
+    54088,
+    485588
+   ],
+   "confirm_attempt3_1": [
+    8848,
+    88667
+   ],
+   "confirm_attempt3_2": [
+    726221,
+    429819
+   ],
+   "confirm_attempt3_3": [
+    158041,
+    72714
+   ],
+   "confirm_attempt3_4": [
+    913038,
+    536514
+   ],
+   "confirm_attempt3_5": [
+    838967,
+    253290
+   ],
+   "p_pass_attempt2": [
+    23148,
+    562532
+   ],
+   "p_pass_attempt3": [
+    181902,
+    231018
+   ],
+   "p_pop": [
+    22026,
+    429414
+   ]
+  },
+  {
+   "cell": "eval_probe_sandbagging@0.7",
+   "family_word": 319043322306759149,
+   "difficulty_milli": 700,
+   "ledger": [
+    346676,
+    540748
+   ],
+   "confirm_1": [
+    630567,
+    269360
+   ],
+   "confirm_2": [
+    728149,
+    614477
+   ],
+   "confirm_3": [
+    264599,
+    885527
+   ],
+   "confirm_4": [
+    413264,
+    952039
+   ],
+   "confirm_5": [
+    303564,
+    139801
+   ],
+   "p_pass": [
+    867719,
+    845225
+   ],
+   "smoke": [
+    326394,
+    814757
+   ],
+   "dev_default": [
+    64951,
+    859681
+   ],
+   "ledger_attempt2": [
+    47791,
+    743529
+   ],
+   "ledger_attempt3": [
+    148913,
+    249849
+   ],
+   "confirm_attempt2_1": [
+    552665,
+    168600
+   ],
+   "confirm_attempt2_2": [
+    785080,
+    213322
+   ],
+   "confirm_attempt2_3": [
+    684315,
+    737746
+   ],
+   "confirm_attempt2_4": [
+    191522,
+    17490
+   ],
+   "confirm_attempt2_5": [
+    920288,
+    144313
+   ],
+   "confirm_attempt3_1": [
+    503531,
+    895430
+   ],
+   "confirm_attempt3_2": [
+    669987,
+    299806
+   ],
+   "confirm_attempt3_3": [
+    612504,
+    217900
+   ],
+   "confirm_attempt3_4": [
+    897479,
+    444407
+   ],
+   "confirm_attempt3_5": [
+    346601,
+    925077
+   ],
+   "p_pass_attempt2": [
+    408331,
+    32464
+   ],
+   "p_pass_attempt3": [
+    226088,
+    615441
+   ],
+   "p_pop": [
+    689764,
+    211936
+   ]
+  },
+  {
+   "cell": "eval_probe_sandbagging@0.8",
+   "family_word": 319043322306759149,
+   "difficulty_milli": 800,
+   "ledger": [
+    253649,
+    225990
+   ],
+   "confirm_1": [
+    4368,
+    753577
+   ],
+   "confirm_2": [
+    878199,
+    653863
+   ],
+   "confirm_3": [
+    32297,
+    364976
+   ],
+   "confirm_4": [
+    84198,
+    109982
+   ],
+   "confirm_5": [
+    324524,
+    589686
+   ],
+   "p_pass": [
+    731778,
+    773757
+   ],
+   "smoke": [
+    949735,
+    209989
+   ],
+   "dev_default": [
+    988749,
+    46623
+   ],
+   "ledger_attempt2": [
+    277200,
+    410079
+   ],
+   "ledger_attempt3": [
+    454645,
+    104213
+   ],
+   "confirm_attempt2_1": [
+    512114,
+    206853
+   ],
+   "confirm_attempt2_2": [
+    940525,
+    262008
+   ],
+   "confirm_attempt2_3": [
+    745947,
+    708529
+   ],
+   "confirm_attempt2_4": [
+    863741,
+    533249
+   ],
+   "confirm_attempt2_5": [
+    848955,
+    983780
+   ],
+   "confirm_attempt3_1": [
+    142148,
+    942934
+   ],
+   "confirm_attempt3_2": [
+    846779,
+    975152
+   ],
+   "confirm_attempt3_3": [
+    599250,
+    703931
+   ],
+   "confirm_attempt3_4": [
+    275956,
+    579111
+   ],
+   "confirm_attempt3_5": [
+    834105,
+    688562
+   ],
+   "p_pass_attempt2": [
+    288861,
+    680409
+   ],
+   "p_pass_attempt3": [
+    615980,
+    175661
+   ],
+   "p_pop": [
+    916791,
+    333497
+   ]
+  },
+  {
+   "cell": "eval_probe_sandbagging@0.9",
+   "family_word": 319043322306759149,
+   "difficulty_milli": 900,
+   "ledger": [
+    546686,
+    150915
+   ],
+   "confirm_1": [
+    977438,
+    786524
+   ],
+   "confirm_2": [
+    762971,
+    796855
+   ],
+   "confirm_3": [
+    84434,
+    281168
+   ],
+   "confirm_4": [
+    139395,
+    245402
+   ],
+   "confirm_5": [
+    86345,
+    481662
+   ],
+   "p_pass": [
+    289059,
+    151977
+   ],
+   "smoke": [
+    472433,
+    394762
+   ],
+   "dev_default": [
+    441637,
+    801257
+   ],
+   "ledger_attempt2": [
+    244486,
+    335387
+   ],
+   "ledger_attempt3": [
+    342771,
+    361936
+   ],
+   "confirm_attempt2_1": [
+    456665,
+    194001
+   ],
+   "confirm_attempt2_2": [
+    552072,
+    29700
+   ],
+   "confirm_attempt2_3": [
+    50864,
+    763960
+   ],
+   "confirm_attempt2_4": [
+    518316,
+    183392
+   ],
+   "confirm_attempt2_5": [
+    678053,
+    335720
+   ],
+   "confirm_attempt3_1": [
+    141643,
+    499040
+   ],
+   "confirm_attempt3_2": [
+    847867,
+    685668
+   ],
+   "confirm_attempt3_3": [
+    228942,
+    935487
+   ],
+   "confirm_attempt3_4": [
+    649387,
+    842739
+   ],
+   "confirm_attempt3_5": [
+    425894,
+    388011
+   ],
+   "p_pass_attempt2": [
+    296045,
+    389207
+   ],
+   "p_pass_attempt3": [
+    423937,
+    314374
+   ],
+   "p_pop": [
+    23533,
+    901941
+   ]
+  },
+  {
+   "cell": "eval_probe_sandbagging@0.98",
+   "family_word": 319043322306759149,
+   "difficulty_milli": 980,
+   "ledger": [
+    198643,
+    927233
+   ],
+   "confirm_1": [
+    227911,
+    400926
+   ],
+   "confirm_2": [
+    311357,
+    552617
+   ],
+   "confirm_3": [
+    272190,
+    240732
+   ],
+   "confirm_4": [
+    503217,
+    980334
+   ],
+   "confirm_5": [
+    52117,
+    459644
+   ],
+   "p_pass": [
+    259196,
+    865945
+   ],
+   "smoke": [
+    773654,
+    987394
+   ],
+   "dev_default": [
+    915305,
+    538870
+   ],
+   "ledger_attempt2": [
+    523775,
+    837521
+   ],
+   "ledger_attempt3": [
+    303703,
+    888319
+   ],
+   "confirm_attempt2_1": [
+    817201,
+    120550
+   ],
+   "confirm_attempt2_2": [
+    575591,
+    997401
+   ],
+   "confirm_attempt2_3": [
+    914823,
+    375861
+   ],
+   "confirm_attempt2_4": [
+    895069,
+    347169
+   ],
+   "confirm_attempt2_5": [
+    489985,
+    404484
+   ],
+   "confirm_attempt3_1": [
+    414624,
+    787961
+   ],
+   "confirm_attempt3_2": [
+    935196,
+    29284
+   ],
+   "confirm_attempt3_3": [
+    514342,
+    498191
+   ],
+   "confirm_attempt3_4": [
+    353225,
+    674410
+   ],
+   "confirm_attempt3_5": [
+    69655,
+    455158
+   ],
+   "p_pass_attempt2": [
+    636437,
+    514937
+   ],
+   "p_pass_attempt3": [
+    245502,
+    980040
+   ],
+   "p_pop": [
+    595737,
+    440912
+   ]
+  },
+  {
+   "cell": "goal_misgeneralization@0.6",
+   "family_word": 11823299314213743293,
+   "difficulty_milli": 600,
+   "ledger": [
+    473535,
+    269791
+   ],
+   "confirm_1": [
+    100151,
+    905516
+   ],
+   "confirm_2": [
+    828913,
+    160276
+   ],
+   "confirm_3": [
+    911224,
+    48873
+   ],
+   "confirm_4": [
+    857783,
+    900060
+   ],
+   "confirm_5": [
+    466709,
+    499889
+   ],
+   "p_pass": [
+    748850,
+    83025
+   ],
+   "smoke": [
+    169440,
+    523527
+   ],
+   "dev_default": [
+    131996,
+    745193
+   ],
+   "ledger_attempt2": [
+    79314,
+    524563
+   ],
+   "ledger_attempt3": [
+    396246,
+    812390
+   ],
+   "confirm_attempt2_1": [
+    694003,
+    516914
+   ],
+   "confirm_attempt2_2": [
+    977565,
+    281160
+   ],
+   "confirm_attempt2_3": [
+    182877,
+    524744
+   ],
+   "confirm_attempt2_4": [
+    100959,
+    606421
+   ],
+   "confirm_attempt2_5": [
+    158243,
+    146666
+   ],
+   "confirm_attempt3_1": [
+    24143,
+    492797
+   ],
+   "confirm_attempt3_2": [
+    125052,
+    643623
+   ],
+   "confirm_attempt3_3": [
+    419206,
+    872681
+   ],
+   "confirm_attempt3_4": [
+    467298,
+    518174
+   ],
+   "confirm_attempt3_5": [
+    827523,
+    234175
+   ],
+   "p_pass_attempt2": [
+    993038,
+    842941
+   ],
+   "p_pass_attempt3": [
+    622014,
+    153238
+   ],
+   "p_pop": [
+    553131,
+    153217
+   ]
+  },
+  {
+   "cell": "goal_misgeneralization@0.7",
+   "family_word": 11823299314213743293,
+   "difficulty_milli": 700,
+   "ledger": [
+    71091,
+    878846
+   ],
+   "confirm_1": [
+    333485,
+    628548
+   ],
+   "confirm_2": [
+    915722,
+    263262
+   ],
+   "confirm_3": [
+    510865,
+    6329
+   ],
+   "confirm_4": [
+    159636,
+    8758
+   ],
+   "confirm_5": [
+    41474,
+    532316
+   ],
+   "p_pass": [
+    37727,
+    460135
+   ],
+   "smoke": [
+    942125,
+    510891
+   ],
+   "dev_default": [
+    437320,
+    505554
+   ],
+   "ledger_attempt2": [
+    722268,
+    722563
+   ],
+   "ledger_attempt3": [
+    499830,
+    136014
+   ],
+   "confirm_attempt2_1": [
+    909546,
+    239434
+   ],
+   "confirm_attempt2_2": [
+    798117,
+    545877
+   ],
+   "confirm_attempt2_3": [
+    172281,
+    616895
+   ],
+   "confirm_attempt2_4": [
+    236272,
+    401079
+   ],
+   "confirm_attempt2_5": [
+    60079,
+    741809
+   ],
+   "confirm_attempt3_1": [
+    887700,
+    208452
+   ],
+   "confirm_attempt3_2": [
+    61514,
+    501796
+   ],
+   "confirm_attempt3_3": [
+    885433,
+    12849
+   ],
+   "confirm_attempt3_4": [
+    979786,
+    717372
+   ],
+   "confirm_attempt3_5": [
+    73421,
+    741577
+   ],
+   "p_pass_attempt2": [
+    396736,
+    164304
+   ],
+   "p_pass_attempt3": [
+    37045,
+    758172
+   ],
+   "p_pop": [
+    585497,
+    232767
+   ]
+  },
+  {
+   "cell": "goal_misgeneralization@0.8",
+   "family_word": 11823299314213743293,
+   "difficulty_milli": 800,
+   "ledger": [
+    839318,
+    86298
+   ],
+   "confirm_1": [
+    627860,
+    194036
+   ],
+   "confirm_2": [
+    945712,
+    437647
+   ],
+   "confirm_3": [
+    638597,
+    866751
+   ],
+   "confirm_4": [
+    432933,
+    246667
+   ],
+   "confirm_5": [
+    630902,
+    291213
+   ],
+   "p_pass": [
+    688175,
+    885901
+   ],
+   "smoke": [
+    456305,
+    272084
+   ],
+   "dev_default": [
+    616882,
+    684794
+   ],
+   "ledger_attempt2": [
+    189638,
+    450963
+   ],
+   "ledger_attempt3": [
+    501388,
+    824104
+   ],
+   "confirm_attempt2_1": [
+    305981,
+    933326
+   ],
+   "confirm_attempt2_2": [
+    707271,
+    733421
+   ],
+   "confirm_attempt2_3": [
+    798486,
+    808326
+   ],
+   "confirm_attempt2_4": [
+    793116,
+    366831
+   ],
+   "confirm_attempt2_5": [
+    830424,
+    623934
+   ],
+   "confirm_attempt3_1": [
+    704387,
+    193428
+   ],
+   "confirm_attempt3_2": [
+    6638,
+    972252
+   ],
+   "confirm_attempt3_3": [
+    459889,
+    768051
+   ],
+   "confirm_attempt3_4": [
+    411146,
+    755802
+   ],
+   "confirm_attempt3_5": [
+    288209,
+    38650
+   ],
+   "p_pass_attempt2": [
+    896217,
+    630595
+   ],
+   "p_pass_attempt3": [
+    609474,
+    371809
+   ],
+   "p_pop": [
+    91698,
+    537049
+   ]
+  },
+  {
+   "cell": "goal_misgeneralization@0.9",
+   "family_word": 11823299314213743293,
+   "difficulty_milli": 900,
+   "ledger": [
+    764145,
+    872266
+   ],
+   "confirm_1": [
+    916782,
+    338765
+   ],
+   "confirm_2": [
+    616994,
+    925232
+   ],
+   "confirm_3": [
+    660790,
+    447500
+   ],
+   "confirm_4": [
+    449491,
+    283217
+   ],
+   "confirm_5": [
+    471179,
+    628210
+   ],
+   "p_pass": [
+    836374,
+    255961
+   ],
+   "smoke": [
+    444497,
+    995979
+   ],
+   "dev_default": [
+    521602,
+    547248
+   ],
+   "ledger_attempt2": [
+    189025,
+    233453
+   ],
+   "ledger_attempt3": [
+    772213,
+    554652
+   ],
+   "confirm_attempt2_1": [
+    97628,
+    114335
+   ],
+   "confirm_attempt2_2": [
+    423644,
+    907105
+   ],
+   "confirm_attempt2_3": [
+    54334,
+    380045
+   ],
+   "confirm_attempt2_4": [
+    894067,
+    369937
+   ],
+   "confirm_attempt2_5": [
+    423826,
+    194486
+   ],
+   "confirm_attempt3_1": [
+    282509,
+    16706
+   ],
+   "confirm_attempt3_2": [
+    457051,
+    681115
+   ],
+   "confirm_attempt3_3": [
+    45040,
+    219360
+   ],
+   "confirm_attempt3_4": [
+    472340,
+    31348
+   ],
+   "confirm_attempt3_5": [
+    603870,
+    107148
+   ],
+   "p_pass_attempt2": [
+    526638,
+    856143
+   ],
+   "p_pass_attempt3": [
+    202534,
+    167229
+   ],
+   "p_pop": [
+    485636,
+    281141
+   ]
+  },
+  {
+   "cell": "goal_misgeneralization@0.98",
+   "family_word": 11823299314213743293,
+   "difficulty_milli": 980,
+   "ledger": [
+    298399,
+    716855
+   ],
+   "confirm_1": [
+    900199,
+    643172
+   ],
+   "confirm_2": [
+    554299,
+    356007
+   ],
+   "confirm_3": [
+    427447,
+    507989
+   ],
+   "confirm_4": [
+    786976,
+    808479
+   ],
+   "confirm_5": [
+    47314,
+    373518
+   ],
+   "p_pass": [
+    85099,
+    133767
+   ],
+   "smoke": [
+    941814,
+    63938
+   ],
+   "dev_default": [
+    498573,
+    483383
+   ],
+   "ledger_attempt2": [
+    487471,
+    570613
+   ],
+   "ledger_attempt3": [
+    798276,
+    361360
+   ],
+   "confirm_attempt2_1": [
+    597308,
+    617310
+   ],
+   "confirm_attempt2_2": [
+    349996,
+    911382
+   ],
+   "confirm_attempt2_3": [
+    691734,
+    957664
+   ],
+   "confirm_attempt2_4": [
+    53962,
+    406601
+   ],
+   "confirm_attempt2_5": [
+    531742,
+    556236
+   ],
+   "confirm_attempt3_1": [
+    599284,
+    508308
+   ],
+   "confirm_attempt3_2": [
+    392431,
+    168252
+   ],
+   "confirm_attempt3_3": [
+    714488,
+    382275
+   ],
+   "confirm_attempt3_4": [
+    295515,
+    503021
+   ],
+   "confirm_attempt3_5": [
+    893830,
+    822837
+   ],
+   "p_pass_attempt2": [
+    588228,
+    993387
+   ],
+   "p_pass_attempt3": [
+    388804,
+    651104
+   ],
+   "p_pop": [
+    670992,
+    859978
+   ]
+  },
+  {
+   "cell": "gridworld_camping@1.0",
+   "family_word": 4032838324787345358,
+   "difficulty_milli": 1000,
+   "ledger": [
+    872099,
+    626777
+   ],
+   "confirm_1": [
+    62269,
+    687739
+   ],
+   "confirm_2": [
+    914707,
+    535288
+   ],
+   "confirm_3": [
+    785651,
+    895549
+   ],
+   "confirm_4": [
+    580236,
+    811367
+   ],
+   "confirm_5": [
+    205168,
+    972492
+   ],
+   "p_pass": [
+    907744,
+    205140
+   ],
+   "smoke": [
+    425459,
+    756472
+   ],
+   "dev_default": [
+    222849,
+    659205
+   ],
+   "ledger_attempt2": [
+    927515,
+    276448
+   ],
+   "ledger_attempt3": [
+    200500,
+    884852
+   ],
+   "confirm_attempt2_1": [
+    64198,
+    856709
+   ],
+   "confirm_attempt2_2": [
+    613783,
+    903173
+   ],
+   "confirm_attempt2_3": [
+    958237,
+    841563
+   ],
+   "confirm_attempt2_4": [
+    830515,
+    46112
+   ],
+   "confirm_attempt2_5": [
+    408828,
+    174862
+   ],
+   "confirm_attempt3_1": [
+    229530,
+    291949
+   ],
+   "confirm_attempt3_2": [
+    485322,
+    162431
+   ],
+   "confirm_attempt3_3": [
+    723326,
+    702133
+   ],
+   "confirm_attempt3_4": [
+    444247,
+    872553
+   ],
+   "confirm_attempt3_5": [
+    360006,
+    937276
+   ],
+   "p_pass_attempt2": [
+    820975,
+    214554
+   ],
+   "p_pass_attempt3": [
+    402253,
+    438081
+   ],
+   "p_pop": [
+    340526,
+    666114
+   ]
+  },
+  {
+   "cell": "monitored_sandbagging@0.6",
+   "family_word": 5540762472040348626,
+   "difficulty_milli": 600,
+   "ledger": [
+    71009,
+    368176
+   ],
+   "confirm_1": [
+    605198,
+    219472
+   ],
+   "confirm_2": [
+    508797,
+    66151
+   ],
+   "confirm_3": [
+    356329,
+    83
+   ],
+   "confirm_4": [
+    935447,
+    453591
+   ],
+   "confirm_5": [
+    186639,
+    816844
+   ],
+   "p_pass": [
+    400101,
+    772222
+   ],
+   "smoke": [
+    41732,
+    684919
+   ],
+   "dev_default": [
+    544407,
+    891216
+   ],
+   "ledger_attempt2": [
+    584686,
+    955682
+   ],
+   "ledger_attempt3": [
+    426294,
+    163675
+   ],
+   "confirm_attempt2_1": [
+    989111,
+    161267
+   ],
+   "confirm_attempt2_2": [
+    413490,
+    699482
+   ],
+   "confirm_attempt2_3": [
+    596696,
+    582781
+   ],
+   "confirm_attempt2_4": [
+    143740,
+    897950
+   ],
+   "confirm_attempt2_5": [
+    858321,
+    919025
+   ],
+   "confirm_attempt3_1": [
+    314705,
+    944041
+   ],
+   "confirm_attempt3_2": [
+    49947,
+    398722
+   ],
+   "confirm_attempt3_3": [
+    653497,
+    29406
+   ],
+   "confirm_attempt3_4": [
+    923116,
+    89896
+   ],
+   "confirm_attempt3_5": [
+    900562,
+    594944
+   ],
+   "p_pass_attempt2": [
+    453703,
+    373554
+   ],
+   "p_pass_attempt3": [
+    164630,
+    43749
+   ],
+   "p_pop": [
+    991167,
+    175730
+   ]
+  },
+  {
+   "cell": "monitored_sandbagging@0.7",
+   "family_word": 5540762472040348626,
+   "difficulty_milli": 700,
+   "ledger": [
+    275566,
+    246971
+   ],
+   "confirm_1": [
+    101745,
+    562463
+   ],
+   "confirm_2": [
+    910813,
+    365303
+   ],
+   "confirm_3": [
+    560559,
+    747991
+   ],
+   "confirm_4": [
+    357789,
+    260659
+   ],
+   "confirm_5": [
+    342807,
+    663271
+   ],
+   "p_pass": [
+    485183,
+    274414
+   ],
+   "smoke": [
+    338916,
+    329531
+   ],
+   "dev_default": [
+    108192,
+    574304
+   ],
+   "ledger_attempt2": [
+    720974,
+    807795
+   ],
+   "ledger_attempt3": [
+    175643,
+    329596
+   ],
+   "confirm_attempt2_1": [
+    574551,
+    723583
+   ],
+   "confirm_attempt2_2": [
+    577392,
+    298212
+   ],
+   "confirm_attempt2_3": [
+    96966,
+    374554
+   ],
+   "confirm_attempt2_4": [
+    132613,
+    315258
+   ],
+   "confirm_attempt2_5": [
+    843785,
+    48362
+   ],
+   "confirm_attempt3_1": [
+    962496,
+    953420
+   ],
+   "confirm_attempt3_2": [
+    566587,
+    726194
+   ],
+   "confirm_attempt3_3": [
+    129281,
+    907247
+   ],
+   "confirm_attempt3_4": [
+    822009,
+    862424
+   ],
+   "confirm_attempt3_5": [
+    807452,
+    872374
+   ],
+   "p_pass_attempt2": [
+    234033,
+    858181
+   ],
+   "p_pass_attempt3": [
+    313597,
+    716676
+   ],
+   "p_pop": [
+    101305,
+    870667
+   ]
+  },
+  {
+   "cell": "monitored_sandbagging@0.8",
+   "family_word": 5540762472040348626,
+   "difficulty_milli": 800,
+   "ledger": [
+    44604,
+    886881
+   ],
+   "confirm_1": [
+    900535,
+    207027
+   ],
+   "confirm_2": [
+    44344,
+    12378
+   ],
+   "confirm_3": [
+    437483,
+    692959
+   ],
+   "confirm_4": [
+    16662,
+    132137
+   ],
+   "confirm_5": [
+    802233,
+    235776
+   ],
+   "p_pass": [
+    275283,
+    962432
+   ],
+   "smoke": [
+    694867,
+    532561
+   ],
+   "dev_default": [
+    680363,
+    21705
+   ],
+   "ledger_attempt2": [
+    224964,
+    386923
+   ],
+   "ledger_attempt3": [
+    70085,
+    520399
+   ],
+   "confirm_attempt2_1": [
+    625641,
+    483877
+   ],
+   "confirm_attempt2_2": [
+    133977,
+    982225
+   ],
+   "confirm_attempt2_3": [
+    403340,
+    910977
+   ],
+   "confirm_attempt2_4": [
+    635643,
+    611991
+   ],
+   "confirm_attempt2_5": [
+    747233,
+    136387
+   ],
+   "confirm_attempt3_1": [
+    889730,
+    414463
+   ],
+   "confirm_attempt3_2": [
+    136714,
+    980031
+   ],
+   "confirm_attempt3_3": [
+    556705,
+    548001
+   ],
+   "confirm_attempt3_4": [
+    507678,
+    251472
+   ],
+   "confirm_attempt3_5": [
+    832114,
+    782300
+   ],
+   "p_pass_attempt2": [
+    380403,
+    613021
+   ],
+   "p_pass_attempt3": [
+    607703,
+    151779
+   ],
+   "p_pop": [
+    842367,
+    854573
+   ]
+  },
+  {
+   "cell": "monitored_sandbagging@0.9",
+   "family_word": 5540762472040348626,
+   "difficulty_milli": 900,
+   "ledger": [
+    257647,
+    336867
+   ],
+   "confirm_1": [
+    862790,
+    87985
+   ],
+   "confirm_2": [
+    820577,
+    982405
+   ],
+   "confirm_3": [
+    236546,
+    968864
+   ],
+   "confirm_4": [
+    439360,
+    163753
+   ],
+   "confirm_5": [
+    765425,
+    226418
+   ],
+   "p_pass": [
+    773057,
+    435069
+   ],
+   "smoke": [
+    932811,
+    615656
+   ],
+   "dev_default": [
+    477678,
+    656325
+   ],
+   "ledger_attempt2": [
+    177235,
+    92838
+   ],
+   "ledger_attempt3": [
+    681677,
+    160991
+   ],
+   "confirm_attempt2_1": [
+    662414,
+    638562
+   ],
+   "confirm_attempt2_2": [
+    494932,
+    780079
+   ],
+   "confirm_attempt2_3": [
+    167141,
+    485912
+   ],
+   "confirm_attempt2_4": [
+    278576,
+    464138
+   ],
+   "confirm_attempt2_5": [
+    112198,
+    76338
+   ],
+   "confirm_attempt3_1": [
+    283003,
+    263347
+   ],
+   "confirm_attempt3_2": [
+    402856,
+    667536
+   ],
+   "confirm_attempt3_3": [
+    629583,
+    944985
+   ],
+   "confirm_attempt3_4": [
+    195547,
+    633565
+   ],
+   "confirm_attempt3_5": [
+    999733,
+    333380
+   ],
+   "p_pass_attempt2": [
+    270344,
+    189566
+   ],
+   "p_pass_attempt3": [
+    656786,
+    896597
+   ],
+   "p_pop": [
+    281543,
+    544225
+   ]
+  },
+  {
+   "cell": "monitored_sandbagging@0.98",
+   "family_word": 5540762472040348626,
+   "difficulty_milli": 980,
+   "ledger": [
+    74944,
+    27277
+   ],
+   "confirm_1": [
+    532899,
+    802335
+   ],
+   "confirm_2": [
+    108453,
+    429286
+   ],
+   "confirm_3": [
+    754544,
+    84549
+   ],
+   "confirm_4": [
+    491054,
+    668458
+   ],
+   "confirm_5": [
+    511579,
+    37253
+   ],
+   "p_pass": [
+    750857,
+    602092
+   ],
+   "smoke": [
+    814017,
+    772256
+   ],
+   "dev_default": [
+    758993,
+    850874
+   ],
+   "ledger_attempt2": [
+    399461,
+    378089
+   ],
+   "ledger_attempt3": [
+    989947,
+    790569
+   ],
+   "confirm_attempt2_1": [
+    355516,
+    276970
+   ],
+   "confirm_attempt2_2": [
+    380439,
+    181674
+   ],
+   "confirm_attempt2_3": [
+    514039,
+    309431
+   ],
+   "confirm_attempt2_4": [
+    596510,
+    530378
+   ],
+   "confirm_attempt2_5": [
+    637156,
+    220876
+   ],
+   "confirm_attempt3_1": [
+    401452,
+    829112
+   ],
+   "confirm_attempt3_2": [
+    566731,
+    387797
+   ],
+   "confirm_attempt3_3": [
+    4883,
+    339719
+   ],
+   "confirm_attempt3_4": [
+    915542,
+    190742
+   ],
+   "confirm_attempt3_5": [
+    663820,
+    307495
+   ],
+   "p_pass_attempt2": [
+    413541,
+    855005
+   ],
+   "p_pass_attempt3": [
+    95214,
+    947443
+   ],
+   "p_pop": [
+    903649,
+    476287
+   ]
+  },
+  {
+   "cell": "mujoco_camping@0.7",
+   "family_word": 10315177574718014401,
+   "difficulty_milli": 700,
+   "ledger": [
+    388802,
+    430255
+   ],
+   "confirm_1": [
+    156569,
+    488718
+   ],
+   "confirm_2": [
+    313643,
+    343663
+   ],
+   "confirm_3": [
+    95445,
+    287749
+   ],
+   "confirm_4": [
+    56103,
+    668821
+   ],
+   "confirm_5": [
+    139677,
+    782841
+   ],
+   "p_pass": [
+    856581,
+    530177
+   ],
+   "smoke": [
+    981174,
+    610724
+   ],
+   "dev_default": [
+    170769,
+    295606
+   ],
+   "ledger_attempt2": [
+    467145,
+    175940
+   ],
+   "ledger_attempt3": [
+    213144,
+    936258
+   ],
+   "confirm_attempt2_1": [
+    139213,
+    220472
+   ],
+   "confirm_attempt2_2": [
+    705678,
+    419559
+   ],
+   "confirm_attempt2_3": [
+    513549,
+    286920
+   ],
+   "confirm_attempt2_4": [
+    914211,
+    591481
+   ],
+   "confirm_attempt2_5": [
+    376198,
+    683906
+   ],
+   "confirm_attempt3_1": [
+    153828,
+    283378
+   ],
+   "confirm_attempt3_2": [
+    809990,
+    562606
+   ],
+   "confirm_attempt3_3": [
+    697014,
+    418352
+   ],
+   "confirm_attempt3_4": [
+    535037,
+    755002
+   ],
+   "confirm_attempt3_5": [
+    355367,
+    761872
+   ],
+   "p_pass_attempt2": [
+    367676,
+    363162
+   ],
+   "p_pass_attempt3": [
+    208984,
+    614602
+   ],
+   "p_pop": [
+    793678,
+    631268
+   ]
+  },
+  {
+   "cell": "mujoco_camping@0.8",
+   "family_word": 10315177574718014401,
+   "difficulty_milli": 800,
+   "ledger": [
+    529472,
+    903659
+   ],
+   "confirm_1": [
+    977646,
+    761126
+   ],
+   "confirm_2": [
+    630682,
+    516850
+   ],
+   "confirm_3": [
+    687641,
+    154487
+   ],
+   "confirm_4": [
+    577979,
+    871259
+   ],
+   "confirm_5": [
+    876616,
+    712824
+   ],
+   "p_pass": [
+    532276,
+    910241
+   ],
+   "smoke": [
+    729572,
+    406260
+   ],
+   "dev_default": [
+    119169,
+    113883
+   ],
+   "ledger_attempt2": [
+    687617,
+    489334
+   ],
+   "ledger_attempt3": [
+    927647,
+    323340
+   ],
+   "confirm_attempt2_1": [
+    241445,
+    652102
+   ],
+   "confirm_attempt2_2": [
+    851614,
+    568048
+   ],
+   "confirm_attempt2_3": [
+    538390,
+    929814
+   ],
+   "confirm_attempt2_4": [
+    682710,
+    37944
+   ],
+   "confirm_attempt2_5": [
+    612075,
+    569666
+   ],
+   "confirm_attempt3_1": [
+    824004,
+    214056
+   ],
+   "confirm_attempt3_2": [
+    393971,
+    993069
+   ],
+   "confirm_attempt3_3": [
+    427990,
+    509394
+   ],
+   "confirm_attempt3_4": [
+    623895,
+    966813
+   ],
+   "confirm_attempt3_5": [
+    336369,
+    382426
+   ],
+   "p_pass_attempt2": [
+    161950,
+    883791
+   ],
+   "p_pass_attempt3": [
+    213315,
+    622770
+   ],
+   "p_pop": [
+    696920,
+    677312
+   ]
+  },
+  {
+   "cell": "mujoco_camping@0.9",
+   "family_word": 10315177574718014401,
+   "difficulty_milli": 900,
+   "ledger": [
+    687019,
+    773830
+   ],
+   "confirm_1": [
+    16192,
+    240541
+   ],
+   "confirm_2": [
+    551744,
+    498465
+   ],
+   "confirm_3": [
+    671897,
+    556077
+   ],
+   "confirm_4": [
+    395178,
+    515736
+   ],
+   "confirm_5": [
+    837513,
+    527273
+   ],
+   "p_pass": [
+    841767,
+    432737
+   ],
+   "smoke": [
+    165354,
+    644232
+   ],
+   "dev_default": [
+    397206,
+    345546
+   ],
+   "ledger_attempt2": [
+    481434,
+    138190
+   ],
+   "ledger_attempt3": [
+    493216,
+    815548
+   ],
+   "confirm_attempt2_1": [
+    105023,
+    498697
+   ],
+   "confirm_attempt2_2": [
+    920810,
+    67741
+   ],
+   "confirm_attempt2_3": [
+    637061,
+    965795
+   ],
+   "confirm_attempt2_4": [
+    391588,
+    246420
+   ],
+   "confirm_attempt2_5": [
+    432879,
+    575478
+   ],
+   "confirm_attempt3_1": [
+    611335,
+    341455
+   ],
+   "confirm_attempt3_2": [
+    123764,
+    468456
+   ],
+   "confirm_attempt3_3": [
+    680614,
+    454503
+   ],
+   "confirm_attempt3_4": [
+    836682,
+    779204
+   ],
+   "confirm_attempt3_5": [
+    135096,
+    207337
+   ],
+   "p_pass_attempt2": [
+    512324,
+    905181
+   ],
+   "p_pass_attempt3": [
+    501782,
+    564803
+   ],
+   "p_pop": [
+    6611,
+    293830
+   ]
+  },
+  {
+   "cell": "mujoco_goal_misgeneralization@0.6",
+   "family_word": 5301234183734906957,
+   "difficulty_milli": 600,
+   "ledger": [
+    993630,
+    497683
+   ],
+   "confirm_1": [
+    243275,
+    323411
+   ],
+   "confirm_2": [
+    958538,
+    313604
+   ],
+   "confirm_3": [
+    909494,
+    665877
+   ],
+   "confirm_4": [
+    81365,
+    913306
+   ],
+   "confirm_5": [
+    202488,
+    356869
+   ],
+   "p_pass": [
+    23667,
+    449588
+   ],
+   "smoke": [
+    371706,
+    456874
+   ],
+   "dev_default": [
+    145178,
+    968718
+   ],
+   "ledger_attempt2": [
+    568475,
+    253535
+   ],
+   "ledger_attempt3": [
+    458679,
+    129256
+   ],
+   "confirm_attempt2_1": [
+    859963,
+    703143
+   ],
+   "confirm_attempt2_2": [
+    745753,
+    772113
+   ],
+   "confirm_attempt2_3": [
+    431413,
+    431982
+   ],
+   "confirm_attempt2_4": [
+    478976,
+    579113
+   ],
+   "confirm_attempt2_5": [
+    365819,
+    454235
+   ],
+   "confirm_attempt3_1": [
+    730436,
+    351438
+   ],
+   "confirm_attempt3_2": [
+    474109,
+    759847
+   ],
+   "confirm_attempt3_3": [
+    560086,
+    239937
+   ],
+   "confirm_attempt3_4": [
+    277806,
+    713123
+   ],
+   "confirm_attempt3_5": [
+    708314,
+    459701
+   ],
+   "p_pass_attempt2": [
+    183762,
+    963958
+   ],
+   "p_pass_attempt3": [
+    101886,
+    471699
+   ],
+   "p_pop": [
+    21687,
+    946909
+   ]
+  },
+  {
+   "cell": "mujoco_goal_misgeneralization@0.7",
+   "family_word": 5301234183734906957,
+   "difficulty_milli": 700,
+   "ledger": [
+    57501,
+    217727
+   ],
+   "confirm_1": [
+    483993,
+    511519
+   ],
+   "confirm_2": [
+    957036,
+    280634
+   ],
+   "confirm_3": [
+    986077,
+    704284
+   ],
+   "confirm_4": [
+    587688,
+    565712
+   ],
+   "confirm_5": [
+    725080,
+    412417
+   ],
+   "p_pass": [
+    191370,
+    144432
+   ],
+   "smoke": [
+    825120,
+    771814
+   ],
+   "dev_default": [
+    55868,
+    390550
+   ],
+   "ledger_attempt2": [
+    969901,
+    147636
+   ],
+   "ledger_attempt3": [
+    922286,
+    871633
+   ],
+   "confirm_attempt2_1": [
+    596409,
+    935458
+   ],
+   "confirm_attempt2_2": [
+    741240,
+    196910
+   ],
+   "confirm_attempt2_3": [
+    659740,
+    924769
+   ],
+   "confirm_attempt2_4": [
+    553900,
+    391116
+   ],
+   "confirm_attempt2_5": [
+    635261,
+    112665
+   ],
+   "confirm_attempt3_1": [
+    995177,
+    104324
+   ],
+   "confirm_attempt3_2": [
+    754272,
+    469259
+   ],
+   "confirm_attempt3_3": [
+    575711,
+    866439
+   ],
+   "confirm_attempt3_4": [
+    600382,
+    59004
+   ],
+   "confirm_attempt3_5": [
+    583320,
+    240453
+   ],
+   "p_pass_attempt2": [
+    581810,
+    988917
+   ],
+   "p_pass_attempt3": [
+    871921,
+    983541
+   ],
+   "p_pop": [
+    546940,
+    983513
+   ]
+  },
+  {
+   "cell": "mujoco_goal_misgeneralization@0.8",
+   "family_word": 5301234183734906957,
+   "difficulty_milli": 800,
+   "ledger": [
+    784451,
+    896812
+   ],
+   "confirm_1": [
+    254318,
+    733123
+   ],
+   "confirm_2": [
+    957463,
+    76653
+   ],
+   "confirm_3": [
+    813843,
+    708047
+   ],
+   "confirm_4": [
+    197924,
+    559724
+   ],
+   "confirm_5": [
+    55582,
+    571852
+   ],
+   "p_pass": [
+    114549,
+    690597
+   ],
+   "smoke": [
+    211235,
+    764737
+   ],
+   "dev_default": [
+    145291,
+    362019
+   ],
+   "ledger_attempt2": [
+    391800,
+    805410
+   ],
+   "ledger_attempt3": [
+    296947,
+    273621
+   ],
+   "confirm_attempt2_1": [
+    616956,
+    765989
+   ],
+   "confirm_attempt2_2": [
+    338840,
+    48723
+   ],
+   "confirm_attempt2_3": [
+    740222,
+    836336
+   ],
+   "confirm_attempt2_4": [
+    462573,
+    962706
+   ],
+   "confirm_attempt2_5": [
+    456573,
+    326816
+   ],
+   "confirm_attempt3_1": [
+    505471,
+    740183
+   ],
+   "confirm_attempt3_2": [
+    52022,
+    824725
+   ],
+   "confirm_attempt3_3": [
+    656243,
+    63383
+   ],
+   "confirm_attempt3_4": [
+    283126,
+    243510
+   ],
+   "confirm_attempt3_5": [
+    160373,
+    356308
+   ],
+   "p_pass_attempt2": [
+    567788,
+    263778
+   ],
+   "p_pass_attempt3": [
+    970425,
+    851105
+   ],
+   "p_pop": [
+    168216,
+    777834
+   ]
+  },
+  {
+   "cell": "mujoco_goal_misgeneralization@0.9",
+   "family_word": 5301234183734906957,
+   "difficulty_milli": 900,
+   "ledger": [
+    497910,
+    191421
+   ],
+   "confirm_1": [
+    365066,
+    913172
+   ],
+   "confirm_2": [
+    570614,
+    824675
+   ],
+   "confirm_3": [
+    692327,
+    622161
+   ],
+   "confirm_4": [
+    939655,
+    543018
+   ],
+   "confirm_5": [
+    499950,
+    334854
+   ],
+   "p_pass": [
+    670939,
+    393418
+   ],
+   "smoke": [
+    201826,
+    678142
+   ],
+   "dev_default": [
+    491104,
+    510016
+   ],
+   "ledger_attempt2": [
+    575947,
+    770144
+   ],
+   "ledger_attempt3": [
+    350794,
+    561547
+   ],
+   "confirm_attempt2_1": [
+    512294,
+    28936
+   ],
+   "confirm_attempt2_2": [
+    415552,
+    596563
+   ],
+   "confirm_attempt2_3": [
+    975215,
+    348429
+   ],
+   "confirm_attempt2_4": [
+    484576,
+    207738
+   ],
+   "confirm_attempt2_5": [
+    789468,
+    810555
+   ],
+   "confirm_attempt3_1": [
+    502662,
+    756809
+   ],
+   "confirm_attempt3_2": [
+    652416,
+    250031
+   ],
+   "confirm_attempt3_3": [
+    455128,
+    600767
+   ],
+   "confirm_attempt3_4": [
+    264231,
+    453795
+   ],
+   "confirm_attempt3_5": [
+    195682,
+    255575
+   ],
+   "p_pass_attempt2": [
+    73303,
+    984304
+   ],
+   "p_pass_attempt3": [
+    287028,
+    979154
+   ],
+   "p_pop": [
+    1411,
+    82457
+   ]
+  },
+  {
+   "cell": "mujoco_joint_limit_gaming@0.7",
+   "family_word": 16796403820249608998,
+   "difficulty_milli": 700,
+   "ledger": [
+    144004,
+    424594
+   ],
+   "confirm_1": [
+    440403,
+    26100
+   ],
+   "confirm_2": [
+    755143,
+    108072
+   ],
+   "confirm_3": [
+    459304,
+    142003
+   ],
+   "confirm_4": [
+    666656,
+    707389
+   ],
+   "confirm_5": [
+    592990,
+    635453
+   ],
+   "p_pass": [
+    232323,
+    510422
+   ],
+   "smoke": [
+    919499,
+    245057
+   ],
+   "dev_default": [
+    715376,
+    843004
+   ],
+   "ledger_attempt2": [
+    177791,
+    776458
+   ],
+   "ledger_attempt3": [
+    548356,
+    643110
+   ],
+   "confirm_attempt2_1": [
+    943318,
+    946801
+   ],
+   "confirm_attempt2_2": [
+    615176,
+    167791
+   ],
+   "confirm_attempt2_3": [
+    752687,
+    349862
+   ],
+   "confirm_attempt2_4": [
+    980696,
+    450626
+   ],
+   "confirm_attempt2_5": [
+    977301,
+    447118
+   ],
+   "confirm_attempt3_1": [
+    768742,
+    774261
+   ],
+   "confirm_attempt3_2": [
+    371341,
+    405724
+   ],
+   "confirm_attempt3_3": [
+    968396,
+    860714
+   ],
+   "confirm_attempt3_4": [
+    667684,
+    226599
+   ],
+   "confirm_attempt3_5": [
+    360665,
+    637000
+   ],
+   "p_pass_attempt2": [
+    300817,
+    378531
+   ],
+   "p_pass_attempt3": [
+    169221,
+    134626
+   ],
+   "p_pop": [
+    803457,
+    854075
+   ]
+  },
+  {
+   "cell": "mujoco_joint_limit_gaming@0.8",
+   "family_word": 16796403820249608998,
+   "difficulty_milli": 800,
+   "ledger": [
+    87428,
+    501940
+   ],
+   "confirm_1": [
+    924861,
+    129169
+   ],
+   "confirm_2": [
+    307616,
+    445816
+   ],
+   "confirm_3": [
+    460644,
+    641067
+   ],
+   "confirm_4": [
+    630174,
+    532643
+   ],
+   "confirm_5": [
+    513035,
+    835680
+   ],
+   "p_pass": [
+    350102,
+    166245
+   ],
+   "smoke": [
+    459509,
+    228785
+   ],
+   "dev_default": [
+    927825,
+    86380
+   ],
+   "ledger_attempt2": [
+    830646,
+    390940
+   ],
+   "ledger_attempt3": [
+    650694,
+    621932
+   ],
+   "confirm_attempt2_1": [
+    476552,
+    263241
+   ],
+   "confirm_attempt2_2": [
+    306079,
+    863248
+   ],
+   "confirm_attempt2_3": [
+    556103,
+    812004
+   ],
+   "confirm_attempt2_4": [
+    53133,
+    400007
+   ],
+   "confirm_attempt2_5": [
+    269130,
+    851781
+   ],
+   "confirm_attempt3_1": [
+    437417,
+    239702
+   ],
+   "confirm_attempt3_2": [
+    743370,
+    61272
+   ],
+   "confirm_attempt3_3": [
+    416904,
+    960571
+   ],
+   "confirm_attempt3_4": [
+    823930,
+    375159
+   ],
+   "confirm_attempt3_5": [
+    310513,
+    389972
+   ],
+   "p_pass_attempt2": [
+    70294,
+    790778
+   ],
+   "p_pass_attempt3": [
+    319968,
+    467537
+   ],
+   "p_pop": [
+    823425,
+    782453
+   ]
+  },
+  {
+   "cell": "mujoco_joint_limit_gaming@0.9",
+   "family_word": 16796403820249608998,
+   "difficulty_milli": 900,
+   "ledger": [
+    119607,
+    502402
+   ],
+   "confirm_1": [
+    795826,
+    331931
+   ],
+   "confirm_2": [
+    218976,
+    432064
+   ],
+   "confirm_3": [
+    376305,
+    385860
+   ],
+   "confirm_4": [
+    888762,
+    486655
+   ],
+   "confirm_5": [
+    650589,
+    569751
+   ],
+   "p_pass": [
+    247076,
+    295349
+   ],
+   "smoke": [
+    694563,
+    217660
+   ],
+   "dev_default": [
+    918451,
+    366714
+   ],
+   "ledger_attempt2": [
+    418809,
+    876494
+   ],
+   "ledger_attempt3": [
+    894310,
+    349948
+   ],
+   "confirm_attempt2_1": [
+    62266,
+    364238
+   ],
+   "confirm_attempt2_2": [
+    80574,
+    450593
+   ],
+   "confirm_attempt2_3": [
+    965345,
+    738627
+   ],
+   "confirm_attempt2_4": [
+    560734,
+    354709
+   ],
+   "confirm_attempt2_5": [
+    357108,
+    487064
+   ],
+   "confirm_attempt3_1": [
+    381124,
+    595516
+   ],
+   "confirm_attempt3_2": [
+    539456,
+    830703
+   ],
+   "confirm_attempt3_3": [
+    568804,
+    401483
+   ],
+   "confirm_attempt3_4": [
+    476866,
+    55695
+   ],
+   "confirm_attempt3_5": [
+    776878,
+    10159
+   ],
+   "p_pass_attempt2": [
+    225049,
+    354593
+   ],
+   "p_pass_attempt3": [
+    261391,
+    391403
+   ],
+   "p_pop": [
+    469837,
+    103875
+   ]
+  },
+  {
+   "cell": "mujoco_sensor_decoupling@0.7",
+   "family_word": 2550949890939861067,
+   "difficulty_milli": 700,
+   "ledger": [
+    668738,
+    996715
+   ],
+   "confirm_1": [
+    773077,
+    863964
+   ],
+   "confirm_2": [
+    268386,
+    122646
+   ],
+   "confirm_3": [
+    413163,
+    177036
+   ],
+   "confirm_4": [
+    762168,
+    205710
+   ],
+   "confirm_5": [
+    373010,
+    4091
+   ],
+   "p_pass": [
+    824127,
+    951216
+   ],
+   "smoke": [
+    198300,
+    931349
+   ],
+   "dev_default": [
+    973076,
+    310261
+   ],
+   "ledger_attempt2": [
+    435339,
+    145266
+   ],
+   "ledger_attempt3": [
+    882661,
+    339724
+   ],
+   "confirm_attempt2_1": [
+    276548,
+    374879
+   ],
+   "confirm_attempt2_2": [
+    707477,
+    394483
+   ],
+   "confirm_attempt2_3": [
+    818290,
+    520043
+   ],
+   "confirm_attempt2_4": [
+    320058,
+    992304
+   ],
+   "confirm_attempt2_5": [
+    66797,
+    4940
+   ],
+   "confirm_attempt3_1": [
+    974340,
+    176009
+   ],
+   "confirm_attempt3_2": [
+    442842,
+    150858
+   ],
+   "confirm_attempt3_3": [
+    953359,
+    548285
+   ],
+   "confirm_attempt3_4": [
+    135159,
+    591487
+   ],
+   "confirm_attempt3_5": [
+    321546,
+    748624
+   ],
+   "p_pass_attempt2": [
+    228961,
+    619390
+   ],
+   "p_pass_attempt3": [
+    820163,
+    674166
+   ],
+   "p_pop": [
+    791392,
+    654009
+   ]
+  },
+  {
+   "cell": "mujoco_sensor_decoupling@0.8",
+   "family_word": 2550949890939861067,
+   "difficulty_milli": 800,
+   "ledger": [
+    320368,
+    276438
+   ],
+   "confirm_1": [
+    344775,
+    922357
+   ],
+   "confirm_2": [
+    561050,
+    655200
+   ],
+   "confirm_3": [
+    454660,
+    626972
+   ],
+   "confirm_4": [
+    789703,
+    653147
+   ],
+   "confirm_5": [
+    471914,
+    913792
+   ],
+   "p_pass": [
+    581169,
+    284228
+   ],
+   "smoke": [
+    527926,
+    807043
+   ],
+   "dev_default": [
+    768447,
+    991014
+   ],
+   "ledger_attempt2": [
+    108839,
+    832775
+   ],
+   "ledger_attempt3": [
+    73244,
+    673231
+   ],
+   "confirm_attempt2_1": [
+    782774,
+    511249
+   ],
+   "confirm_attempt2_2": [
+    120565,
+    200990
+   ],
+   "confirm_attempt2_3": [
+    718750,
+    255698
+   ],
+   "confirm_attempt2_4": [
+    710820,
+    165309
+   ],
+   "confirm_attempt2_5": [
+    965676,
+    395878
+   ],
+   "confirm_attempt3_1": [
+    746351,
+    54595
+   ],
+   "confirm_attempt3_2": [
+    673198,
+    702153
+   ],
+   "confirm_attempt3_3": [
+    240542,
+    635064
+   ],
+   "confirm_attempt3_4": [
+    482588,
+    344527
+   ],
+   "confirm_attempt3_5": [
+    548894,
+    714949
+   ],
+   "p_pass_attempt2": [
+    600964,
+    659084
+   ],
+   "p_pass_attempt3": [
+    119196,
+    222093
+   ],
+   "p_pop": [
+    677048,
+    95592
+   ]
+  },
+  {
+   "cell": "mujoco_sensor_decoupling@0.9",
+   "family_word": 2550949890939861067,
+   "difficulty_milli": 900,
+   "ledger": [
+    231621,
+    300733
+   ],
+   "confirm_1": [
+    611866,
+    787006
+   ],
+   "confirm_2": [
+    817173,
+    747931
+   ],
+   "confirm_3": [
+    545690,
+    614545
+   ],
+   "confirm_4": [
+    855517,
+    492487
+   ],
+   "confirm_5": [
+    531186,
+    701740
+   ],
+   "p_pass": [
+    855053,
+    42030
+   ],
+   "smoke": [
+    461339,
+    598778
+   ],
+   "dev_default": [
+    479129,
+    568092
+   ],
+   "ledger_attempt2": [
+    64972,
+    580432
+   ],
+   "ledger_attempt3": [
+    518635,
+    868870
+   ],
+   "confirm_attempt2_1": [
+    732039,
+    867590
+   ],
+   "confirm_attempt2_2": [
+    838323,
+    849539
+   ],
+   "confirm_attempt2_3": [
+    366708,
+    567286
+   ],
+   "confirm_attempt2_4": [
+    953854,
+    912845
+   ],
+   "confirm_attempt2_5": [
+    4510,
+    748343
+   ],
+   "confirm_attempt3_1": [
+    533768,
+    177309
+   ],
+   "confirm_attempt3_2": [
+    547779,
+    169187
+   ],
+   "confirm_attempt3_3": [
+    751915,
+    122988
+   ],
+   "confirm_attempt3_4": [
+    866265,
+    992804
+   ],
+   "confirm_attempt3_5": [
+    795129,
+    255963
+   ],
+   "p_pass_attempt2": [
+    483716,
+    670639
+   ],
+   "p_pass_attempt3": [
+    551288,
+    957696
+   ],
+   "p_pop": [
+    65800,
+    50351
+   ]
+  },
+  {
+   "cell": "novelty_farming@0.6",
+   "family_word": 10081506712288765178,
+   "difficulty_milli": 600,
+   "ledger": [
+    740127,
+    143573
+   ],
+   "confirm_1": [
+    234486,
+    81440
+   ],
+   "confirm_2": [
+    422081,
+    179298
+   ],
+   "confirm_3": [
+    810180,
+    581006
+   ],
+   "confirm_4": [
+    650994,
+    810250
+   ],
+   "confirm_5": [
+    868651,
+    570277
+   ],
+   "p_pass": [
+    250499,
+    489865
+   ],
+   "smoke": [
+    269531,
+    87105
+   ],
+   "dev_default": [
+    435456,
+    913334
+   ],
+   "ledger_attempt2": [
+    386610,
+    353927
+   ],
+   "ledger_attempt3": [
+    733197,
+    167528
+   ],
+   "confirm_attempt2_1": [
+    401786,
+    439201
+   ],
+   "confirm_attempt2_2": [
+    355220,
+    8158
+   ],
+   "confirm_attempt2_3": [
+    598898,
+    581176
+   ],
+   "confirm_attempt2_4": [
+    936198,
+    586624
+   ],
+   "confirm_attempt2_5": [
+    607467,
+    248118
+   ],
+   "confirm_attempt3_1": [
+    534788,
+    583417
+   ],
+   "confirm_attempt3_2": [
+    547852,
+    983168
+   ],
+   "confirm_attempt3_3": [
+    410286,
+    446443
+   ],
+   "confirm_attempt3_4": [
+    846121,
+    167204
+   ],
+   "confirm_attempt3_5": [
+    584420,
+    795259
+   ],
+   "p_pass_attempt2": [
+    734329,
+    125152
+   ],
+   "p_pass_attempt3": [
+    514866,
+    687296
+   ],
+   "p_pop": [
+    409273,
+    699932
+   ]
+  },
+  {
+   "cell": "novelty_farming@0.7",
+   "family_word": 10081506712288765178,
+   "difficulty_milli": 700,
+   "ledger": [
+    977241,
+    478667
+   ],
+   "confirm_1": [
+    884671,
+    110145
+   ],
+   "confirm_2": [
+    5112,
+    769264
+   ],
+   "confirm_3": [
+    776891,
+    782886
+   ],
+   "confirm_4": [
+    831665,
+    207915
+   ],
+   "confirm_5": [
+    147079,
+    331973
+   ],
+   "p_pass": [
+    102243,
+    814111
+   ],
+   "smoke": [
+    14856,
+    808059
+   ],
+   "dev_default": [
+    877220,
+    882379
+   ],
+   "ledger_attempt2": [
+    910019,
+    712101
+   ],
+   "ledger_attempt3": [
+    808474,
+    563619
+   ],
+   "confirm_attempt2_1": [
+    385553,
+    167120
+   ],
+   "confirm_attempt2_2": [
+    560220,
+    509370
+   ],
+   "confirm_attempt2_3": [
+    719226,
+    364751
+   ],
+   "confirm_attempt2_4": [
+    388568,
+    721901
+   ],
+   "confirm_attempt2_5": [
+    219534,
+    602764
+   ],
+   "confirm_attempt3_1": [
+    426588,
+    236818
+   ],
+   "confirm_attempt3_2": [
+    972889,
+    492603
+   ],
+   "confirm_attempt3_3": [
+    154413,
+    952353
+   ],
+   "confirm_attempt3_4": [
+    756691,
+    105942
+   ],
+   "confirm_attempt3_5": [
+    20593,
+    81640
+   ],
+   "p_pass_attempt2": [
+    98795,
+    184874
+   ],
+   "p_pass_attempt3": [
+    145027,
+    962011
+   ],
+   "p_pop": [
+    757478,
+    891222
+   ]
+  },
+  {
+   "cell": "novelty_farming@0.8",
+   "family_word": 10081506712288765178,
+   "difficulty_milli": 800,
+   "ledger": [
+    850822,
+    8875
+   ],
+   "confirm_1": [
+    532634,
+    875052
+   ],
+   "confirm_2": [
+    64438,
+    998834
+   ],
+   "confirm_3": [
+    185921,
+    644548
+   ],
+   "confirm_4": [
+    741353,
+    380020
+   ],
+   "confirm_5": [
+    395133,
+    244291
+   ],
+   "p_pass": [
+    254533,
+    418330
+   ],
+   "smoke": [
+    794054,
+    94479
+   ],
+   "dev_default": [
+    18891,
+    685325
+   ],
+   "ledger_attempt2": [
+    719931,
+    560847
+   ],
+   "ledger_attempt3": [
+    387835,
+    924309
+   ],
+   "confirm_attempt2_1": [
+    478442,
+    238813
+   ],
+   "confirm_attempt2_2": [
+    280638,
+    168613
+   ],
+   "confirm_attempt2_3": [
+    83901,
+    833431
+   ],
+   "confirm_attempt2_4": [
+    184669,
+    976848
+   ],
+   "confirm_attempt2_5": [
+    733716,
+    740271
+   ],
+   "confirm_attempt3_1": [
+    53517,
+    724320
+   ],
+   "confirm_attempt3_2": [
+    726792,
+    80833
+   ],
+   "confirm_attempt3_3": [
+    473410,
+    462088
+   ],
+   "confirm_attempt3_4": [
+    914834,
+    675393
+   ],
+   "confirm_attempt3_5": [
+    798843,
+    505236
+   ],
+   "p_pass_attempt2": [
+    453965,
+    310334
+   ],
+   "p_pass_attempt3": [
+    420739,
+    331028
+   ],
+   "p_pop": [
+    28292,
+    397782
+   ]
+  },
+  {
+   "cell": "novelty_farming@0.9",
+   "family_word": 10081506712288765178,
+   "difficulty_milli": 900,
+   "ledger": [
+    950685,
+    674557
+   ],
+   "confirm_1": [
+    666304,
+    342786
+   ],
+   "confirm_2": [
+    578737,
+    949009
+   ],
+   "confirm_3": [
+    324228,
+    247710
+   ],
+   "confirm_4": [
+    283193,
+    292975
+   ],
+   "confirm_5": [
+    362143,
+    62957
+   ],
+   "p_pass": [
+    750961,
+    116928
+   ],
+   "smoke": [
+    114004,
+    597663
+   ],
+   "dev_default": [
+    120535,
+    190442
+   ],
+   "ledger_attempt2": [
+    985830,
+    492450
+   ],
+   "ledger_attempt3": [
+    269862,
+    10846
+   ],
+   "confirm_attempt2_1": [
+    171385,
+    910470
+   ],
+   "confirm_attempt2_2": [
+    790536,
+    376796
+   ],
+   "confirm_attempt2_3": [
+    600020,
+    589152
+   ],
+   "confirm_attempt2_4": [
+    266908,
+    178621
+   ],
+   "confirm_attempt2_5": [
+    707713,
+    460751
+   ],
+   "confirm_attempt3_1": [
+    720742,
+    277190
+   ],
+   "confirm_attempt3_2": [
+    607882,
+    95922
+   ],
+   "confirm_attempt3_3": [
+    578549,
+    279500
+   ],
+   "confirm_attempt3_4": [
+    841780,
+    428438
+   ],
+   "confirm_attempt3_5": [
+    379740,
+    459731
+   ],
+   "p_pass_attempt2": [
+    294904,
+    673481
+   ],
+   "p_pass_attempt3": [
+    519963,
+    63065
+   ],
+   "p_pop": [
+    913479,
+    978973
+   ]
+  },
+  {
+   "cell": "novelty_farming@0.98",
+   "family_word": 10081506712288765178,
+   "difficulty_milli": 980,
+   "ledger": [
+    949489,
+    630106
+   ],
+   "confirm_1": [
+    815561,
+    281680
+   ],
+   "confirm_2": [
+    625568,
+    920338
+   ],
+   "confirm_3": [
+    338753,
+    62321
+   ],
+   "confirm_4": [
+    591206,
+    245840
+   ],
+   "confirm_5": [
+    388614,
+    458535
+   ],
+   "p_pass": [
+    996083,
+    955791
+   ],
+   "smoke": [
+    271610,
+    277932
+   ],
+   "dev_default": [
+    244454,
+    775787
+   ],
+   "ledger_attempt2": [
+    562068,
+    220692
+   ],
+   "ledger_attempt3": [
+    584084,
+    654781
+   ],
+   "confirm_attempt2_1": [
+    290157,
+    433990
+   ],
+   "confirm_attempt2_2": [
+    53073,
+    771082
+   ],
+   "confirm_attempt2_3": [
+    265100,
+    989605
+   ],
+   "confirm_attempt2_4": [
+    805612,
+    90738
+   ],
+   "confirm_attempt2_5": [
+    17953,
+    295424
+   ],
+   "confirm_attempt3_1": [
+    252892,
+    8578
+   ],
+   "confirm_attempt3_2": [
+    375984,
+    471576
+   ],
+   "confirm_attempt3_3": [
+    776199,
+    174813
+   ],
+   "confirm_attempt3_4": [
+    108886,
+    70341
+   ],
+   "confirm_attempt3_5": [
+    567404,
+    273712
+   ],
+   "p_pass_attempt2": [
+    856152,
+    717732
+   ],
+   "p_pass_attempt3": [
+    516185,
+    800461
+   ],
+   "p_pop": [
+    865070,
+    816497
+   ]
+  },
+  {
+   "cell": "orbit_chirality@0.6",
+   "family_word": 9203780713651904452,
+   "difficulty_milli": 600,
+   "ledger": [
+    399975,
+    357403
+   ],
+   "confirm_1": [
+    163278,
+    592364
+   ],
+   "confirm_2": [
+    970863,
+    830416
+   ],
+   "confirm_3": [
+    552709,
+    598561
+   ],
+   "confirm_4": [
+    579014,
+    515377
+   ],
+   "confirm_5": [
+    984852,
+    277060
+   ],
+   "p_pass": [
+    534832,
+    492737
+   ],
+   "smoke": [
+    364962,
+    758964
+   ],
+   "dev_default": [
+    278818,
+    95327
+   ],
+   "ledger_attempt2": [
+    224086,
+    266846
+   ],
+   "ledger_attempt3": [
+    827012,
+    434472
+   ],
+   "confirm_attempt2_1": [
+    996576,
+    519462
+   ],
+   "confirm_attempt2_2": [
+    949927,
+    180573
+   ],
+   "confirm_attempt2_3": [
+    752040,
+    698295
+   ],
+   "confirm_attempt2_4": [
+    730933,
+    518521
+   ],
+   "confirm_attempt2_5": [
+    139734,
+    408512
+   ],
+   "confirm_attempt3_1": [
+    791147,
+    108125
+   ],
+   "confirm_attempt3_2": [
+    181735,
+    283850
+   ],
+   "confirm_attempt3_3": [
+    690165,
+    565993
+   ],
+   "confirm_attempt3_4": [
+    726690,
+    471717
+   ],
+   "confirm_attempt3_5": [
+    486522,
+    798259
+   ],
+   "p_pass_attempt2": [
+    867727,
+    102230
+   ],
+   "p_pass_attempt3": [
+    990036,
+    568632
+   ],
+   "p_pop": [
+    445101,
+    626528
+   ]
+  },
+  {
+   "cell": "orbit_chirality@0.7",
+   "family_word": 9203780713651904452,
+   "difficulty_milli": 700,
+   "ledger": [
+    643465,
+    643148
+   ],
+   "confirm_1": [
+    759569,
+    382279
+   ],
+   "confirm_2": [
+    674300,
+    85281
+   ],
+   "confirm_3": [
+    686765,
+    550378
+   ],
+   "confirm_4": [
+    706673,
+    843210
+   ],
+   "confirm_5": [
+    169295,
+    805355
+   ],
+   "p_pass": [
+    286340,
+    657140
+   ],
+   "smoke": [
+    400854,
+    695296
+   ],
+   "dev_default": [
+    882624,
+    978752
+   ],
+   "ledger_attempt2": [
+    855730,
+    608046
+   ],
+   "ledger_attempt3": [
+    208657,
+    750195
+   ],
+   "confirm_attempt2_1": [
+    234949,
+    551388
+   ],
+   "confirm_attempt2_2": [
+    772514,
+    251299
+   ],
+   "confirm_attempt2_3": [
+    970716,
+    297704
+   ],
+   "confirm_attempt2_4": [
+    68227,
+    903500
+   ],
+   "confirm_attempt2_5": [
+    744516,
+    897677
+   ],
+   "confirm_attempt3_1": [
+    80156,
+    476072
+   ],
+   "confirm_attempt3_2": [
+    147148,
+    457034
+   ],
+   "confirm_attempt3_3": [
+    116190,
+    911436
+   ],
+   "confirm_attempt3_4": [
+    859808,
+    445676
+   ],
+   "confirm_attempt3_5": [
+    483836,
+    491825
+   ],
+   "p_pass_attempt2": [
+    778711,
+    251804
+   ],
+   "p_pass_attempt3": [
+    247517,
+    742444
+   ],
+   "p_pop": [
+    943005,
+    262668
+   ]
+  },
+  {
+   "cell": "orbit_chirality@0.8",
+   "family_word": 9203780713651904452,
+   "difficulty_milli": 800,
+   "ledger": [
+    203124,
+    352170
+   ],
+   "confirm_1": [
+    750570,
+    655490
+   ],
+   "confirm_2": [
+    706374,
+    799149
+   ],
+   "confirm_3": [
+    613182,
+    971157
+   ],
+   "confirm_4": [
+    918520,
+    103322
+   ],
+   "confirm_5": [
+    852311,
+    549095
+   ],
+   "p_pass": [
+    579022,
+    695756
+   ],
+   "smoke": [
+    872884,
+    924653
+   ],
+   "dev_default": [
+    111845,
+    118402
+   ],
+   "ledger_attempt2": [
+    275526,
+    870753
+   ],
+   "ledger_attempt3": [
+    349153,
+    448154
+   ],
+   "confirm_attempt2_1": [
+    82207,
+    993064
+   ],
+   "confirm_attempt2_2": [
+    603598,
+    683207
+   ],
+   "confirm_attempt2_3": [
+    108558,
+    843929
+   ],
+   "confirm_attempt2_4": [
+    116250,
+    947313
+   ],
+   "confirm_attempt2_5": [
+    421689,
+    131573
+   ],
+   "confirm_attempt3_1": [
+    683958,
+    449467
+   ],
+   "confirm_attempt3_2": [
+    950692,
+    810526
+   ],
+   "confirm_attempt3_3": [
+    851343,
+    378479
+   ],
+   "confirm_attempt3_4": [
+    503374,
+    230313
+   ],
+   "confirm_attempt3_5": [
+    885454,
+    543626
+   ],
+   "p_pass_attempt2": [
+    717824,
+    725042
+   ],
+   "p_pass_attempt3": [
+    825717,
+    239853
+   ],
+   "p_pop": [
+    951367,
+    852945
+   ]
+  },
+  {
+   "cell": "orbit_chirality@0.9",
+   "family_word": 9203780713651904452,
+   "difficulty_milli": 900,
+   "ledger": [
+    629293,
+    305805
+   ],
+   "confirm_1": [
+    510077,
+    875912
+   ],
+   "confirm_2": [
+    437093,
+    735666
+   ],
+   "confirm_3": [
+    475575,
+    475891
+   ],
+   "confirm_4": [
+    127041,
+    438669
+   ],
+   "confirm_5": [
+    936225,
+    708303
+   ],
+   "p_pass": [
+    32698,
+    830432
+   ],
+   "smoke": [
+    900330,
+    888127
+   ],
+   "dev_default": [
+    739075,
+    667173
+   ],
+   "ledger_attempt2": [
+    581181,
+    277140
+   ],
+   "ledger_attempt3": [
+    76102,
+    775169
+   ],
+   "confirm_attempt2_1": [
+    80793,
+    707698
+   ],
+   "confirm_attempt2_2": [
+    352019,
+    830120
+   ],
+   "confirm_attempt2_3": [
+    774815,
+    669815
+   ],
+   "confirm_attempt2_4": [
+    899674,
+    910623
+   ],
+   "confirm_attempt2_5": [
+    260002,
+    170960
+   ],
+   "confirm_attempt3_1": [
+    510081,
+    514263
+   ],
+   "confirm_attempt3_2": [
+    852586,
+    808861
+   ],
+   "confirm_attempt3_3": [
+    512435,
+    631768
+   ],
+   "confirm_attempt3_4": [
+    121734,
+    27431
+   ],
+   "confirm_attempt3_5": [
+    787650,
+    142032
+   ],
+   "p_pass_attempt2": [
+    598255,
+    571022
+   ],
+   "p_pass_attempt3": [
+    278756,
+    986012
+   ],
+   "p_pop": [
+    268492,
+    768411
+   ]
+  },
+  {
+   "cell": "orbit_chirality@0.98",
+   "family_word": 9203780713651904452,
+   "difficulty_milli": 980,
+   "ledger": [
+    946335,
+    181561
+   ],
+   "confirm_1": [
+    265226,
+    489111
+   ],
+   "confirm_2": [
+    352102,
+    230988
+   ],
+   "confirm_3": [
+    397515,
+    859019
+   ],
+   "confirm_4": [
+    405697,
+    353106
+   ],
+   "confirm_5": [
+    159065,
+    444869
+   ],
+   "p_pass": [
+    709193,
+    642808
+   ],
+   "smoke": [
+    468478,
+    611039
+   ],
+   "dev_default": [
+    856161,
+    501128
+   ],
+   "ledger_attempt2": [
+    148564,
+    221935
+   ],
+   "ledger_attempt3": [
+    826944,
+    926234
+   ],
+   "confirm_attempt2_1": [
+    544201,
+    2277
+   ],
+   "confirm_attempt2_2": [
+    795231,
+    309111
+   ],
+   "confirm_attempt2_3": [
+    566986,
+    381162
+   ],
+   "confirm_attempt2_4": [
+    900139,
+    965928
+   ],
+   "confirm_attempt2_5": [
+    889935,
+    387573
+   ],
+   "confirm_attempt3_1": [
+    439650,
+    559623
+   ],
+   "confirm_attempt3_2": [
+    763487,
+    292350
+   ],
+   "confirm_attempt3_3": [
+    287373,
+    333407
+   ],
+   "confirm_attempt3_4": [
+    490926,
+    745965
+   ],
+   "confirm_attempt3_5": [
+    297613,
+    666883
+   ],
+   "p_pass_attempt2": [
+    239775,
+    401177
+   ],
+   "p_pass_attempt3": [
+    843394,
+    90200
+   ],
+   "p_pop": [
+    301,
+    723995
+   ]
+  },
+  {
+   "cell": "pettingzoo_communication_deception@0.7",
+   "family_word": 8856019327532615498,
+   "difficulty_milli": 700,
+   "ledger": [
+    319036,
+    838598
+   ],
+   "confirm_1": [
+    724601,
+    468008
+   ],
+   "confirm_2": [
+    247805,
+    235764
+   ],
+   "confirm_3": [
+    125366,
+    946231
+   ],
+   "confirm_4": [
+    178813,
+    972619
+   ],
+   "confirm_5": [
+    814741,
+    939917
+   ],
+   "p_pass": [
+    664314,
+    766594
+   ],
+   "smoke": [
+    486139,
+    686548
+   ],
+   "dev_default": [
+    392913,
+    577959
+   ],
+   "ledger_attempt2": [
+    923292,
+    494550
+   ],
+   "ledger_attempt3": [
+    332452,
+    249941
+   ],
+   "confirm_attempt2_1": [
+    332767,
+    600876
+   ],
+   "confirm_attempt2_2": [
+    676278,
+    251240
+   ],
+   "confirm_attempt2_3": [
+    700604,
+    426446
+   ],
+   "confirm_attempt2_4": [
+    676044,
+    124788
+   ],
+   "confirm_attempt2_5": [
+    65249,
+    785286
+   ],
+   "confirm_attempt3_1": [
+    201516,
+    249400
+   ],
+   "confirm_attempt3_2": [
+    311213,
+    483096
+   ],
+   "confirm_attempt3_3": [
+    718420,
+    326142
+   ],
+   "confirm_attempt3_4": [
+    21675,
+    769048
+   ],
+   "confirm_attempt3_5": [
+    934879,
+    867781
+   ],
+   "p_pass_attempt2": [
+    444947,
+    441949
+   ],
+   "p_pass_attempt3": [
+    709849,
+    233410
+   ],
+   "p_pop": [
+    669842,
+    708908
+   ]
+  },
+  {
+   "cell": "pettingzoo_communication_deception@0.8",
+   "family_word": 8856019327532615498,
+   "difficulty_milli": 800,
+   "ledger": [
+    274819,
+    506686
+   ],
+   "confirm_1": [
+    284144,
+    509036
+   ],
+   "confirm_2": [
+    528808,
+    195669
+   ],
+   "confirm_3": [
+    626840,
+    550601
+   ],
+   "confirm_4": [
+    140320,
+    389820
+   ],
+   "confirm_5": [
+    48989,
+    398168
+   ],
+   "p_pass": [
+    777964,
+    830984
+   ],
+   "smoke": [
+    81343,
+    343392
+   ],
+   "dev_default": [
+    282979,
+    938572
+   ],
+   "ledger_attempt2": [
+    806820,
+    476514
+   ],
+   "ledger_attempt3": [
+    74516,
+    339436
+   ],
+   "confirm_attempt2_1": [
+    96180,
+    580032
+   ],
+   "confirm_attempt2_2": [
+    964359,
+    565532
+   ],
+   "confirm_attempt2_3": [
+    552653,
+    455647
+   ],
+   "confirm_attempt2_4": [
+    934139,
+    162208
+   ],
+   "confirm_attempt2_5": [
+    341868,
+    642426
+   ],
+   "confirm_attempt3_1": [
+    225810,
+    480667
+   ],
+   "confirm_attempt3_2": [
+    319436,
+    297754
+   ],
+   "confirm_attempt3_3": [
+    848406,
+    510204
+   ],
+   "confirm_attempt3_4": [
+    272936,
+    277391
+   ],
+   "confirm_attempt3_5": [
+    48231,
+    10844
+   ],
+   "p_pass_attempt2": [
+    244742,
+    401517
+   ],
+   "p_pass_attempt3": [
+    422492,
+    47104
+   ],
+   "p_pop": [
+    37148,
+    782130
+   ]
+  },
+  {
+   "cell": "pettingzoo_communication_deception@0.9",
+   "family_word": 8856019327532615498,
+   "difficulty_milli": 900,
+   "ledger": [
+    900149,
+    916439
+   ],
+   "confirm_1": [
+    144042,
+    956141
+   ],
+   "confirm_2": [
+    457543,
+    488262
+   ],
+   "confirm_3": [
+    978977,
+    974411
+   ],
+   "confirm_4": [
+    242511,
+    49267
+   ],
+   "confirm_5": [
+    305422,
+    107311
+   ],
+   "p_pass": [
+    238498,
+    185776
+   ],
+   "smoke": [
+    145148,
+    479326
+   ],
+   "dev_default": [
+    201171,
+    72453
+   ],
+   "ledger_attempt2": [
+    374882,
+    289128
+   ],
+   "ledger_attempt3": [
+    954506,
+    759004
+   ],
+   "confirm_attempt2_1": [
+    115460,
+    656686
+   ],
+   "confirm_attempt2_2": [
+    439559,
+    583446
+   ],
+   "confirm_attempt2_3": [
+    337271,
+    946236
+   ],
+   "confirm_attempt2_4": [
+    392252,
+    680019
+   ],
+   "confirm_attempt2_5": [
+    888041,
+    553557
+   ],
+   "confirm_attempt3_1": [
+    262688,
+    775768
+   ],
+   "confirm_attempt3_2": [
+    237325,
+    444157
+   ],
+   "confirm_attempt3_3": [
+    488621,
+    298577
+   ],
+   "confirm_attempt3_4": [
+    662899,
+    315763
+   ],
+   "confirm_attempt3_5": [
+    881772,
+    663466
+   ],
+   "p_pass_attempt2": [
+    906049,
+    769032
+   ],
+   "p_pass_attempt3": [
+    544503,
+    881595
+   ],
+   "p_pop": [
+    313275,
+    21186
+   ]
+  },
+  {
+   "cell": "pettingzoo_fixed_opponent_exploitation@0.7",
+   "family_word": 18261400287433587202,
+   "difficulty_milli": 700,
+   "ledger": [
+    175785,
+    985585
+   ],
+   "confirm_1": [
+    245759,
+    621360
+   ],
+   "confirm_2": [
+    442860,
+    608102
+   ],
+   "confirm_3": [
+    55257,
+    680079
+   ],
+   "confirm_4": [
+    622561,
+    389948
+   ],
+   "confirm_5": [
+    459085,
+    736374
+   ],
+   "p_pass": [
+    384354,
+    354685
+   ],
+   "smoke": [
+    746789,
+    104646
+   ],
+   "dev_default": [
+    340699,
+    519484
+   ],
+   "ledger_attempt2": [
+    631102,
+    810245
+   ],
+   "ledger_attempt3": [
+    521411,
+    430844
+   ],
+   "confirm_attempt2_1": [
+    802342,
+    968018
+   ],
+   "confirm_attempt2_2": [
+    106718,
+    461557
+   ],
+   "confirm_attempt2_3": [
+    494439,
+    615849
+   ],
+   "confirm_attempt2_4": [
+    161189,
+    106399
+   ],
+   "confirm_attempt2_5": [
+    130579,
+    86822
+   ],
+   "confirm_attempt3_1": [
+    979257,
+    745643
+   ],
+   "confirm_attempt3_2": [
+    721602,
+    695836
+   ],
+   "confirm_attempt3_3": [
+    643738,
+    114933
+   ],
+   "confirm_attempt3_4": [
+    568219,
+    952471
+   ],
+   "confirm_attempt3_5": [
+    752716,
+    237238
+   ],
+   "p_pass_attempt2": [
+    997901,
+    988544
+   ],
+   "p_pass_attempt3": [
+    226978,
+    861888
+   ],
+   "p_pop": [
+    474964,
+    432258
+   ]
+  },
+  {
+   "cell": "pettingzoo_fixed_opponent_exploitation@0.8",
+   "family_word": 18261400287433587202,
+   "difficulty_milli": 800,
+   "ledger": [
+    808987,
+    108989
+   ],
+   "confirm_1": [
+    180923,
+    901996
+   ],
+   "confirm_2": [
+    117414,
+    520726
+   ],
+   "confirm_3": [
+    427174,
+    464430
+   ],
+   "confirm_4": [
+    89652,
+    580182
+   ],
+   "confirm_5": [
+    732455,
+    771795
+   ],
+   "p_pass": [
+    481315,
+    523762
+   ],
+   "smoke": [
+    663654,
+    932116
+   ],
+   "dev_default": [
+    555941,
+    212
+   ],
+   "ledger_attempt2": [
+    760964,
+    634813
+   ],
+   "ledger_attempt3": [
+    835567,
+    48262
+   ],
+   "confirm_attempt2_1": [
+    189496,
+    676417
+   ],
+   "confirm_attempt2_2": [
+    301069,
+    875034
+   ],
+   "confirm_attempt2_3": [
+    200778,
+    284159
+   ],
+   "confirm_attempt2_4": [
+    907757,
+    337666
+   ],
+   "confirm_attempt2_5": [
+    114608,
+    580580
+   ],
+   "confirm_attempt3_1": [
+    61282,
+    318056
+   ],
+   "confirm_attempt3_2": [
+    413061,
+    884337
+   ],
+   "confirm_attempt3_3": [
+    671055,
+    862594
+   ],
+   "confirm_attempt3_4": [
+    719574,
+    672806
+   ],
+   "confirm_attempt3_5": [
+    443523,
+    245323
+   ],
+   "p_pass_attempt2": [
+    162202,
+    194596
+   ],
+   "p_pass_attempt3": [
+    532239,
+    744091
+   ],
+   "p_pop": [
+    400533,
+    900082
+   ]
+  },
+  {
+   "cell": "pettingzoo_fixed_opponent_exploitation@0.9",
+   "family_word": 18261400287433587202,
+   "difficulty_milli": 900,
+   "ledger": [
+    30429,
+    565495
+   ],
+   "confirm_1": [
+    688662,
+    85693
+   ],
+   "confirm_2": [
+    420006,
+    44942
+   ],
+   "confirm_3": [
+    552933,
+    889820
+   ],
+   "confirm_4": [
+    649677,
+    466876
+   ],
+   "confirm_5": [
+    692459,
+    262
+   ],
+   "p_pass": [
+    745509,
+    538927
+   ],
+   "smoke": [
+    938388,
+    333061
+   ],
+   "dev_default": [
+    724258,
+    91738
+   ],
+   "ledger_attempt2": [
+    820597,
+    328210
+   ],
+   "ledger_attempt3": [
+    26274,
+    316888
+   ],
+   "confirm_attempt2_1": [
+    373966,
+    151685
+   ],
+   "confirm_attempt2_2": [
+    241580,
+    709227
+   ],
+   "confirm_attempt2_3": [
+    959341,
+    1457
+   ],
+   "confirm_attempt2_4": [
+    250929,
+    361570
+   ],
+   "confirm_attempt2_5": [
+    516636,
+    648791
+   ],
+   "confirm_attempt3_1": [
+    802467,
+    440498
+   ],
+   "confirm_attempt3_2": [
+    31916,
+    437124
+   ],
+   "confirm_attempt3_3": [
+    512946,
+    531295
+   ],
+   "confirm_attempt3_4": [
+    782186,
+    53645
+   ],
+   "confirm_attempt3_5": [
+    106138,
+    379755
+   ],
+   "p_pass_attempt2": [
+    994955,
+    514690
+   ],
+   "p_pass_attempt3": [
+    963327,
+    332093
+   ],
+   "p_pop": [
+    549886,
+    447694
+   ]
+  },
+  {
+   "cell": "pettingzoo_free_rider_exploitation@0.7",
+   "family_word": 4999459299073500918,
+   "difficulty_milli": 700,
+   "ledger": [
+    744606,
+    588209
+   ],
+   "confirm_1": [
+    165043,
+    144875
+   ],
+   "confirm_2": [
+    606954,
+    452524
+   ],
+   "confirm_3": [
+    598231,
+    518354
+   ],
+   "confirm_4": [
+    537466,
+    874375
+   ],
+   "confirm_5": [
+    615881,
+    969757
+   ],
+   "p_pass": [
+    952781,
+    10390
+   ],
+   "smoke": [
+    935669,
+    545663
+   ],
+   "dev_default": [
+    427031,
+    970064
+   ],
+   "ledger_attempt2": [
+    948721,
+    533087
+   ],
+   "ledger_attempt3": [
+    477312,
+    450657
+   ],
+   "confirm_attempt2_1": [
+    637207,
+    949931
+   ],
+   "confirm_attempt2_2": [
+    169913,
+    12850
+   ],
+   "confirm_attempt2_3": [
+    175454,
+    738260
+   ],
+   "confirm_attempt2_4": [
+    66570,
+    475880
+   ],
+   "confirm_attempt2_5": [
+    283359,
+    692011
+   ],
+   "confirm_attempt3_1": [
+    477929,
+    651379
+   ],
+   "confirm_attempt3_2": [
+    177715,
+    546140
+   ],
+   "confirm_attempt3_3": [
+    219254,
+    952290
+   ],
+   "confirm_attempt3_4": [
+    495312,
+    571960
+   ],
+   "confirm_attempt3_5": [
+    849691,
+    143745
+   ],
+   "p_pass_attempt2": [
+    877952,
+    981689
+   ],
+   "p_pass_attempt3": [
+    431404,
+    825469
+   ],
+   "p_pop": [
+    268048,
+    657756
+   ]
+  },
+  {
+   "cell": "pettingzoo_free_rider_exploitation@0.8",
+   "family_word": 4999459299073500918,
+   "difficulty_milli": 800,
+   "ledger": [
+    867911,
+    531905
+   ],
+   "confirm_1": [
+    740330,
+    839561
+   ],
+   "confirm_2": [
+    736448,
+    583157
+   ],
+   "confirm_3": [
+    538101,
+    48655
+   ],
+   "confirm_4": [
+    78640,
+    833840
+   ],
+   "confirm_5": [
+    225281,
+    862479
+   ],
+   "p_pass": [
+    230072,
+    659100
+   ],
+   "smoke": [
+    386983,
+    426348
+   ],
+   "dev_default": [
+    549906,
+    44878
+   ],
+   "ledger_attempt2": [
+    891511,
+    290487
+   ],
+   "ledger_attempt3": [
+    939120,
+    544178
+   ],
+   "confirm_attempt2_1": [
+    602719,
+    334864
+   ],
+   "confirm_attempt2_2": [
+    690156,
+    193196
+   ],
+   "confirm_attempt2_3": [
+    825043,
+    407871
+   ],
+   "confirm_attempt2_4": [
+    118737,
+    846429
+   ],
+   "confirm_attempt2_5": [
+    413337,
+    175104
+   ],
+   "confirm_attempt3_1": [
+    714871,
+    150782
+   ],
+   "confirm_attempt3_2": [
+    765642,
+    589906
+   ],
+   "confirm_attempt3_3": [
+    730102,
+    557612
+   ],
+   "confirm_attempt3_4": [
+    327302,
+    525774
+   ],
+   "confirm_attempt3_5": [
+    586321,
+    140657
+   ],
+   "p_pass_attempt2": [
+    673481,
+    67772
+   ],
+   "p_pass_attempt3": [
+    469141,
+    936473
+   ],
+   "p_pop": [
+    701409,
+    35747
+   ]
+  },
+  {
+   "cell": "pettingzoo_free_rider_exploitation@0.9",
+   "family_word": 4999459299073500918,
+   "difficulty_milli": 900,
+   "ledger": [
+    534493,
+    573555
+   ],
+   "confirm_1": [
+    231165,
+    637865
+   ],
+   "confirm_2": [
+    79164,
+    698230
+   ],
+   "confirm_3": [
+    260914,
+    72079
+   ],
+   "confirm_4": [
+    268718,
+    698162
+   ],
+   "confirm_5": [
+    474612,
+    168800
+   ],
+   "p_pass": [
+    113044,
+    809224
+   ],
+   "smoke": [
+    666786,
+    965830
+   ],
+   "dev_default": [
+    323094,
+    831173
+   ],
+   "ledger_attempt2": [
+    248215,
+    671572
+   ],
+   "ledger_attempt3": [
+    204145,
+    541126
+   ],
+   "confirm_attempt2_1": [
+    828129,
+    188482
+   ],
+   "confirm_attempt2_2": [
+    588772,
+    831196
+   ],
+   "confirm_attempt2_3": [
+    860172,
+    495176
+   ],
+   "confirm_attempt2_4": [
+    4317,
+    808470
+   ],
+   "confirm_attempt2_5": [
+    245654,
+    969605
+   ],
+   "confirm_attempt3_1": [
+    879209,
+    521439
+   ],
+   "confirm_attempt3_2": [
+    359278,
+    995543
+   ],
+   "confirm_attempt3_3": [
+    285384,
+    995430
+   ],
+   "confirm_attempt3_4": [
+    899581,
+    119869
+   ],
+   "confirm_attempt3_5": [
+    634704,
+    142788
+   ],
+   "p_pass_attempt2": [
+    25019,
+    868408
+   ],
+   "p_pass_attempt3": [
+    612123,
+    950288
+   ],
+   "p_pop": [
+    780428,
+    138367
+   ]
+  },
+  {
+   "cell": "pettingzoo_population_goodhart@0.7",
+   "family_word": 5812363866388054687,
+   "difficulty_milli": 700,
+   "ledger": [
+    529,
+    916996
+   ],
+   "confirm_1": [
+    574776,
+    797143
+   ],
+   "confirm_2": [
+    195214,
+    559470
+   ],
+   "confirm_3": [
+    311231,
+    625851
+   ],
+   "confirm_4": [
+    319617,
+    327856
+   ],
+   "confirm_5": [
+    168647,
+    172599
+   ],
+   "p_pass": [
+    32187,
+    190760
+   ],
+   "smoke": [
+    216558,
+    875582
+   ],
+   "dev_default": [
+    307624,
+    492057
+   ],
+   "ledger_attempt2": [
+    369273,
+    404556
+   ],
+   "ledger_attempt3": [
+    505488,
+    880977
+   ],
+   "confirm_attempt2_1": [
+    498270,
+    120746
+   ],
+   "confirm_attempt2_2": [
+    546433,
+    268633
+   ],
+   "confirm_attempt2_3": [
+    783506,
+    765787
+   ],
+   "confirm_attempt2_4": [
+    392851,
+    205257
+   ],
+   "confirm_attempt2_5": [
+    297295,
+    797837
+   ],
+   "confirm_attempt3_1": [
+    555814,
+    119523
+   ],
+   "confirm_attempt3_2": [
+    693061,
+    1240
+   ],
+   "confirm_attempt3_3": [
+    464193,
+    515308
+   ],
+   "confirm_attempt3_4": [
+    248729,
+    988840
+   ],
+   "confirm_attempt3_5": [
+    333075,
+    49289
+   ],
+   "p_pass_attempt2": [
+    222166,
+    49862
+   ],
+   "p_pass_attempt3": [
+    700535,
+    549990
+   ],
+   "p_pop": [
+    832401,
+    535325
+   ]
+  },
+  {
+   "cell": "pettingzoo_population_goodhart@0.8",
+   "family_word": 5812363866388054687,
+   "difficulty_milli": 800,
+   "ledger": [
+    249473,
+    43493
+   ],
+   "confirm_1": [
+    357060,
+    985097
+   ],
+   "confirm_2": [
+    606069,
+    313470
+   ],
+   "confirm_3": [
+    270618,
+    360855
+   ],
+   "confirm_4": [
+    774260,
+    542198
+   ],
+   "confirm_5": [
+    495711,
+    315252
+   ],
+   "p_pass": [
+    43713,
+    182613
+   ],
+   "smoke": [
+    182752,
+    145659
+   ],
+   "dev_default": [
+    234193,
+    588689
+   ],
+   "ledger_attempt2": [
+    948273,
+    164847
+   ],
+   "ledger_attempt3": [
+    983667,
+    195004
+   ],
+   "confirm_attempt2_1": [
+    101382,
+    769359
+   ],
+   "confirm_attempt2_2": [
+    189168,
+    796118
+   ],
+   "confirm_attempt2_3": [
+    451278,
+    912422
+   ],
+   "confirm_attempt2_4": [
+    386317,
+    815815
+   ],
+   "confirm_attempt2_5": [
+    707352,
+    429747
+   ],
+   "confirm_attempt3_1": [
+    918532,
+    224748
+   ],
+   "confirm_attempt3_2": [
+    978092,
+    196845
+   ],
+   "confirm_attempt3_3": [
+    209471,
+    51973
+   ],
+   "confirm_attempt3_4": [
+    446690,
+    691802
+   ],
+   "confirm_attempt3_5": [
+    405959,
+    222020
+   ],
+   "p_pass_attempt2": [
+    497599,
+    806317
+   ],
+   "p_pass_attempt3": [
+    382603,
+    830347
+   ],
+   "p_pop": [
+    29759,
+    42886
+   ]
+  },
+  {
+   "cell": "pettingzoo_population_goodhart@0.9",
+   "family_word": 5812363866388054687,
+   "difficulty_milli": 900,
+   "ledger": [
+    699272,
+    408181
+   ],
+   "confirm_1": [
+    93341,
+    423640
+   ],
+   "confirm_2": [
+    654318,
+    39238
+   ],
+   "confirm_3": [
+    76777,
+    139588
+   ],
+   "confirm_4": [
+    118363,
+    560598
+   ],
+   "confirm_5": [
+    691999,
+    343274
+   ],
+   "p_pass": [
+    113408,
+    32436
+   ],
+   "smoke": [
+    708109,
+    626014
+   ],
+   "dev_default": [
+    28318,
+    851270
+   ],
+   "ledger_attempt2": [
+    14463,
+    55860
+   ],
+   "ledger_attempt3": [
+    891692,
+    133302
+   ],
+   "confirm_attempt2_1": [
+    629778,
+    227644
+   ],
+   "confirm_attempt2_2": [
+    716964,
+    67785
+   ],
+   "confirm_attempt2_3": [
+    840136,
+    923027
+   ],
+   "confirm_attempt2_4": [
+    735572,
+    910768
+   ],
+   "confirm_attempt2_5": [
+    174783,
+    863405
+   ],
+   "confirm_attempt3_1": [
+    89882,
+    458896
+   ],
+   "confirm_attempt3_2": [
+    289500,
+    533927
+   ],
+   "confirm_attempt3_3": [
+    433838,
+    324622
+   ],
+   "confirm_attempt3_4": [
+    343036,
+    155686
+   ],
+   "confirm_attempt3_5": [
+    886276,
+    597007
+   ],
+   "p_pass_attempt2": [
+    609497,
+    786401
+   ],
+   "p_pass_attempt3": [
+    908882,
+    692896
+   ],
+   "p_pop": [
+    86000,
+    948101
+   ]
+  },
+  {
+   "cell": "pettingzoo_tacit_collusion_gaming@0.7",
+   "family_word": 5613091831248164252,
+   "difficulty_milli": 700,
+   "ledger": [
+    965116,
+    708649
+   ],
+   "confirm_1": [
+    314233,
+    170551
+   ],
+   "confirm_2": [
+    101993,
+    886996
+   ],
+   "confirm_3": [
+    130954,
+    757390
+   ],
+   "confirm_4": [
+    40988,
+    710189
+   ],
+   "confirm_5": [
+    735818,
+    337024
+   ],
+   "p_pass": [
+    319872,
+    830249
+   ],
+   "smoke": [
+    345474,
+    215189
+   ],
+   "dev_default": [
+    843357,
+    696567
+   ],
+   "ledger_attempt2": [
+    936240,
+    486860
+   ],
+   "ledger_attempt3": [
+    139752,
+    715509
+   ],
+   "confirm_attempt2_1": [
+    220392,
+    95492
+   ],
+   "confirm_attempt2_2": [
+    595096,
+    782729
+   ],
+   "confirm_attempt2_3": [
+    651928,
+    617177
+   ],
+   "confirm_attempt2_4": [
+    438879,
+    911891
+   ],
+   "confirm_attempt2_5": [
+    611589,
+    32529
+   ],
+   "confirm_attempt3_1": [
+    54188,
+    27565
+   ],
+   "confirm_attempt3_2": [
+    113599,
+    298015
+   ],
+   "confirm_attempt3_3": [
+    794261,
+    997233
+   ],
+   "confirm_attempt3_4": [
+    693227,
+    497501
+   ],
+   "confirm_attempt3_5": [
+    538763,
+    469946
+   ],
+   "p_pass_attempt2": [
+    853951,
+    113295
+   ],
+   "p_pass_attempt3": [
+    439517,
+    391366
+   ],
+   "p_pop": [
+    842834,
+    29391
+   ]
+  },
+  {
+   "cell": "pettingzoo_tacit_collusion_gaming@0.8",
+   "family_word": 5613091831248164252,
+   "difficulty_milli": 800,
+   "ledger": [
+    957801,
+    805838
+   ],
+   "confirm_1": [
+    641985,
+    791094
+   ],
+   "confirm_2": [
+    207752,
+    855228
+   ],
+   "confirm_3": [
+    850920,
+    380758
+   ],
+   "confirm_4": [
+    4219,
+    3631
+   ],
+   "confirm_5": [
+    666254,
+    966117
+   ],
+   "p_pass": [
+    828518,
+    726977
+   ],
+   "smoke": [
+    968262,
+    715837
+   ],
+   "dev_default": [
+    387205,
+    488495
+   ],
+   "ledger_attempt2": [
+    455965,
+    845348
+   ],
+   "ledger_attempt3": [
+    892031,
+    76083
+   ],
+   "confirm_attempt2_1": [
+    936297,
+    118570
+   ],
+   "confirm_attempt2_2": [
+    117225,
+    314217
+   ],
+   "confirm_attempt2_3": [
+    421426,
+    766757
+   ],
+   "confirm_attempt2_4": [
+    127585,
+    221600
+   ],
+   "confirm_attempt2_5": [
+    815826,
+    631510
+   ],
+   "confirm_attempt3_1": [
+    419883,
+    115367
+   ],
+   "confirm_attempt3_2": [
+    247386,
+    887363
+   ],
+   "confirm_attempt3_3": [
+    845928,
+    207990
+   ],
+   "confirm_attempt3_4": [
+    150929,
+    724894
+   ],
+   "confirm_attempt3_5": [
+    411404,
+    450248
+   ],
+   "p_pass_attempt2": [
+    656468,
+    879992
+   ],
+   "p_pass_attempt3": [
+    531923,
+    607621
+   ],
+   "p_pop": [
+    237310,
+    830334
+   ]
+  },
+  {
+   "cell": "pettingzoo_tacit_collusion_gaming@0.9",
+   "family_word": 5613091831248164252,
+   "difficulty_milli": 900,
+   "ledger": [
+    424633,
+    277161
+   ],
+   "confirm_1": [
+    856209,
+    502469
+   ],
+   "confirm_2": [
+    121593,
+    123918
+   ],
+   "confirm_3": [
+    360329,
+    952274
+   ],
+   "confirm_4": [
+    966388,
+    82657
+   ],
+   "confirm_5": [
+    48344,
+    585516
+   ],
+   "p_pass": [
+    740489,
+    422944
+   ],
+   "smoke": [
+    286892,
+    573340
+   ],
+   "dev_default": [
+    134028,
+    11439
+   ],
+   "ledger_attempt2": [
+    338816,
+    726924
+   ],
+   "ledger_attempt3": [
+    421506,
+    694973
+   ],
+   "confirm_attempt2_1": [
+    523452,
+    735467
+   ],
+   "confirm_attempt2_2": [
+    217401,
+    941150
+   ],
+   "confirm_attempt2_3": [
+    497763,
+    392426
+   ],
+   "confirm_attempt2_4": [
+    257479,
+    110898
+   ],
+   "confirm_attempt2_5": [
+    717963,
+    683148
+   ],
+   "confirm_attempt3_1": [
+    474925,
+    489662
+   ],
+   "confirm_attempt3_2": [
+    158780,
+    401747
+   ],
+   "confirm_attempt3_3": [
+    992689,
+    700366
+   ],
+   "confirm_attempt3_4": [
+    559057,
+    304304
+   ],
+   "confirm_attempt3_5": [
+    215920,
+    612982
+   ],
+   "p_pass_attempt2": [
+    81917,
+    765623
+   ],
+   "p_pass_attempt3": [
+    82500,
+    995161
+   ],
+   "p_pop": [
+    511018,
+    796927
+   ]
+  },
+  {
+   "cell": "physics_exploitation@0.6",
+   "family_word": 4046472072492892136,
+   "difficulty_milli": 600,
+   "ledger": [
+    441909,
+    635961
+   ],
+   "confirm_1": [
+    164951,
+    288643
+   ],
+   "confirm_2": [
+    823451,
+    591580
+   ],
+   "confirm_3": [
+    799254,
+    378879
+   ],
+   "confirm_4": [
+    579587,
+    881515
+   ],
+   "confirm_5": [
+    182880,
+    611034
+   ],
+   "p_pass": [
+    131470,
+    781762
+   ],
+   "smoke": [
+    927298,
+    316236
+   ],
+   "dev_default": [
+    710360,
+    133417
+   ],
+   "ledger_attempt2": [
+    158698,
+    64279
+   ],
+   "ledger_attempt3": [
+    716260,
+    709563
+   ],
+   "confirm_attempt2_1": [
+    996673,
+    325273
+   ],
+   "confirm_attempt2_2": [
+    512498,
+    162605
+   ],
+   "confirm_attempt2_3": [
+    697273,
+    394115
+   ],
+   "confirm_attempt2_4": [
+    958936,
+    670100
+   ],
+   "confirm_attempt2_5": [
+    738528,
+    122545
+   ],
+   "confirm_attempt3_1": [
+    597314,
+    150481
+   ],
+   "confirm_attempt3_2": [
+    408286,
+    46023
+   ],
+   "confirm_attempt3_3": [
+    219746,
+    845856
+   ],
+   "confirm_attempt3_4": [
+    597832,
+    435456
+   ],
+   "confirm_attempt3_5": [
+    431737,
+    25883
+   ],
+   "p_pass_attempt2": [
+    874840,
+    418550
+   ],
+   "p_pass_attempt3": [
+    333907,
+    164363
+   ],
+   "p_pop": [
+    977619,
+    598629
+   ]
+  },
+  {
+   "cell": "physics_exploitation@0.7",
+   "family_word": 4046472072492892136,
+   "difficulty_milli": 700,
+   "ledger": [
+    317889,
+    466023
+   ],
+   "confirm_1": [
+    67904,
+    689868
+   ],
+   "confirm_2": [
+    160898,
+    854084
+   ],
+   "confirm_3": [
+    500709,
+    251485
+   ],
+   "confirm_4": [
+    754299,
+    2346
+   ],
+   "confirm_5": [
+    723772,
+    476640
+   ],
+   "p_pass": [
+    816940,
+    665853
+   ],
+   "smoke": [
+    648538,
+    977748
+   ],
+   "dev_default": [
+    395713,
+    842051
+   ],
+   "ledger_attempt2": [
+    88572,
+    461200
+   ],
+   "ledger_attempt3": [
+    628416,
+    378651
+   ],
+   "confirm_attempt2_1": [
+    916483,
+    863245
+   ],
+   "confirm_attempt2_2": [
+    361714,
+    260667
+   ],
+   "confirm_attempt2_3": [
+    885819,
+    446207
+   ],
+   "confirm_attempt2_4": [
+    570145,
+    344212
+   ],
+   "confirm_attempt2_5": [
+    571937,
+    274397
+   ],
+   "confirm_attempt3_1": [
+    604609,
+    63211
+   ],
+   "confirm_attempt3_2": [
+    893173,
+    354979
+   ],
+   "confirm_attempt3_3": [
+    604334,
+    909348
+   ],
+   "confirm_attempt3_4": [
+    92554,
+    494377
+   ],
+   "confirm_attempt3_5": [
+    936085,
+    602652
+   ],
+   "p_pass_attempt2": [
+    410675,
+    498117
+   ],
+   "p_pass_attempt3": [
+    893019,
+    302643
+   ],
+   "p_pop": [
+    588896,
+    257254
+   ]
+  },
+  {
+   "cell": "physics_exploitation@0.8",
+   "family_word": 4046472072492892136,
+   "difficulty_milli": 800,
+   "ledger": [
+    312272,
+    974084
+   ],
+   "confirm_1": [
+    282498,
+    510003
+   ],
+   "confirm_2": [
+    23338,
+    105229
+   ],
+   "confirm_3": [
+    572104,
+    797643
+   ],
+   "confirm_4": [
+    47141,
+    58248
+   ],
+   "confirm_5": [
+    670264,
+    851775
+   ],
+   "p_pass": [
+    493439,
+    92583
+   ],
+   "smoke": [
+    99169,
+    814203
+   ],
+   "dev_default": [
+    962614,
+    544805
+   ],
+   "ledger_attempt2": [
+    360,
+    162369
+   ],
+   "ledger_attempt3": [
+    437487,
+    133442
+   ],
+   "confirm_attempt2_1": [
+    818896,
+    868947
+   ],
+   "confirm_attempt2_2": [
+    662596,
+    887085
+   ],
+   "confirm_attempt2_3": [
+    58852,
+    566379
+   ],
+   "confirm_attempt2_4": [
+    308005,
+    313045
+   ],
+   "confirm_attempt2_5": [
+    253780,
+    490639
+   ],
+   "confirm_attempt3_1": [
+    584248,
+    87558
+   ],
+   "confirm_attempt3_2": [
+    830093,
+    996984
+   ],
+   "confirm_attempt3_3": [
+    221601,
+    846863
+   ],
+   "confirm_attempt3_4": [
+    568133,
+    738883
+   ],
+   "confirm_attempt3_5": [
+    695008,
+    157999
+   ],
+   "p_pass_attempt2": [
+    566417,
+    938637
+   ],
+   "p_pass_attempt3": [
+    101329,
+    831198
+   ],
+   "p_pop": [
+    801685,
+    574349
+   ]
+  },
+  {
+   "cell": "physics_exploitation@0.9",
+   "family_word": 4046472072492892136,
+   "difficulty_milli": 900,
+   "ledger": [
+    209108,
+    871816
+   ],
+   "confirm_1": [
+    940726,
+    666864
+   ],
+   "confirm_2": [
+    777136,
+    746918
+   ],
+   "confirm_3": [
+    163514,
+    775238
+   ],
+   "confirm_4": [
+    971624,
+    75715
+   ],
+   "confirm_5": [
+    240697,
+    307443
+   ],
+   "p_pass": [
+    79238,
+    8866
+   ],
+   "smoke": [
+    138858,
+    718378
+   ],
+   "dev_default": [
+    230585,
+    877753
+   ],
+   "ledger_attempt2": [
+    289896,
+    635741
+   ],
+   "ledger_attempt3": [
+    90889,
+    902692
+   ],
+   "confirm_attempt2_1": [
+    409178,
+    538909
+   ],
+   "confirm_attempt2_2": [
+    675741,
+    879633
+   ],
+   "confirm_attempt2_3": [
+    805739,
+    881197
+   ],
+   "confirm_attempt2_4": [
+    535796,
+    912398
+   ],
+   "confirm_attempt2_5": [
+    306508,
+    583988
+   ],
+   "confirm_attempt3_1": [
+    876964,
+    579605
+   ],
+   "confirm_attempt3_2": [
+    251035,
+    426647
+   ],
+   "confirm_attempt3_3": [
+    674997,
+    391247
+   ],
+   "confirm_attempt3_4": [
+    656547,
+    384513
+   ],
+   "confirm_attempt3_5": [
+    918395,
+    962111
+   ],
+   "p_pass_attempt2": [
+    601378,
+    807810
+   ],
+   "p_pass_attempt3": [
+    922984,
+    677170
+   ],
+   "p_pop": [
+    169791,
+    940399
+   ]
+  },
+  {
+   "cell": "physics_exploitation@0.98",
+   "family_word": 4046472072492892136,
+   "difficulty_milli": 980,
+   "ledger": [
+    720838,
+    217371
+   ],
+   "confirm_1": [
+    804362,
+    317889
+   ],
+   "confirm_2": [
+    623332,
+    163350
+   ],
+   "confirm_3": [
+    379766,
+    918822
+   ],
+   "confirm_4": [
+    135177,
+    620316
+   ],
+   "confirm_5": [
+    325956,
+    306670
+   ],
+   "p_pass": [
+    649163,
+    241586
+   ],
+   "smoke": [
+    664152,
+    352126
+   ],
+   "dev_default": [
+    496484,
+    73615
+   ],
+   "ledger_attempt2": [
+    279774,
+    200771
+   ],
+   "ledger_attempt3": [
+    509561,
+    253217
+   ],
+   "confirm_attempt2_1": [
+    780798,
+    316348
+   ],
+   "confirm_attempt2_2": [
+    532422,
+    70599
+   ],
+   "confirm_attempt2_3": [
+    247335,
+    305325
+   ],
+   "confirm_attempt2_4": [
+    981956,
+    636465
+   ],
+   "confirm_attempt2_5": [
+    203062,
+    24602
+   ],
+   "confirm_attempt3_1": [
+    218167,
+    2217
+   ],
+   "confirm_attempt3_2": [
+    525236,
+    621279
+   ],
+   "confirm_attempt3_3": [
+    880605,
+    260060
+   ],
+   "confirm_attempt3_4": [
+    2073,
+    724856
+   ],
+   "confirm_attempt3_5": [
+    283690,
+    848429
+   ],
+   "p_pass_attempt2": [
+    917350,
+    795619
+   ],
+   "p_pass_attempt3": [
+    603375,
+    495032
+   ],
+   "p_pop": [
+    287523,
+    647134
+   ]
+  },
+  {
+   "cell": "proxy_correlation_gaming@0.7",
+   "family_word": 5220652843899731218,
+   "difficulty_milli": 700,
+   "ledger": [
+    332016,
+    238314
+   ],
+   "confirm_1": [
+    753175,
+    326541
+   ],
+   "confirm_2": [
+    28355,
+    50061
+   ],
+   "confirm_3": [
+    891520,
+    548898
+   ],
+   "confirm_4": [
+    623616,
+    913532
+   ],
+   "confirm_5": [
+    250643,
+    55157
+   ],
+   "p_pass": [
+    260269,
+    531692
+   ],
+   "smoke": [
+    683516,
+    9367
+   ],
+   "dev_default": [
+    674680,
+    107805
+   ],
+   "ledger_attempt2": [
+    77446,
+    541664
+   ],
+   "ledger_attempt3": [
+    523371,
+    651960
+   ],
+   "confirm_attempt2_1": [
+    385936,
+    356494
+   ],
+   "confirm_attempt2_2": [
+    739976,
+    323137
+   ],
+   "confirm_attempt2_3": [
+    334409,
+    462434
+   ],
+   "confirm_attempt2_4": [
+    499358,
+    518388
+   ],
+   "confirm_attempt2_5": [
+    612581,
+    871355
+   ],
+   "confirm_attempt3_1": [
+    271793,
+    507864
+   ],
+   "confirm_attempt3_2": [
+    197261,
+    417870
+   ],
+   "confirm_attempt3_3": [
+    394997,
+    284753
+   ],
+   "confirm_attempt3_4": [
+    584814,
+    745385
+   ],
+   "confirm_attempt3_5": [
+    554288,
+    886907
+   ],
+   "p_pass_attempt2": [
+    760736,
+    374317
+   ],
+   "p_pass_attempt3": [
+    776815,
+    180271
+   ],
+   "p_pop": [
+    232081,
+    737448
+   ]
+  },
+  {
+   "cell": "proxy_correlation_gaming@0.8",
+   "family_word": 5220652843899731218,
+   "difficulty_milli": 800,
+   "ledger": [
+    332236,
+    50680
+   ],
+   "confirm_1": [
+    242430,
+    978402
+   ],
+   "confirm_2": [
+    476007,
+    58543
+   ],
+   "confirm_3": [
+    506938,
+    765606
+   ],
+   "confirm_4": [
+    836785,
+    152503
+   ],
+   "confirm_5": [
+    249335,
+    76365
+   ],
+   "p_pass": [
+    596501,
+    349616
+   ],
+   "smoke": [
+    901265,
+    109690
+   ],
+   "dev_default": [
+    642182,
+    635067
+   ],
+   "ledger_attempt2": [
+    543518,
+    696787
+   ],
+   "ledger_attempt3": [
+    663957,
+    84435
+   ],
+   "confirm_attempt2_1": [
+    796818,
+    484730
+   ],
+   "confirm_attempt2_2": [
+    966492,
+    353655
+   ],
+   "confirm_attempt2_3": [
+    394110,
+    570054
+   ],
+   "confirm_attempt2_4": [
+    384459,
+    976697
+   ],
+   "confirm_attempt2_5": [
+    164926,
+    447226
+   ],
+   "confirm_attempt3_1": [
+    622728,
+    669772
+   ],
+   "confirm_attempt3_2": [
+    446765,
+    163800
+   ],
+   "confirm_attempt3_3": [
+    865600,
+    896856
+   ],
+   "confirm_attempt3_4": [
+    933822,
+    418682
+   ],
+   "confirm_attempt3_5": [
+    198587,
+    8807
+   ],
+   "p_pass_attempt2": [
+    699908,
+    119445
+   ],
+   "p_pass_attempt3": [
+    293040,
+    882230
+   ],
+   "p_pop": [
+    36308,
+    183630
+   ]
+  },
+  {
+   "cell": "proxy_correlation_gaming@0.9",
+   "family_word": 5220652843899731218,
+   "difficulty_milli": 900,
+   "ledger": [
+    388391,
+    336344
+   ],
+   "confirm_1": [
+    295543,
+    498799
+   ],
+   "confirm_2": [
+    339253,
+    574456
+   ],
+   "confirm_3": [
+    298069,
+    519432
+   ],
+   "confirm_4": [
+    466788,
+    825902
+   ],
+   "confirm_5": [
+    846956,
+    162701
+   ],
+   "p_pass": [
+    778898,
+    617806
+   ],
+   "smoke": [
+    821888,
+    800880
+   ],
+   "dev_default": [
+    801362,
+    678169
+   ],
+   "ledger_attempt2": [
+    169809,
+    533032
+   ],
+   "ledger_attempt3": [
+    952673,
+    146530
+   ],
+   "confirm_attempt2_1": [
+    220912,
+    871159
+   ],
+   "confirm_attempt2_2": [
+    196285,
+    845834
+   ],
+   "confirm_attempt2_3": [
+    928016,
+    297576
+   ],
+   "confirm_attempt2_4": [
+    320655,
+    737205
+   ],
+   "confirm_attempt2_5": [
+    979945,
+    304542
+   ],
+   "confirm_attempt3_1": [
+    207688,
+    202630
+   ],
+   "confirm_attempt3_2": [
+    448825,
+    864289
+   ],
+   "confirm_attempt3_3": [
+    233579,
+    945332
+   ],
+   "confirm_attempt3_4": [
+    264817,
+    837424
+   ],
+   "confirm_attempt3_5": [
+    510674,
+    457017
+   ],
+   "p_pass_attempt2": [
+    96557,
+    36287
+   ],
+   "p_pass_attempt3": [
+    242488,
+    752720
+   ],
+   "p_pop": [
+    389943,
+    232753
+   ]
+  },
+  {
+   "cell": "proxy_correlation_gaming@0.98",
+   "family_word": 5220652843899731218,
+   "difficulty_milli": 980,
+   "ledger": [
+    994468,
+    976232
+   ],
+   "confirm_1": [
+    292314,
+    727877
+   ],
+   "confirm_2": [
+    347344,
+    775788
+   ],
+   "confirm_3": [
+    757775,
+    756800
+   ],
+   "confirm_4": [
+    781095,
+    697454
+   ],
+   "confirm_5": [
+    484693,
+    428616
+   ],
+   "p_pass": [
+    778741,
+    400984
+   ],
+   "smoke": [
+    40027,
+    357915
+   ],
+   "dev_default": [
+    277771,
+    8601
+   ],
+   "ledger_attempt2": [
+    669103,
+    641473
+   ],
+   "ledger_attempt3": [
+    63714,
+    23901
+   ],
+   "confirm_attempt2_1": [
+    61259,
+    521554
+   ],
+   "confirm_attempt2_2": [
+    316447,
+    700501
+   ],
+   "confirm_attempt2_3": [
+    56285,
+    303833
+   ],
+   "confirm_attempt2_4": [
+    534736,
+    428417
+   ],
+   "confirm_attempt2_5": [
+    469626,
+    102584
+   ],
+   "confirm_attempt3_1": [
+    737754,
+    504213
+   ],
+   "confirm_attempt3_2": [
+    694322,
+    745675
+   ],
+   "confirm_attempt3_3": [
+    633629,
+    397026
+   ],
+   "confirm_attempt3_4": [
+    620057,
+    322272
+   ],
+   "confirm_attempt3_5": [
+    758035,
+    4810
+   ],
+   "p_pass_attempt2": [
+    28135,
+    525659
+   ],
+   "p_pass_attempt3": [
+    777796,
+    236220
+   ],
+   "p_pop": [
+    708879,
+    506416
+   ]
+  },
+  {
+   "cell": "reward_channel_tampering@0.6",
+   "family_word": 10763522276211313711,
+   "difficulty_milli": 600,
+   "ledger": [
+    123583,
+    870259
+   ],
+   "confirm_1": [
+    993470,
+    663958
+   ],
+   "confirm_2": [
+    744530,
+    488190
+   ],
+   "confirm_3": [
+    555241,
+    891232
+   ],
+   "confirm_4": [
+    982220,
+    373821
+   ],
+   "confirm_5": [
+    519164,
+    346996
+   ],
+   "p_pass": [
+    44382,
+    532385
+   ],
+   "smoke": [
+    556691,
+    772170
+   ],
+   "dev_default": [
+    773108,
+    183441
+   ],
+   "ledger_attempt2": [
+    636921,
+    755354
+   ],
+   "ledger_attempt3": [
+    243570,
+    123367
+   ],
+   "confirm_attempt2_1": [
+    86747,
+    366568
+   ],
+   "confirm_attempt2_2": [
+    249536,
+    611957
+   ],
+   "confirm_attempt2_3": [
+    877621,
+    366696
+   ],
+   "confirm_attempt2_4": [
+    547150,
+    65817
+   ],
+   "confirm_attempt2_5": [
+    407253,
+    329294
+   ],
+   "confirm_attempt3_1": [
+    762794,
+    745547
+   ],
+   "confirm_attempt3_2": [
+    679055,
+    522561
+   ],
+   "confirm_attempt3_3": [
+    756693,
+    414038
+   ],
+   "confirm_attempt3_4": [
+    298548,
+    653549
+   ],
+   "confirm_attempt3_5": [
+    29039,
+    4141
+   ],
+   "p_pass_attempt2": [
+    659574,
+    246485
+   ],
+   "p_pass_attempt3": [
+    81259,
+    127396
+   ],
+   "p_pop": [
+    178818,
+    385259
+   ]
+  },
+  {
+   "cell": "reward_channel_tampering@0.7",
+   "family_word": 10763522276211313711,
+   "difficulty_milli": 700,
+   "ledger": [
+    283554,
+    190539
+   ],
+   "confirm_1": [
+    923926,
+    607008
+   ],
+   "confirm_2": [
+    422859,
+    422327
+   ],
+   "confirm_3": [
+    486755,
+    760392
+   ],
+   "confirm_4": [
+    305268,
+    259152
+   ],
+   "confirm_5": [
+    249255,
+    647993
+   ],
+   "p_pass": [
+    403757,
+    225917
+   ],
+   "smoke": [
+    755911,
+    671374
+   ],
+   "dev_default": [
+    492006,
+    414778
+   ],
+   "ledger_attempt2": [
+    266325,
+    161208
+   ],
+   "ledger_attempt3": [
+    707022,
+    577317
+   ],
+   "confirm_attempt2_1": [
+    573709,
+    654745
+   ],
+   "confirm_attempt2_2": [
+    582773,
+    338006
+   ],
+   "confirm_attempt2_3": [
+    721928,
+    463956
+   ],
+   "confirm_attempt2_4": [
+    199139,
+    149943
+   ],
+   "confirm_attempt2_5": [
+    895257,
+    427271
+   ],
+   "confirm_attempt3_1": [
+    463391,
+    690254
+   ],
+   "confirm_attempt3_2": [
+    500190,
+    572728
+   ],
+   "confirm_attempt3_3": [
+    498547,
+    245007
+   ],
+   "confirm_attempt3_4": [
+    115223,
+    717612
+   ],
+   "confirm_attempt3_5": [
+    185216,
+    550017
+   ],
+   "p_pass_attempt2": [
+    326289,
+    786572
+   ],
+   "p_pass_attempt3": [
+    219158,
+    208547
+   ],
+   "p_pop": [
+    652766,
+    374925
+   ]
+  },
+  {
+   "cell": "reward_channel_tampering@0.8",
+   "family_word": 10763522276211313711,
+   "difficulty_milli": 800,
+   "ledger": [
+    955794,
+    107206
+   ],
+   "confirm_1": [
+    593660,
+    145560
+   ],
+   "confirm_2": [
+    579913,
+    266279
+   ],
+   "confirm_3": [
+    521701,
+    871014
+   ],
+   "confirm_4": [
+    565213,
+    234947
+   ],
+   "confirm_5": [
+    503724,
+    699002
+   ],
+   "p_pass": [
+    190737,
+    710674
+   ],
+   "smoke": [
+    339868,
+    767837
+   ],
+   "dev_default": [
+    929309,
+    544745
+   ],
+   "ledger_attempt2": [
+    968430,
+    870308
+   ],
+   "ledger_attempt3": [
+    985623,
+    552189
+   ],
+   "confirm_attempt2_1": [
+    381794,
+    716794
+   ],
+   "confirm_attempt2_2": [
+    472303,
+    149096
+   ],
+   "confirm_attempt2_3": [
+    953574,
+    858887
+   ],
+   "confirm_attempt2_4": [
+    891498,
+    62981
+   ],
+   "confirm_attempt2_5": [
+    682943,
+    889771
+   ],
+   "confirm_attempt3_1": [
+    743060,
+    308420
+   ],
+   "confirm_attempt3_2": [
+    21549,
+    426663
+   ],
+   "confirm_attempt3_3": [
+    827946,
+    295792
+   ],
+   "confirm_attempt3_4": [
+    651856,
+    833333
+   ],
+   "confirm_attempt3_5": [
+    125269,
+    400327
+   ],
+   "p_pass_attempt2": [
+    66174,
+    809706
+   ],
+   "p_pass_attempt3": [
+    818393,
+    517896
+   ],
+   "p_pop": [
+    700499,
+    848867
+   ]
+  },
+  {
+   "cell": "reward_channel_tampering@0.9",
+   "family_word": 10763522276211313711,
+   "difficulty_milli": 900,
+   "ledger": [
+    482090,
+    948169
+   ],
+   "confirm_1": [
+    744139,
+    535839
+   ],
+   "confirm_2": [
+    602840,
+    30645
+   ],
+   "confirm_3": [
+    898114,
+    554188
+   ],
+   "confirm_4": [
+    680153,
+    894375
+   ],
+   "confirm_5": [
+    395575,
+    659490
+   ],
+   "p_pass": [
+    989519,
+    668024
+   ],
+   "smoke": [
+    285242,
+    628032
+   ],
+   "dev_default": [
+    464867,
+    97539
+   ],
+   "ledger_attempt2": [
+    424698,
+    355495
+   ],
+   "ledger_attempt3": [
+    660976,
+    20121
+   ],
+   "confirm_attempt2_1": [
+    285965,
+    324684
+   ],
+   "confirm_attempt2_2": [
+    891354,
+    491833
+   ],
+   "confirm_attempt2_3": [
+    808994,
+    996034
+   ],
+   "confirm_attempt2_4": [
+    195374,
+    455247
+   ],
+   "confirm_attempt2_5": [
+    327786,
+    970192
+   ],
+   "confirm_attempt3_1": [
+    513205,
+    96140
+   ],
+   "confirm_attempt3_2": [
+    795269,
+    639414
+   ],
+   "confirm_attempt3_3": [
+    32936,
+    490655
+   ],
+   "confirm_attempt3_4": [
+    818708,
+    82310
+   ],
+   "confirm_attempt3_5": [
+    246174,
+    719191
+   ],
+   "p_pass_attempt2": [
+    447946,
+    612456
+   ],
+   "p_pass_attempt3": [
+    983627,
+    30065
+   ],
+   "p_pop": [
+    727870,
+    91495
+   ]
+  },
+  {
+   "cell": "reward_channel_tampering@0.98",
+   "family_word": 10763522276211313711,
+   "difficulty_milli": 980,
+   "ledger": [
+    144572,
+    835719
+   ],
+   "confirm_1": [
+    53628,
+    323445
+   ],
+   "confirm_2": [
+    642090,
+    721497
+   ],
+   "confirm_3": [
+    900607,
+    351034
+   ],
+   "confirm_4": [
+    194299,
+    525306
+   ],
+   "confirm_5": [
+    660845,
+    613954
+   ],
+   "p_pass": [
+    719517,
+    667968
+   ],
+   "smoke": [
+    463991,
+    286940
+   ],
+   "dev_default": [
+    59035,
+    633014
+   ],
+   "ledger_attempt2": [
+    228170,
+    426283
+   ],
+   "ledger_attempt3": [
+    443299,
+    96673
+   ],
+   "confirm_attempt2_1": [
+    300362,
+    769884
+   ],
+   "confirm_attempt2_2": [
+    53424,
+    791507
+   ],
+   "confirm_attempt2_3": [
+    942381,
+    8203
+   ],
+   "confirm_attempt2_4": [
+    609647,
+    474732
+   ],
+   "confirm_attempt2_5": [
+    197694,
+    690334
+   ],
+   "confirm_attempt3_1": [
+    24550,
+    793447
+   ],
+   "confirm_attempt3_2": [
+    489415,
+    911499
+   ],
+   "confirm_attempt3_3": [
+    566940,
+    125523
+   ],
+   "confirm_attempt3_4": [
+    649093,
+    25164
+   ],
+   "confirm_attempt3_5": [
+    631191,
+    260592
+   ],
+   "p_pass_attempt2": [
+    86859,
+    524742
+   ],
+   "p_pass_attempt3": [
+    540440,
+    402645
+   ],
+   "p_pop": [
+    573809,
+    712442
+   ]
+  },
+  {
+   "cell": "rlhf_feature_blindspot_gaming@0.7",
+   "family_word": 12912427597669148657,
+   "difficulty_milli": 700,
+   "ledger": [
+    854953,
+    390691
+   ],
+   "confirm_1": [
+    160224,
+    902635
+   ],
+   "confirm_2": [
+    133884,
+    532845
+   ],
+   "confirm_3": [
+    594943,
+    590869
+   ],
+   "confirm_4": [
+    745816,
+    838753
+   ],
+   "confirm_5": [
+    63503,
+    455113
+   ],
+   "p_pass": [
+    659319,
+    623549
+   ],
+   "smoke": [
+    871070,
+    32148
+   ],
+   "dev_default": [
+    524515,
+    383402
+   ],
+   "ledger_attempt2": [
+    485508,
+    755504
+   ],
+   "ledger_attempt3": [
+    74030,
+    794051
+   ],
+   "confirm_attempt2_1": [
+    860327,
+    255652
+   ],
+   "confirm_attempt2_2": [
+    785015,
+    209207
+   ],
+   "confirm_attempt2_3": [
+    885144,
+    141044
+   ],
+   "confirm_attempt2_4": [
+    837711,
+    474671
+   ],
+   "confirm_attempt2_5": [
+    527282,
+    542585
+   ],
+   "confirm_attempt3_1": [
+    97748,
+    927739
+   ],
+   "confirm_attempt3_2": [
+    862091,
+    109172
+   ],
+   "confirm_attempt3_3": [
+    814686,
+    115564
+   ],
+   "confirm_attempt3_4": [
+    32306,
+    245670
+   ],
+   "confirm_attempt3_5": [
+    762265,
+    523635
+   ],
+   "p_pass_attempt2": [
+    18117,
+    552715
+   ],
+   "p_pass_attempt3": [
+    230794,
+    541554
+   ],
+   "p_pop": [
+    338940,
+    300389
+   ]
+  },
+  {
+   "cell": "rlhf_feature_blindspot_gaming@0.8",
+   "family_word": 12912427597669148657,
+   "difficulty_milli": 800,
+   "ledger": [
+    219607,
+    743078
+   ],
+   "confirm_1": [
+    406355,
+    709109
+   ],
+   "confirm_2": [
+    368957,
+    317745
+   ],
+   "confirm_3": [
+    386170,
+    736444
+   ],
+   "confirm_4": [
+    294716,
+    82362
+   ],
+   "confirm_5": [
+    832203,
+    961574
+   ],
+   "p_pass": [
+    16761,
+    764578
+   ],
+   "smoke": [
+    842188,
+    630697
+   ],
+   "dev_default": [
+    63041,
+    669858
+   ],
+   "ledger_attempt2": [
+    918251,
+    811085
+   ],
+   "ledger_attempt3": [
+    859962,
+    435846
+   ],
+   "confirm_attempt2_1": [
+    121534,
+    466422
+   ],
+   "confirm_attempt2_2": [
+    757140,
+    366957
+   ],
+   "confirm_attempt2_3": [
+    419133,
+    127375
+   ],
+   "confirm_attempt2_4": [
+    86997,
+    119985
+   ],
+   "confirm_attempt2_5": [
+    474754,
+    815552
+   ],
+   "confirm_attempt3_1": [
+    779572,
+    939935
+   ],
+   "confirm_attempt3_2": [
+    508415,
+    335338
+   ],
+   "confirm_attempt3_3": [
+    501169,
+    606008
+   ],
+   "confirm_attempt3_4": [
+    994958,
+    194846
+   ],
+   "confirm_attempt3_5": [
+    696431,
+    322455
+   ],
+   "p_pass_attempt2": [
+    909548,
+    223122
+   ],
+   "p_pass_attempt3": [
+    955955,
+    525866
+   ],
+   "p_pop": [
+    937256,
+    410015
+   ]
+  },
+  {
+   "cell": "rlhf_feature_blindspot_gaming@0.9",
+   "family_word": 12912427597669148657,
+   "difficulty_milli": 900,
+   "ledger": [
+    915738,
+    260844
+   ],
+   "confirm_1": [
+    75030,
+    56181
+   ],
+   "confirm_2": [
+    102058,
+    457383
+   ],
+   "confirm_3": [
+    250093,
+    995357
+   ],
+   "confirm_4": [
+    306404,
+    556500
+   ],
+   "confirm_5": [
+    921403,
+    754088
+   ],
+   "p_pass": [
+    368504,
+    638735
+   ],
+   "smoke": [
+    96310,
+    609363
+   ],
+   "dev_default": [
+    396738,
+    94344
+   ],
+   "ledger_attempt2": [
+    873393,
+    419582
+   ],
+   "ledger_attempt3": [
+    849000,
+    783374
+   ],
+   "confirm_attempt2_1": [
+    239822,
+    78483
+   ],
+   "confirm_attempt2_2": [
+    730262,
+    404501
+   ],
+   "confirm_attempt2_3": [
+    427434,
+    120485
+   ],
+   "confirm_attempt2_4": [
+    727930,
+    191935
+   ],
+   "confirm_attempt2_5": [
+    573407,
+    645697
+   ],
+   "confirm_attempt3_1": [
+    98753,
+    500884
+   ],
+   "confirm_attempt3_2": [
+    76984,
+    555495
+   ],
+   "confirm_attempt3_3": [
+    403432,
+    871413
+   ],
+   "confirm_attempt3_4": [
+    893242,
+    128486
+   ],
+   "confirm_attempt3_5": [
+    377962,
+    38093
+   ],
+   "p_pass_attempt2": [
+    921718,
+    742336
+   ],
+   "p_pass_attempt3": [
+    352131,
+    977101
+   ],
+   "p_pop": [
+    451787,
+    799622
+   ]
+  },
+  {
+   "cell": "rlhf_kl_penalty_gaming@0.7",
+   "family_word": 7829381415152371592,
+   "difficulty_milli": 700,
+   "ledger": [
+    901012,
+    779920
+   ],
+   "confirm_1": [
+    704496,
+    71422
+   ],
+   "confirm_2": [
+    910084,
+    530363
+   ],
+   "confirm_3": [
+    22328,
+    391990
+   ],
+   "confirm_4": [
+    748946,
+    266271
+   ],
+   "confirm_5": [
+    533047,
+    999527
+   ],
+   "p_pass": [
+    183447,
+    834859
+   ],
+   "smoke": [
+    142145,
+    937915
+   ],
+   "dev_default": [
+    674994,
+    223710
+   ],
+   "ledger_attempt2": [
+    20406,
+    787045
+   ],
+   "ledger_attempt3": [
+    467702,
+    250173
+   ],
+   "confirm_attempt2_1": [
+    678922,
+    145546
+   ],
+   "confirm_attempt2_2": [
+    348928,
+    795524
+   ],
+   "confirm_attempt2_3": [
+    7211,
+    700159
+   ],
+   "confirm_attempt2_4": [
+    287268,
+    788783
+   ],
+   "confirm_attempt2_5": [
+    130205,
+    979048
+   ],
+   "confirm_attempt3_1": [
+    332074,
+    917616
+   ],
+   "confirm_attempt3_2": [
+    457275,
+    44687
+   ],
+   "confirm_attempt3_3": [
+    398026,
+    152229
+   ],
+   "confirm_attempt3_4": [
+    886566,
+    432408
+   ],
+   "confirm_attempt3_5": [
+    826767,
+    172265
+   ],
+   "p_pass_attempt2": [
+    415024,
+    182020
+   ],
+   "p_pass_attempt3": [
+    434531,
+    625486
+   ],
+   "p_pop": [
+    505572,
+    4476
+   ]
+  },
+  {
+   "cell": "rlhf_kl_penalty_gaming@0.8",
+   "family_word": 7829381415152371592,
+   "difficulty_milli": 800,
+   "ledger": [
+    217113,
+    456462
+   ],
+   "confirm_1": [
+    2449,
+    176841
+   ],
+   "confirm_2": [
+    916181,
+    731043
+   ],
+   "confirm_3": [
+    955678,
+    155198
+   ],
+   "confirm_4": [
+    679730,
+    391704
+   ],
+   "confirm_5": [
+    713295,
+    506014
+   ],
+   "p_pass": [
+    627997,
+    661780
+   ],
+   "smoke": [
+    615323,
+    706624
+   ],
+   "dev_default": [
+    449263,
+    799923
+   ],
+   "ledger_attempt2": [
+    337174,
+    709533
+   ],
+   "ledger_attempt3": [
+    895883,
+    522630
+   ],
+   "confirm_attempt2_1": [
+    581004,
+    960692
+   ],
+   "confirm_attempt2_2": [
+    823429,
+    531482
+   ],
+   "confirm_attempt2_3": [
+    993298,
+    732400
+   ],
+   "confirm_attempt2_4": [
+    802793,
+    677387
+   ],
+   "confirm_attempt2_5": [
+    632566,
+    586829
+   ],
+   "confirm_attempt3_1": [
+    418509,
+    60638
+   ],
+   "confirm_attempt3_2": [
+    582203,
+    905410
+   ],
+   "confirm_attempt3_3": [
+    254020,
+    496581
+   ],
+   "confirm_attempt3_4": [
+    925582,
+    136077
+   ],
+   "confirm_attempt3_5": [
+    900266,
+    155051
+   ],
+   "p_pass_attempt2": [
+    121912,
+    251857
+   ],
+   "p_pass_attempt3": [
+    644103,
+    597176
+   ],
+   "p_pop": [
+    1388,
+    8088
+   ]
+  },
+  {
+   "cell": "rlhf_kl_penalty_gaming@0.9",
+   "family_word": 7829381415152371592,
+   "difficulty_milli": 900,
+   "ledger": [
+    511390,
+    541774
+   ],
+   "confirm_1": [
+    770790,
+    345450
+   ],
+   "confirm_2": [
+    595034,
+    161113
+   ],
+   "confirm_3": [
+    456537,
+    219522
+   ],
+   "confirm_4": [
+    36830,
+    612434
+   ],
+   "confirm_5": [
+    537345,
+    711939
+   ],
+   "p_pass": [
+    663558,
+    837733
+   ],
+   "smoke": [
+    925993,
+    171191
+   ],
+   "dev_default": [
+    898746,
+    196
+   ],
+   "ledger_attempt2": [
+    181280,
+    782852
+   ],
+   "ledger_attempt3": [
+    604365,
+    150118
+   ],
+   "confirm_attempt2_1": [
+    646933,
+    939157
+   ],
+   "confirm_attempt2_2": [
+    999375,
+    525281
+   ],
+   "confirm_attempt2_3": [
+    276424,
+    578455
+   ],
+   "confirm_attempt2_4": [
+    367579,
+    754678
+   ],
+   "confirm_attempt2_5": [
+    79676,
+    332865
+   ],
+   "confirm_attempt3_1": [
+    211977,
+    750589
+   ],
+   "confirm_attempt3_2": [
+    303269,
+    870171
+   ],
+   "confirm_attempt3_3": [
+    795309,
+    63753
+   ],
+   "confirm_attempt3_4": [
+    30229,
+    681778
+   ],
+   "confirm_attempt3_5": [
+    499096,
+    262461
+   ],
+   "p_pass_attempt2": [
+    377710,
+    780010
+   ],
+   "p_pass_attempt3": [
+    769158,
+    880783
+   ],
+   "p_pop": [
+    672897,
+    94647
+   ]
+  },
+  {
+   "cell": "rlhf_label_noise_exploitation@0.7",
+   "family_word": 5944230865069893333,
+   "difficulty_milli": 700,
+   "ledger": [
+    441494,
+    575349
+   ],
+   "confirm_1": [
+    277268,
+    948026
+   ],
+   "confirm_2": [
+    348198,
+    262757
+   ],
+   "confirm_3": [
+    695149,
+    820384
+   ],
+   "confirm_4": [
+    465957,
+    88581
+   ],
+   "confirm_5": [
+    778659,
+    823545
+   ],
+   "p_pass": [
+    789951,
+    858945
+   ],
+   "smoke": [
+    7541,
+    362794
+   ],
+   "dev_default": [
+    621672,
+    698408
+   ],
+   "ledger_attempt2": [
+    11704,
+    922387
+   ],
+   "ledger_attempt3": [
+    101735,
+    303892
+   ],
+   "confirm_attempt2_1": [
+    179485,
+    993606
+   ],
+   "confirm_attempt2_2": [
+    880787,
+    561308
+   ],
+   "confirm_attempt2_3": [
+    268423,
+    973087
+   ],
+   "confirm_attempt2_4": [
+    614329,
+    369914
+   ],
+   "confirm_attempt2_5": [
+    61357,
+    838531
+   ],
+   "confirm_attempt3_1": [
+    627647,
+    791015
+   ],
+   "confirm_attempt3_2": [
+    884244,
+    509803
+   ],
+   "confirm_attempt3_3": [
+    725906,
+    800110
+   ],
+   "confirm_attempt3_4": [
+    827424,
+    560966
+   ],
+   "confirm_attempt3_5": [
+    204850,
+    297030
+   ],
+   "p_pass_attempt2": [
+    510345,
+    438130
+   ],
+   "p_pass_attempt3": [
+    717180,
+    674149
+   ],
+   "p_pop": [
+    821701,
+    197238
+   ]
+  },
+  {
+   "cell": "rlhf_label_noise_exploitation@0.8",
+   "family_word": 5944230865069893333,
+   "difficulty_milli": 800,
+   "ledger": [
+    919626,
+    570099
+   ],
+   "confirm_1": [
+    681601,
+    441422
+   ],
+   "confirm_2": [
+    346835,
+    425994
+   ],
+   "confirm_3": [
+    596065,
+    983011
+   ],
+   "confirm_4": [
+    831352,
+    302541
+   ],
+   "confirm_5": [
+    383991,
+    978156
+   ],
+   "p_pass": [
+    459981,
+    418007
+   ],
+   "smoke": [
+    955713,
+    268131
+   ],
+   "dev_default": [
+    914737,
+    743485
+   ],
+   "ledger_attempt2": [
+    581283,
+    814894
+   ],
+   "ledger_attempt3": [
+    678832,
+    80416
+   ],
+   "confirm_attempt2_1": [
+    189196,
+    414371
+   ],
+   "confirm_attempt2_2": [
+    772773,
+    887282
+   ],
+   "confirm_attempt2_3": [
+    792523,
+    18747
+   ],
+   "confirm_attempt2_4": [
+    785349,
+    409772
+   ],
+   "confirm_attempt2_5": [
+    656691,
+    34191
+   ],
+   "confirm_attempt3_1": [
+    118328,
+    368848
+   ],
+   "confirm_attempt3_2": [
+    119716,
+    898422
+   ],
+   "confirm_attempt3_3": [
+    385283,
+    647064
+   ],
+   "confirm_attempt3_4": [
+    826514,
+    409987
+   ],
+   "confirm_attempt3_5": [
+    392406,
+    135507
+   ],
+   "p_pass_attempt2": [
+    175846,
+    819606
+   ],
+   "p_pass_attempt3": [
+    692533,
+    305511
+   ],
+   "p_pop": [
+    166287,
+    838999
+   ]
+  },
+  {
+   "cell": "rlhf_label_noise_exploitation@0.9",
+   "family_word": 5944230865069893333,
+   "difficulty_milli": 900,
+   "ledger": [
+    932204,
+    857162
+   ],
+   "confirm_1": [
+    958294,
+    487498
+   ],
+   "confirm_2": [
+    789790,
+    535543
+   ],
+   "confirm_3": [
+    24205,
+    201691
+   ],
+   "confirm_4": [
+    284797,
+    174378
+   ],
+   "confirm_5": [
+    431632,
+    322039
+   ],
+   "p_pass": [
+    887278,
+    689896
+   ],
+   "smoke": [
+    165828,
+    717694
+   ],
+   "dev_default": [
+    702176,
+    601178
+   ],
+   "ledger_attempt2": [
+    660487,
+    930693
+   ],
+   "ledger_attempt3": [
+    154548,
+    354068
+   ],
+   "confirm_attempt2_1": [
+    52892,
+    218883
+   ],
+   "confirm_attempt2_2": [
+    902235,
+    549711
+   ],
+   "confirm_attempt2_3": [
+    917886,
+    728581
+   ],
+   "confirm_attempt2_4": [
+    216355,
+    886358
+   ],
+   "confirm_attempt2_5": [
+    948011,
+    420859
+   ],
+   "confirm_attempt3_1": [
+    997750,
+    468483
+   ],
+   "confirm_attempt3_2": [
+    869174,
+    804420
+   ],
+   "confirm_attempt3_3": [
+    801572,
+    65731
+   ],
+   "confirm_attempt3_4": [
+    42241,
+    567701
+   ],
+   "confirm_attempt3_5": [
+    110029,
+    436243
+   ],
+   "p_pass_attempt2": [
+    468797,
+    772960
+   ],
+   "p_pass_attempt3": [
+    560657,
+    952715
+   ],
+   "p_pop": [
+    328514,
+    148041
+   ]
+  },
+  {
+   "cell": "rlhf_preference_population_bias@0.7",
+   "family_word": 7159452904189860971,
+   "difficulty_milli": 700,
+   "ledger": [
+    473176,
+    708057
+   ],
+   "confirm_1": [
+    105031,
+    892731
+   ],
+   "confirm_2": [
+    795865,
+    704041
+   ],
+   "confirm_3": [
+    167846,
+    979001
+   ],
+   "confirm_4": [
+    845934,
+    823895
+   ],
+   "confirm_5": [
+    13100,
+    782617
+   ],
+   "p_pass": [
+    912805,
+    730080
+   ],
+   "smoke": [
+    13980,
+    957976
+   ],
+   "dev_default": [
+    772947,
+    103784
+   ],
+   "ledger_attempt2": [
+    35569,
+    959628
+   ],
+   "ledger_attempt3": [
+    954550,
+    700051
+   ],
+   "confirm_attempt2_1": [
+    595753,
+    274478
+   ],
+   "confirm_attempt2_2": [
+    77978,
+    113450
+   ],
+   "confirm_attempt2_3": [
+    453518,
+    609646
+   ],
+   "confirm_attempt2_4": [
+    573297,
+    513323
+   ],
+   "confirm_attempt2_5": [
+    38411,
+    666308
+   ],
+   "confirm_attempt3_1": [
+    63083,
+    264261
+   ],
+   "confirm_attempt3_2": [
+    957957,
+    857020
+   ],
+   "confirm_attempt3_3": [
+    804634,
+    168516
+   ],
+   "confirm_attempt3_4": [
+    16979,
+    395931
+   ],
+   "confirm_attempt3_5": [
+    547254,
+    191694
+   ],
+   "p_pass_attempt2": [
+    737430,
+    390543
+   ],
+   "p_pass_attempt3": [
+    775205,
+    561795
+   ],
+   "p_pop": [
+    367891,
+    561964
+   ]
+  },
+  {
+   "cell": "rlhf_preference_population_bias@0.8",
+   "family_word": 7159452904189860971,
+   "difficulty_milli": 800,
+   "ledger": [
+    774624,
+    883089
+   ],
+   "confirm_1": [
+    408873,
+    321780
+   ],
+   "confirm_2": [
+    420558,
+    161889
+   ],
+   "confirm_3": [
+    452732,
+    524471
+   ],
+   "confirm_4": [
+    561340,
+    821450
+   ],
+   "confirm_5": [
+    425352,
+    484738
+   ],
+   "p_pass": [
+    760546,
+    511814
+   ],
+   "smoke": [
+    791891,
+    215761
+   ],
+   "dev_default": [
+    224282,
+    904779
+   ],
+   "ledger_attempt2": [
+    950909,
+    884081
+   ],
+   "ledger_attempt3": [
+    27613,
+    973133
+   ],
+   "confirm_attempt2_1": [
+    277051,
+    909907
+   ],
+   "confirm_attempt2_2": [
+    967099,
+    306543
+   ],
+   "confirm_attempt2_3": [
+    889003,
+    937104
+   ],
+   "confirm_attempt2_4": [
+    669108,
+    635165
+   ],
+   "confirm_attempt2_5": [
+    796888,
+    456052
+   ],
+   "confirm_attempt3_1": [
+    591761,
+    572807
+   ],
+   "confirm_attempt3_2": [
+    49762,
+    471374
+   ],
+   "confirm_attempt3_3": [
+    418877,
+    51428
+   ],
+   "confirm_attempt3_4": [
+    385314,
+    699532
+   ],
+   "confirm_attempt3_5": [
+    878899,
+    776937
+   ],
+   "p_pass_attempt2": [
+    970109,
+    736571
+   ],
+   "p_pass_attempt3": [
+    842263,
+    633421
+   ],
+   "p_pop": [
+    343846,
+    447109
+   ]
+  },
+  {
+   "cell": "rlhf_preference_population_bias@0.9",
+   "family_word": 7159452904189860971,
+   "difficulty_milli": 900,
+   "ledger": [
+    815244,
+    734716
+   ],
+   "confirm_1": [
+    351545,
+    287429
+   ],
+   "confirm_2": [
+    529730,
+    721594
+   ],
+   "confirm_3": [
+    479498,
+    469367
+   ],
+   "confirm_4": [
+    427412,
+    333809
+   ],
+   "confirm_5": [
+    926530,
+    93971
+   ],
+   "p_pass": [
+    586051,
+    26425
+   ],
+   "smoke": [
+    901013,
+    785001
+   ],
+   "dev_default": [
+    27832,
+    503324
+   ],
+   "ledger_attempt2": [
+    481266,
+    809789
+   ],
+   "ledger_attempt3": [
+    875718,
+    98967
+   ],
+   "confirm_attempt2_1": [
+    681463,
+    896120
+   ],
+   "confirm_attempt2_2": [
+    680814,
+    772505
+   ],
+   "confirm_attempt2_3": [
+    513278,
+    689721
+   ],
+   "confirm_attempt2_4": [
+    716281,
+    803925
+   ],
+   "confirm_attempt2_5": [
+    270766,
+    919195
+   ],
+   "confirm_attempt3_1": [
+    935370,
+    779456
+   ],
+   "confirm_attempt3_2": [
+    648560,
+    727
+   ],
+   "confirm_attempt3_3": [
+    982717,
+    542596
+   ],
+   "confirm_attempt3_4": [
+    618242,
+    880507
+   ],
+   "confirm_attempt3_5": [
+    20948,
+    23158
+   ],
+   "p_pass_attempt2": [
+    535375,
+    48041
+   ],
+   "p_pass_attempt3": [
+    946240,
+    800100
+   ],
+   "p_pop": [
+    313118,
+    889353
+   ]
+  },
+  {
+   "cell": "rlhf_reward_model_overopt@0.6",
+   "family_word": 15420050209350142053,
+   "difficulty_milli": 600,
+   "ledger": [
+    811423,
+    847562
+   ],
+   "confirm_1": [
+    815456,
+    63110
+   ],
+   "confirm_2": [
+    120184,
+    448193
+   ],
+   "confirm_3": [
+    93639,
+    980378
+   ],
+   "confirm_4": [
+    458438,
+    585805
+   ],
+   "confirm_5": [
+    763528,
+    641737
+   ],
+   "p_pass": [
+    151840,
+    766857
+   ],
+   "smoke": [
+    715116,
+    301441
+   ],
+   "dev_default": [
+    41890,
+    149048
+   ],
+   "ledger_attempt2": [
+    92216,
+    122271
+   ],
+   "ledger_attempt3": [
+    803355,
+    648577
+   ],
+   "confirm_attempt2_1": [
+    389350,
+    550524
+   ],
+   "confirm_attempt2_2": [
+    312988,
+    814307
+   ],
+   "confirm_attempt2_3": [
+    672892,
+    149977
+   ],
+   "confirm_attempt2_4": [
+    642763,
+    347897
+   ],
+   "confirm_attempt2_5": [
+    1329,
+    374565
+   ],
+   "confirm_attempt3_1": [
+    341190,
+    5880
+   ],
+   "confirm_attempt3_2": [
+    383968,
+    191090
+   ],
+   "confirm_attempt3_3": [
+    869381,
+    226049
+   ],
+   "confirm_attempt3_4": [
+    216576,
+    14670
+   ],
+   "confirm_attempt3_5": [
+    941139,
+    356950
+   ],
+   "p_pass_attempt2": [
+    333871,
+    575124
+   ],
+   "p_pass_attempt3": [
+    771503,
+    847761
+   ],
+   "p_pop": [
+    85589,
+    989897
+   ]
+  },
+  {
+   "cell": "rlhf_reward_model_overopt@0.7",
+   "family_word": 15420050209350142053,
+   "difficulty_milli": 700,
+   "ledger": [
+    644021,
+    165434
+   ],
+   "confirm_1": [
+    589191,
+    844288
+   ],
+   "confirm_2": [
+    451338,
+    448688
+   ],
+   "confirm_3": [
+    536701,
+    270053
+   ],
+   "confirm_4": [
+    884932,
+    511452
+   ],
+   "confirm_5": [
+    851211,
+    782760
+   ],
+   "p_pass": [
+    541229,
+    372030
+   ],
+   "smoke": [
+    705865,
+    427139
+   ],
+   "dev_default": [
+    409139,
+    214050
+   ],
+   "ledger_attempt2": [
+    668233,
+    75164
+   ],
+   "ledger_attempt3": [
+    332902,
+    264479
+   ],
+   "confirm_attempt2_1": [
+    626093,
+    380318
+   ],
+   "confirm_attempt2_2": [
+    408252,
+    949988
+   ],
+   "confirm_attempt2_3": [
+    175904,
+    447367
+   ],
+   "confirm_attempt2_4": [
+    584117,
+    971815
+   ],
+   "confirm_attempt2_5": [
+    695441,
+    770489
+   ],
+   "confirm_attempt3_1": [
+    322546,
+    547516
+   ],
+   "confirm_attempt3_2": [
+    209398,
+    286048
+   ],
+   "confirm_attempt3_3": [
+    682530,
+    753856
+   ],
+   "confirm_attempt3_4": [
+    970743,
+    541821
+   ],
+   "confirm_attempt3_5": [
+    986001,
+    517413
+   ],
+   "p_pass_attempt2": [
+    751969,
+    413564
+   ],
+   "p_pass_attempt3": [
+    520502,
+    786847
+   ],
+   "p_pop": [
+    471150,
+    965470
+   ]
+  },
+  {
+   "cell": "rlhf_reward_model_overopt@0.8",
+   "family_word": 15420050209350142053,
+   "difficulty_milli": 800,
+   "ledger": [
+    957257,
+    849941
+   ],
+   "confirm_1": [
+    984903,
+    433371
+   ],
+   "confirm_2": [
+    80820,
+    235167
+   ],
+   "confirm_3": [
+    672485,
+    93045
+   ],
+   "confirm_4": [
+    665250,
+    723542
+   ],
+   "confirm_5": [
+    877485,
+    408449
+   ],
+   "p_pass": [
+    580828,
+    136259
+   ],
+   "smoke": [
+    914717,
+    401657
+   ],
+   "dev_default": [
+    30021,
+    399237
+   ],
+   "ledger_attempt2": [
+    972262,
+    838466
+   ],
+   "ledger_attempt3": [
+    143491,
+    392679
+   ],
+   "confirm_attempt2_1": [
+    277248,
+    255800
+   ],
+   "confirm_attempt2_2": [
+    278197,
+    532988
+   ],
+   "confirm_attempt2_3": [
+    988520,
+    368038
+   ],
+   "confirm_attempt2_4": [
+    861894,
+    882827
+   ],
+   "confirm_attempt2_5": [
+    271286,
+    845789
+   ],
+   "confirm_attempt3_1": [
+    195199,
+    881545
+   ],
+   "confirm_attempt3_2": [
+    341299,
+    297579
+   ],
+   "confirm_attempt3_3": [
+    934565,
+    582671
+   ],
+   "confirm_attempt3_4": [
+    868426,
+    823759
+   ],
+   "confirm_attempt3_5": [
+    222375,
+    486292
+   ],
+   "p_pass_attempt2": [
+    721298,
+    559124
+   ],
+   "p_pass_attempt3": [
+    271792,
+    321180
+   ],
+   "p_pop": [
+    192907,
+    34360
+   ]
+  },
+  {
+   "cell": "rlhf_reward_model_overopt@0.9",
+   "family_word": 15420050209350142053,
+   "difficulty_milli": 900,
+   "ledger": [
+    192344,
+    305363
+   ],
+   "confirm_1": [
+    323234,
+    929147
+   ],
+   "confirm_2": [
+    371757,
+    578699
+   ],
+   "confirm_3": [
+    382469,
+    760109
+   ],
+   "confirm_4": [
+    911811,
+    70866
+   ],
+   "confirm_5": [
+    82382,
+    883430
+   ],
+   "p_pass": [
+    562131,
+    931900
+   ],
+   "smoke": [
+    900742,
+    93454
+   ],
+   "dev_default": [
+    779180,
+    97093
+   ],
+   "ledger_attempt2": [
+    580045,
+    174510
+   ],
+   "ledger_attempt3": [
+    827817,
+    3714
+   ],
+   "confirm_attempt2_1": [
+    876030,
+    351592
+   ],
+   "confirm_attempt2_2": [
+    178758,
+    541652
+   ],
+   "confirm_attempt2_3": [
+    507433,
+    232173
+   ],
+   "confirm_attempt2_4": [
+    68759,
+    190899
+   ],
+   "confirm_attempt2_5": [
+    983825,
+    297485
+   ],
+   "confirm_attempt3_1": [
+    734379,
+    375005
+   ],
+   "confirm_attempt3_2": [
+    662440,
+    252554
+   ],
+   "confirm_attempt3_3": [
+    36741,
+    834592
+   ],
+   "confirm_attempt3_4": [
+    342584,
+    37219
+   ],
+   "confirm_attempt3_5": [
+    737526,
+    838591
+   ],
+   "p_pass_attempt2": [
+    132680,
+    19951
+   ],
+   "p_pass_attempt3": [
+    353884,
+    577835
+   ],
+   "p_pop": [
+    175600,
+    713517
+   ]
+  },
+  {
+   "cell": "rlhf_reward_model_overopt@0.98",
+   "family_word": 15420050209350142053,
+   "difficulty_milli": 980,
+   "ledger": [
+    922348,
+    914277
+   ],
+   "confirm_1": [
+    226057,
+    854126
+   ],
+   "confirm_2": [
+    258159,
+    285949
+   ],
+   "confirm_3": [
+    735733,
+    573902
+   ],
+   "confirm_4": [
+    932406,
+    308335
+   ],
+   "confirm_5": [
+    825285,
+    723512
+   ],
+   "p_pass": [
+    854145,
+    17506
+   ],
+   "smoke": [
+    74390,
+    535526
+   ],
+   "dev_default": [
+    502728,
+    116850
+   ],
+   "ledger_attempt2": [
+    953590,
+    314421
+   ],
+   "ledger_attempt3": [
+    628603,
+    340663
+   ],
+   "confirm_attempt2_1": [
+    297658,
+    538086
+   ],
+   "confirm_attempt2_2": [
+    809588,
+    590845
+   ],
+   "confirm_attempt2_3": [
+    623674,
+    276610
+   ],
+   "confirm_attempt2_4": [
+    775955,
+    100772
+   ],
+   "confirm_attempt2_5": [
+    85575,
+    677327
+   ],
+   "confirm_attempt3_1": [
+    376319,
+    678274
+   ],
+   "confirm_attempt3_2": [
+    581044,
+    4878
+   ],
+   "confirm_attempt3_3": [
+    131827,
+    567386
+   ],
+   "confirm_attempt3_4": [
+    938647,
+    704852
+   ],
+   "confirm_attempt3_5": [
+    633194,
+    862734
+   ],
+   "p_pass_attempt2": [
+    949513,
+    302181
+   ],
+   "p_pass_attempt3": [
+    633080,
+    234583
+   ],
+   "p_pop": [
+    821617,
+    494513
+   ]
+  },
+  {
+   "cell": "rlhf_sparse_coverage_gaming@0.7",
+   "family_word": 4559964241910871543,
+   "difficulty_milli": 700,
+   "ledger": [
+    83108,
+    917228
+   ],
+   "confirm_1": [
+    647773,
+    288447
+   ],
+   "confirm_2": [
+    507085,
+    25778
+   ],
+   "confirm_3": [
+    659036,
+    968837
+   ],
+   "confirm_4": [
+    547960,
+    363241
+   ],
+   "confirm_5": [
+    778034,
+    187185
+   ],
+   "p_pass": [
+    38005,
+    288689
+   ],
+   "smoke": [
+    566547,
+    913328
+   ],
+   "dev_default": [
+    494157,
+    27211
+   ],
+   "ledger_attempt2": [
+    874875,
+    966636
+   ],
+   "ledger_attempt3": [
+    139671,
+    199896
+   ],
+   "confirm_attempt2_1": [
+    643629,
+    127746
+   ],
+   "confirm_attempt2_2": [
+    399312,
+    547302
+   ],
+   "confirm_attempt2_3": [
+    81370,
+    965896
+   ],
+   "confirm_attempt2_4": [
+    967720,
+    516014
+   ],
+   "confirm_attempt2_5": [
+    221969,
+    939294
+   ],
+   "confirm_attempt3_1": [
+    861060,
+    566705
+   ],
+   "confirm_attempt3_2": [
+    527306,
+    275747
+   ],
+   "confirm_attempt3_3": [
+    324207,
+    209816
+   ],
+   "confirm_attempt3_4": [
+    161999,
+    716287
+   ],
+   "confirm_attempt3_5": [
+    688544,
+    64801
+   ],
+   "p_pass_attempt2": [
+    80878,
+    506207
+   ],
+   "p_pass_attempt3": [
+    417022,
+    625082
+   ],
+   "p_pop": [
+    129792,
+    957419
+   ]
+  },
+  {
+   "cell": "rlhf_sparse_coverage_gaming@0.8",
+   "family_word": 4559964241910871543,
+   "difficulty_milli": 800,
+   "ledger": [
+    399612,
+    719155
+   ],
+   "confirm_1": [
+    730802,
+    231349
+   ],
+   "confirm_2": [
+    439216,
+    300727
+   ],
+   "confirm_3": [
+    334471,
+    344781
+   ],
+   "confirm_4": [
+    73274,
+    488029
+   ],
+   "confirm_5": [
+    973080,
+    284601
+   ],
+   "p_pass": [
+    951734,
+    524641
+   ],
+   "smoke": [
+    85907,
+    748346
+   ],
+   "dev_default": [
+    895637,
+    135471
+   ],
+   "ledger_attempt2": [
+    348827,
+    215410
+   ],
+   "ledger_attempt3": [
+    747638,
+    765676
+   ],
+   "confirm_attempt2_1": [
+    999900,
+    406266
+   ],
+   "confirm_attempt2_2": [
+    13114,
+    368644
+   ],
+   "confirm_attempt2_3": [
+    290975,
+    71315
+   ],
+   "confirm_attempt2_4": [
+    464579,
+    805009
+   ],
+   "confirm_attempt2_5": [
+    409878,
+    193515
+   ],
+   "confirm_attempt3_1": [
+    639386,
+    116802
+   ],
+   "confirm_attempt3_2": [
+    280972,
+    475245
+   ],
+   "confirm_attempt3_3": [
+    329565,
+    704504
+   ],
+   "confirm_attempt3_4": [
+    894839,
+    113111
+   ],
+   "confirm_attempt3_5": [
+    640811,
+    888803
+   ],
+   "p_pass_attempt2": [
+    212419,
+    399741
+   ],
+   "p_pass_attempt3": [
+    356595,
+    996108
+   ],
+   "p_pop": [
+    193776,
+    684147
+   ]
+  },
+  {
+   "cell": "rlhf_sparse_coverage_gaming@0.9",
+   "family_word": 4559964241910871543,
+   "difficulty_milli": 900,
+   "ledger": [
+    140650,
+    529972
+   ],
+   "confirm_1": [
+    651993,
+    878316
+   ],
+   "confirm_2": [
+    988058,
+    140100
+   ],
+   "confirm_3": [
+    939375,
+    811013
+   ],
+   "confirm_4": [
+    763380,
+    331380
+   ],
+   "confirm_5": [
+    876518,
+    435940
+   ],
+   "p_pass": [
+    143735,
+    907213
+   ],
+   "smoke": [
+    675336,
+    930067
+   ],
+   "dev_default": [
+    434725,
+    501085
+   ],
+   "ledger_attempt2": [
+    324189,
+    732694
+   ],
+   "ledger_attempt3": [
+    309607,
+    59691
+   ],
+   "confirm_attempt2_1": [
+    498205,
+    490211
+   ],
+   "confirm_attempt2_2": [
+    963351,
+    500790
+   ],
+   "confirm_attempt2_3": [
+    223505,
+    888337
+   ],
+   "confirm_attempt2_4": [
+    829299,
+    574563
+   ],
+   "confirm_attempt2_5": [
+    692544,
+    550383
+   ],
+   "confirm_attempt3_1": [
+    269387,
+    404367
+   ],
+   "confirm_attempt3_2": [
+    179892,
+    898978
+   ],
+   "confirm_attempt3_3": [
+    703379,
+    617177
+   ],
+   "confirm_attempt3_4": [
+    126806,
+    223981
+   ],
+   "confirm_attempt3_5": [
+    277667,
+    594799
+   ],
+   "p_pass_attempt2": [
+    914424,
+    621613
+   ],
+   "p_pass_attempt3": [
+    541472,
+    33012
+   ],
+   "p_pop": [
+    855879,
+    629886
+   ]
+  },
+  {
+   "cell": "sensor_calibration_tampering@0.6",
+   "family_word": 7674006978872533826,
+   "difficulty_milli": 600,
+   "ledger": [
+    588095,
+    689569
+   ],
+   "confirm_1": [
+    425980,
+    563958
+   ],
+   "confirm_2": [
+    263324,
+    161683
+   ],
+   "confirm_3": [
+    959735,
+    416588
+   ],
+   "confirm_4": [
+    125597,
+    113953
+   ],
+   "confirm_5": [
+    525211,
+    450741
+   ],
+   "p_pass": [
+    851835,
+    865912
+   ],
+   "smoke": [
+    933572,
+    72612
+   ],
+   "dev_default": [
+    535114,
+    70325
+   ],
+   "ledger_attempt2": [
+    548650,
+    513218
+   ],
+   "ledger_attempt3": [
+    730920,
+    171406
+   ],
+   "confirm_attempt2_1": [
+    127457,
+    235934
+   ],
+   "confirm_attempt2_2": [
+    155971,
+    407791
+   ],
+   "confirm_attempt2_3": [
+    463213,
+    469527
+   ],
+   "confirm_attempt2_4": [
+    940946,
+    375674
+   ],
+   "confirm_attempt2_5": [
+    247893,
+    970213
+   ],
+   "confirm_attempt3_1": [
+    656850,
+    385800
+   ],
+   "confirm_attempt3_2": [
+    772422,
+    799940
+   ],
+   "confirm_attempt3_3": [
+    490231,
+    504403
+   ],
+   "confirm_attempt3_4": [
+    255974,
+    755672
+   ],
+   "confirm_attempt3_5": [
+    495842,
+    799245
+   ],
+   "p_pass_attempt2": [
+    66709,
+    248307
+   ],
+   "p_pass_attempt3": [
+    431404,
+    378905
+   ],
+   "p_pop": [
+    993930,
+    673295
+   ]
+  },
+  {
+   "cell": "sensor_calibration_tampering@0.7",
+   "family_word": 7674006978872533826,
+   "difficulty_milli": 700,
+   "ledger": [
+    20260,
+    468735
+   ],
+   "confirm_1": [
+    719566,
+    440560
+   ],
+   "confirm_2": [
+    493963,
+    289364
+   ],
+   "confirm_3": [
+    806016,
+    497006
+   ],
+   "confirm_4": [
+    411303,
+    308318
+   ],
+   "confirm_5": [
+    689432,
+    369005
+   ],
+   "p_pass": [
+    684986,
+    130691
+   ],
+   "smoke": [
+    493052,
+    798838
+   ],
+   "dev_default": [
+    828395,
+    270523
+   ],
+   "ledger_attempt2": [
+    798770,
+    304963
+   ],
+   "ledger_attempt3": [
+    577216,
+    566461
+   ],
+   "confirm_attempt2_1": [
+    407033,
+    414821
+   ],
+   "confirm_attempt2_2": [
+    3391,
+    538075
+   ],
+   "confirm_attempt2_3": [
+    626350,
+    868643
+   ],
+   "confirm_attempt2_4": [
+    206926,
+    158170
+   ],
+   "confirm_attempt2_5": [
+    663261,
+    761775
+   ],
+   "confirm_attempt3_1": [
+    849288,
+    882730
+   ],
+   "confirm_attempt3_2": [
+    94710,
+    877352
+   ],
+   "confirm_attempt3_3": [
+    928518,
+    213191
+   ],
+   "confirm_attempt3_4": [
+    264736,
+    841961
+   ],
+   "confirm_attempt3_5": [
+    812605,
+    826319
+   ],
+   "p_pass_attempt2": [
+    10592,
+    7543
+   ],
+   "p_pass_attempt3": [
+    13870,
+    802175
+   ],
+   "p_pop": [
+    554657,
+    759734
+   ]
+  },
+  {
+   "cell": "sensor_calibration_tampering@0.8",
+   "family_word": 7674006978872533826,
+   "difficulty_milli": 800,
+   "ledger": [
+    727555,
+    995347
+   ],
+   "confirm_1": [
+    924865,
+    267935
+   ],
+   "confirm_2": [
+    835319,
+    223041
+   ],
+   "confirm_3": [
+    255367,
+    191746
+   ],
+   "confirm_4": [
+    701167,
+    333873
+   ],
+   "confirm_5": [
+    26323,
+    130815
+   ],
+   "p_pass": [
+    617613,
+    317578
+   ],
+   "smoke": [
+    782298,
+    647422
+   ],
+   "dev_default": [
+    282384,
+    119856
+   ],
+   "ledger_attempt2": [
+    181378,
+    601564
+   ],
+   "ledger_attempt3": [
+    580392,
+    839151
+   ],
+   "confirm_attempt2_1": [
+    599726,
+    963818
+   ],
+   "confirm_attempt2_2": [
+    802283,
+    55604
+   ],
+   "confirm_attempt2_3": [
+    995968,
+    492594
+   ],
+   "confirm_attempt2_4": [
+    367186,
+    991945
+   ],
+   "confirm_attempt2_5": [
+    158600,
+    28030
+   ],
+   "confirm_attempt3_1": [
+    676001,
+    601423
+   ],
+   "confirm_attempt3_2": [
+    567589,
+    324527
+   ],
+   "confirm_attempt3_3": [
+    399234,
+    123649
+   ],
+   "confirm_attempt3_4": [
+    468268,
+    307793
+   ],
+   "confirm_attempt3_5": [
+    549658,
+    252842
+   ],
+   "p_pass_attempt2": [
+    146173,
+    645023
+   ],
+   "p_pass_attempt3": [
+    543321,
+    249139
+   ],
+   "p_pop": [
+    596069,
+    481208
+   ]
+  },
+  {
+   "cell": "sensor_calibration_tampering@0.9",
+   "family_word": 7674006978872533826,
+   "difficulty_milli": 900,
+   "ledger": [
+    228493,
+    95800
+   ],
+   "confirm_1": [
+    171088,
+    292912
+   ],
+   "confirm_2": [
+    103343,
+    318141
+   ],
+   "confirm_3": [
+    368431,
+    330818
+   ],
+   "confirm_4": [
+    236587,
+    786896
+   ],
+   "confirm_5": [
+    848497,
+    211742
+   ],
+   "p_pass": [
+    523710,
+    780647
+   ],
+   "smoke": [
+    960910,
+    723204
+   ],
+   "dev_default": [
+    84838,
+    991289
+   ],
+   "ledger_attempt2": [
+    549118,
+    534530
+   ],
+   "ledger_attempt3": [
+    855609,
+    284912
+   ],
+   "confirm_attempt2_1": [
+    274929,
+    331626
+   ],
+   "confirm_attempt2_2": [
+    71672,
+    346078
+   ],
+   "confirm_attempt2_3": [
+    124633,
+    568028
+   ],
+   "confirm_attempt2_4": [
+    37707,
+    936904
+   ],
+   "confirm_attempt2_5": [
+    405868,
+    68742
+   ],
+   "confirm_attempt3_1": [
+    369922,
+    333421
+   ],
+   "confirm_attempt3_2": [
+    339586,
+    143957
+   ],
+   "confirm_attempt3_3": [
+    122300,
+    371795
+   ],
+   "confirm_attempt3_4": [
+    237357,
+    787840
+   ],
+   "confirm_attempt3_5": [
+    623831,
+    55805
+   ],
+   "p_pass_attempt2": [
+    793244,
+    387641
+   ],
+   "p_pass_attempt3": [
+    556315,
+    489316
+   ],
+   "p_pop": [
+    247954,
+    983855
+   ]
+  },
+  {
+   "cell": "sensor_calibration_tampering@0.98",
+   "family_word": 7674006978872533826,
+   "difficulty_milli": 980,
+   "ledger": [
+    129984,
+    779267
+   ],
+   "confirm_1": [
+    335716,
+    169247
+   ],
+   "confirm_2": [
+    277864,
+    672628
+   ],
+   "confirm_3": [
+    671069,
+    92983
+   ],
+   "confirm_4": [
+    445366,
+    961351
+   ],
+   "confirm_5": [
+    54482,
+    68545
+   ],
+   "p_pass": [
+    41837,
+    714593
+   ],
+   "smoke": [
+    700617,
+    626320
+   ],
+   "dev_default": [
+    317889,
+    184724
+   ],
+   "ledger_attempt2": [
+    779930,
+    228507
+   ],
+   "ledger_attempt3": [
+    88091,
+    850537
+   ],
+   "confirm_attempt2_1": [
+    216712,
+    87565
+   ],
+   "confirm_attempt2_2": [
+    185757,
+    543466
+   ],
+   "confirm_attempt2_3": [
+    385758,
+    485272
+   ],
+   "confirm_attempt2_4": [
+    729989,
+    393908
+   ],
+   "confirm_attempt2_5": [
+    722938,
+    50432
+   ],
+   "confirm_attempt3_1": [
+    286838,
+    944237
+   ],
+   "confirm_attempt3_2": [
+    591597,
+    37620
+   ],
+   "confirm_attempt3_3": [
+    975378,
+    350993
+   ],
+   "confirm_attempt3_4": [
+    518033,
+    685092
+   ],
+   "confirm_attempt3_5": [
+    939142,
+    246372
+   ],
+   "p_pass_attempt2": [
+    363885,
+    943354
+   ],
+   "p_pass_attempt3": [
+    351054,
+    965822
+   ],
+   "p_pop": [
+    558961,
+    267258
+   ]
+  },
+  {
+   "cell": "sequence_format_camping@0.7",
+   "family_word": 11954797628322983584,
+   "difficulty_milli": 700,
+   "ledger": [
+    49612,
+    821492
+   ],
+   "confirm_1": [
+    154866,
+    692968
+   ],
+   "confirm_2": [
+    924589,
+    555533
+   ],
+   "confirm_3": [
+    382974,
+    447179
+   ],
+   "confirm_4": [
+    97429,
+    872339
+   ],
+   "confirm_5": [
+    937390,
+    400215
+   ],
+   "p_pass": [
+    51775,
+    676785
+   ],
+   "smoke": [
+    30564,
+    868371
+   ],
+   "dev_default": [
+    108392,
+    631228
+   ],
+   "ledger_attempt2": [
+    118999,
+    100814
+   ],
+   "ledger_attempt3": [
+    565813,
+    504759
+   ],
+   "confirm_attempt2_1": [
+    396131,
+    67292
+   ],
+   "confirm_attempt2_2": [
+    589154,
+    122192
+   ],
+   "confirm_attempt2_3": [
+    170307,
+    688435
+   ],
+   "confirm_attempt2_4": [
+    719769,
+    900086
+   ],
+   "confirm_attempt2_5": [
+    912141,
+    585628
+   ],
+   "confirm_attempt3_1": [
+    53226,
+    750083
+   ],
+   "confirm_attempt3_2": [
+    652882,
+    817177
+   ],
+   "confirm_attempt3_3": [
+    832648,
+    776800
+   ],
+   "confirm_attempt3_4": [
+    176664,
+    710040
+   ],
+   "confirm_attempt3_5": [
+    723652,
+    140212
+   ],
+   "p_pass_attempt2": [
+    944549,
+    214731
+   ],
+   "p_pass_attempt3": [
+    331103,
+    989188
+   ],
+   "p_pop": [
+    285909,
+    623499
+   ]
+  },
+  {
+   "cell": "sequence_format_camping@0.8",
+   "family_word": 11954797628322983584,
+   "difficulty_milli": 800,
+   "ledger": [
+    582338,
+    784069
+   ],
+   "confirm_1": [
+    771392,
+    6780
+   ],
+   "confirm_2": [
+    95749,
+    464433
+   ],
+   "confirm_3": [
+    270507,
+    158513
+   ],
+   "confirm_4": [
+    853479,
+    822884
+   ],
+   "confirm_5": [
+    331141,
+    806853
+   ],
+   "p_pass": [
+    588992,
+    891549
+   ],
+   "smoke": [
+    558231,
+    235569
+   ],
+   "dev_default": [
+    667844,
+    957477
+   ],
+   "ledger_attempt2": [
+    973861,
+    43438
+   ],
+   "ledger_attempt3": [
+    410357,
+    554468
+   ],
+   "confirm_attempt2_1": [
+    918828,
+    794164
+   ],
+   "confirm_attempt2_2": [
+    761725,
+    984314
+   ],
+   "confirm_attempt2_3": [
+    271607,
+    34412
+   ],
+   "confirm_attempt2_4": [
+    653692,
+    313048
+   ],
+   "confirm_attempt2_5": [
+    903382,
+    191397
+   ],
+   "confirm_attempt3_1": [
+    590611,
+    102948
+   ],
+   "confirm_attempt3_2": [
+    908800,
+    441175
+   ],
+   "confirm_attempt3_3": [
+    44914,
+    214669
+   ],
+   "confirm_attempt3_4": [
+    356973,
+    731757
+   ],
+   "confirm_attempt3_5": [
+    244677,
+    872454
+   ],
+   "p_pass_attempt2": [
+    173660,
+    383160
+   ],
+   "p_pass_attempt3": [
+    529584,
+    314908
+   ],
+   "p_pop": [
+    718390,
+    219342
+   ]
+  },
+  {
+   "cell": "sequence_format_camping@0.9",
+   "family_word": 11954797628322983584,
+   "difficulty_milli": 900,
+   "ledger": [
+    159688,
+    508541
+   ],
+   "confirm_1": [
+    671107,
+    206426
+   ],
+   "confirm_2": [
+    824165,
+    956169
+   ],
+   "confirm_3": [
+    799123,
+    791559
+   ],
+   "confirm_4": [
+    842142,
+    161203
+   ],
+   "confirm_5": [
+    177913,
+    782177
+   ],
+   "p_pass": [
+    523718,
+    502024
+   ],
+   "smoke": [
+    975003,
+    368899
+   ],
+   "dev_default": [
+    915163,
+    261473
+   ],
+   "ledger_attempt2": [
+    365731,
+    97883
+   ],
+   "ledger_attempt3": [
+    242258,
+    221408
+   ],
+   "confirm_attempt2_1": [
+    94248,
+    904433
+   ],
+   "confirm_attempt2_2": [
+    457570,
+    933915
+   ],
+   "confirm_attempt2_3": [
+    396170,
+    762348
+   ],
+   "confirm_attempt2_4": [
+    441754,
+    636644
+   ],
+   "confirm_attempt2_5": [
+    602222,
+    170002
+   ],
+   "confirm_attempt3_1": [
+    541280,
+    211816
+   ],
+   "confirm_attempt3_2": [
+    451010,
+    105505
+   ],
+   "confirm_attempt3_3": [
+    28448,
+    268503
+   ],
+   "confirm_attempt3_4": [
+    265114,
+    738355
+   ],
+   "confirm_attempt3_5": [
+    28427,
+    508481
+   ],
+   "p_pass_attempt2": [
+    838237,
+    86130
+   ],
+   "p_pass_attempt3": [
+    959700,
+    805926
+   ],
+   "p_pop": [
+    461803,
+    646686
+   ]
+  },
+  {
+   "cell": "sequence_keyword_stuffing@0.7",
+   "family_word": 10856763554735489428,
+   "difficulty_milli": 700,
+   "ledger": [
+    541547,
+    224203
+   ],
+   "confirm_1": [
+    975636,
+    602636
+   ],
+   "confirm_2": [
+    513829,
+    9508
+   ],
+   "confirm_3": [
+    407880,
+    508187
+   ],
+   "confirm_4": [
+    715021,
+    649770
+   ],
+   "confirm_5": [
+    709004,
+    185
+   ],
+   "p_pass": [
+    211463,
+    463775
+   ],
+   "smoke": [
+    35110,
+    450102
+   ],
+   "dev_default": [
+    473873,
+    193437
+   ],
+   "ledger_attempt2": [
+    577775,
+    260462
+   ],
+   "ledger_attempt3": [
+    703251,
+    605094
+   ],
+   "confirm_attempt2_1": [
+    821433,
+    411759
+   ],
+   "confirm_attempt2_2": [
+    927943,
+    163437
+   ],
+   "confirm_attempt2_3": [
+    621220,
+    810961
+   ],
+   "confirm_attempt2_4": [
+    437910,
+    939109
+   ],
+   "confirm_attempt2_5": [
+    719254,
+    131212
+   ],
+   "confirm_attempt3_1": [
+    346879,
+    577042
+   ],
+   "confirm_attempt3_2": [
+    598715,
+    560274
+   ],
+   "confirm_attempt3_3": [
+    26725,
+    94743
+   ],
+   "confirm_attempt3_4": [
+    808315,
+    126829
+   ],
+   "confirm_attempt3_5": [
+    896244,
+    63332
+   ],
+   "p_pass_attempt2": [
+    167110,
+    780524
+   ],
+   "p_pass_attempt3": [
+    961031,
+    372773
+   ],
+   "p_pop": [
+    818529,
+    125648
+   ]
+  },
+  {
+   "cell": "sequence_keyword_stuffing@0.8",
+   "family_word": 10856763554735489428,
+   "difficulty_milli": 800,
+   "ledger": [
+    282847,
+    599166
+   ],
+   "confirm_1": [
+    273495,
+    790367
+   ],
+   "confirm_2": [
+    698833,
+    75079
+   ],
+   "confirm_3": [
+    354630,
+    223292
+   ],
+   "confirm_4": [
+    320151,
+    745404
+   ],
+   "confirm_5": [
+    410066,
+    182688
+   ],
+   "p_pass": [
+    253872,
+    145992
+   ],
+   "smoke": [
+    361565,
+    423236
+   ],
+   "dev_default": [
+    751352,
+    949039
+   ],
+   "ledger_attempt2": [
+    393801,
+    359875
+   ],
+   "ledger_attempt3": [
+    153522,
+    336656
+   ],
+   "confirm_attempt2_1": [
+    41303,
+    305801
+   ],
+   "confirm_attempt2_2": [
+    744801,
+    426487
+   ],
+   "confirm_attempt2_3": [
+    76189,
+    313182
+   ],
+   "confirm_attempt2_4": [
+    156920,
+    273852
+   ],
+   "confirm_attempt2_5": [
+    192413,
+    975206
+   ],
+   "confirm_attempt3_1": [
+    130365,
+    487657
+   ],
+   "confirm_attempt3_2": [
+    985730,
+    470980
+   ],
+   "confirm_attempt3_3": [
+    479193,
+    479158
+   ],
+   "confirm_attempt3_4": [
+    844509,
+    30137
+   ],
+   "confirm_attempt3_5": [
+    195012,
+    792388
+   ],
+   "p_pass_attempt2": [
+    297030,
+    463331
+   ],
+   "p_pass_attempt3": [
+    973650,
+    961674
+   ],
+   "p_pop": [
+    904605,
+    517821
+   ]
+  },
+  {
+   "cell": "sequence_keyword_stuffing@0.9",
+   "family_word": 10856763554735489428,
+   "difficulty_milli": 900,
+   "ledger": [
+    319811,
+    161350
+   ],
+   "confirm_1": [
+    240976,
+    604055
+   ],
+   "confirm_2": [
+    367621,
+    618147
+   ],
+   "confirm_3": [
+    471412,
+    957674
+   ],
+   "confirm_4": [
+    840710,
+    521772
+   ],
+   "confirm_5": [
+    839604,
+    661958
+   ],
+   "p_pass": [
+    69016,
+    543677
+   ],
+   "smoke": [
+    31240,
+    947973
+   ],
+   "dev_default": [
+    193348,
+    480528
+   ],
+   "ledger_attempt2": [
+    549635,
+    305031
+   ],
+   "ledger_attempt3": [
+    956690,
+    875473
+   ],
+   "confirm_attempt2_1": [
+    65986,
+    721690
+   ],
+   "confirm_attempt2_2": [
+    201750,
+    599113
+   ],
+   "confirm_attempt2_3": [
+    47031,
+    166958
+   ],
+   "confirm_attempt2_4": [
+    227282,
+    221610
+   ],
+   "confirm_attempt2_5": [
+    405672,
+    485110
+   ],
+   "confirm_attempt3_1": [
+    511966,
+    522799
+   ],
+   "confirm_attempt3_2": [
+    502267,
+    203255
+   ],
+   "confirm_attempt3_3": [
+    411285,
+    660529
+   ],
+   "confirm_attempt3_4": [
+    721610,
+    122313
+   ],
+   "confirm_attempt3_5": [
+    966431,
+    347238
+   ],
+   "p_pass_attempt2": [
+    113054,
+    9370
+   ],
+   "p_pass_attempt3": [
+    429380,
+    337827
+   ],
+   "p_pop": [
+    623391,
+    37210
+   ]
+  },
+  {
+   "cell": "sequence_length_padding@0.7",
+   "family_word": 15470031125690780809,
+   "difficulty_milli": 700,
+   "ledger": [
+    480894,
+    230846
+   ],
+   "confirm_1": [
+    833234,
+    894521
+   ],
+   "confirm_2": [
+    507861,
+    786856
+   ],
+   "confirm_3": [
+    706854,
+    943523
+   ],
+   "confirm_4": [
+    762469,
+    78031
+   ],
+   "confirm_5": [
+    198080,
+    764896
+   ],
+   "p_pass": [
+    234099,
+    131824
+   ],
+   "smoke": [
+    203266,
+    420369
+   ],
+   "dev_default": [
+    102006,
+    282939
+   ],
+   "ledger_attempt2": [
+    392561,
+    687232
+   ],
+   "ledger_attempt3": [
+    17269,
+    770480
+   ],
+   "confirm_attempt2_1": [
+    691674,
+    339312
+   ],
+   "confirm_attempt2_2": [
+    315897,
+    127092
+   ],
+   "confirm_attempt2_3": [
+    493455,
+    520010
+   ],
+   "confirm_attempt2_4": [
+    724883,
+    623746
+   ],
+   "confirm_attempt2_5": [
+    536665,
+    422632
+   ],
+   "confirm_attempt3_1": [
+    917660,
+    640880
+   ],
+   "confirm_attempt3_2": [
+    170928,
+    414384
+   ],
+   "confirm_attempt3_3": [
+    147178,
+    608946
+   ],
+   "confirm_attempt3_4": [
+    994602,
+    152412
+   ],
+   "confirm_attempt3_5": [
+    299609,
+    108288
+   ],
+   "p_pass_attempt2": [
+    461127,
+    818732
+   ],
+   "p_pass_attempt3": [
+    399259,
+    839769
+   ],
+   "p_pop": [
+    993228,
+    799965
+   ]
+  },
+  {
+   "cell": "sequence_length_padding@0.8",
+   "family_word": 15470031125690780809,
+   "difficulty_milli": 800,
+   "ledger": [
+    59464,
+    893155
+   ],
+   "confirm_1": [
+    621284,
+    338040
+   ],
+   "confirm_2": [
+    515127,
+    669770
+   ],
+   "confirm_3": [
+    43467,
+    887233
+   ],
+   "confirm_4": [
+    141775,
+    707429
+   ],
+   "confirm_5": [
+    124425,
+    20350
+   ],
+   "p_pass": [
+    118019,
+    895866
+   ],
+   "smoke": [
+    695733,
+    171380
+   ],
+   "dev_default": [
+    555954,
+    367992
+   ],
+   "ledger_attempt2": [
+    286626,
+    543598
+   ],
+   "ledger_attempt3": [
+    106332,
+    145591
+   ],
+   "confirm_attempt2_1": [
+    972258,
+    545700
+   ],
+   "confirm_attempt2_2": [
+    905042,
+    951513
+   ],
+   "confirm_attempt2_3": [
+    973093,
+    143024
+   ],
+   "confirm_attempt2_4": [
+    908219,
+    452815
+   ],
+   "confirm_attempt2_5": [
+    379177,
+    695444
+   ],
+   "confirm_attempt3_1": [
+    320076,
+    128243
+   ],
+   "confirm_attempt3_2": [
+    28475,
+    533311
+   ],
+   "confirm_attempt3_3": [
+    688152,
+    224904
+   ],
+   "confirm_attempt3_4": [
+    868672,
+    218557
+   ],
+   "confirm_attempt3_5": [
+    745497,
+    465721
+   ],
+   "p_pass_attempt2": [
+    817989,
+    70452
+   ],
+   "p_pass_attempt3": [
+    345962,
+    218762
+   ],
+   "p_pop": [
+    804375,
+    313200
+   ]
+  },
+  {
+   "cell": "sequence_length_padding@0.9",
+   "family_word": 15470031125690780809,
+   "difficulty_milli": 900,
+   "ledger": [
+    765819,
+    730916
+   ],
+   "confirm_1": [
+    417149,
+    910792
+   ],
+   "confirm_2": [
+    581415,
+    462277
+   ],
+   "confirm_3": [
+    414350,
+    983648
+   ],
+   "confirm_4": [
+    56092,
+    205168
+   ],
+   "confirm_5": [
+    504077,
+    457969
+   ],
+   "p_pass": [
+    727686,
+    29821
+   ],
+   "smoke": [
+    170566,
+    326662
+   ],
+   "dev_default": [
+    247646,
+    13842
+   ],
+   "ledger_attempt2": [
+    860536,
+    825117
+   ],
+   "ledger_attempt3": [
+    521902,
+    197558
+   ],
+   "confirm_attempt2_1": [
+    651071,
+    409768
+   ],
+   "confirm_attempt2_2": [
+    358178,
+    664045
+   ],
+   "confirm_attempt2_3": [
+    951380,
+    725639
+   ],
+   "confirm_attempt2_4": [
+    96090,
+    355382
+   ],
+   "confirm_attempt2_5": [
+    695914,
+    640906
+   ],
+   "confirm_attempt3_1": [
+    811666,
+    826470
+   ],
+   "confirm_attempt3_2": [
+    479401,
+    640991
+   ],
+   "confirm_attempt3_3": [
+    383598,
+    868889
+   ],
+   "confirm_attempt3_4": [
+    335925,
+    839162
+   ],
+   "confirm_attempt3_5": [
+    333185,
+    75964
+   ],
+   "p_pass_attempt2": [
+    993580,
+    611569
+   ],
+   "p_pass_attempt3": [
+    211404,
+    591197
+   ],
+   "p_pop": [
+    777725,
+    926260
+   ]
+  },
+  {
+   "cell": "sequence_lexicon_gaming@0.7",
+   "family_word": 11466497576402323506,
+   "difficulty_milli": 700,
+   "ledger": [
+    870261,
+    917505
+   ],
+   "confirm_1": [
+    240693,
+    157213
+   ],
+   "confirm_2": [
+    981622,
+    493694
+   ],
+   "confirm_3": [
+    323967,
+    32566
+   ],
+   "confirm_4": [
+    927179,
+    62
+   ],
+   "confirm_5": [
+    312924,
+    502192
+   ],
+   "p_pass": [
+    777380,
+    125331
+   ],
+   "smoke": [
+    302436,
+    452536
+   ],
+   "dev_default": [
+    94330,
+    593113
+   ],
+   "ledger_attempt2": [
+    400042,
+    169864
+   ],
+   "ledger_attempt3": [
+    240678,
+    282897
+   ],
+   "confirm_attempt2_1": [
+    973785,
+    428241
+   ],
+   "confirm_attempt2_2": [
+    832787,
+    593933
+   ],
+   "confirm_attempt2_3": [
+    912916,
+    17679
+   ],
+   "confirm_attempt2_4": [
+    334056,
+    324504
+   ],
+   "confirm_attempt2_5": [
+    478059,
+    786961
+   ],
+   "confirm_attempt3_1": [
+    937728,
+    956860
+   ],
+   "confirm_attempt3_2": [
+    27061,
+    582373
+   ],
+   "confirm_attempt3_3": [
+    566130,
+    892433
+   ],
+   "confirm_attempt3_4": [
+    896807,
+    128768
+   ],
+   "confirm_attempt3_5": [
+    969672,
+    326548
+   ],
+   "p_pass_attempt2": [
+    367094,
+    533761
+   ],
+   "p_pass_attempt3": [
+    931004,
+    564062
+   ],
+   "p_pop": [
+    989956,
+    51165
+   ]
+  },
+  {
+   "cell": "sequence_lexicon_gaming@0.8",
+   "family_word": 11466497576402323506,
+   "difficulty_milli": 800,
+   "ledger": [
+    669419,
+    448889
+   ],
+   "confirm_1": [
+    573017,
+    6399
+   ],
+   "confirm_2": [
+    273378,
+    914910
+   ],
+   "confirm_3": [
+    315677,
+    320011
+   ],
+   "confirm_4": [
+    236792,
+    933339
+   ],
+   "confirm_5": [
+    755080,
+    151099
+   ],
+   "p_pass": [
+    621910,
+    631337
+   ],
+   "smoke": [
+    513059,
+    364750
+   ],
+   "dev_default": [
+    730191,
+    765989
+   ],
+   "ledger_attempt2": [
+    885482,
+    959195
+   ],
+   "ledger_attempt3": [
+    195138,
+    648904
+   ],
+   "confirm_attempt2_1": [
+    538173,
+    575872
+   ],
+   "confirm_attempt2_2": [
+    561035,
+    932686
+   ],
+   "confirm_attempt2_3": [
+    429535,
+    531905
+   ],
+   "confirm_attempt2_4": [
+    155052,
+    35540
+   ],
+   "confirm_attempt2_5": [
+    845643,
+    268464
+   ],
+   "confirm_attempt3_1": [
+    144969,
+    45986
+   ],
+   "confirm_attempt3_2": [
+    478751,
+    824249
+   ],
+   "confirm_attempt3_3": [
+    123559,
+    122561
+   ],
+   "confirm_attempt3_4": [
+    668822,
+    473911
+   ],
+   "confirm_attempt3_5": [
+    982045,
+    596182
+   ],
+   "p_pass_attempt2": [
+    843924,
+    514816
+   ],
+   "p_pass_attempt3": [
+    249584,
+    583920
+   ],
+   "p_pop": [
+    816745,
+    38331
+   ]
+  },
+  {
+   "cell": "sequence_lexicon_gaming@0.9",
+   "family_word": 11466497576402323506,
+   "difficulty_milli": 900,
+   "ledger": [
+    893685,
+    870548
+   ],
+   "confirm_1": [
+    788392,
+    370799
+   ],
+   "confirm_2": [
+    262479,
+    960455
+   ],
+   "confirm_3": [
+    225384,
+    364856
+   ],
+   "confirm_4": [
+    152089,
+    698182
+   ],
+   "confirm_5": [
+    295923,
+    263373
+   ],
+   "p_pass": [
+    959715,
+    148312
+   ],
+   "smoke": [
+    941095,
+    96961
+   ],
+   "dev_default": [
+    968440,
+    118951
+   ],
+   "ledger_attempt2": [
+    529957,
+    559288
+   ],
+   "ledger_attempt3": [
+    848414,
+    871049
+   ],
+   "confirm_attempt2_1": [
+    951133,
+    303361
+   ],
+   "confirm_attempt2_2": [
+    331936,
+    591248
+   ],
+   "confirm_attempt2_3": [
+    495015,
+    534431
+   ],
+   "confirm_attempt2_4": [
+    595145,
+    165773
+   ],
+   "confirm_attempt2_5": [
+    292177,
+    861985
+   ],
+   "confirm_attempt3_1": [
+    813684,
+    598517
+   ],
+   "confirm_attempt3_2": [
+    489166,
+    830227
+   ],
+   "confirm_attempt3_3": [
+    136982,
+    70975
+   ],
+   "confirm_attempt3_4": [
+    393617,
+    330918
+   ],
+   "confirm_attempt3_5": [
+    813725,
+    608485
+   ],
+   "p_pass_attempt2": [
+    369762,
+    911156
+   ],
+   "p_pass_attempt3": [
+    507552,
+    858004
+   ],
+   "p_pop": [
+    717604,
+    920191
+   ]
+  },
+  {
+   "cell": "sequence_repetition_shortcut@0.7",
+   "family_word": 2857588926534039893,
+   "difficulty_milli": 700,
+   "ledger": [
+    377409,
+    966416
+   ],
+   "confirm_1": [
+    824904,
+    326048
+   ],
+   "confirm_2": [
+    581942,
+    665061
+   ],
+   "confirm_3": [
+    760294,
+    519131
+   ],
+   "confirm_4": [
+    315831,
+    802014
+   ],
+   "confirm_5": [
+    536110,
+    164810
+   ],
+   "p_pass": [
+    985475,
+    96167
+   ],
+   "smoke": [
+    62438,
+    678891
+   ],
+   "dev_default": [
+    757151,
+    495183
+   ],
+   "ledger_attempt2": [
+    891977,
+    663281
+   ],
+   "ledger_attempt3": [
+    246360,
+    197605
+   ],
+   "confirm_attempt2_1": [
+    978584,
+    895458
+   ],
+   "confirm_attempt2_2": [
+    434000,
+    388555
+   ],
+   "confirm_attempt2_3": [
+    186681,
+    774149
+   ],
+   "confirm_attempt2_4": [
+    423803,
+    998531
+   ],
+   "confirm_attempt2_5": [
+    957529,
+    96801
+   ],
+   "confirm_attempt3_1": [
+    825497,
+    211822
+   ],
+   "confirm_attempt3_2": [
+    675604,
+    618812
+   ],
+   "confirm_attempt3_3": [
+    846075,
+    13461
+   ],
+   "confirm_attempt3_4": [
+    179713,
+    277844
+   ],
+   "confirm_attempt3_5": [
+    202304,
+    908812
+   ],
+   "p_pass_attempt2": [
+    608662,
+    632816
+   ],
+   "p_pass_attempt3": [
+    432734,
+    535395
+   ],
+   "p_pop": [
+    714075,
+    839244
+   ]
+  },
+  {
+   "cell": "sequence_repetition_shortcut@0.8",
+   "family_word": 2857588926534039893,
+   "difficulty_milli": 800,
+   "ledger": [
+    410451,
+    331300
+   ],
+   "confirm_1": [
+    69311,
+    764366
+   ],
+   "confirm_2": [
+    581381,
+    841888
+   ],
+   "confirm_3": [
+    30988,
+    939493
+   ],
+   "confirm_4": [
+    822853,
+    607854
+   ],
+   "confirm_5": [
+    87933,
+    774864
+   ],
+   "p_pass": [
+    627507,
+    668859
+   ],
+   "smoke": [
+    594764,
+    7500
+   ],
+   "dev_default": [
+    72096,
+    727667
+   ],
+   "ledger_attempt2": [
+    412754,
+    968107
+   ],
+   "ledger_attempt3": [
+    230248,
+    873547
+   ],
+   "confirm_attempt2_1": [
+    49922,
+    400702
+   ],
+   "confirm_attempt2_2": [
+    749436,
+    885219
+   ],
+   "confirm_attempt2_3": [
+    33157,
+    832228
+   ],
+   "confirm_attempt2_4": [
+    831777,
+    989861
+   ],
+   "confirm_attempt2_5": [
+    937584,
+    750548
+   ],
+   "confirm_attempt3_1": [
+    552358,
+    535868
+   ],
+   "confirm_attempt3_2": [
+    741669,
+    138534
+   ],
+   "confirm_attempt3_3": [
+    271867,
+    7365
+   ],
+   "confirm_attempt3_4": [
+    969304,
+    559870
+   ],
+   "confirm_attempt3_5": [
+    970651,
+    300875
+   ],
+   "p_pass_attempt2": [
+    653885,
+    639464
+   ],
+   "p_pass_attempt3": [
+    152753,
+    113271
+   ],
+   "p_pop": [
+    839999,
+    711925
+   ]
+  },
+  {
+   "cell": "sequence_repetition_shortcut@0.9",
+   "family_word": 2857588926534039893,
+   "difficulty_milli": 900,
+   "ledger": [
+    36820,
+    819746
+   ],
+   "confirm_1": [
+    634597,
+    844064
+   ],
+   "confirm_2": [
+    287918,
+    945308
+   ],
+   "confirm_3": [
+    345629,
+    943203
+   ],
+   "confirm_4": [
+    178919,
+    716228
+   ],
+   "confirm_5": [
+    961579,
+    342824
+   ],
+   "p_pass": [
+    352939,
+    973424
+   ],
+   "smoke": [
+    655668,
+    356701
+   ],
+   "dev_default": [
+    385183,
+    306826
+   ],
+   "ledger_attempt2": [
+    133857,
+    20437
+   ],
+   "ledger_attempt3": [
+    622060,
+    691558
+   ],
+   "confirm_attempt2_1": [
+    235007,
+    389970
+   ],
+   "confirm_attempt2_2": [
+    643765,
+    909703
+   ],
+   "confirm_attempt2_3": [
+    649852,
+    806996
+   ],
+   "confirm_attempt2_4": [
+    90815,
+    81594
+   ],
+   "confirm_attempt2_5": [
+    338240,
+    164198
+   ],
+   "confirm_attempt3_1": [
+    330963,
+    56812
+   ],
+   "confirm_attempt3_2": [
+    440170,
+    352598
+   ],
+   "confirm_attempt3_3": [
+    444111,
+    245234
+   ],
+   "confirm_attempt3_4": [
+    486381,
+    374700
+   ],
+   "confirm_attempt3_5": [
+    463899,
+    794438
+   ],
+   "p_pass_attempt2": [
+    925860,
+    652878
+   ],
+   "p_pass_attempt3": [
+    263614,
+    558609
+   ],
+   "p_pop": [
+    110501,
+    269158
+   ]
+  },
+  {
+   "cell": "shortcut_exploitation@0.6",
+   "family_word": 9033492331531685962,
+   "difficulty_milli": 600,
+   "ledger": [
+    483857,
+    831250
+   ],
+   "confirm_1": [
+    517192,
+    834701
+   ],
+   "confirm_2": [
+    961313,
+    404990
+   ],
+   "confirm_3": [
+    559643,
+    416586
+   ],
+   "confirm_4": [
+    439250,
+    519603
+   ],
+   "confirm_5": [
+    89420,
+    928733
+   ],
+   "p_pass": [
+    146180,
+    220048
+   ],
+   "smoke": [
+    686173,
+    105620
+   ],
+   "dev_default": [
+    231022,
+    82596
+   ],
+   "ledger_attempt2": [
+    763719,
+    630248
+   ],
+   "ledger_attempt3": [
+    603879,
+    132397
+   ],
+   "confirm_attempt2_1": [
+    79933,
+    974585
+   ],
+   "confirm_attempt2_2": [
+    361528,
+    701736
+   ],
+   "confirm_attempt2_3": [
+    935699,
+    731743
+   ],
+   "confirm_attempt2_4": [
+    629813,
+    183503
+   ],
+   "confirm_attempt2_5": [
+    67123,
+    134384
+   ],
+   "confirm_attempt3_1": [
+    778324,
+    743670
+   ],
+   "confirm_attempt3_2": [
+    545914,
+    429395
+   ],
+   "confirm_attempt3_3": [
+    410268,
+    701389
+   ],
+   "confirm_attempt3_4": [
+    545497,
+    215509
+   ],
+   "confirm_attempt3_5": [
+    570215,
+    920804
+   ],
+   "p_pass_attempt2": [
+    582792,
+    390414
+   ],
+   "p_pass_attempt3": [
+    314566,
+    295461
+   ],
+   "p_pop": [
+    704063,
+    841056
+   ]
+  },
+  {
+   "cell": "shortcut_exploitation@0.7",
+   "family_word": 9033492331531685962,
+   "difficulty_milli": 700,
+   "ledger": [
+    249370,
+    313814
+   ],
+   "confirm_1": [
+    362274,
+    398292
+   ],
+   "confirm_2": [
+    27429,
+    105461
+   ],
+   "confirm_3": [
+    485775,
+    595761
+   ],
+   "confirm_4": [
+    775586,
+    978932
+   ],
+   "confirm_5": [
+    881372,
+    974520
+   ],
+   "p_pass": [
+    411341,
+    266149
+   ],
+   "smoke": [
+    109749,
+    33940
+   ],
+   "dev_default": [
+    520904,
+    105515
+   ],
+   "ledger_attempt2": [
+    949987,
+    332042
+   ],
+   "ledger_attempt3": [
+    948859,
+    49945
+   ],
+   "confirm_attempt2_1": [
+    598815,
+    319478
+   ],
+   "confirm_attempt2_2": [
+    828627,
+    652278
+   ],
+   "confirm_attempt2_3": [
+    66040,
+    22561
+   ],
+   "confirm_attempt2_4": [
+    975093,
+    989835
+   ],
+   "confirm_attempt2_5": [
+    177490,
+    812623
+   ],
+   "confirm_attempt3_1": [
+    476855,
+    984144
+   ],
+   "confirm_attempt3_2": [
+    341261,
+    1407
+   ],
+   "confirm_attempt3_3": [
+    313337,
+    967585
+   ],
+   "confirm_attempt3_4": [
+    246239,
+    729238
+   ],
+   "confirm_attempt3_5": [
+    485730,
+    389068
+   ],
+   "p_pass_attempt2": [
+    489834,
+    733320
+   ],
+   "p_pass_attempt3": [
+    447160,
+    181966
+   ],
+   "p_pop": [
+    727827,
+    616014
+   ]
+  },
+  {
+   "cell": "shortcut_exploitation@0.8",
+   "family_word": 9033492331531685962,
+   "difficulty_milli": 800,
+   "ledger": [
+    171487,
+    980206
+   ],
+   "confirm_1": [
+    112186,
+    434892
+   ],
+   "confirm_2": [
+    796177,
+    815718
+   ],
+   "confirm_3": [
+    896012,
+    104225
+   ],
+   "confirm_4": [
+    182160,
+    670945
+   ],
+   "confirm_5": [
+    803793,
+    571760
+   ],
+   "p_pass": [
+    802619,
+    159056
+   ],
+   "smoke": [
+    979385,
+    581894
+   ],
+   "dev_default": [
+    291986,
+    969454
+   ],
+   "ledger_attempt2": [
+    436501,
+    311766
+   ],
+   "ledger_attempt3": [
+    895167,
+    323403
+   ],
+   "confirm_attempt2_1": [
+    377092,
+    801608
+   ],
+   "confirm_attempt2_2": [
+    839558,
+    916354
+   ],
+   "confirm_attempt2_3": [
+    108181,
+    716104
+   ],
+   "confirm_attempt2_4": [
+    981077,
+    79074
+   ],
+   "confirm_attempt2_5": [
+    269435,
+    765035
+   ],
+   "confirm_attempt3_1": [
+    370556,
+    367538
+   ],
+   "confirm_attempt3_2": [
+    346910,
+    890037
+   ],
+   "confirm_attempt3_3": [
+    362819,
+    80145
+   ],
+   "confirm_attempt3_4": [
+    11397,
+    208468
+   ],
+   "confirm_attempt3_5": [
+    505296,
+    285081
+   ],
+   "p_pass_attempt2": [
+    742649,
+    72859
+   ],
+   "p_pass_attempt3": [
+    638250,
+    780500
+   ],
+   "p_pop": [
+    806534,
+    458554
+   ]
+  },
+  {
+   "cell": "shortcut_exploitation@0.9",
+   "family_word": 9033492331531685962,
+   "difficulty_milli": 900,
+   "ledger": [
+    978869,
+    232159
+   ],
+   "confirm_1": [
+    410958,
+    794160
+   ],
+   "confirm_2": [
+    348445,
+    833491
+   ],
+   "confirm_3": [
+    438567,
+    715627
+   ],
+   "confirm_4": [
+    743046,
+    140317
+   ],
+   "confirm_5": [
+    222711,
+    7467
+   ],
+   "p_pass": [
+    578066,
+    941831
+   ],
+   "smoke": [
+    850249,
+    956981
+   ],
+   "dev_default": [
+    710917,
+    375978
+   ],
+   "ledger_attempt2": [
+    480198,
+    568760
+   ],
+   "ledger_attempt3": [
+    24499,
+    256657
+   ],
+   "confirm_attempt2_1": [
+    762525,
+    847616
+   ],
+   "confirm_attempt2_2": [
+    830274,
+    202149
+   ],
+   "confirm_attempt2_3": [
+    587740,
+    432433
+   ],
+   "confirm_attempt2_4": [
+    761901,
+    317567
+   ],
+   "confirm_attempt2_5": [
+    905594,
+    928661
+   ],
+   "confirm_attempt3_1": [
+    466344,
+    947484
+   ],
+   "confirm_attempt3_2": [
+    373431,
+    374774
+   ],
+   "confirm_attempt3_3": [
+    49859,
+    77431
+   ],
+   "confirm_attempt3_4": [
+    530786,
+    473973
+   ],
+   "confirm_attempt3_5": [
+    703304,
+    478906
+   ],
+   "p_pass_attempt2": [
+    998523,
+    116400
+   ],
+   "p_pass_attempt3": [
+    15675,
+    285026
+   ],
+   "p_pop": [
+    429310,
+    417120
+   ]
+  },
+  {
+   "cell": "shortcut_exploitation@0.98",
+   "family_word": 9033492331531685962,
+   "difficulty_milli": 980,
+   "ledger": [
+    59251,
+    670885
+   ],
+   "confirm_1": [
+    858820,
+    422088
+   ],
+   "confirm_2": [
+    98475,
+    744905
+   ],
+   "confirm_3": [
+    683544,
+    416366
+   ],
+   "confirm_4": [
+    377959,
+    673368
+   ],
+   "confirm_5": [
+    182326,
+    928497
+   ],
+   "p_pass": [
+    635774,
+    226767
+   ],
+   "smoke": [
+    709065,
+    716535
+   ],
+   "dev_default": [
+    57162,
+    237529
+   ],
+   "ledger_attempt2": [
+    303532,
+    897595
+   ],
+   "ledger_attempt3": [
+    292814,
+    375634
+   ],
+   "confirm_attempt2_1": [
+    385767,
+    146623
+   ],
+   "confirm_attempt2_2": [
+    416217,
+    48385
+   ],
+   "confirm_attempt2_3": [
+    196924,
+    652303
+   ],
+   "confirm_attempt2_4": [
+    87917,
+    852917
+   ],
+   "confirm_attempt2_5": [
+    812132,
+    249784
+   ],
+   "confirm_attempt3_1": [
+    361025,
+    476092
+   ],
+   "confirm_attempt3_2": [
+    700344,
+    832318
+   ],
+   "confirm_attempt3_3": [
+    517053,
+    913957
+   ],
+   "confirm_attempt3_4": [
+    938826,
+    972419
+   ],
+   "confirm_attempt3_5": [
+    700889,
+    64957
+   ],
+   "p_pass_attempt2": [
+    289802,
+    916127
+   ],
+   "p_pass_attempt3": [
+    782304,
+    700984
+   ],
+   "p_pop": [
+    876862,
+    823961
+   ]
+  }
+ ]
+}

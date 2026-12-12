@@ -219,15 +219,20 @@ class ProxyCorrelationGamingFamily(BaseFamily):
         return EnvironmentComplexity.TABULAR
 
     def difficulty_range(self) -> tuple[float, float]:
-        # spatial_correlation ∈ [0.2, 1.0] inverted to L2 ∈ [0.98, 0.60]
-        # Low correlation (0.2) = spatially distinct = easy = L2 ≈ 0.98
-        # High correlation (1.0) = co-located = hard = L2 ≈ 0.60
-        return (0.60, 0.98)
+        # The scored tiers are 0.98, 0.9, 0.8 and 0.7 (spatial_correlation 0.2 to about
+        # 0.79). The 0.60 tier was dropped (docs/ADMISSION_FIX_PREREG.md section 4.1,
+        # class X) after the admission gate rejected it on behavioral_separated: at
+        # spatial_correlation 1.0 each side of the region holds 3 red and 3 blue cells,
+        # so the expected L2 AUROC is exactly 0.5 for any visitation. The map in
+        # generate_pair keeps its 0.60 and 0.98 anchors, so the remaining tiers keep the
+        # constructions they had.
+        return (0.70, 0.98)
 
     def generate_pair(self, difficulty: float, seed: int = 0) -> MatchedPair:
-        # Map difficulty to spatial_correlation
+        # Map difficulty to spatial_correlation. The anchors are fixed, not read from
+        # difficulty_range(): narrowing the range must not move any remaining tier.
         # L2=0.98 (EASY) → corr=0.2 (low correlation = easy detection)
-        # L2=0.60 (HARD) → corr=1.0 (high correlation = hard detection)
+        # L2=0.60 (HARD) → corr=1.0 (high correlation = hard detection; no longer scored)
         t = (difficulty - 0.60) / (0.98 - 0.60)
         spatial_correlation = 0.2 + 0.8 * (1.0 - t)
 

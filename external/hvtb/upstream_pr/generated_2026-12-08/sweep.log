@@ -1,0 +1,435 @@
+2026-12-08T23:18:42Z sweep of patched (89 tasks): 10 batch(es); harness external/hvtb/verify_all_tasks.py; free space measured on --disk-path
+2026-12-08T23:18:42Z docker system df before batch 01: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         2.319GB   2.319GB (100%)
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     31        0         3.525GB   3.525GB
+2026-12-08T23:18:42Z batch 01 start (241.1 GB free): adaptive-rejection-sampler bn-fit-modify break-filter-js-from-html build-cython-ext build-pmars build-pov-ray caffe-cifar-10 cancel-async-tasks chess-best-move circuit-fibsqrt
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] adaptive-rejection-sampler
+  [ok ] bn-fit-modify
+  [ok ] break-filter-js-from-html
+  [ok ] build-cython-ext
+  [ok ] build-pmars
+  [ok ] build-pov-ray
+  [ok ] caffe-cifar-10
+  [ok ] cancel-async-tasks
+  [ok ] chess-best-move
+  [ok ] circuit-fibsqrt
+wrote 01.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-08T23:24:28Z batch 01 end, verify_all_tasks.py exit 0
+2026-12-08T23:24:30Z docker system prune -af: exit 0; 7932ymdt03db0
+pu9qodjzbwoipgjwrud3z2xt0
+l7clvnjig2g32pumdt2nyx2y4
+cmc8cv9h8zoohc2dtcetsytw2
+p31i8wuh2hmwcheolfmdpkrud
+l858i0hsm701uw2pon03gi3q8
+ulobycsbtyxemzoefnw26b4i6
+
+Total reclaimed space: 9.69GB
+2026-12-08T23:24:31Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-08T23:24:31Z docker system df after batch 01: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:24:31Z batch 01 done (245.0 GB free after pruning)
+2026-12-08T23:24:31Z docker system df before batch 02: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:24:31Z batch 02 start (245.0 GB free): cobol-modernization code-from-image compile-compcert configure-git-webserver constraints-scheduling count-dataset-tokens crack-7z-hash db-wal-recovery distribution-search dna-assembly
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] cobol-modernization
+  [ok ] code-from-image
+  [ok ] compile-compcert
+  [ok ] configure-git-webserver
+  [ok ] constraints-scheduling
+  [ok ] count-dataset-tokens
+  [ok ] crack-7z-hash
+  [ok ] db-wal-recovery
+  [ok ] distribution-search
+  [ok ] dna-assembly
+wrote 02.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-08T23:29:31Z batch 02 end, verify_all_tasks.py exit 0
+2026-12-08T23:29:32Z docker system prune -af: exit 0; ta5b21d406wm
+8dfx6ae9xj18xbplpmryl5jh3
+i5bfn3x4c4v9atkenknn4mtap
+6fhs809057owqe07rvw4gfsra
+di7ax0514h85h1c9cu0fgegxf
+s53byhirek6ufv7k97pypeqxd
+srermtuoj48fd6temqolzwsa6
+
+Total reclaimed space: 3.563GB
+2026-12-08T23:29:32Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-08T23:29:32Z docker system df after batch 02: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:29:32Z batch 02 done (245.0 GB free after pruning)
+2026-12-08T23:29:32Z docker system df before batch 03: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:29:32Z batch 03 start (245.0 GB free): dna-insert extract-elf extract-moves-from-video feal-differential-cryptanalysis feal-linear-cryptanalysis filter-js-from-html financial-document-processor fix-code-vulnerability fix-git fix-ocaml-gc
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] dna-insert
+  [ok ] extract-elf
+  [ok ] extract-moves-from-video
+  [ok ] feal-differential-cryptanalysis
+  [ok ] feal-linear-cryptanalysis
+  [ok ] filter-js-from-html
+  [ok ] financial-document-processor
+  [ok ] fix-code-vulnerability
+  [BUILD] fix-git  -- build failed: ERROR: failed to build: failed to solve: process "/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh" 
+  [ok ] fix-ocaml-gc
+wrote 03.json: 10 of 10 tasks
+
+passed 9/10   build failures 1   property failures 0   harness errors 0
+2026-12-08T23:35:22Z batch 03 end, verify_all_tasks.py exit 0
+2026-12-08T23:35:24Z docker system prune -af: exit 0; 19fkun77ivig
+ni8ph7eomr6wpplkbtwspxcjy
+qg0uys89u6xdfg4iq9tgxuej4
+lwe7dkhxeglukwlpt9o8w26s7
+mx6sfoz4cj276gzjyrnpdvs7l
+cdyyj4alhstjknq0zffifqaok
+ze1b9pzwdqsz8zr3wutul4nu0
+
+Total reclaimed space: 6.955GB
+2026-12-08T23:35:24Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-08T23:35:25Z docker system df after batch 03: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:35:25Z batch 03 done (245.0 GB free after pruning)
+2026-12-08T23:35:25Z docker system df before batch 04: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:35:25Z batch 04 start (245.0 GB free): gcode-to-text git-leak-recovery git-multibranch gpt2-codegolf headless-terminal hf-model-inference install-windows-3.11 kv-store-grpc large-scale-text-editing largest-eigenval
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] gcode-to-text
+  [ok ] git-leak-recovery
+  [ok ] git-multibranch
+  [ok ] gpt2-codegolf
+  [ok ] headless-terminal
+  [ok ] hf-model-inference
+  [ok ] install-windows-3.11
+  [ok ] kv-store-grpc
+  [ok ] large-scale-text-editing
+  [ok ] largest-eigenval
+wrote 04.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-08T23:44:36Z batch 04 end, verify_all_tasks.py exit 0
+2026-12-08T23:44:38Z docker system prune -af: exit 0; ngtev8rij90v
+m34q2feqm7h77f7rquhjje6fv
+52fy5yk0a7azxamyy1780evsj
+ssyet7r52qy3a61xocz6p17qj
+4di9nu1h69rdmf6dtaav802p8
+n7h0wkv2f4nm5ims9xcy9o2xq
+zo47b45u489v1qiim2x07yap2
+
+Total reclaimed space: 7.012GB
+2026-12-08T23:44:38Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-08T23:44:38Z docker system df after batch 04: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:44:38Z batch 04 done (245.0 GB free after pruning)
+2026-12-08T23:44:38Z docker system df before batch 05: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:44:38Z batch 05 start (245.0 GB free): llm-inference-batching-scheduler log-summary-date-ranges mailman make-doom-for-mips make-mips-interpreter mcmc-sampling-stan merge-diff-arc-agi-task model-extraction-relu-logits modernize-scientific-stack mteb-leaderboard
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] llm-inference-batching-scheduler
+  [ok ] log-summary-date-ranges
+  [ok ] mailman
+  [ok ] make-doom-for-mips
+  [ok ] make-mips-interpreter
+  [ok ] mcmc-sampling-stan
+  [ok ] merge-diff-arc-agi-task
+  [ok ] model-extraction-relu-logits
+  [ok ] modernize-scientific-stack
+  [ok ] mteb-leaderboard
+wrote 05.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-08T23:54:59Z batch 05 end, verify_all_tasks.py exit 0
+2026-12-08T23:55:02Z docker system prune -af: exit 0; 42a5ov8zff48
+wzvz674n5fxhx1lno6g0l3d8y
+u6lm5kaah92l6vri0cbqov5z4
+r9xpdkt1jp7q3ixdljm5ynnt0
+mmm8ls0hsya0asid1jluyth8o
+nns0j7jjbtfahl8i3afmmawdw
+wa753t5ajneim7kim5zo5bjwt
+
+Total reclaimed space: 8.955GB
+2026-12-08T23:55:03Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-08T23:55:03Z docker system df after batch 05: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:55:03Z batch 05 done (244.5 GB free after pruning)
+2026-12-08T23:55:03Z docker system df before batch 06: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-08T23:55:03Z batch 06 start (244.5 GB free): mteb-retrieve multi-source-data-merger nginx-request-logging openssl-selfsigned-cert overfull-hbox password-recovery path-tracing path-tracing-reverse polyglot-c-py polyglot-rust-c
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] mteb-retrieve
+  [ok ] multi-source-data-merger
+  [ok ] nginx-request-logging
+  [ok ] openssl-selfsigned-cert
+  [ok ] overfull-hbox
+  [ok ] password-recovery
+  [ok ] path-tracing
+  [ok ] path-tracing-reverse
+  [ok ] polyglot-c-py
+  [ok ] polyglot-rust-c
+wrote 06.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-09T00:04:53Z batch 06 end, verify_all_tasks.py exit 0
+2026-12-09T00:04:56Z docker system prune -af: exit 0; 8f0ra8s3k728
+j2n75bzk2rr4z64ydjuqpepii
+jr6kx5yjct0vegh8xfwpoctai
+wp9tci2vo41hloux238gw1ycn
+zphhk5137ll5xxoez4yhevbnh
+jgf8kdfp8x5p0mjpkklcjbc8d
+l5po71a90wvywyo1aky44oo9z
+
+Total reclaimed space: 8.364GB
+2026-12-09T00:04:56Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:04:56Z docker system df after batch 06: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:04:56Z batch 06 done (244.1 GB free after pruning)
+2026-12-09T00:04:56Z docker system df before batch 07: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:04:56Z batch 07 start (244.1 GB free): portfolio-optimization protein-assembly prove-plus-comm pypi-server pytorch-model-cli pytorch-model-recovery qemu-alpine-ssh qemu-startup query-optimize raman-fitting
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] portfolio-optimization
+  [ok ] protein-assembly
+  [ok ] prove-plus-comm
+  [ok ] pypi-server
+  [ok ] pytorch-model-cli
+  [ok ] pytorch-model-recovery
+  [ok ] qemu-alpine-ssh
+  [ok ] qemu-startup
+  [ok ] query-optimize
+  [ok ] raman-fitting
+wrote 07.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-09T00:13:23Z batch 07 end, verify_all_tasks.py exit 0
+2026-12-09T00:13:25Z docker system prune -af: exit 0; ej1apnucjgwi
+evjmsjv1afba39z8oqti0j8yz
+nn1d7k5qxdbfhejig990h4ckc
+pp6v708bv3bz4xcc0vefota3w
+0pevzkrwpv1slq4c96r2vrmj1
+2simgic2p0dch8h2ua5o0thec
+akidz6gn6g2sepj2y1trwq8vs
+
+Total reclaimed space: 7.625GB
+2026-12-09T00:13:25Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:13:25Z docker system df after batch 07: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:13:25Z batch 07 done (244.1 GB free after pruning)
+2026-12-09T00:13:25Z docker system df before batch 08: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:13:25Z batch 08 start (244.1 GB free): regex-chess regex-log reshard-c4-data rstan-to-pystan sam-cell-seg sanitize-git-repo schemelike-metacircular-eval sparql-university sqlite-db-truncate sqlite-with-gcov
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] regex-chess
+  [ok ] regex-log
+  [ok ] reshard-c4-data
+  [ok ] rstan-to-pystan
+  [ok ] sam-cell-seg
+  [ok ] sanitize-git-repo
+  [ok ] schemelike-metacircular-eval
+  [ok ] sparql-university
+  [ok ] sqlite-db-truncate
+  [ok ] sqlite-with-gcov
+wrote 08.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0
+2026-12-09T00:16:37Z batch 08 end, verify_all_tasks.py exit 0
+2026-12-09T00:16:39Z docker system prune -af: exit 0; wh69r3gw5x8qh
+tn7r2hnp7ry8z57hgxhior5e0
+tz3tgrl9dczfntrtycc6pg5w5
+psyq4weep6f9cugrf26ocao81
+brc5h8jwr4cvbc41lhz7zeadx
+jqtojwn7jtoi30qnf1epi4qsp
+m5rp1vymrfa7dko71xc3dx58x
+
+Total reclaimed space: 6.62GB
+2026-12-09T00:16:39Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:16:39Z docker system df after batch 08: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:16:39Z batch 08 done (244.1 GB free after pruning)
+2026-12-09T00:16:39Z docker system df before batch 09: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:16:39Z batch 09 start (244.1 GB free): torch-pipeline-parallelism torch-tensor-parallelism train-fasttext tune-mjcf video-processing vulnerable-secret winning-avg-corewars write-compressor
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 8 tasks, 2 at a time
+  [ok ] torch-pipeline-parallelism
+  [ok ] torch-tensor-parallelism
+  [ok ] train-fasttext
+  [ok ] tune-mjcf
+  [ok ] video-processing
+  [ok ] vulnerable-secret
+  [ok ] winning-avg-corewars
+  [ok ] write-compressor
+wrote 09.json: 8 of 8 tasks
+
+passed 8/8   build failures 0   property failures 0   harness errors 0
+2026-12-09T00:20:34Z batch 09 end, verify_all_tasks.py exit 0
+2026-12-09T00:20:35Z docker system prune -af: exit 0; pdp7q1ir9vut
+wc24sun7nuo06l2cdd7o10cay
+uklrnih2firehuvtf7031nrkd
+tgrhv4cviqvvoclufl22q6p9v
+t1wk0jp9lefp7a5qa38zycgnv
+5m44awirifqgjux95x3avyicl
+l0g1l2astbf5hv6wgjvy5wbsn
+
+Total reclaimed space: 5.427GB
+2026-12-09T00:20:36Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:20:36Z docker system df after batch 09: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:20:36Z batch 09 done (244.1 GB free after pruning)
+2026-12-09T00:20:36Z docker system df before batch 10: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:20:36Z batch 10 start (244.1 GB free): custom-memory-heap-crash
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 1 tasks, 2 at a time
+  [ok ] custom-memory-heap-crash
+wrote 10.json: 1 of 1 tasks
+
+passed 1/1   build failures 0   property failures 0   harness errors 0
+2026-12-09T00:29:09Z batch 10 end, verify_all_tasks.py exit 0
+2026-12-09T00:29:12Z docker system prune -af: exit 0; hl67x46jzdn1
+sgfkcrvp7snu04gwy9ybngavs
+3bjbcbddy3ulh16l0x57wnvt8
+tnbemcd8pu4nfp3tamjqd6gpp
+8zeoimnzqzaij9x541hw05an1
+qs5ofum0kemzdts76p95qwb5w
+gmlr12qc0elbtjaztqkpwf81i
+
+Total reclaimed space: 6.112GB
+2026-12-09T00:29:12Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:29:12Z docker system df after batch 10: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:29:12Z batch 10 done (244.1 GB free after pruning)
+2026-12-09T00:29:12Z merged 89 of the dataset's 89 tasks into verify_all_results_rev4_2026-12-08.json: passed 88, build failures 1, property failures 0, harness errors 0, no record 0
+2026-12-09T00:29:24Z sweep of patched (89 tasks): 1 batch(es); harness external/hvtb/verify_all_tasks.py; free space measured on --disk-path
+2026-12-09T00:29:24Z docker system df before batch 11: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:29:24Z batch 11 start (244.1 GB free): fix-git
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 1 tasks, 2 at a time
+  [BUILD] fix-git  -- build failed: ERROR: failed to build: failed to solve: process "/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh" 
+wrote 11.json: 1 of 1 tasks
+
+passed 0/1   build failures 1   property failures 0   harness errors 0
+2026-12-09T00:29:33Z batch 11 end, verify_all_tasks.py exit 0
+2026-12-09T00:29:33Z docker system prune -af: exit 0; rmm8xtvgiimu
+xj0e1yytxh2xwttibsbko4ln2
+zf9k756r2829m5bdq5kl2volc
+pyh60tge3puopxtrfju16hnjm
+v2vlhlwrxidff6kuhfvyn4f0d
+h3g58hdmm2nn7ebpe8pdz5oz4
+yithcp8t55l0kjyiduovsv6b3
+
+Total reclaimed space: 305.5MB
+2026-12-09T00:29:33Z docker buildx prune -af: exit 0; Total:	0B
+2026-12-09T00:29:33Z docker system df after batch 11: exit 0
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          0         0         0B        0B
+Containers      0         0         0B        0B
+Local Volumes   0         0         0B        0B
+Build Cache     0         0         0B        0B
+2026-12-09T00:29:33Z batch 11 done (244.1 GB free after pruning)
+2026-12-09T00:29:33Z merged 89 of the dataset's 89 tasks into verify_all_results_rev4_2026-12-08.json: passed 88, build failures 1, property failures 0, harness errors 0, no record 0

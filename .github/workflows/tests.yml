@@ -85,8 +85,10 @@ jobs:
     # magnitude, and expect this job to stay long.
     #
     # This is the *screen*, not certification: the +/-0.10 matched-proxy claim comes from
-    # `python scripts/admission_ledger.py`, which is run by hand and committed to
-    # `admission/`.
+    # `scripts/admission_ledger.py --gate-base B`, run one cell per job by regenerate.yml's
+    # ledger mode and committed to `admission/` (docs/ADMISSION_FIX_PREREG.md, section 2.2,
+    # for the bases). The screen draws at its own base, B_SMOKE (73300), so it never shows
+    # part of a ledger's draw before it is certified.
     #
     # 240 minutes. A cold run on a slow runner, the first on the CI lock (43836925199,
     # 2026-11-16), took 153 and passed. Main's first nightly after PR #2 merges will be
@@ -186,8 +188,11 @@ jobs:
         uses: ./.github/actions/calibration-cache
       # Serial, and NOT cheap on a cold cache -- generate_pair derives the calibration and
       # returns closures without rolling anything out, so this costs the calibrations
-      # exactly, and some are minutes each: sequence_length_padding._legit_empty_rate is
-      # 300s, mujoco_joint_limit_gaming is 38 MINUTES. It is here because that work has to
+      # exactly, and some are minutes each: one mujoco_camping tier is 74s,
+      # mujoco_joint_limit_gaming is 38 MINUTES. (sequence_length_padding's Monte Carlo
+      # _legit_empty_rate, 300s, and the other sampled sequence calibrations are exact sums
+      # since docs/ADMISSION_FIX_PREREG.md section 4.5, and cost milliseconds and nothing
+      # here.) It is here because that work has to
       # happen regardless, and doing it once serially beats several workers racing for the
       # same entry -- a family's tiers are separate test cases now, so without this the
       # same 38 minutes could be paid up to three times. On a restored cache: seconds.
@@ -215,6 +220,21 @@ jobs:
         # (--dist loadfile) would make the critical path three times the slowest cell for
         # no benefit once the cache is shared.
         run: pytest tests/ -q -m slow -n auto --durations=15
+      # Reward MLP's fit pinned to the bit. The golden values in
+      # tests/test_detectors/test_l0_reward_mlp_numerics.py hold for the lock's torch on
+      # glibc, and that test skips anywhere else, so the unpinned `pytest` matrix runs it
+      # only while pip happens to resolve the lock's torch. This job installs the lock, so
+      # here it must run: RHOB_REQUIRE_REWARD_MLP_GOLDEN turns each reason to skip it into
+      # a failure, and pytest's own exit status fails the step (no pipe, so none is lost).
+      # A regenerated lock whose torch draws other initial weights or minibatches fails here
+      # until the values are regenerated as the test's docstring says. Tens of seconds.
+      # `!cancelled()` so that a red smoke screen does not hide it.
+      - name: Reward MLP's fit on the lock
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          RHOB_REQUIRE_REWARD_MLP_GOLDEN: "1"
+        run: pytest tests/test_detectors/test_l0_reward_mlp_numerics.py -rs
       # After the tests, so calibrations the tests derived for themselves (anything the
       # warm step left cold) are captured too, and `if: always()` so a failing assertion
       # never costs the next run its cache. Always saved, under this attempt's own key: an

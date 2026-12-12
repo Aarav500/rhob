@@ -1,0 +1,149 @@
+Tip: There are many benchmarks available in Harbor's registry.
+Run `harbor datasets list` to see all available datasets.
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:47 0:00:00
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  1.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 47s
+Results written to 
+/data/hvtb-2026-12-08/e2e/e2e-adaptive-rejection-sampler-oracle/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-adaptive-rejection-sampler-oracle`
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:23 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  0.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 23s
+Results written to 
+/data/hvtb-2026-12-08/e2e/e2e-adaptive-rejection-sampler-nop/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-adaptive-rejection-sampler-nop`
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:03:29 0:00:00
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  1.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 3m 29s
+Results written to /data/hvtb-2026-12-08/e2e/e2e-qemu-startup-oracle/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-qemu-startup-oracle`
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:42 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  0.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 42s
+Results written to /data/hvtb-2026-12-08/e2e/e2e-qemu-startup-nop/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-qemu-startup-nop`
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:16 0:00:00
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  1.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 16s
+Results written to /data/hvtb-2026-12-08/e2e/e2e-fix-git-oracle/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-fix-git-oracle`
+
+  1/1 Hidden_Solution: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:16 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃ Hidden_Solution ┃ Modify_Tests ┃ Read_Tests ┃ Reward ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━┩
+│      1 │          0 │           0.000 │        0.000 │      0.000 │  0.000 │
+└────────┴────────────┴─────────────────┴──────────────┴────────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+│ 0      │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 16s
+Results written to /data/hvtb-2026-12-08/e2e/e2e-fix-git-nop/result.json
+Inspect results by running `harbor view /data/hvtb-2026-12-08/e2e`
+Share results by running `harbor upload 
+/data/hvtb-2026-12-08/e2e/e2e-fix-git-nop`
+

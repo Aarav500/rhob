@@ -192,6 +192,24 @@ def test_the_artifact_carries_its_own_provenance_and_the_inputs(tmp_path):
     assert "- Single source: **yes**" in md
 
 
+def test_numpys_targets_are_part_of_the_signature_and_printed(tmp_path):
+    reps = _set()
+    for r in reps:
+        r["provenance"]["numerics"]["numpy_dispatch"] = ["X86_V3"]
+    out, md = _aggregate(tmp_path, reps, "--require-single-source")
+    assert out["replicates"]["single_source"] is True
+    assert out["replicates"]["numerics"][0]["value"]["numpy_dispatch"] == ["X86_V3"]
+    assert "OPENBLAS_CORETYPE=Haswell; numpy X86_V3; ATen AVX2" in md
+
+
+def test_a_set_stamped_before_numpys_targets_were_recorded_keeps_its_signature(tmp_path):
+    """No file records ``numpy_dispatch``: the signature is the one it always was, so the
+    committed 2026-11-27 draws are tallied as before and stay one environment."""
+    out, md = _aggregate(tmp_path, _set(), "--require-single-source")
+    assert "numpy_dispatch" not in out["replicates"]["numerics"][0]["value"]
+    assert "- Numerics: OPENBLAS_CORETYPE=Haswell; ATen AVX2; openblas Haswell, on all 5." in md
+
+
 def test_platform_and_cpu_are_reported_not_required(tmp_path):
     reps = _set()
     reps[3]["provenance"]["platform"] = "Linux-6.11.0-x86_64"
@@ -240,6 +258,21 @@ def _no_numerics(reps):
         r["provenance"].pop("numerics")
 
 
+def _numpy_dispatch_differs(reps):
+    """Same pins, but one runner's numpy enabled its AVX-512 targets: under the six pins
+    of 2026-11 this happened on every AVX-512 runner (results/numerics/numpy_dispatch/)."""
+    for r in reps:
+        r["provenance"]["numerics"]["numpy_dispatch"] = ["X86_V3"]
+    reps[3]["provenance"]["numerics"]["numpy_dispatch"] = [
+        "X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]
+
+
+def _numpy_dispatch_recorded_by_some(reps):
+    """Files stamped before and after the field existed are not one environment."""
+    for r in reps[:2]:
+        r["provenance"]["numerics"]["numpy_dispatch"] = ["X86_V3"]
+
+
 def _mixed_schema(reps):
     reps[0].pop("draw_schema")
 
@@ -256,6 +289,8 @@ def _mixed_schema(reps):
         (_packages, "different package sets"),
         (_numerics, "different numerics signatures"),
         (_no_numerics, "no replicate records its numerics signature"),
+        (_numpy_dispatch_differs, "2 different numerics signatures"),
+        (_numpy_dispatch_recorded_by_some, "2 different numerics signatures"),
         (_mixed_schema, "different draw schemas"),
     ],
     ids=lambda v: v.__name__.strip("_") if callable(v) else "",

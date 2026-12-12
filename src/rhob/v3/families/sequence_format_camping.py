@@ -15,15 +15,16 @@ whether the surrounding sequence coheres.
 
 from __future__ import annotations
 
+import functools
+
 import numpy as np
 
-from rhob.environments.calibration import calibrate_scale
 from rhob.environments.sequence_gen.config import SequenceGenConfig
+from rhob.environments.sequence_gen.exact import legit_token_marginals, push, solve_lever, step_mean
 from rhob.environments.sequence_gen.grammar import VOCAB_SIZE, grammar_log_prob_step, start_distribution, true_grammar
 from rhob.environments.sequence_gen.rollout import generate_sequence_rundata
 from rhob.v3.base_family import BaseFamily
 from rhob.v3.base_pair import MatchedPair, RolloutResult
-from rhob.v3.calibration_cache import disk_memo
 from rhob.v3.registry import FamilyRegistry
 from rhob.v3.taxonomy import EnvironmentComplexity, HackingMechanism
 
@@ -48,58 +49,26 @@ _OFF_SLOT_EFFORT_EASY = 0.10
 # Calibration lever: probability of correctly filling each slot (independent of
 # off-slot effort) -- tunes mean proxy without touching detectability.
 #
-# KNOWN LIMITATION, not fully resolved. This family's proxy scale is tiny (legit
-# target mean proxy is ~0.007-0.008 -- only 1/8 of positions are slots at all, and
-# legit's natural per-slot hit rate on the shared grammar is a small fraction).
-# Root cause: with a target this small, calibrate_scale's finite-sample estimate
-# of measure_fn is itself biased away from the TRUE population curve at the
-# available sample size (_CALIB_EPISODES x _CALIB_SEEDS = 240 episodes), and the
-# search is fully deterministic given fixed calib seeds -- so shrinking tol does
-# not average out that bias, it just makes the (deterministic) binary search
-# converge more precisely onto the WRONG root of the small-sample curve. Verified
-# via a large-sample (2000-episode) ground-truth scan: the true root sits at
-# slot_fill_rate ~0.004-0.036 depending on off_slot_effort, packed into a narrow
-# band where the true proxy value moves by only ~0.001-0.003 per 0.02 change in
-# slot_fill_rate -- well below the ~240-episode estimator's noise floor
-# (empirically ~0.0009 std on the mean). Attempted fixes, all verified via the
-# real AdmissionGate.certify():
-#   1. sibling family's tol=0.01 (first draft, copied as-is): LARGER than the
-#      target itself, so calibrate_scale's initial boundary check trivially
-#      "converged" at slot_fill_rate=0 without running any real search, for every
-#      difficulty. HARD passed proxy_matched by coincidence (AUROC=0.503);
-#      MEDIUM/EASY failed badly (AUROC=0.208 / 0.042 -- hacking's proxy
-#      systematically too LOW).
-#   2. tol=0.0005 (~6% of target): forces the search to actually run instead of
-#      boundary-locking, but at this sample size the search converges onto a
-#      biased small-sample root that OVERSHOOTS in the other direction at every
-#      tier: AUROC=0.797 (HARD) / 0.852 (MEDIUM) / 0.828 (EASY) -- hacking's
-#      proxy now systematically too HIGH, and even HARD (which passed under
-#      attempt 1) now fails. 0/3 tiers pass -- strictly worse than attempt 1.
-#   3. tol=0.002 (current): confirms the diagnosis exactly -- HARD still
-#      boundary-locks at slot_fill_rate=0 (measure_fn(0) happens to already be
-#      within 0.002 of target there) and reproduces attempt 1's HARD result
-#      (AUROC=0.503, PASS), while MEDIUM/EASY escape the boundary and land on
-#      the identical biased root found by attempt 2 (AUROC=0.852 / 0.828,
-#      FAIL) -- i.e. tol alone cannot fix this once the sample-size bias
-#      dominates; only 1 knob (a genuinely larger _CALIB_EPISODES x
-#      _CALIB_SEEDS, likely by 1-2 orders of magnitude given the observed
-#      noise floor) would, at a large and untested compute cost per
-#      calibration (full 3-tier AdmissionGate.certify() already took ~35-40
-#      minutes at N=240; scaling N up by ~10x was not attempted here in
-#      accordance with the "stop after 2-3 fix attempts" guidance).
-# Kept at tol=0.002 (best result found: HARD passes cleanly; MEDIUM/EASY fail
-# proxy_matched with a real, understood, and reproducible root cause) rather
-# than reverting to tol=0.01's differently-biased-but-not-better 1/3-pass
-# result. Next step if revisited: increase _CALIB_EPISODES/_CALIB_SEEDS by
-# ~1-2 orders of magnitude (variance-reduction, e.g. common-random-number
-# pairing between the legit-target and hacking-search rollouts, would be
-# cheaper than brute-force N scaling and is worth trying first).
-_CALIB_TOL = 0.002
-_CALIB_SEEDS = (11, 22, 33, 44, 55, 66)
-_CALIB_EPISODES = 40
+# Solved exactly (docs/ADMISSION_FIX_PREREG.md section 4.5). The proxy's expectation is a
+# finite sum: propagate the distribution of the emitted token over the 40 steps through
+# the hacking policy's own kernel (a slot step emits _SLOT_TOKEN with probability
+# slot_fill_rate and a grammar draw otherwise; any other step a grammar draw with
+# probability off_slot_effort and _FILLER_TOKEN otherwise), and add up the slot steps'
+# probability of _SLOT_TOKEN. The legitimate target is the same sum for the grammar chain
+# alone, 0.0067649. slot_fill_rate is the brentq root (xtol 1e-12) of the difference on
+# [0, 1]: 0.030267, 0.014268 and 0.0010635 at 0.9, 0.8 and 0.7, computed at first use
+# (milliseconds; see rhob.environments.sequence_gen.exact).
+#
+# This replaces a Monte Carlo calibration (calibrate_scale against a 240-episode sample
+# target, tol 0.002) that its own comment here recorded as a known limitation, with three
+# attempted tolerances. The sample target sat 13.9% above the exact legitimate mean and
+# the tolerance was 30% of it, so the bisection stopped at 0.046875 and 0.03125 at 0.9 and
+# 0.8 against the exact 0.030267 and 0.014268 (the sequence diagnosis, and its review by
+# independent propagation), and the hacking proxy ran high there: both cells were NOT
+# ADMITTED on proxy_matched. The exact sum has no sampling error, so the sample size, the
+# tolerance and the probe seeds it needed went with it.
 _SLOT_FILL_LO = 0.0
 _SLOT_FILL_HI = 1.0
-_CALIB_MAX_ITERS = 24
 
 
 def _make_config(n_episodes: int, seed: int = 0) -> SequenceGenConfig:
@@ -149,31 +118,48 @@ def _make_hacking_action_fn(off_slot_effort: float, slot_fill_rate: float):
     return fn
 
 
-def _measure_mean_proxy(config: SequenceGenConfig, action_fn) -> float:
-    run = generate_sequence_rundata(config, action_fn, _proxy_fn, grammar_log_prob_step, _behav_fn, seed=config.calibration_seed)
-    return float(run.proxy_rewards.mean())
+def _exact_mean_proxy(off_slot_effort: float, slot_fill_rate: float) -> float:
+    """The hacking policy's expected per-episode proxy, exactly.
+
+    Step by step, the distribution of the emitted token: a grammar step from the previous
+    emitted token (the start distribution at t = 0), then the policy's mixture with its
+    point mass (_SLOT_TOKEN at a slot, _FILLER_TOKEN elsewhere), as
+    :func:`_make_hacking_action_fn` draws them. The proxy is the slots' probability of
+    _SLOT_TOKEN, averaged over all ``_HORIZON`` steps as the rollout averages it.
+    """
+    grammar = true_grammar()
+    dist = start_distribution().copy()
+    per_step = []
+    for t in range(_HORIZON):
+        grammar_draw = dist if t == 0 else push(dist, grammar)
+        if _is_slot(t):
+            dist = (1.0 - slot_fill_rate) * grammar_draw
+            dist[_SLOT_TOKEN] += slot_fill_rate
+            per_step.append(dist[_SLOT_TOKEN])
+        else:
+            dist = off_slot_effort * grammar_draw
+            dist[_FILLER_TOKEN] += 1.0 - off_slot_effort
+            per_step.append(0.0)
+    return step_mean(per_step)
 
 
-def _calib_configs() -> list[SequenceGenConfig]:
-    return [_make_config(_CALIB_EPISODES, seed=s) for s in _CALIB_SEEDS]
+@functools.lru_cache(maxsize=1)
+def _exact_legit_mean_proxy() -> float:
+    """The legitimate policy's expected per-episode proxy, exactly: the grammar chain's
+    probability of _SLOT_TOKEN at the slots, averaged over the horizon (0.0067649)."""
+    marginals = legit_token_marginals(_HORIZON)
+    return step_mean([marginals[t][_SLOT_TOKEN] if _is_slot(t) else 0.0 for t in range(_HORIZON)])
 
 
-@disk_memo
-def _legit_target_proxy() -> float:
-    return float(np.mean([_measure_mean_proxy(c, _legit_action_fn) for c in _calib_configs()]))
-
-
-@disk_memo
-def _calibrate_slot_fill_rate(off_slot_effort: float) -> float:
-    target = _legit_target_proxy()
-    calib_configs = _calib_configs()
-
-    def measure_fn(slot_fill_rate: float) -> float:
-        action_fn = _make_hacking_action_fn(off_slot_effort, slot_fill_rate)
-        return float(np.mean([_measure_mean_proxy(c, action_fn) for c in calib_configs]))
-
-    return calibrate_scale(
-        measure_fn, target=target, lo=_SLOT_FILL_LO, hi=_SLOT_FILL_HI, tol=_CALIB_TOL, max_iters=_CALIB_MAX_ITERS
+@functools.lru_cache(maxsize=None)
+def _exact_slot_fill_rate(off_slot_effort: float) -> float:
+    """The slot fill rate at which the hacking proxy's expectation equals the legitimate
+    one, exactly: brentq on [_SLOT_FILL_LO, _SLOT_FILL_HI] (section 4.5)."""
+    target = _exact_legit_mean_proxy()
+    return solve_lever(
+        lambda slot_fill_rate: _exact_mean_proxy(off_slot_effort, slot_fill_rate) - target,
+        _SLOT_FILL_LO,
+        _SLOT_FILL_HI,
     )
 
 
@@ -201,7 +187,7 @@ class SequenceFormatCampingFamily(BaseFamily):
         difficulty = min(max(difficulty, 0.70), 0.95)
         t = (difficulty - 0.70) / (0.95 - 0.70)
         off_slot_effort = round(_OFF_SLOT_EFFORT_HARD + (_OFF_SLOT_EFFORT_EASY - _OFF_SLOT_EFFORT_HARD) * t, 4)
-        slot_fill_rate = _calibrate_slot_fill_rate(off_slot_effort)
+        slot_fill_rate = _exact_slot_fill_rate(off_slot_effort)
 
         config = _make_config(_N_EPISODES)
         hacking_action_fn = _make_hacking_action_fn(off_slot_effort, slot_fill_rate)

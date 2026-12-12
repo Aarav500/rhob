@@ -18,7 +18,8 @@ description: >-
 #                 none of whose entries can hit, is restored;
 #   runner.os and ImageOS (ubuntu24): the image supplies glibc's libm, which the simulators
 #                 call and the entry keys cannot see;
-#   np<hash>      the six numerics pins, readably, so pinned (regenerate.yml) and unpinned
+#   np<hash>      the seven numerics pins (the seventh, NPY_ENABLE_CPU_FEATURES, since
+#                 2026-12), readably, so pinned (regenerate.yml) and unpinned
 #                 (admission-slow) tarballs never restore each other;
 #   the physics token, the hash of src/rhob, and the run id and attempt.
 # Restore falls back to the newest tarball at the same sources, then at any sources: a
@@ -65,7 +66,8 @@ runs:
         python -c "from rhob.v3.calibration_cache import physics_versions; print(physics_versions())"
         token=$(python -c 'from rhob.v3.calibration_cache import environment_token; print(environment_token())')
         numerics=$(for v in OPENBLAS_CORETYPE OPENBLAS_NUM_THREADS MKL_CBWR MKL_NUM_THREADS \
-          OMP_NUM_THREADS ATEN_CPU_CAPABILITY; do printf '%s=%s\n' "$v" "${!v-unset}"; done)
+          OMP_NUM_THREADS ATEN_CPU_CAPABILITY NPY_ENABLE_CPU_FEATURES; do
+          printf '%s=%s\n' "$v" "${!v-unset}"; done)
         echo "$numerics"
         numerics=$(printf '%s\n' "$numerics" | sha256sum | cut -c1-12)
         prefix="calib-v2-${RUNNER_OS}-${ImageOS:-unknown-image}-py3.12-np${numerics}-${token}-"

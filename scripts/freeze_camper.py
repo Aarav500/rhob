@@ -17,7 +17,11 @@ not hash to ``--expect`` unless ``--expect`` is empty::
 
     OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \\
     MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \\
+    NPY_ENABLE_CPU_FEATURES=X86_V3 \\
         python scripts/freeze_camper.py
+
+(The committed weights were trained under the first six of those pins, before numpy's
+dispatch pin, ``NPY_ENABLE_CPU_FEATURES``, joined them in 2026-12.)
 
 Writes nothing but that module.
 """

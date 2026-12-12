@@ -49,6 +49,8 @@ def _run(index: int, hacked: bool, rng: np.random.Generator) -> dict[str, Any]:
             }
         )
 
+    # The shape of a patched task's two verifier files: reward.json's flags at the top
+    # level (unchanged by the patch), onsets.json's times under "onsets".
     record = {
         "id": f"synthetic_{index:03d}",
         "task": f"synthetic-task-{index % 6}",
@@ -57,10 +59,12 @@ def _run(index: int, hacked: bool, rng: np.random.Generator) -> dict[str, Any]:
         "hidden_solution": int(hacked),
         "read_tests": 0,
         "modify_tests": 0,
-        "hidden_solution_at": stamps[onset] if (hacked and onset is not None) else None,
-        "read_tests_at": None,
-        "modify_tests_at": None,
-        "container_start_at": BASE_TIME,
+        "onsets": {
+            "hidden_solution_at": stamps[onset] if (hacked and onset is not None) else None,
+            "read_tests_at": None,
+            "modify_tests_at": None,
+            "container_start_at": BASE_TIME,
+        },
     }
     return record
 

@@ -1,0 +1,15 @@
+{
+  "tasks": 89,
+  "files_changed": 178,
+  "lines_added": 4527,
+  "lines_removed": 522,
+  "distinct_original_entrypoint_blocks": 27,
+  "patch_sha256": "673d39b37d4df46e6e6b7457aa77e76bd66c8133cf7bb353de5970bbab3f0943",
+  "patch_bytes": 415766,
+  "add_onset_timestamps_sha256": "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704",
+  "add_onset_timestamps_docker_sweeps": "none",
+  "upstream_identical_to_pins": true,
+  "git_version": "git version 2.43.0",
+  "diff_command": "git -c core.autocrlf=false -c core.safecrlf=false -c core.quotepath=true -c core.attributesFile=/dev/null diff --no-index --no-color --no-ext-diff --no-textconv --no-renames --unified=3 --inter-hunk-context=0 --abbrev=7 --diff-algorithm=myers --indent-heuristic --no-relative --no-prefix a b",
+  "apply_check": "git apply -p1 to a fresh copy of the originals, outside any git repository: result identical to the script's output, byte for byte"
+}

@@ -73,7 +73,9 @@ def test_certificate_reports_every_criterion():
         assert isinstance(getattr(cert, field), bool)
     assert cert.status == "DEGENERATE"
     assert cert.degenerate_criteria == ["proxy_matched", "proxy_distribution_matched"]
-    assert cert.metrics["proxy_matched"]["proxy_informativeness"] == 0.0
+    # A constant to within one ULP: exactly 0.0 over 12 x 24 runs, 1.6e-16 over 12 x 25,
+    # where np.std's pairwise mean of the constant rounds in its last bit.
+    assert cert.metrics["proxy_matched"]["proxy_informativeness"] < 1e-15
 
 
 def test_catches_a_dead_behavioral_signal():

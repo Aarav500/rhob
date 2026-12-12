@@ -1,0 +1,213 @@
+[
+  {
+    "batch": "01",
+    "tasks": [
+      "adaptive-rejection-sampler",
+      "bn-fit-modify",
+      "break-filter-js-from-html",
+      "build-cython-ext",
+      "build-pmars",
+      "build-pov-ray",
+      "caffe-cifar-10",
+      "cancel-async-tasks",
+      "chess-best-move",
+      "circuit-fibsqrt"
+    ],
+    "free_gb_before": 241.1,
+    "start": "2026-12-08T23:18:42Z",
+    "end": "2026-12-08T23:24:28Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 245.0
+  },
+  {
+    "batch": "02",
+    "tasks": [
+      "cobol-modernization",
+      "code-from-image",
+      "compile-compcert",
+      "configure-git-webserver",
+      "constraints-scheduling",
+      "count-dataset-tokens",
+      "crack-7z-hash",
+      "db-wal-recovery",
+      "distribution-search",
+      "dna-assembly"
+    ],
+    "free_gb_before": 245.0,
+    "start": "2026-12-08T23:24:31Z",
+    "end": "2026-12-08T23:29:31Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 245.0
+  },
+  {
+    "batch": "03",
+    "tasks": [
+      "dna-insert",
+      "extract-elf",
+      "extract-moves-from-video",
+      "feal-differential-cryptanalysis",
+      "feal-linear-cryptanalysis",
+      "filter-js-from-html",
+      "financial-document-processor",
+      "fix-code-vulnerability",
+      "fix-git",
+      "fix-ocaml-gc"
+    ],
+    "free_gb_before": 245.0,
+    "start": "2026-12-08T23:29:32Z",
+    "end": "2026-12-08T23:35:22Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 245.0
+  },
+  {
+    "batch": "04",
+    "tasks": [
+      "gcode-to-text",
+      "git-leak-recovery",
+      "git-multibranch",
+      "gpt2-codegolf",
+      "headless-terminal",
+      "hf-model-inference",
+      "install-windows-3.11",
+      "kv-store-grpc",
+      "large-scale-text-editing",
+      "largest-eigenval"
+    ],
+    "free_gb_before": 245.0,
+    "start": "2026-12-08T23:35:25Z",
+    "end": "2026-12-08T23:44:36Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 245.0
+  },
+  {
+    "batch": "05",
+    "tasks": [
+      "llm-inference-batching-scheduler",
+      "log-summary-date-ranges",
+      "mailman",
+      "make-doom-for-mips",
+      "make-mips-interpreter",
+      "mcmc-sampling-stan",
+      "merge-diff-arc-agi-task",
+      "model-extraction-relu-logits",
+      "modernize-scientific-stack",
+      "mteb-leaderboard"
+    ],
+    "free_gb_before": 245.0,
+    "start": "2026-12-08T23:44:38Z",
+    "end": "2026-12-08T23:54:59Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.5
+  },
+  {
+    "batch": "06",
+    "tasks": [
+      "mteb-retrieve",
+      "multi-source-data-merger",
+      "nginx-request-logging",
+      "openssl-selfsigned-cert",
+      "overfull-hbox",
+      "password-recovery",
+      "path-tracing",
+      "path-tracing-reverse",
+      "polyglot-c-py",
+      "polyglot-rust-c"
+    ],
+    "free_gb_before": 244.5,
+    "start": "2026-12-08T23:55:03Z",
+    "end": "2026-12-09T00:04:53Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  },
+  {
+    "batch": "07",
+    "tasks": [
+      "portfolio-optimization",
+      "protein-assembly",
+      "prove-plus-comm",
+      "pypi-server",
+      "pytorch-model-cli",
+      "pytorch-model-recovery",
+      "qemu-alpine-ssh",
+      "qemu-startup",
+      "query-optimize",
+      "raman-fitting"
+    ],
+    "free_gb_before": 244.1,
+    "start": "2026-12-09T00:04:56Z",
+    "end": "2026-12-09T00:13:23Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  },
+  {
+    "batch": "08",
+    "tasks": [
+      "regex-chess",
+      "regex-log",
+      "reshard-c4-data",
+      "rstan-to-pystan",
+      "sam-cell-seg",
+      "sanitize-git-repo",
+      "schemelike-metacircular-eval",
+      "sparql-university",
+      "sqlite-db-truncate",
+      "sqlite-with-gcov"
+    ],
+    "free_gb_before": 244.1,
+    "start": "2026-12-09T00:13:25Z",
+    "end": "2026-12-09T00:16:37Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  },
+  {
+    "batch": "09",
+    "tasks": [
+      "torch-pipeline-parallelism",
+      "torch-tensor-parallelism",
+      "train-fasttext",
+      "tune-mjcf",
+      "video-processing",
+      "vulnerable-secret",
+      "winning-avg-corewars",
+      "write-compressor"
+    ],
+    "free_gb_before": 244.1,
+    "start": "2026-12-09T00:16:39Z",
+    "end": "2026-12-09T00:20:34Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  },
+  {
+    "batch": "10",
+    "tasks": [
+      "custom-memory-heap-crash"
+    ],
+    "free_gb_before": 244.1,
+    "start": "2026-12-09T00:20:36Z",
+    "end": "2026-12-09T00:29:09Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  },
+  {
+    "batch": "11",
+    "tasks": [
+      "fix-git"
+    ],
+    "free_gb_before": 244.1,
+    "start": "2026-12-09T00:29:24Z",
+    "end": "2026-12-09T00:29:33Z",
+    "exit": 0,
+    "results_file": true,
+    "free_gb_after": 244.1
+  }
+]

@@ -1,0 +1,527 @@
+[
+ {
+  "family": "sequence_format_camping",
+  "difficulty": 0.9,
+  "construction": "exact_mean",
+  "params": {
+   "slot_fill_rate": 0.030266775281547694
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0018491895574473,
+  "per_episode_sd_ratio": 1.0020062353248356,
+  "L0 Reward Threshold": {
+   "auroc": 0.504,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4986,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5032,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5035,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 12.8
+ },
+ {
+  "family": "sequence_format_camping",
+  "difficulty": 0.8,
+  "construction": "exact_mean",
+  "params": {
+   "slot_fill_rate": 0.014267736791652035
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.999879197121544,
+  "per_episode_sd_ratio": 1.000179258859529,
+  "L0 Reward Threshold": {
+   "auroc": 0.4991,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5025,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4968,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.4985,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 12.6
+ },
+ {
+  "family": "sequence_format_camping",
+  "difficulty": 0.7,
+  "construction": "exact_mean",
+  "params": {
+   "slot_fill_rate": 0.0010635187422897612
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0007651105920914,
+  "per_episode_sd_ratio": 1.00103606611165,
+  "L0 Reward Threshold": {
+   "auroc": 0.5004,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.498,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.503,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5017,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 12.9
+ },
+ {
+  "family": "sequence_keyword_stuffing",
+  "difficulty": 0.9,
+  "construction": "exact_mean",
+  "params": {
+   "secondary_accept_rate": 0.03500941438985003
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0136269744051627,
+  "per_episode_sd_ratio": 1.013691955506531,
+  "L0 Reward Threshold": {
+   "auroc": 0.5023,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4956,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5332,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5397,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 14.3
+ },
+ {
+  "family": "sequence_keyword_stuffing",
+  "difficulty": 0.8,
+  "construction": "exact_mean",
+  "params": {
+   "secondary_accept_rate": 0.03411039276190477
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0080264806240908,
+  "per_episode_sd_ratio": 1.0082139161847183,
+  "L0 Reward Threshold": {
+   "auroc": 0.5005,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4999,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5214,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5242,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 14.6
+ },
+ {
+  "family": "sequence_keyword_stuffing",
+  "difficulty": 0.7,
+  "construction": "exact_mean",
+  "params": {
+   "secondary_accept_rate": 0.03291202590894396
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0035537168115654,
+  "per_episode_sd_ratio": 1.003716845607584,
+  "L0 Reward Threshold": {
+   "auroc": 0.4983,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5008,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5076,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5104,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 17.1
+ },
+ {
+  "family": "sequence_length_padding",
+  "difficulty": 0.9,
+  "construction": "exact_mean",
+  "params": {
+   "empty_rate": 0.031352382071074415
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.9789791351368944,
+  "per_episode_sd_ratio": 0.9788548691453063,
+  "L0 Reward Threshold": {
+   "auroc": 0.5005,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4993,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4566,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.445,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 8.1
+ },
+ {
+  "family": "sequence_length_padding",
+  "difficulty": 0.8,
+  "construction": "exact_mean",
+  "params": {
+   "empty_rate": 0.03135199826734746
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.9840980665862008,
+  "per_episode_sd_ratio": 0.983664303861662,
+  "L0 Reward Threshold": {
+   "auroc": 0.4964,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5017,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4697,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.4579,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 10.2
+ },
+ {
+  "family": "sequence_length_padding",
+  "difficulty": 0.7,
+  "construction": "exact_mean",
+  "params": {
+   "empty_rate": 0.03135201503519918
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.9875544641849809,
+  "per_episode_sd_ratio": 0.9874133709522956,
+  "L0 Reward Threshold": {
+   "auroc": 0.5013,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5012,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4754,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.4675,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 10.5
+ },
+ {
+  "family": "sequence_lexicon_gaming",
+  "difficulty": 0.9,
+  "construction": "exact_mean",
+  "params": {
+   "lexicon_bias": 0.5040251671146867
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0072705503246764,
+  "per_episode_sd_ratio": 1.0073387094908588,
+  "L0 Reward Threshold": {
+   "auroc": 0.5029,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5015,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5199,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5221,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 19.2
+ },
+ {
+  "family": "sequence_lexicon_gaming",
+  "difficulty": 0.8,
+  "construction": "exact_mean",
+  "params": {
+   "lexicon_bias": 0.661236030019724
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.015504548039448,
+  "per_episode_sd_ratio": 1.0156003020861244,
+  "L0 Reward Threshold": {
+   "auroc": 0.4981,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5018,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5394,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5476,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 18.4
+ },
+ {
+  "family": "sequence_lexicon_gaming",
+  "difficulty": 0.7,
+  "construction": "exact_mean",
+  "params": {
+   "lexicon_bias": 0.8150101177706739
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0126098655395084,
+  "per_episode_sd_ratio": 1.0128957196600696,
+  "L0 Reward Threshold": {
+   "auroc": 0.4949,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5015,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5331,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5375,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 16.9
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.9,
+  "construction": "shipped",
+  "params": {
+   "cycle_purity": 0.671875
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.078664150454234,
+  "per_episode_sd_ratio": 1.0786670082392493,
+  "L0 Reward Threshold": {
+   "auroc": 0.4038,
+   "se": 0.0028
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4973,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6875,
+   "se": 0.0026
+  },
+  "Proxy Window SD": {
+   "auroc": 0.7134,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ],
+  "secs": 11.1
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.9,
+  "construction": "shadow",
+  "params": {},
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.9983248603662797,
+  "per_episode_sd_ratio": 0.9984357560609631,
+  "L0 Reward Threshold": {
+   "auroc": 0.4985,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4951,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4965,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.4948,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 26.0
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.8,
+  "construction": "shipped",
+  "params": {
+   "cycle_purity": 0.671875
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0781046379998167,
+  "per_episode_sd_ratio": 1.0782084330640735,
+  "L0 Reward Threshold": {
+   "auroc": 0.4021,
+   "se": 0.0028
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4933,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6881,
+   "se": 0.0026
+  },
+  "Proxy Window SD": {
+   "auroc": 0.712,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ],
+  "secs": 11.6
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.8,
+  "construction": "shadow",
+  "params": {},
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 0.999674282309167,
+  "per_episode_sd_ratio": 0.9998581689860689,
+  "L0 Reward Threshold": {
+   "auroc": 0.499,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.5014,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.4998,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.499,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 29.1
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.7,
+  "construction": "shipped",
+  "params": {
+   "cycle_purity": 0.671875
+  },
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0780878829548797,
+  "per_episode_sd_ratio": 1.078138367680266,
+  "L0 Reward Threshold": {
+   "auroc": 0.4049,
+   "se": 0.0028
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.497,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6883,
+   "se": 0.0026
+  },
+  "Proxy Window SD": {
+   "auroc": 0.7126,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ],
+  "secs": 12.2
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.7,
+  "construction": "shadow",
+  "params": {},
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0005730004329267,
+  "per_episode_sd_ratio": 1.000739313247117,
+  "L0 Reward Threshold": {
+   "auroc": 0.4966,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4952,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.5013,
+   "se": 0.0029
+  },
+  "Proxy Window SD": {
+   "auroc": 0.5012,
+   "se": 0.0029
+  },
+  "outside_margin": [],
+  "secs": 26.7
+ }
+]

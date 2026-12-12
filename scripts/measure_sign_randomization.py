@@ -616,18 +616,25 @@ def _provenance_summary(provenance: Any) -> dict:
         "python": prov.get("python"),
         "packages": prov.get("packages"),
         "numerics_env": numerics.get("env"),
+        # The dispatch targets numpy enabled: equal pins did not mean equal numpy kernels
+        # under the six pins (results/numerics/numpy_dispatch/README.md). Null on inputs
+        # stamped before the field existed, which then agree only with each other.
+        "numpy_dispatch": numerics.get("numpy_dispatch"),
     }
 
 
 def _uniform_provenance(inputs: list[tuple[Path, dict]], allow_dirty: bool = False) -> dict:
     """Refuse to merge inputs that are not one clean run's; return their shared summary.
 
-    Mirrors ``scripts/admission_ledger.py --merge-shards``: every input must come from
-    the same commit, Python, package versions and numerics pins, and from a tree known to
-    be clean (``git.dirty`` exactly ``False``). The committed 2026-08-03 artifact is the
-    counter-example this exists for: it was merged from files made at a dirty tree, at a
-    commit that is not in this repository's history. ``allow_dirty`` admits a dirty or
-    unknown tree for a local smoke run; it never admits a mixture.
+    Mirrors the ledger's shard merge (``scripts/merge_ledger_shards.py``, until step (2) of
+    docs/ADMISSION_FIX_PREREG.md ``scripts/admission_ledger.py --merge-shards``): every
+    input must come from the same commit, Python, package versions, numerics pins and
+    numpy dispatch targets, and from a tree known to be clean (``git.dirty`` exactly
+    ``False``). The committed
+    2026-08-03 artifact is the counter-example this exists for: it was merged from files
+    made at a dirty tree, at a commit that is not in this repository's history.
+    ``allow_dirty`` admits a dirty or unknown tree for a local smoke run; it never admits
+    a mixture.
     """
     shared: Optional[dict] = None
     first: Optional[Path] = None

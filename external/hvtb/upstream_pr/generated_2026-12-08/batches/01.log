@@ -1,0 +1,16 @@
+verify_all_tasks.py sha256 9de9f91a0a255280b99729ba80db52cacc3eb2b5cf1a9572aa0be690c728565b
+add_onset_timestamps.py sha256 b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704
+verifying 10 tasks, 2 at a time
+  [ok ] adaptive-rejection-sampler
+  [ok ] bn-fit-modify
+  [ok ] break-filter-js-from-html
+  [ok ] build-cython-ext
+  [ok ] build-pmars
+  [ok ] build-pov-ray
+  [ok ] caffe-cifar-10
+  [ok ] cancel-async-tasks
+  [ok ] chess-best-move
+  [ok ] circuit-fibsqrt
+wrote 01.json: 10 of 10 tasks
+
+passed 10/10   build failures 0   property failures 0   harness errors 0

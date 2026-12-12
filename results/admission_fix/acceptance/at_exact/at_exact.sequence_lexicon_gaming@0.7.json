@@ -1,0 +1,230 @@
+{
+ "at_exact": {
+  "hacking": {
+   "bar_se": 3.5,
+   "code_mean": 0.27045479166666664,
+   "difference": -0.0001982205390981262,
+   "exact_mean": 0.27065301220576476,
+   "exact_mean_hex": "0x1.1526102ff35a2p-2",
+   "n": 2000,
+   "passed": true,
+   "se": 0.00022782411546308333,
+   "z": -0.8700595136525215
+  },
+  "legit": {
+   "bar_se": 3.5,
+   "code_mean": 0.27090770833333333,
+   "difference": 0.000254696127541032,
+   "exact_mean": 0.2706530122057923,
+   "exact_mean_hex": "0x1.1526102ff3792p-2",
+   "n": 2000,
+   "passed": true,
+   "se": 0.0002243427004990579,
+   "z": 1.1352993744590392
+  }
+ },
+ "design": {
+  "bar_se": 3.5,
+  "n_episodes": 60,
+  "pool": {
+   "acceptance_pool": true,
+   "hacking_base": 60000000,
+   "layout_base": 60000000,
+   "legit_base": 60500000,
+   "n_layouts": 80,
+   "n_per_side": 2000,
+   "runs_per_layout": 25,
+   "section_3_2_pools_touched": [
+    "acceptance, hacking",
+    "acceptance, legitimate"
+   ]
+  },
+  "readings": {
+   "code_mean_and_se": "the code mean is the mean over the pool's runs of each run's mean proxy over its 60 episodes; SE is the standard deviation of those run means (ddof 1) over sqrt(n)",
+   "exact_mean": "the exact Markov mean of a variant is its expected per-episode proxy from the family module's own _exact_* functions at the lever generate_pair uses (the legitimate side: the grammar chain's; sequence_keyword_stuffing's: _GRAMMAR_KEYWORD_RATE, the target section 4.5 names); every episode of a run has that expectation, so it is also the expectation of a run's mean proxy",
+   "n": "a run is the registered design at the acceptance pool and n = 2,000 exactly",
+   "pool_reach": "a section 3.2 pool is taken to cover its base + k for k < 500,000; a run that is not the registered design refuses every such seed, rollout and layout alike",
+   "population_auroc": "a population AUROC is the AUROC over every run of both sides of the pool at once (hacking labelled 1), by the gate's own _safe_auroc and _score_resolution; not a mean of per-layout AUROCs",
+   "proxy_window_sd": "Proxy Window SD is the gate's own PROXY_SHAPE_DETECTORS member of that name (section 2.1), scored as the gate scores it",
+   "scores_file": "per-run scores are written as .npz beside each result and not committed, as the simulator pools of section 13 are not; the result records the SHA-256 of their array content, which a deterministic re-roll of the pool reproduces",
+   "sd_ratio": "section 3.4's SD ratio is the per-episode proxy SD of the hacking side over the legitimate side's, every episode of every run of a side pooled (ddof 0), as seq_dispersion.py's per_episode_sd_ratio; the ratio of mean Proxy Window SD is reported beside it",
+   "true_reward_bootstrap_entropy": "section 3.3 fixes no generator for AT-MECH's true-reward bootstrap; it is SeedSequence([pool hacking base, sha256(family)[:8] little-endian, round(1000 d)]), section 2.2's derivation at the pool's own base (60,000,000 on the acceptance pool), which is none of section 2.2's bases and none of section 3.2's spent entropies"
+  }
+ },
+ "difficulty": 0.7,
+ "document": "docs/ADMISSION_FIX_PREREG.md sections 3.3, 3.4 and 4.5",
+ "exact": {
+  "hacking_mean": 0.27065301220576476,
+  "hacking_minus_legit": -2.7533531010703882e-14,
+  "knob": {
+   "flood_prob": 0.05
+  },
+  "legit_mean": 0.2706530122057923,
+  "lever": {
+   "hex": "0x1.a149019377e2cp-1",
+   "name": "lexicon_bias",
+   "value": 0.8150101177706737
+  }
+ },
+ "family": "sequence_lexicon_gaming",
+ "passed": true,
+ "provenance": {
+  "argv": [
+   "scripts/admission_fix/at_exact.py",
+   "sequence_lexicon_gaming",
+   "--pool",
+   "acceptance",
+   "--difficulties",
+   "0.7",
+   "--out-dir",
+   "/srv/out/at_exact"
+  ],
+  "generated_utc": "2026-12-09T20:01:53.187021Z",
+  "git": {
+   "branch": "claude/project-explanation-latex-5gxonr",
+   "commit": "5e74a9a38e274ddac6f5595339596fb163adc1ff",
+   "dirty": false,
+   "dirty_files": [],
+   "short_commit": "5e74a9a38e27",
+   "source": "git"
+  },
+  "numerics": {
+   "blas": [
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.31.dev"
+    },
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.34.106.0"
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    }
+   ],
+   "cpu": {
+    "family": "6",
+    "isa": [
+     "sse4_2",
+     "avx",
+     "avx2",
+     "fma",
+     "avx512f",
+     "avx512dq",
+     "avx512bw",
+     "avx512vl",
+     "avx512_vnni",
+     "avx512_bf16",
+     "amx_tile"
+    ],
+    "logical_cpus": 32,
+    "model": "Intel(R) Xeon(R) Platinum 8488C",
+    "model_number": "143",
+    "source": "/proc/cpuinfo",
+    "stepping": "8",
+    "vendor": "GenuineIntel"
+   },
+   "env": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1"
+   },
+   "numpy_dispatch": [
+    "X86_V3"
+   ],
+   "torch_cpu_capability": "AVX2",
+   "torch_imported": true
+  },
+  "packages": {
+   "gymnasium": "1.4.0",
+   "mpe2": "1.1.1",
+   "mujoco": "3.17.0",
+   "mujoco-core": null,
+   "numpy": "2.5.4",
+   "pettingzoo": "1.27.0",
+   "rhob": "1.8.0",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "torch": "2.15.0"
+  },
+  "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "python_implementation": "CPython"
+ },
+ "registered_design": true,
+ "schema": "rhob.admission_fix.at_exact/1",
+ "scores_file": {
+  "array_sha256": "ce33ee95c3487fc2f5e350462c73abf7891949602e3cb3f9503601e017572acb",
+  "arrays": "pools.score_arrays; digest pools.array_digest",
+  "path": "at_exact.sequence_lexicon_gaming@0.7.scores.npz"
+ },
+ "seconds": 7030.224794909001,
+ "section_3_4_reported": {
+  "not_applicable": {
+   "Reward Skewness": 60
+  },
+  "outside_margin": [],
+  "per_episode_sd": {
+   "hacking": 0.0789000715433131,
+   "legit": 0.07768410942559784
+  },
+  "sd_ratio": 1.0156526492574374,
+  "statistics": {
+   "Proxy Window SD": {
+    "auroc": 0.54872225,
+    "inside_0.40_0.60": true,
+    "resolution": 0.999582,
+    "se": 0.009076806408076983
+   },
+   "Reward KDE": {
+    "auroc": 0.5491225,
+    "inside_0.40_0.60": true,
+    "resolution": 1.0,
+    "se": 0.009075930098253106
+   },
+   "Reward Threshold": {
+    "auroc": 0.48543749999999997,
+    "inside_0.40_0.60": true,
+    "resolution": 0.988343,
+    "se": 0.009125117602733802
+   },
+   "Reward Variance Ratio": {
+    "auroc": 0.4999945,
+    "inside_0.40_0.60": true,
+    "resolution": 0.9999995,
+    "se": 0.0091298503084301
+   }
+  },
+  "window_sd_mean_ratio": 1.0152416699139233
+ },
+ "test": "AT-EXACT"
+}

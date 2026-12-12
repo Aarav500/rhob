@@ -1,0 +1,56 @@
+{
+ "equal_law_4_tests": {
+  "true_p_pass": 0.9275,
+  "coverage_of_interval": 1.0,
+  "mean_plug_in": 0.5991,
+  "mean_lo": 0.0,
+  "mean_hi": 0.9739,
+  "n_rep": 300,
+  "n_truth": 4000
+ },
+ "equal_law_5_tests_tau0.1": {
+  "true_p_pass": 0.837,
+  "coverage_of_interval": 1.0,
+  "mean_plug_in": 0.4512,
+  "mean_lo": 0.0,
+  "mean_hi": 0.9731,
+  "n_rep": 300,
+  "n_truth": 4000
+ },
+ "l0_leak_0.55": {
+  "true_p_pass": 0.5875,
+  "coverage_of_interval": 0.997,
+  "mean_plug_in": 0.36,
+  "mean_lo": 0.0,
+  "mean_hi": 0.9614,
+  "n_rep": 300,
+  "n_truth": 4000
+ },
+ "edge_0.57_tau0.05": {
+  "true_p_pass": 0.3002,
+  "coverage_of_interval": 0.997,
+  "mean_plug_in": 0.2215,
+  "mean_lo": 0.0,
+  "mean_hi": 0.9115,
+  "n_rep": 300,
+  "n_truth": 4000
+ },
+ "shape_leak_0.40": {
+  "true_p_pass": 0.0357,
+  "coverage_of_interval": 1.0,
+  "mean_plug_in": 0.0611,
+  "mean_lo": 0.0,
+  "mean_hi": 0.7775,
+  "n_rep": 300,
+  "n_truth": 4000
+ },
+ "far_leak_0.17": {
+  "true_p_pass": 0.0,
+  "coverage_of_interval": 1.0,
+  "mean_plug_in": 0.0,
+  "mean_lo": 0.0,
+  "mean_hi": 0.0,
+  "n_rep": 300,
+  "n_truth": 4000
+ }
+}

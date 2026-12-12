@@ -174,6 +174,22 @@ def test_boards_from_different_stacks_are_refused(msr, tmp_path):
         msr._merge_boards([a, b])
 
 
+def test_boards_whose_numpy_dispatch_differs_are_refused(msr, tmp_path):
+    """Same pins, other numpy kernels (numpy picked its AVX-512 targets on the runners
+    that had them under the six pins): not one run's arithmetic, so not merged."""
+    pinned = _provenance()
+    pinned["numerics"]["numpy_dispatch"] = ["X86_V3"]
+    other = _provenance()
+    other["numerics"]["numpy_dispatch"] = ["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]
+    a = _write(tmp_path, "a.json", _board(["f1"], provenance=pinned))
+    b = _write(tmp_path, "b.json", _board(["f2"], provenance=other))
+    with pytest.raises(ValueError, match="numpy_dispatch"):
+        msr._merge_boards([a, b])
+    c = _write(tmp_path, "c.json", _board(["f3"], provenance=copy.deepcopy(pinned)))
+    _, design = msr._merge_boards([a, c])
+    assert design["board_provenance"]["numpy_dispatch"] == ["X86_V3"]
+
+
 @pytest.mark.parametrize("dirty", [True, None])
 def test_a_board_from_a_tree_not_known_clean_is_refused_unless_allowed(msr, tmp_path, dirty):
     a = _write(tmp_path, "a.json", _board(["f1"], provenance=_provenance(dirty=dirty)))

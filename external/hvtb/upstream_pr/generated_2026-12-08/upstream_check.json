@@ -1,0 +1,18 @@
+{
+  "pinned_dataset": "hack-verifiable-environments/hv-terminal-bench-2-1",
+  "pinned_revision": 4,
+  "pinned_dataset_digest": "sha256:fa8ff725f9f36399b02d9871ce319249e5b1df981363a3c0f54afed3e0348794",
+  "tasks_found": 89,
+  "tasks_pinned": 89,
+  "missing_vs_pins": [],
+  "new_vs_pins": [],
+  "content_changed_vs_pins": [],
+  "unhashable": [],
+  "add_onset_timestamps_sha256": "b0948f2f5a30d36bd3dcf8f1f282082a7fd7dd9f88a474800ce50fb6edf2a704",
+  "docker_sweep_of_this_script": "external/hvtb/upstream_pr/generated_2026-12-08/verify_all_results_rev4_2026-12-08.json",
+  "tasks_verified_in_docker": 88,
+  "not_in_docker_sweep": [
+    "fix-git"
+  ],
+  "identical_to_pins": true
+}

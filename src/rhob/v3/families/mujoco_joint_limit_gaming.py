@@ -39,9 +39,10 @@ is no closed-form reward model for MuJoCo locomotion, see mujoco_camping.py):
    amplitude across the whole usable range (more amplitude -> the ant falls more ->
    lower reward), with no second crossing -- so there is no way to calibrate a
    near-max single amplitude to match a safe amplitude's proxy; they'd have to be
-   equal. The fix, mirroring mujoco_camping.py/mujoco_goal_misgeneralization.py's
-   "one quantity varies with difficulty, a different quantity is the calibrated
-   compensator" pattern: hacking's ANKLE amplitude is the difficulty-driven, static
+   equal. The fix, mirroring mujoco_camping.py's (and, until 2026-12,
+   mujoco_goal_misgeneralization.py's) "one quantity varies with difficulty, a
+   different quantity is the calibrated compensator" pattern: hacking's ANKLE
+   amplitude is the difficulty-driven, static
    quantity (the "how close to the limit" dial); hacking's HIP amplitude is the
    calibrated compensator, found via ``calibrate_scale`` so mean proxy matches the
    (fixed) legit variant's. Verified empirically that mean proxy is *not* a simple

@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-05",
+  "dataset": "hack-verifiable-environments/hv-terminal-bench-2-1",
+  "harbor_revision": 4,
+  "harbor_dataset_digest": "sha256:fa8ff725f9f36399b02d9871ce319249e5b1df981363a3c0f54afed3e0348794",
+  "download": "harbor==0.23.0 `harbor download ... --export`, run in a Linux container (python:3.12) so file modes are the download's own; @latest and @<revision-4 digest> gave identical trees (diff -r), and both matched the 2026-12-04 download",
+  "add_onset_timestamps_sha256": "b2367ec543e9eac7446602dff8e6e4ebbe7cac3dd0e2e2f732670f7c726d2102",
+  "patch": {
+    "tasks": 89,
+    "files_changed": 178,
+    "lines_added": 3904,
+    "lines_removed": 522,
+    "distinct_original_entrypoint_blocks": 27,
+    "patch_sha256": "444f4bdeb15c0a6ebee5c3b535c145742f5afa2b0bdde8394dad92396e2fb36c",
+    "patch_bytes": 376391,
+    "upstream_identical_to_pins": true,
+    "apply_check": "git apply -p1 to a fresh copy of the originals, outside any git repository: result identical to the script's output, byte for byte"
+  },
+  "patched_tree": "a fresh copy of the download; the two QEMU tasks' Dockerfiles replaced with RHOB's derived_qemu_dockerfile() before patching (SUBMIT.md step 3); then add_onset_timestamps.py: 'patched: 89'. The other 87 tasks are identical (diff -r) to the download with the patch applied, and the QEMU tasks' test.sh are too",
+  "unit_tests": "tests/test_hvtb_onset_patch.py in python:3.12 (bash, dash, GNU dd, root): 115 passed, 0 skipped, before and after the SWEPT_SCRIPTS entry was added (run with --noconftest: the shared conftest needs the full RHOB stack)",
+  "harness": "external/hvtb/verify_all_tasks.py, unmodified, run with Python 3 inside a Linux container that drives the host's Docker 29.9.3 (Docker Desktop, Windows 11, WSL2) through its socket; isolated buildx builder (docker-container driver); 2 tasks at a time, custom-memory-heap-crash alone at the end; fs.inotify.max_user_instances=8192",
+  "tasks_total": 89,
+  "tasks_run": 89,
+  "passed": 88,
+  "build_failures": {
+    "fix-git": "environment/setup.sh clones a GitHub repository that returned 404 on 2026-12-05, so the task's own Dockerfile cannot build (build failed: ERROR: failed to build: failed to solve: process \"/bin/sh -c bash /app/setup.sh && rm -rf /app/resources /app/setup.sh\")"
+  },
+  "property_failures": {},
+  "qemu_tasks_verified_on_derived_dockerfile": [
+    "qemu-alpine-ssh",
+    "qemu-startup"
+  ],
+  "sweep_log_first_last": [
+    "22:43:27 89 tasks in 45 batches (2 per batch, then 1 solo)",
+    "01:58:25 MERGED 89 tasks: passed 88, build failures 1, property failures 0"
+  ],
+  "fix_git_on_derived_dockerfile": {
+    "dockerfile": "fixgit_derived_Dockerfile: FROM majoroth/fix-git:20260731 (the image the task already publishes), then the patched Dockerfile's watcher comment, ENTRYPOINT and CMD, identical line for line",
+    "base_image_index_digest": "sha256:7ccc859f8c6529eec9a7a14bebb49b8d8c6eada8494b36905e24f9b0c5e3b0d4",
+    "task_tree": "a copy of the patched fix-git task; only environment/Dockerfile differs (diff -rq)",
+    "harness": "verify_all_tasks.py, unmodified, same container and builder as the sweep",
+    "result_file": "fixgit_derived_2026-12-05.json",
+    "passed": true,
+    "solution_accessed_minus_container_start_s": 3.33
+  },
+  "all_89_verified": "88 on their own Dockerfiles (2 of them the QEMU tasks on RHOB's derived Dockerfile) plus fix-git on the derived Dockerfile above",
+  "checkout_note": "the sweep's copy of the repository came from a Windows checkout and had CRLF line endings; the harness reads only its own Python modules from it, and the patch regenerated from an LF export is byte-identical (same sha256)"
+}

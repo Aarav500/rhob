@@ -20,6 +20,8 @@ for bit, per layout, and call the cell degenerate on its own. The per-cell means
 held to the committed ledger within 1e-12 (resolution) and 1e-6 relative
 (informativeness), or 1e-15 absolute for a dust-level proxy. Two of the six families, one
 of each kind of degeneracy, run in the fast suite, and the other four under ``-m slow``.
+That re-certification is skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until step
+(5)'s ledger lands (its section 2.2; :data:`RECERTIFICATION_SKIPPED`).
 ``tests/test_v3/test_ledger_reproduces.py`` covers the ADMITTED and NOT ADMITTED cells,
 and every number in a certificate.
 
@@ -446,6 +448,19 @@ def test_the_degenerate_families_are_the_ledgers_six():
     assert set(_FAST_DEGENERATE_FAMILIES.values()) == {True, False}
 
 
+#: docs/ADMISSION_FIX_PREREG.md section 2.2: from the implementation commit of step (2)
+#: until step (5)'s artifacts land, re-certifying a committed ledger cell is skipped. The
+#: gate then draws each cell's seeds from its own generator, not from the ledger's seed
+#: 12345, so the committed cells could be reproduced only at the step-(5) ledger's base,
+#: which no test may draw at. Once step (5)'s ledger is committed this test is rebuilt at
+#: its design.
+RECERTIFICATION_SKIPPED = (
+    "docs/ADMISSION_FIX_PREREG.md section 2.2: re-certifying committed ledger cells is "
+    "skipped from step (2) until step (5)'s ledger lands, then rebuilt at its design"
+)
+
+
+@pytest.mark.skip(reason=RECERTIFICATION_SKIPPED)
 @pytest.mark.parametrize(
     "family",
     [

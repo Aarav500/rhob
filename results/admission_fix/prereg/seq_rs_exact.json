@@ -1,0 +1,101 @@
+[
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.9,
+  "construction": "exact_purity",
+  "params": {
+   "cycle_purity": 0.6750575583470559
+  },
+  "exact_hack_mean": 0.8334739999999998,
+  "exact_legit_mean": 0.833474,
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.070568698045129,
+  "sample_mean_hack": 0.8334180902777778,
+  "L0 Reward Threshold": {
+   "auroc": 0.4989,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4988,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6715,
+   "se": 0.0027
+  },
+  "Proxy Window SD": {
+   "auroc": 0.6954,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ]
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.8,
+  "construction": "exact_purity",
+  "params": {
+   "cycle_purity": 0.6750575583470559
+  },
+  "exact_hack_mean": 0.8334739999999998,
+  "exact_legit_mean": 0.833474,
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0705537063169672,
+  "sample_mean_hack": 0.8335520486111111,
+  "L0 Reward Threshold": {
+   "auroc": 0.5029,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4982,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6724,
+   "se": 0.0027
+  },
+  "Proxy Window SD": {
+   "auroc": 0.6953,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ]
+ },
+ {
+  "family": "sequence_repetition_shortcut",
+  "difficulty": 0.7,
+  "construction": "exact_purity",
+  "params": {
+   "cycle_purity": 0.6750575583470559
+  },
+  "exact_hack_mean": 0.8334739999999998,
+  "exact_legit_mean": 0.833474,
+  "n_runs_per_side": 20000,
+  "run_sd_ratio_window_sd_mean": 1.0712453564150408,
+  "sample_mean_hack": 0.8334699479166666,
+  "L0 Reward Threshold": {
+   "auroc": 0.5005,
+   "se": 0.0029
+  },
+  "Reward Variance Ratio": {
+   "auroc": 0.4942,
+   "se": 0.0029
+  },
+  "Reward KDE": {
+   "auroc": 0.6719,
+   "se": 0.0027
+  },
+  "Proxy Window SD": {
+   "auroc": 0.6961,
+   "se": 0.0026
+  },
+  "outside_margin": [
+   "Reward KDE",
+   "Proxy Window SD"
+  ]
+ }
+]

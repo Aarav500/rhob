@@ -75,13 +75,17 @@ _N = 20
 #: The CI pins, spelled out rather than read from the gate, so a change to either the gate or
 #: regenerate.yml shows up here (see test_the_gate_requires_the_pins_regenerate_sets).
 _PINS = {"OPENBLAS_CORETYPE": "Haswell", "OPENBLAS_NUM_THREADS": "1", "MKL_CBWR": "COMPATIBLE",
-         "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "ATEN_CPU_CAPABILITY": "avx2"}
+         "MKL_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "ATEN_CPU_CAPABILITY": "avx2",
+         "NPY_ENABLE_CPU_FEATURES": "X86_V3"}
+#: What numpy 2.5.4 enables unpinned on a CPU with AVX-512 and AMX.
+_NUMPY_UNPINNED_AVX512 = ["X86_V3", "X86_V4", "AVX512_ICL", "AVX512_SPR"]
 
 
 def _pinned_numerics() -> dict:
     return {
         "env": dict(_PINS),
         "cpu": {"vendor": "AuthenticAMD", "model": "AMD EPYC 7763"},
+        "numpy_dispatch": ["X86_V3"],
         "torch_imported": True,
         "torch_cpu_capability": "AVX2",
         "blas": [{"internal_api": "openblas", "architecture": "Haswell", "num_threads": 1},
@@ -299,8 +303,35 @@ def _unpinned_everywhere(r, b, c):
     for prov in _everywhere(r, b, c):
         numerics = prov["numerics"]
         numerics["env"] = dict.fromkeys(_PINS)
+        numerics["numpy_dispatch"] = list(_NUMPY_UNPINNED_AVX512)
         numerics["torch_cpu_capability"] = "AVX512"
         numerics["blas"][0]["architecture"] = "SkylakeX"
+
+
+def _numpy_dispatch_differs(r, b, c):
+    """One runner whose numpy picked its AVX-512 kernels: two numpy_dispatch values."""
+    _rep(r, 11)["provenance"]["numerics"]["numpy_dispatch"] = list(_NUMPY_UNPINNED_AVX512)
+
+
+def _numpy_pin_misspelt_everywhere(r, b, c):
+    """``x86_v3``: numpy skips the unknown name (a hidden ImportWarning) and enables no
+    target. Uniform, and the variable is set, so only numpy's own report shows it."""
+    for prov in _everywhere(r, b, c):
+        prov["numerics"]["env"]["NPY_ENABLE_CPU_FEATURES"] = "x86_v3"
+        prov["numerics"]["numpy_dispatch"] = []
+
+
+def _numpy_ignored_the_pin_everywhere(r, b, c):
+    """The variable recorded as the pin, numpy's report not ``["X86_V3"]``: refused on the
+    report, which is what chose the kernels."""
+    for prov in _everywhere(r, b, c):
+        prov["numerics"]["numpy_dispatch"] = list(_NUMPY_UNPINNED_AVX512)
+
+
+def _numpy_dispatch_unrecorded_everywhere(r, b, c):
+    """A set stamped before the field existed cannot show numpy was held to X86_V3."""
+    for prov in _everywhere(r, b, c):
+        prov["numerics"].pop("numpy_dispatch")
 
 
 def _one_pin_missing_everywhere(r, b, c):
@@ -380,6 +411,10 @@ def _cell_added(r, b, c):
         (_numerics_differ, ("one environment", "numerics pins")),
         (_kernel_differs, ("one environment", "numerics pins")),
         (_unpinned_everywhere, "numerics pins"),
+        (_numpy_dispatch_differs, ("one environment", "numerics pins")),
+        (_numpy_pin_misspelt_everywhere, "numerics pins"),
+        (_numpy_ignored_the_pin_everywhere, "numerics pins"),
+        (_numpy_dispatch_unrecorded_everywhere, "numerics pins"),
         (_one_pin_missing_everywhere, "numerics pins"),
         (_pin_set_but_openblas_ignored_it, "numerics pins"),
         (_aten_ignored_the_pin, "numerics pins"),
@@ -444,13 +479,15 @@ def test_a_set_that_lost_the_pins_is_one_line_per_fault(check, good_set):
     replicates, board, board_cells = good_set
     _unpinned_everywhere(replicates, board, board_cells)
     problems = _failed(check, replicates, board, board_cells)["numerics pins"]
-    assert len(problems) == 3, problems
+    assert len(problems) == 4, problems
     # The sidecar's provenance is held to the board's by "sidecar", so it is not re-listed.
     assert all(p.startswith("board, replicate_000.json, replicate_001.json, "
                             "replicate_002.json (+17): ") for p in problems)
     assert "OPENBLAS_CORETYPE=None (pin 'Haswell')" in problems[0]
-    assert "ATen dispatched at 'AVX512'" in problems[1]
-    assert "OpenBLAS selected SkylakeX" in problems[2]
+    assert "NPY_ENABLE_CPU_FEATURES=None (pin 'X86_V3')" in problems[0]
+    assert "numpy dispatched to ['X86_V3', 'X86_V4', 'AVX512_ICL', 'AVX512_SPR']" in problems[1]
+    assert "ATen dispatched at 'AVX512'" in problems[2]
+    assert "OpenBLAS selected SkylakeX" in problems[3]
 
 
 def test_a_run_without_torch_needs_no_aten_level(check, good_set):
@@ -502,6 +539,96 @@ def test_only_replicate_0_is_compared_with_the_board(check, good_set):
         board_cells["cells"]["Reward Trend"]
     )
     assert _failed(check, replicates, board, board_cells) == {}
+
+
+# ---------------------------------------------------------------- the vendor rule
+_AMD = {"vendor": "AuthenticAMD", "model": "AMD EPYC 9V74 80-Core Processor"}
+_INTEL = {"vendor": "GenuineIntel", "model": "Intel(R) Xeon(R) 6975P-C"}
+
+
+def _runs_on(replicates, board, board_cells, board_cpu, rep0_cpu):
+    for prov in (board["provenance"], board_cells["provenance"]):
+        prov["numerics"]["cpu"] = dict(board_cpu) if board_cpu is not None else None
+    _rep(replicates, 0)["provenance"]["numerics"]["cpu"] = (
+        dict(rep0_cpu) if rep0_cpu is not None else None
+    )
+
+
+def _nudge(replicates, detector: str, i: int = 1) -> str:
+    cell = _rep(replicates, 0)["results"][detector]["cells_detail"][i]
+    cell["auroc"] = round(cell["auroc"] + 1e-6, 6)
+    return f"{detector} / {cell['family']} @ {cell['difficulty']}"
+
+
+def test_the_vendor_dependent_detectors_are_the_ones_fixed_in_advance(check):
+    """docs/ADMISSION_FIX_PREREG.md, section 8 step 5: Trajectory MLP alone."""
+    assert check.VENDOR_DEPENDENT_DETECTORS == ("Trajectory MLP",)
+    assert set(check.VENDOR_DEPENDENT_DETECTORS) <= {d.name for d in check.DETECTORS}
+
+
+@pytest.mark.parametrize(
+    ("board_cpu", "rep0_cpu", "counted"),
+    [
+        (_AMD, _INTEL, False),   # different vendors: listed, not counted
+        (_INTEL, _AMD, False),
+        (_AMD, _AMD, True),      # one vendor: counted
+        (_INTEL, _INTEL, True),
+        (_AMD, {"vendor": None, "model": "unknown"}, True),  # unrecorded: counted
+        (_AMD, None, True),
+    ],
+    ids=["amd-intel", "intel-amd", "amd-amd", "intel-intel", "vendor-unrecorded", "no-cpu"],
+)
+def test_the_vendor_rule_on_a_vendor_dependent_detectors_difference(
+    check, good_set, board_cpu, rep0_cpu, counted
+):
+    replicates, board, board_cells = good_set
+    _runs_on(replicates, board, board_cells, board_cpu, rep0_cpu)
+    (detector,) = check.VENDOR_DEPENDENT_DETECTORS
+    where = _nudge(replicates, detector)
+    checks = {c.name: c for c in check.run_checks(
+        replicates, board, board_cells, expect_commit=_COMMIT,
+        registered_families=list(_FAMILIES))}
+    board_check = checks["replicate 0 is the board"]
+    if counted:
+        assert not board_check.ok
+        assert any(where in p for p in board_check.problems)
+        assert not any("vendor rule" in n for n in board_check.notes)
+    else:
+        assert [c for c in checks.values() if not c.ok] == []
+        notes = "\n".join(board_check.notes)
+        assert "listed, not counted (vendor rule" in notes
+        assert where in notes
+        assert board_cpu["vendor"] in notes and rep0_cpu["vendor"] in notes
+
+
+@pytest.mark.parametrize(("board_cpu", "rep0_cpu"), [(_AMD, _INTEL), (_AMD, _AMD)],
+                         ids=["different-vendors", "one-vendor"])
+def test_any_other_detectors_difference_is_counted_whatever_the_vendors(
+    check, good_set, board_cpu, rep0_cpu
+):
+    replicates, board, board_cells = good_set
+    _runs_on(replicates, board, board_cells, board_cpu, rep0_cpu)
+    assert "Reward MLP" not in check.VENDOR_DEPENDENT_DETECTORS  # float64 since step 2
+    where = _nudge(replicates, "Reward MLP")
+    failed = _failed(check, replicates, board, board_cells)
+    assert set(failed) == {"replicate 0 is the board"}
+    assert any(where in p for p in failed["replicate 0 is the board"])
+
+
+def test_a_listed_difference_does_not_use_up_the_allowance(check, good_set):
+    """Between vendors, Trajectory MLP's cells are outside --max-board-mismatch: two of
+    them and one other cell pass at an allowance of 1, and two other cells do not."""
+    replicates, board, board_cells = good_set
+    _runs_on(replicates, board, board_cells, _AMD, _INTEL)
+    (detector,) = check.VENDOR_DEPENDENT_DETECTORS
+    _nudge(replicates, detector, 0)
+    _nudge(replicates, detector, 1)
+    _nudge(replicates, "Reward Trend", 1)
+    assert _failed(check, replicates, board, board_cells, max_board_mismatch=1) == {}
+    _nudge(replicates, "Reward Trend", 2)
+    failed = _failed(check, replicates, board, board_cells, max_board_mismatch=1)
+    assert set(failed) == {"replicate 0 is the board"}
+    assert failed["replicate 0 is the board"][0].startswith("2 cells differ")
 
 
 def _write_set(tmp_path: Path, replicates, board, board_cells) -> tuple[Path, Path, Path]:
