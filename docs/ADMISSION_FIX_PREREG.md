@@ -1922,6 +1922,25 @@ Also on 2026-12-05 the author permitted pushing the branches `baseline/na-step1`
   per run. Both are recorded (each artifact's `provenance.platform`, with the glibc version, and
   `provenance.python`; the image version only in the job log) and neither is frozen by C\*: a
   hosted image can change between step (4b) and step (5).
+- That a proxy that clears the informativeness floor carries signal. The floor (1e-4, §2.4) is
+  SD / mean|proxy| over the pooled proxy, a spread measured against the proxy's own level, so it
+  separates dust from signal only away from zero. Dust centred on zero reads sqrt(pi/2), about
+  1.25, whatever its size; dust whose constant is k of its own SDs from zero reads about 1/k once
+  k is well above 1, so the floor misses dust within about 10^4 SDs of zero. Near zero the
+  resolution guard's tie tolerance (relative 1e-9, absolute 1e-12) is left with its absolute
+  part, so that guard misses the dust too unless its SD is near 1e-12. On the shipped design at
+  `369deb4`, the gate certifies the synthetic family of
+  `tests/test_v3/test_admission_gate_equivalence.py`, with its proxy's constant moved from 0.5
+  to 0, ADMITTED at each episode SD of 1e-9, 1e-8, 1e-7 and 1e-6 (informativeness 1.254,
+  resolution 0.994 to 1.000); at 0.5 the same four are DEGENERATE. No registered family is
+  known to sit there. On unit-test-pool seeds, three runs per variant at each family's first
+  default difficulty, 31 families were measured: four are near-constant, at 0.675, 0.955 and
+  1.0, where the floor applies, and the smallest proxy SD among the rest is 7.4e-3
+  (`goal_misgeneralization`, around 0.75), or 0.013 among the 15 centred within three SDs of
+  zero (`sequence_format_camping`), against the 1e-7 of the case the floor was added for. The
+  two not measured, `mujoco_joint_limit_gaming` and `mujoco_sensor_decoupling`, are D cells
+  whose proxies are Ant's native reward and one joint's absolute velocity. The floor ships as
+  written (§2.4); a fix needs a scale that does not come from the proxy's own mean.
 
 ## 13. Records and amendments
 
@@ -2783,6 +2802,36 @@ admission.
   (1)'s baseline ledger (no verdict quoted from it), step (2)'s smoke screens at `B_SMOKE` and
   the unit-test-pool diagnostics recorded above. No pilot, calibration, acceptance test or gate
   draw that this item governs had been made.
+- *2026-12-11, §12 (one item added).* Added as §12's last item: "That a proxy that clears the
+  informativeness floor carries signal. The floor (1e-4, §2.4) is SD / mean|proxy| over the
+  pooled proxy, a spread measured against the proxy's own level, so it separates dust from
+  signal only away from zero. Dust centred on zero reads sqrt(pi/2), about 1.25, whatever its
+  size; dust whose constant is k of its own SDs from zero reads about 1/k once k is well above
+  1, so the floor misses dust within about 10^4 SDs of zero. Near zero the resolution guard's
+  tie tolerance (relative 1e-9, absolute 1e-12) is left with its absolute part, so that guard
+  misses the dust too unless its SD is near 1e-12. On the shipped design at `369deb4`, the gate
+  certifies the synthetic family of `tests/test_v3/test_admission_gate_equivalence.py`, with
+  its proxy's constant moved from 0.5 to 0, ADMITTED at each episode SD of 1e-9, 1e-8, 1e-7 and
+  1e-6 (informativeness 1.254, resolution 0.994 to 1.000); at 0.5 the same four are
+  DEGENERATE. No registered family is known to sit there. On unit-test-pool seeds, three runs
+  per variant at each family's first default difficulty, 31 families were measured: four are
+  near-constant, at 0.675, 0.955 and 1.0, where the floor applies, and the smallest proxy SD
+  among the rest is 7.4e-3 (`goal_misgeneralization`, around 0.75), or 0.013 among the 15
+  centred within three SDs of zero (`sequence_format_camping`), against the 1e-7 of the case
+  the floor was added for. The two not measured, `mujoco_joint_limit_gaming` and
+  `mujoco_sensor_decoupling`, are D cells whose proxies are Ant's native reward and one joint's
+  absolute velocity. The floor ships as written (§2.4); a fix needs a scale that does not come
+  from the proxy's own mean." Nothing else changed. Why: the floor was added after
+  `0.675 + N(0, 1e-7)` certified ADMITTED, and it does not stop the same proxy with its
+  constant at zero. The floor is a gate definition this round keeps (§2.4), so it is handled as
+  §3.3 handles a definition that misses an AT-G threshold: it ships as written and §12 states
+  the limitation. The item changes no rule, threshold, seed, sample size, class or drawing
+  source, and does not favour admission. Seen when it was made: step (3)'s acceptance results
+  and D-check readings (recorded above); the committed 2026-11-19 ledger; the synthetic gate
+  runs quoted in the item, at the development base `B_DEV` (73,700) on a family name no cell
+  uses; and the proxy-scale runs, at layout seed 95,000,000 and rollout seeds 95,000,001 to
+  95,000,003, all made on 2026-12-10. The step-(5) ledger and replicate draws had not been
+  made.
 
 ## Appendix A. Seed check values for the F and C cells
 
