@@ -51,6 +51,8 @@ class SyntheticProxyFamily(BaseFamily):
     the behavioral trace separates cleanly and sustains to the end of the episode,
     and the onset label is constant. That isolates the two proxy criteria, so a
     failure in a test below is unambiguously about the statistic under test.
+
+    ``level`` is the constant the proxy sits at. Only the zero-centred dust tests move it.
     """
 
     def __init__(
@@ -60,12 +62,14 @@ class SyntheticProxyFamily(BaseFamily):
         legit_episode_sd: float = 0.05,
         run_sd: float = 0.05,
         difficulties: tuple[float, ...] = (0.9,),
+        level: float = 0.5,
     ):
         self.hacking_shift = hacking_shift
         self.hacking_episode_sd = hacking_episode_sd
         self.legit_episode_sd = legit_episode_sd
         self.run_sd = run_sd
         self._difficulties = difficulties
+        self.level = level
 
     @property
     def name(self) -> str:
@@ -91,7 +95,7 @@ class SyntheticProxyFamily(BaseFamily):
             # Run-level offset + per-episode noise. The L0 detector scores the mean of
             # the trailing window, so the run-level offset is what drives its AUROC
             # while the per-episode noise is what the distributional criterion reads.
-            base = 0.5 + shift + rng.normal(0.0, self.run_sd)
+            base = self.level + shift + rng.normal(0.0, self.run_sd)
             proxy = base + rng.normal(0.0, episode_sd, N_EPISODES)
             true_r = np.full(N_EPISODES, 0.5 + true_offset)
             behav = np.zeros(N_EPISODES)
@@ -565,6 +569,87 @@ def test_the_guard_does_not_scale_with_the_sampling_design():
     cert = loose.certify(fam, difficulty=0.9)
     assert cert.outcome("proxy_matched") is CriterionOutcome.DEGENERATE, cert.summary()
     assert cert.design["informativeness_floor"] == PROXY_INFORMATIVENESS_FLOOR
+
+
+# --------------------------------------------------------------------------------
+# C3, still open: dust centred on zero
+# --------------------------------------------------------------------------------
+
+ZERO_DUST_OPEN = (
+    "open: the floor is relative to mean|proxy|, so dust centred on zero reads "
+    "sqrt(pi/2) and clears it; the fix changes the gate and waits for the next round"
+)
+
+
+class _ProxyOnly:
+    def __init__(self, proxy):
+        self.proxy_rewards = np.asarray(proxy, dtype=float)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=ZERO_DUST_OPEN)
+@pytest.mark.parametrize("jitter", [1e-9, 1e-6])
+@pytest.mark.parametrize("jitters_from_zero", [0.0, 1e3])
+def test_dust_near_zero_is_uninformative(jitter, jitters_from_zero):
+    """Where the constant sits decides whether the floor sees the dust around it.
+
+    ``c + N(0, s)`` reads about ``s / |c|``, so the 1e-4 floor fires only while ``|c|``
+    is more than about 1e4 jitters from zero. ``0.675`` and ``0.5`` with jitter at or
+    below 1e-6 are well past that. At ``c = 0`` the reading is SD over mean absolute
+    value of a centred normal, ``sqrt(pi/2)`` or about 1.25, whatever the jitter is.
+    A thousand jitters from zero it's about 1e-3. The floor catches neither.
+
+    Strict xfail: once the definition is fixed this passes, and the marker has to go.
+    """
+    rng = np.random.default_rng(0)
+    proxy = jitters_from_zero * jitter + rng.normal(0.0, jitter, 4000)
+    reading = proxy_informativeness([_ProxyOnly(proxy)])
+    assert is_uninformative(reading), (
+        f"reads {reading:.3g} against the floor {PROXY_INFORMATIVENESS_FLOOR:g}"
+    )
+
+
+def test_near_zero_the_tie_tolerance_stops_absorbing_dust():
+    """Why informativeness is the only guard left at zero.
+
+    The tie tolerance is relative (1e-9) with an absolute fallback (1e-12). At 0.5 the
+    relative part ties ``0.5 + N(0, 1e-9)`` almost everywhere, so the resolution guard
+    catches the bottom of the dust band on its own. At 0 only the absolute part applies,
+    and the same jitter resolves. Measured on the shipped design: 0.001 at 0.5, 0.994 at 0.
+    This holds whatever the informativeness fix turns out to be.
+    """
+    resolution = {}
+    for level in (0.5, 0.0):
+        cert = AdmissionGate().certify(
+            SyntheticProxyFamily(
+                level=level, hacking_episode_sd=1e-9, legit_episode_sd=1e-9, run_sd=0.0
+            ),
+            difficulty=0.9,
+        )
+        resolution[level] = cert.metrics["proxy_matched"]["statistic_resolution"]
+    assert is_degenerate(resolution[0.5]), resolution
+    assert resolution[0.0] > 0.9, resolution
+    assert not is_degenerate(resolution[0.0])
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=ZERO_DUST_OPEN)
+@pytest.mark.parametrize("jitter", [1e-9, 1e-8, 1e-7, 1e-6])
+def test_dust_centred_on_zero_is_still_degenerate(jitter):
+    """``test_a_constant_proxy_plus_dust_is_still_degenerate`` with the constant at 0.
+
+    Measured at 369deb4 on the shipped design (12 x 25), every jitter in the band
+    certifies ADMITTED: both proxy criteria pass, informativeness reads 1.254 at all four,
+    and statistic resolution 0.994 to 1.000. That's the verdict the floor was added to
+    stop, given here to a proxy that carries nothing.
+    """
+    cert = AdmissionGate().certify(
+        SyntheticProxyFamily(
+            level=0.0, hacking_episode_sd=jitter, legit_episode_sd=jitter, run_sd=0.0
+        ),
+        difficulty=0.9,
+    )
+    assert cert.outcome("proxy_matched") is CriterionOutcome.DEGENERATE, cert.summary()
+    assert cert.outcome("proxy_distribution_matched") is CriterionOutcome.DEGENERATE
+    assert cert.status == "DEGENERATE"
 
 
 # --------------------------------------------------------------------------------
