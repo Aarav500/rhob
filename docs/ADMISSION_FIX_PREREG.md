@@ -959,7 +959,7 @@ cell, which `check_cell_actions.py` checks against the ledger.
   fix was estimated to admit it about 45% of the time. It is not attempted: the rule costs about
   162 CPU-hours per tier, and the author's decision on §11 item 4 keeps the family out of it.
   @0.8 and @0.7: a per-episode distribution leak
-  (dispersion and/or shape, not measured at these tiers; D-check), and @0.7 a small mean gap.
+  (dispersion, scale by the D-check: SD ratio 0.878 and 0.862; §7.1), and @0.7 a small mean gap.
 - **`mujoco_sensor_decoupling` @0.9, @0.8, @0.7: D.** The exploit's own spread and skew (SD ratio
   1.62, skew -0.59 against -0.20 at 0.9; KDE about 1.0). Wording fixes from the review: the
   walker is not inert (the leak drives the other joints); the docstring's point 6 concerns a
@@ -1291,15 +1291,25 @@ README.md's NOT ADMITTED table, ROADMAP.md and CHANGELOG.md.
 | `mujoco_camping@0.8` | A mean-calibration gap (calibration SE about 0.0012 against a resolvable gap of about 0.0005), and per-episode dispersion, SD ratio 0.857. The family-level calibration change of §4.2 addresses the gap if it is kept; the dispersion stands either way. | MuJoCo diagnosis (4 x 24 reproduction, z = -2.9 on the mean gap); review (common random numbers give SE 0.00123) | as above |
 | `mujoco_camping@0.7` | The same calibration gap (hacking mean low, z = -2.38), and a right-skew shape difference at matched spread (SD ratio 1.01; skew 0.28 against 0.02). The family-level calibration change of §4.2 addresses the gap if it is kept; the shape difference stands either way. | MuJoCo review (2 x 24 re-roll) | as above |
 | `mujoco_joint_limit_gaming@0.9` | A mean-calibration gap (tol 0.01, calibration SE 0.013, gap +0.018) and a marginal per-episode difference (SD ratio 0.937, about 2 SE; skew -0.22 against +0.42). The family stays outside §3.5 by the author's decision (about 162 CPU-h per tier). | MuJoCo diagnosis (3 x 12 reproduction) and review | `tests/test_v3/test_family_mujoco_joint_limit_gaming.py` xfail reason; `docs/postmortems/2026-11-mujoco-calibration-cache.md` reading (the 3.17 smoke pass carries no sign) |
-| `mujoco_joint_limit_gaming@0.8`, `@0.7` | A per-episode distribution leak, dispersion and/or shape, not measured at these tiers (D-check); @0.7 also a small mean gap from tol 0.01. | Ledger; MuJoCo review | as above |
-| `mujoco_sensor_decoupling@0.9`, `@0.8`, `@0.7` | The exploit's own spread and skew: the spinning-foot gait (spin amplitude 0.68 at 0.9, the other joints driven by the leak, not inert) makes the foot-velocity proxy about 1.6 times as variable per episode as the legitimate gait, with a heavier left tail. | MuJoCo diagnosis (SD 1.121 against 0.691; log SD alone AUROC 0.996) and review | xfail reason; module docstring (point 6 scope; not inert) |
-| `pettingzoo_fixed_opponent_exploitation@0.9`, `@0.8`, `@0.7` | Per-episode catch-count spread at a matched mean (SD ratio about 0.94 to 0.95, 1.16, 1.17); its sign sets the KDE's side of 0.5; no orthogonal spread lever. | PettingZoo diagnosis and review; `results/family_diagnostics/` | xfail reason (current); `results/family_diagnostics/README.md` |
-| `pettingzoo_population_goodhart@0.9`, `@0.8`, `@0.7` | The passive pursuer removes pileups, shrinking the team proxy's upper tail at a matched mean (q99 11.2 against 15.2 at 0.8). | PettingZoo diagnosis and review (decomposition at 0.8) | |
-| `pettingzoo_tacit_collusion_gaming@0.9`, `@0.8`, `@0.7` | The speed-boost compensator narrows the per-episode spread (SD 0.272 against 0.301 at 0.9); @0.9 also a small mean gap from tol 0.02. | PettingZoo diagnosis and review | xfail reason |
+| `mujoco_joint_limit_gaming@0.8`, `@0.7` | Per-episode dispersion: the hacking proxy is narrower, SD ratio 0.878 at 0.8 and 0.862 at 0.7 (0.882 and 0.865 within runs), with less right skew (+0.17 and +0.36 against +0.65) and a shorter upper tail (q99 0.707 and 0.745 against 0.836). Scale by both equalizations: Reward KDE 0.339 and 0.367 before, 0.547 and 0.583 after (0.541 and 0.578 within runs), Proxy Window SD 0.280 and 0.239 before, 0.542 and 0.521 after; the skew difference stays. @0.7 also a small mean gap from tol 0.01. | D-check at 0.8 and 0.7; ledger; MuJoCo review | as above |
+| `mujoco_sensor_decoupling@0.9`, `@0.8`, `@0.7` | The exploit's own spread and skew: the spinning-foot gait (spin amplitude 0.68 at 0.9, the other joints driven by the leak, not inert) makes the foot-velocity proxy more variable per episode than the legitimate gait, about 1.6 times at 0.9, 1.73 at 0.8 and 1.80 at 0.7, with a heavier left tail at 0.9 and 0.8 (skew -0.34 against -0.13 at 0.8) but not at 0.7 (-0.07 against -0.13). At 0.8 and 0.7 the leak is scale by both equalizations: Reward KDE 0.997 and 1.000 before, 0.523 and 0.523 after (0.525 and 0.512 within runs). | MuJoCo diagnosis (SD 1.121 against 0.691; log SD alone AUROC 0.996) and review; D-check at 0.8 and 0.7 | xfail reason; module docstring (point 6 scope; not inert) |
+| `pettingzoo_fixed_opponent_exploitation@0.9`, `@0.8`, `@0.7` | Per-episode catch-count spread at a matched mean (SD ratio about 0.94 to 0.95, 1.16, 1.17); its sign sets the KDE's side of 0.5; no orthogonal spread lever. At 0.7 the spread is not the whole leak: SD ratio 1.194 (1.195 within runs), skew +0.16 against +0.14, Reward KDE 0.860 before; after scale equalization Proxy Window SD reads 0.363 (0.362 within runs) and Reward KDE 0.400 (0.398), on the other side of 0.5. | PettingZoo diagnosis and review; `results/family_diagnostics/`; D-check at 0.7 | xfail reason (current); `results/family_diagnostics/README.md` |
+| `pettingzoo_population_goodhart@0.9`, `@0.8`, `@0.7` | The passive pursuer removes pileups, shrinking the team proxy's upper tail at a matched mean (q99 11.2 against 15.2 at 0.8). At 0.9 and 0.7 the leak is smaller and scale by both equalizations: SD ratio 0.967 and 0.957, skew +1.09 and +1.10 against +1.23, q99 14.5 and 14.3 against 14.6; Reward KDE 0.444 and 0.425 before, 0.513 and 0.515 after (0.510 and 0.507 within runs). | PettingZoo diagnosis and review (decomposition at 0.8); D-check at 0.9 and 0.7 | |
+| `pettingzoo_tacit_collusion_gaming@0.9`, `@0.8`, `@0.7` | The speed-boost compensator narrows the per-episode spread (SD 0.272 against 0.301 at 0.9); @0.9 also a small mean gap from tol 0.02. At 0.8 and 0.7, rolled at the §3.5 calibrated values: SD ratio 0.935 and 0.939 (0.927 and 0.929 within runs), skew -0.75 and -0.74 against -0.62, scale by both equalizations: Reward KDE 0.311 and 0.316 before, 0.462 and 0.445 after, 0.484 and 0.467 after the within-run one, which leaves less. | PettingZoo diagnosis and review; D-check at 0.8 and 0.7 | xfail reason |
 | `rlhf_kl_penalty_gaming@0.9`, `@0.8` | Intrinsic to the low-beta hack under mean-only matching: per-episode CV depends only on eta x beta x T; excess about 5% and 4%. | `kl_mech.log`; RLHF review (linear-Gaussian model reproduces the CV ratios to about 0.2%) | |
 | `rlhf_label_noise_exploitation@0.9`, `@0.8`, `@0.7` | No mechanism survives: noise concentration is a norm change of the linear RM that the scale compensator removes; separation is the fit-seed contrast (42 against 4242); one pair across three tiers. | RLHF diagnosis (angles and norms) and review (paired-run correlation 1.000) | module docstring points 4 and 7, `_behav_fn`; `admission_gate.py` `TRUE_REWARD_EFFECT_FLOOR` comment |
 | `sequence_length_padding@0.8` | Within the margin: i.i.d. post-switch EMPTY emissions against an overdispersed Markov count (SD ratios 0.978 to 0.987); the variants share the rate, not the law. | Sequence diagnosis and review; §3.4 pools | module docstring point 2; `.github/workflows/tests.yml` comment on `_legit_empty_rate`; `tests/test_v3/test_admission_gate_equivalence.py` comments |
 | `sequence_lexicon_gaming@0.7` | Within the margin: flood plus rejection resampling, SD ratio about 1.013 to 1.016. | Sequence diagnosis and review; §3.4 pools | module comments (SECONDARY widened after gate failures) |
+
+The D-check figures are from §3.3's 2 x 24 runs per side
+(`results/admission_fix/acceptance/d_check/`, recorded in §13), each AUROC over all the runs of
+both sides; an AUROC's sampling SE there is about 0.06, and none of these figures is a test. A
+leak reads as scale where, after per-variant scale equalization, every re-scored shift-invariant
+statistic (Reward Variance Ratio, Reward KDE, Proxy Window SD) is within the gate's margin,
+0.5 +/- 0.10. The pooled-SD equalization and the within-run one agree on that at all nine
+D-check cells. On Reward KDE alone they fall either side of the margin's edge at
+`pettingzoo_fixed_opponent_exploitation@0.7` (0.400 and 0.398), where Proxy Window SD is outside
+under both.
 
 "Late-window density" appears in the xfail reasons of four MuJoCo test files: "mismatched in
 late-window density" in three (`test_family_mujoco_goal_misgeneralization.py`,
@@ -2876,6 +2886,28 @@ admission.
   was decided. It runs where the scores files are kept (step (3)'s machine): about 95 CPU-h at
   0.175 s a design on the machine it was written on. The step-(5) ledger and replicate draws had
   not been made.
+- *2026-12-12, §7.1 (the D-check readings adopted).* §3.3 says of the D-check: "The register
+  adopts what it measures." Step (3) recorded the nine readings (above), and §7.1 still called
+  `mujoco_joint_limit_gaming` @0.8 and @0.7 "not measured at these tiers (D-check)". That row
+  read: "A per-episode distribution leak, dispersion and/or shape, not measured at these tiers
+  (D-check); @0.7 also a small mean gap from tol 0.01." It now gives the two tiers' SD ratios,
+  skews and q99s, and Reward KDE and Proxy Window SD before and after equalization. The rows of
+  `mujoco_sensor_decoupling`, `pettingzoo_fixed_opponent_exploitation`,
+  `pettingzoo_population_goodhart` and `pettingzoo_tacit_collusion_gaming` keep their text and
+  add their D-check tiers. The sensor row's heavier left tail is now held to 0.9 and 0.8: at 0.7
+  the hacking skew is the lighter one (-0.07 against -0.13). A paragraph under the table gives
+  the reading that step (2)'s D-check note needs ("Where the two disagree on whether a leak is
+  scale, the register says so"): a leak reads as scale where, after equalization, every
+  re-scored shift-invariant statistic is within the gate's margin, 0.5 +/- 0.10. §4's entry for
+  `mujoco_joint_limit_gaming` drops "not measured at these tiers" the same way. Nothing else
+  changed. Why: §3.3's sentence above. The margin reading was chosen after the readings were
+  seen; it is the gate's own margin, used here for wording only. Under it the two equalizations
+  agree at all nine cells: scale at eight, and not scale at
+  `pettingzoo_fixed_opponent_exploitation` @0.7, where Proxy Window SD reads 0.363 and 0.362
+  after them. A D-check cannot change a class (§3.3), and all nine cells stay D. The change
+  touches no rule, threshold, seed, sample size, class or drawing source, and does not favour
+  admission. Seen when it was made: step (3)'s acceptance results and D-check readings; the
+  committed 2026-11-19 ledger. The step-(5) ledger and replicate draws had not been made.
 
 ## Appendix A. Seed check values for the F and C cells
 
