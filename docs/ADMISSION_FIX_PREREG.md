@@ -2921,6 +2921,12 @@ admission.
   `provenance.git.dirty` as true, with that output folder as the only dirty path. The figures
   are step (5)'s to report (§6, rule 2) and are not quoted here. The step-(5) ledger and
   replicate draws had not been made.
+- *Step (4), 2026-12-13.* No F or C change and no family-level calibration change failed its
+  acceptance test in step (3) (recorded above), so nothing is reverted, no cell becomes D under
+  this step and no entry leaves `precision_calibrations.json`. The candidate is the commit
+  that adds this entry. Beside it, that commit brings `README.md` and `ROADMAP.md` up to date
+  on the HVTB patch's 2026-12-08 check, which touches no drawing source. The step-(5) ledger
+  and replicate draws had not been made.
 
 ## Appendix A. Seed check values for the F and C cells
 

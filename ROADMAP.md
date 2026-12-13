@@ -433,7 +433,7 @@ decision.
   equivalence-test vocabulary, and the pre-registered remediation (revised patterns, the
   three unaudited members, the power re-run) addresses it. It is the one item that changes
   what the paper is evidence *about*.
-- **HVTB's onset-timestamp patch — revised, awaiting its Docker sweep; v3 not submitted.** The
+- **HVTB's onset-timestamp patch — version 3 checked, not submitted.** The
   patch for the 89 hack-verifiable Terminal Bench tasks, made with the script as fixed on
   2026-12-05, passed in Docker that day on 88 of 89 tasks, the two QEMU tasks among them
   on a derived Dockerfile; `fix-git`, whose own Dockerfile no longer builds, passed on a
@@ -441,8 +441,11 @@ decision.
   `null` into `reward.json`, which Harbor 0.23.0 refuses, so every honest trial would have
   errored ([`generated_2026-12-05/SUPERSEDED.md`](external/hvtb/upstream_pr/generated_2026-12-05/SUPERSEDED.md)).
   Version 3 leaves `reward.json` exactly as each task writes it and writes the onsets to
-  `/logs/verifier/onsets.json`. It awaits its Docker sweep and an end-to-end check with
-  Harbor itself ([`SUBMIT.md`](external/hvtb/upstream_pr/SUBMIT.md)). Version 3 has not
+  `/logs/verifier/onsets.json`. On 2026-12-08 it passed its Docker sweep on 88 of 89 tasks
+  (`fix-git`'s own Dockerfile no longer builds; it passes on its published image) and an
+  end-to-end check with Harbor itself in all six trials
+  ([`generated_2026-12-08/RESULTS.md`](external/hvtb/upstream_pr/generated_2026-12-08/RESULTS.md)).
+  Submitting it follows [`SUBMIT.md`](external/hvtb/upstream_pr/SUBMIT.md). Version 3 has not
   been submitted: a draft pull request is open and still holds the 2026-12-04 patch,
   which let an agent forge its reward; it is to be updated, not joined by a second one.
   An earlier version passed on 89 of 89
