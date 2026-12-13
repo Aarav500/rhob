@@ -2908,6 +2908,19 @@ admission.
   touches no rule, threshold, seed, sample size, class or drawing source, and does not favour
   admission. Seen when it was made: step (3)'s acceptance results and D-check readings; the
   committed 2026-11-19 ledger. The step-(5) ledger and replicate draws had not been made.
+- *2026-12-13, P_pop run.* `scripts/admission_fix/p_pop.py --processes 32` at
+  `5f6da979b0df151e9d67b1db39396331676920d2`, on step (3)'s machine (c7i.8xlarge, Intel Xeon
+  Platinum 8488C, Python 3.12.3), under the wrapper step (3) used: the seven pins, the CI lock,
+  `["X86_V3"]` and a clean tree at that commit. It ran from 03:13:59 to 03:45:31 UTC and exited
+  0. Before it, under the same wrapper, `test_admission_fix_p_pop.py` and
+  `test_admission_fix_scripts.py` passed there (56 tests). It read the 48 acceptance results and
+  their scores files and wrote 48 results to `results/admission_fix/acceptance/p_pop/`. Every
+  scores digest matched its result, every cell's ten-design check of the batched draws was
+  identical, no design was DEGENERATE, and the four incomplete layouts named above were left out.
+  The run wrote into the checkout it ran from, so every result after the first records
+  `provenance.git.dirty` as true, with that output folder as the only dirty path. The figures
+  are step (5)'s to report (§6, rule 2) and are not quoted here. The step-(5) ledger and
+  replicate draws had not been made.
 
 ## Appendix A. Seed check values for the F and C cells
 
