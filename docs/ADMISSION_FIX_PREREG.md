@@ -2832,6 +2832,50 @@ admission.
   uses; and the proxy-scale runs, at layout seed 95,000,000 and rollout seeds 95,000,001 to
   95,000,003, all made on 2026-12-10. The step-(5) ledger and replicate draws had not been
   made.
+- *2026-12-12, P_pop's computation written.* Step (3)'s record left it to be written (§2.3 item
+  2, at `gate_rng(B_PPOP, family, d)`): `scripts/admission_fix/p_pop.py`, tested in
+  `tests/test_v3/test_admission_fix_p_pop.py`. It is not a drawing source and rolls no run. It
+  reads the 48 results of AT-POP, AT-POP-C and AT-EXACT that carry a scores file, checks each
+  file's array digest against its result, and reads from the file only the gate's own
+  statistics. R0, B, R, 12 x 25 and the generator are §2.3's. Its readings, written into every
+  result as `design.readings`:
+  - Scope: all 48 cells are computed. `in_section_2_3_list` marks the 32 that §2.3 item 2 names
+    (the 14 F cells, the six C cells of AT-POP-C's families, the twelve AT-EXACT cells); the
+    other 16 are reported as cells where a pool exists (§6, rule 2).
+  - Statistics: L0 mean, the gate's shape detectors that fit the horizon (Reward Skewness is
+    passed as not applicable at 40 and 60 episodes, as `certify` passes it), L2, each run's mean
+    true reward, the hacking onsets and the hacking traces. Off-support fraction and AT-EXACT's
+    run mean and mean square are not read.
+  - Layouts: only pool layouts with 25 runs on each side are drawn. Four pools end in an
+    incomplete layout, which is left out and named: `mujoco_camping` at all three tiers and
+    `rlhf_preference_population_bias` @0.9.
+  - Per layout: each pool layout's AUROCs and resolutions are computed once, by the gate's
+    `_safe_auroc` and `_score_resolution`; its informativeness is the file's, the gate's value
+    for that layout; a design's informativeness is the gate's `_mean_over_layouts` of its 12.
+  - Decision: the six check functions in `certify`'s order, at the gate's defaults, sharing the
+    design's generator. The status is the gate's `AdmissionCertificate.status`; P_pop counts
+    ADMITTED, so DEGENERATE counts as not admitted.
+  - Generator: `gate_rng(B_PPOP, family, d)` is spawned into the point estimate and the B copies,
+    and each of those into one generator per design, which draws the design's 12 layouts and then
+    serves its checks. The result does not depend on how the work is split between processes.
+  - Bootstrap copy: the pool's complete layouts drawn with replacement, each with both sides. A
+    design takes 12 positions of the copy without replacement, so a layout the copy holds twice
+    can appear twice in it.
+  - Interval: numpy's linear 5th and 95th percentiles of the B pass rates. The Wilson interval on
+    the R0 designs is written only as `p_pop_wilson90_mc_only`.
+  The true-reward check's 2 x 2,000 `rng.choice` calls are answered from one block of draws taken
+  from the design's generator when the first call comes. PCG64 keeps its spare 32-bit half in the
+  generator's state, so the numbers, their order and the generator's final state are the direct
+  call's; the gate's own function runs, and a design takes about 0.17 s instead of 0.49 s. Every
+  cell decides its first ten designs both ways before it runs and stops on any difference, and
+  the tests compare the two on random inputs. The tests also serve `certify` the same 12 layouts
+  of runs as a P_pop design, on the unit-test pool (`reward_channel_tampering` @0.9, where every
+  shape detector applies) and on a synthetic family at 60 episodes, and require the same
+  outcomes, details and metrics. Seen when it was written: the 48 result JSONs (family, tier,
+  pool record, horizon, digest). No scores file was opened and no design of an acceptance pool
+  was decided. It runs where the scores files are kept (step (3)'s machine): about 95 CPU-h at
+  0.175 s a design on the machine it was written on. The step-(5) ledger and replicate draws had
+  not been made.
 
 ## Appendix A. Seed check values for the F and C cells
 
