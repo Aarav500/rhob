@@ -86,8 +86,12 @@ def dispersion(values: Iterable[float]) -> float:
     which differs everywhere and means nothing. On arbitrary score vectors it cannot tell
     rounding noise from a real but small spread around a large offset (scores near 1000
     that differ by 0.001 read 1e-6), so it is reported, and only becomes a verdict when
-    the caller supplies a floor. ``nan`` with fewer than two finite values; ``0.0`` for an
-    all-zero vector.
+    the caller supplies a floor. It fails the other way near zero. Noise centred on zero
+    reads about 1.25 however small it is (``sqrt(pi/2)`` for normal noise), and noise
+    ``k`` of its own SDs from zero reads about ``1/k`` once ``k`` is well above 1, so a
+    floor of 1e-4 misses dust
+    anywhere nearer zero than 1e4 SDs. ``nan`` with fewer than two finite values;
+    ``0.0`` for an all-zero vector.
     """
     arr = _floats(values)
     arr = arr[np.isfinite(arr)]
