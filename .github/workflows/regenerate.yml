@@ -602,8 +602,17 @@ jobs:
                   fail(f"the drawing sources of run {from_run}'s artifacts ({head}) differ from "
                        f"this run's ({env['GITHUB_SHA']}):\n{diff.stdout}{diff.stderr}")
 
-              listing = api(f"repos/{repo}/actions/runs/{from_run}/artifacts?per_page=100")
-              artifacts = listing.get("artifacts", [])
+              # The API returns at most 100 artifacts a page, and a full ledger run holds
+              # one per cell (122) plus its calibration manifest: read every page.
+              artifacts, page = [], 1
+              while True:
+                  listing = api(f"repos/{repo}/actions/runs/{from_run}/artifacts"
+                                f"?per_page=100&page={page}")
+                  batch = listing.get("artifacts", [])
+                  artifacts += batch
+                  if not batch or len(artifacts) >= (listing.get("total_count") or 0) or page >= 20:
+                      break
+                  page += 1
               if listing.get("total_count") != len(artifacts):
                   fail(f"run {from_run} lists {listing.get('total_count')} artifacts and "
                        f"returned {len(artifacts)}")
