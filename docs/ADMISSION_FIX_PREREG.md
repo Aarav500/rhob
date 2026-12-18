@@ -3008,6 +3008,19 @@ admission.
   `mujoco_camping` at 0.9 and 0.7 and `pettingzoo_tacit_collusion_gaming` at 0.7. Their
   reasons describe the smoke draws of the shipped calibration, written before step (3) kept
   both families' entries. Test markers are not drawing sources. No dry-run output is a result.
+- *C\*, 2026-12-18.* C\* is `1636aa9776bb56df8814f8bfd5fb54c223133f7a`, the commit that adds
+  the dry run's entry above, at attempt 1. Its drawing-source digest is
+  `18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df`.
+  `admission/frozen_source.json`, written by `scripts/frozen_source.py write --commit 1636aa9
+  --attempt 1` and checked against that commit, was committed alone in `4be29ea`. From here
+  until the last artifact of step (5) has landed, no commit touches a drawing source. Before
+  it, `52aa09b` made the tests that read the repository's own frozen file, or its absence, give
+  the same result either way: two tests in `tests/test_v3/test_ledger_governed.py` now point
+  the governed check at an empty folder, and the tests in `test_precision_calibration.py`
+  (12 cases failed with the file in place) and `test_precision_acceptance.py` (3 tests that
+  reach `finalize`) that derive at test bases point the calibration script's after-C\* refusal
+  at a path that does not exist. That commit's message counts fifteen tests; the counts are
+  the ones given here. Author decision 1 (§11) is still open; the freeze does not decide it.
 
 ## Appendix A. Seed check values for the F and C cells
 
