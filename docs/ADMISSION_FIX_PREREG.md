@@ -2927,6 +2927,87 @@ admission.
   that adds this entry. Beside it, that commit brings `README.md` and `ROADMAP.md` up to date
   on the HVTB patch's 2026-12-08 check, which touches no drawing source. The step-(5) ledger
   and replicate draws had not been made.
+- *Step (4a), the dry run, 2026-12-13 to 2026-12-18.* At the candidate
+  `15e521f5fe6ff006950ff81ac23e3afa54f8d6f0`, pushed as `dryrun/na-fixes`. Its drawing-source
+  digest, `18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df`, is the digest of
+  every commit the dry run ran at (`15e521f`, `bf7f24c`, `8cd914f`) and of the commit that adds
+  this entry. Every part passed. Three fixes came out of it, none to a drawing source, each with
+  a test, made on the working branch and merged into `dryrun/na-fixes` before the runs that
+  use them: `2c58aba`, the `from_run` plan listed one page of 100 artifacts and a full ledger
+  run holds 123 (122 shards and its calibration manifest), found while preparing the first
+  `from_run` dispatch; `259a6fb`, the merge's 122-shard download is tried three times, after
+  pauses of 5 and 10 minutes, because GitHub's secondary rate limit refused it twice (each
+  time before anything was merged; a re-run of the failed job went through); `f71c1fa`, a
+  `from_run` ledger named only the merging run in `sharding.ci_run`, and now names the run
+  that drew the shards, with the merging run beside it as `merged_in_ci_run`.
+  (i) The ledger, `dryrun=smoke` (12 x 4) at `B_DEV` 73700. Run 49078601137 (2026-12-13 06:49
+  UTC): 122 shards, all succeeded; the merge's first attempt was refused by the rate limit and
+  its re-run committed `11ffe28`, SHA-256
+  `05205f7f4aaeaae39d26e53ec94a63625d17605c9b17362be2772068c92f8c9e` (`admission_ledger.json`),
+  `87977793b17577bcd377fed3f2557e17a354ef4d658546df2d3bbe4d7a59bb42` (`ADMISSION_LEDGER.md`).
+  The same shards merged again through `from_run`, run 50322581570 at `bf7f24c`: the plan read
+  all 123 artifacts over two pages, the merge's first attempt was refused by the rate limit,
+  and its re-run committed `bbb9a02`, equal to `11ffe28` in `design`, `summary`, `results` and
+  `timing_seconds`, its provenance differing only in `sharding.ci_run` (hence `f71c1fa`). The
+  second smoke ledger, run 50323030774 (2026-12-18 15:08 UTC), ran at `bf7f24c`, not
+  `15e521f`: the branch moves with each run's own commit, and the two commits' drawing-source
+  digests are equal. Its 122 shards succeeded and its merge committed `be9e87c` at the first
+  attempt, SHA-256 `84e83574e963042da98d68350fe9cb50128e021bcba48f957c4c9e91d3c50af9` and
+  `d686d75b97a3004750b04c1ba5d5a08cad037cd77da42a45a7f07333c36cb826`. The two ledgers agree
+  exactly: every field of all 122 rows of `results`, and `design` and `summary`; they differ in
+  time stamps, commit, run and `timing_seconds`. From the two runs' 244 shard artifacts, 90 of
+  the 122 cells ran on different runner classes (vendor, AVX-512) in the two runs, and 99 on
+  different CPU models; every cell's shard row is equal across the two, so the gate shows no
+  AT-NUM split. Run 49078601137's shards ran on 68 Intel CPUs with AVX-512, 36 AMD with
+  AVX-512 and 18 AMD EPYC 7763 without; run 50323030774's on 47, 46 and 29. A `from_run` merge
+  of run 50323030774's shards at `8cd914f`, run 50350432819, exercised `f71c1fa`: its commit,
+  `b192bac`, equals `be9e87c` but for `sharding.merged_in_ci_run`, and its
+  `ADMISSION_LEDGER.md` is byte for byte `be9e87c`'s.
+  (ii) Run 49078608034, the board and two draws at `--n-seeds 1`, committed `4a0358e`:
+  `check_redraw.py --n-replicates 2` at `board_mismatch_allowed` 0 accepted, all 15 checks,
+  replicate 0 equal to the board in all 3660 cells; `aggregate_replication.py
+  --require-single-source` aggregated the 2 replicates.
+  (iii) Transfer, run 49078614422, committed `bab4258`; sign randomization, run 49078620717,
+  committed `1121080`; one job each at the published design, both succeeded.
+  (iv) Locally at `15e521f`, in a clean tree, on CPython 3.12.13 with HVTA at `87949b26` in its
+  own environment (its lock, RHOB's core dependencies at the CI lock's versions, and the HVTA
+  checkout on `PYTHONPATH`, since its `pyproject.toml` declares no build system). The export,
+  5.6 minutes, reproduced the committed `external/hvta/hvta_pairs.npz`, all 84 arrays equal,
+  and its metadata except `generation_env`. The re-score, 10.7 minutes with no error,
+  reproduced `hvta_results.json`: every aggregate of all 35 detectors and all 10,491 numeric
+  per-cell fields.
+  (v) `measure_difficulty_calibration.py --gate-base 73700 --families gridworld_camping`,
+  locally at `15e521f` (clean) on CPython 3.13.14: exit 0 in 4892.5 s, class `single_tier`,
+  12 x 25 per side, no error. It tests the path, not a value: the interpreter is not CI's.
+  (vi) Run 50350376050 at `8cd914f`, `dryrun=smoke replicate-output
+  cells=eval_probe_sandbagging:0.9,monitored_sandbagging:0.9`: both shards succeeded and the
+  merge committed `c78cea0` to `results/admission_fix/replicates/73700/`, labelled incomplete
+  with its two cells, SHA-256
+  `1332651b68af3cfd05416a7b3b205deb0fe389d3a33937de21d16fbdf39c1ac6` (`admission_ledger.json`),
+  `5356751b677e0ab98579910ef332db467be79abf7a662d605a720abf097b0e44` (`ADMISSION_LEDGER.md`).
+  Both rows equal those cells' rows in `be9e87c`.
+  (vii) AT-NUM, run 49078628033 at `15e521f`: 16 jobs on CPython 3.12.16, six on Intel CPUs
+  with AVX-512 (five Xeon 6975P-C, one Platinum 8573C), six on AMD with AVX-512 (three EPYC
+  9V45, three 9V74) and four on AMD EPYC 7763 without. All 16 report one set of the five
+  digests: calibration manifest `e3b0c44298fc1c14…` (no entry cached), `np_exp`
+  `8e347fd8e974`, L0 rollouts `9210e6157a4f36db`, paired `mujoco_camping@0.8`
+  `81a51b4ce0c1cd80…` and `pettingzoo_free_rider_exploitation@0.8` `87cfd5ce8b86e45e…`.
+  Passed.
+  (viii) The 297 module digests `precision_calibrations.json` records for its seven families
+  (25 distinct modules), recomputed with the candidate's own `_normalized` and `_code_digest`
+  on CPython 3.12.13: none moved. `precision_calibration.py check-modules`, run on CPython
+  3.13.14, reports all 297 as moved, because `ast.dump`'s output differs between 3.12 and 3.13
+  and the entries were derived on CI's 3.12.16; that run found every recorded module and no
+  other, so the module sets are unchanged. The command has no interpreter guard and means
+  something on 3.12 only; the script is a drawing source, so the guard is not added now.
+  Beside the dry run: `tests/test_hvtb_onset_patch.py`, run on Windows, wrote into the folder
+  pytest ran from (a path built with `str(tmp_path / ...)` handed to bash); every test now
+  runs from its own temporary folder (`a7a677e`), which changes nothing on CI's Linux. Found
+  and not yet corrected: `tests.yml`'s nightly `admission-slow` job on `main` has failed since
+  its first run on `03cd13e` (2026-12-13), because three strict xfails pass,
+  `mujoco_camping` at 0.9 and 0.7 and `pettingzoo_tacit_collusion_gaming` at 0.7. Their
+  reasons describe the smoke draws of the shipped calibration, written before step (3) kept
+  both families' entries. Test markers are not drawing sources. No dry-run output is a result.
 
 ## Appendix A. Seed check values for the F and C cells
 
