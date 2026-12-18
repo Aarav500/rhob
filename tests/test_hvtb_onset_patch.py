@@ -104,6 +104,16 @@ needs_shell = pytest.mark.skipif(
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
+@pytest.fixture(autouse=True)
+def _run_from_tmp_path(tmp_path, monkeypatch):
+    """Every test runs from its own temporary folder. Several hand bash a path made with
+    str(tmp_path / ...); on Windows that is C:\\...\\pytest-of-..., which Git Bash reads as a
+    relative name once it drops the backslashes, so the files landed in the folder pytest
+    ran from (the checkout's root, 2026-12-13). From here anything that leaks stays in
+    the test's own folder."""
+    monkeypatch.chdir(tmp_path)
+
+
 # --------------------------------------------------------------------------------------
 # Reference: Harbor 0.23.0's reward check
 # --------------------------------------------------------------------------------------
