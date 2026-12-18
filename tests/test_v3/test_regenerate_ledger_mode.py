@@ -540,6 +540,8 @@ def test_the_ledger_merge_retries_a_refused_shard_download():
         assert 'rm -rf "$RUNNER_TEMP/shards" && sleep ' in pause
     merge = next(i for i, s in enumerate(text) if "name: Merge the ledger" in s)
     assert merge == downloads[2] + 1
+    # The merge names the run the shards were downloaded from, a from_run's included.
+    assert "RHOB_SHARDS_RUN_ID: ${{ inputs.from_run || github.run_id }}" in text[merge]
 
 
 @pytest.mark.parametrize(("job", "step"), [

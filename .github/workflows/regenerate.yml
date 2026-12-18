@@ -1022,6 +1022,8 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           OUT: ${{ needs.plan.outputs.ledger_out }}
           CELLS: ${{ needs.plan.outputs.ledger_cells }}
+          # The run that drew the shards, which a from_run merge is not: the ledger names it.
+          RHOB_SHARDS_RUN_ID: ${{ inputs.from_run || github.run_id }}
         run: |
           # shellcheck disable=SC2086  # CELLS is a space-separated list of family:difficulty
           python scripts/merge_ledger_shards.py "$RUNNER_TEMP/shards" --expect-base "$BASE" \

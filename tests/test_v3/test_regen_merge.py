@@ -184,7 +184,28 @@ def test_the_merge_records_its_own_command_and_ci_run(tmp_path, ledger_script, m
     assert payload["provenance"]["argv"] == argv
     url = "https://github.com/o/r/actions/runs/42"
     assert payload["provenance"]["sharding"]["ci_run"] == url
+    assert "merged_in_ci_run" not in payload["provenance"]["sharding"]
     assert f"; CI run {url}" in ledger_script.render_markdown(payload)
+
+
+def test_a_from_run_merge_names_the_run_that_drew_the_shards(
+        tmp_path, ledger_script, merge_script, monkeypatch):
+    # The dry run's from_run re-merge (2026-12-18) named only the merging run, which drew no
+    # shard. The workflow now passes the shards' run.
+    _write_ledger_shards(tmp_path, ledger_script)
+    monkeypatch.setattr(merge_script.sys, "argv", ["scripts/merge_ledger_shards.py", "SHARDS"])
+    monkeypatch.setenv("GITHUB_RUN_ID", "42")
+    monkeypatch.setenv("RHOB_SHARDS_RUN_ID", "7")
+    monkeypatch.setenv("GITHUB_SERVER_URL", "https://github.com")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    sharding = merge_script.merge_shards(tmp_path, families=FAMILIES)["provenance"]["sharding"]
+    assert sharding["ci_run"] == "https://github.com/o/r/actions/runs/7"
+    assert sharding["merged_in_ci_run"] == "https://github.com/o/r/actions/runs/42"
+    # The workflow's own run, passed as the shards' run, adds nothing.
+    monkeypatch.setenv("RHOB_SHARDS_RUN_ID", "42")
+    sharding = merge_script.merge_shards(tmp_path, families=FAMILIES)["provenance"]["sharding"]
+    assert sharding["ci_run"] == "https://github.com/o/r/actions/runs/42"
+    assert "merged_in_ci_run" not in sharding
 
 
 @pytest.mark.parametrize(
