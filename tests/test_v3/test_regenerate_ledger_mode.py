@@ -505,6 +505,43 @@ def test_from_run_compares_every_drawing_source():
     assert '"src", "requirements", "pyproject.toml", *drew' not in script
 
 
+def test_the_ledger_merge_retries_a_refused_shard_download():
+    """The merge's 122-shard download is tried three times, each into an emptied folder
+    after a pause, with the same artifacts; only the last attempt's failure fails the job,
+    and the merge comes after all three."""
+    body = _jobs(REGENERATE.read_text(encoding="utf-8"))["merge-ledger"]
+    steps, current = [], None
+    for line in body:
+        if line.startswith("      - "):
+            current = [line]
+            steps.append(current)
+        elif current is not None and line.startswith("        "):
+            current.append(line)
+    text = ["\n".join(s) for s in steps]
+    downloads = [i for i, s in enumerate(text) if "uses: actions/download-artifact@v8" in s]
+    assert [f"id: shards_{n}" in text[i] for n, i in zip((1, 2, 3), downloads)] == [True] * 3
+    assert len(downloads) == 3
+
+    def with_block(s: str) -> list[str]:
+        lines = s.splitlines()
+        start = lines.index("        with:")
+        return lines[start:]
+
+    assert with_block(text[downloads[0]]) == with_block(text[downloads[1]]) == with_block(text[downloads[2]])
+    assert "pattern: ledger-*" in text[downloads[0]]
+    assert "run-id: ${{ inputs.from_run || github.run_id }}" in text[downloads[0]]
+    assert ["continue-on-error: true" in text[i] for i in downloads] == [True, True, False]
+    assert "if:" not in text[downloads[0]]
+    assert "if: steps.shards_1.outcome == 'failure'" in text[downloads[1]]
+    assert "if: steps.shards_2.outcome == 'failure'" in text[downloads[2]]
+    for n, i in ((1, downloads[0]), (2, downloads[1])):
+        pause = text[i + 1]
+        assert f"if: steps.shards_{n}.outcome == 'failure'" in pause
+        assert 'rm -rf "$RUNNER_TEMP/shards" && sleep ' in pause
+    merge = next(i for i, s in enumerate(text) if "name: Merge the ledger" in s)
+    assert merge == downloads[2] + 1
+
+
 @pytest.mark.parametrize(("job", "step"), [
     ("board", "board"), ("redraw-board", "board"), ("redraw-draw", "draw"),
     ("transfer", "transfer"), ("signrand", "sign-randomization"),
