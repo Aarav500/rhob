@@ -273,6 +273,59 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
 
 
+# Stands in for `gh api` in the plan's from_run check: run 99 and its artifacts, 100 a page
+# as the API serves them (no page parameter is page 1), the names from artifacts.json.
+_GH_STUB = r'''
+import json, re, sys
+from pathlib import Path
+
+names = json.loads(Path(__file__).with_name("artifacts.json").read_text())
+path = sys.argv[2]
+if path == "repos/o/r/actions/runs/99":
+    print(json.dumps({"path": ".github/workflows/regenerate.yml", "event": "workflow_dispatch",
+                      "head_branch": "dryrun/x", "status": "completed", "id": 99,
+                      "head_sha": "a" * 40, "html_url": "https://example.invalid/runs/99"}))
+else:
+    m = re.fullmatch(r"repos/o/r/actions/runs/99/artifacts\?per_page=100(?:&page=(\d+))?", path)
+    page = int(m.group(1) or 1)
+    print(json.dumps({"total_count": len(names),
+                      "artifacts": [{"name": n} for n in names[(page - 1) * 100:page * 100]]}))
+'''
+
+
+@pytest.mark.parametrize(("drop", "message"), [
+    (None, None),
+    # On the second page: found missing only if that page is read.
+    ("ledger-121", "missing ['ledger-121']"),
+])
+def test_a_from_run_merge_reads_every_page_of_the_runs_artifacts(tmp_path, monkeypatch, drop,
+                                                                  message):
+    """A full ledger run holds a shard per cell and its calibration manifest, more than the
+    100 artifacts the API returns a page, so the plan counts them over every page (step
+    4a's from_run merge of the smoke ledger). The two calls out of the checkout are stood
+    in for: the API by the stub above, and the drawing-source comparison, whose command
+    test_from_run_compares_every_drawing_source holds."""
+    names = [f"ledger-{i:03d}" for i in range(_grid_size())] + ["calibration-manifest"]
+    (tmp_path / "artifacts.json").write_text(json.dumps([n for n in names if n != drop]))
+    stub = tmp_path / "gh_stub.py"
+    stub.write_text(_GH_STUB)
+    script = _inline_script("plan", "def fail(msg)")
+    gh = '["gh", "api", path]'
+    compare = '[sys.executable, "scripts/frozen_source.py", "compare", head, env["GITHUB_SHA"]]'
+    assert script.count(gh) == 1 and script.count(compare) == 1
+    script = (script.replace(gh, f'[sys.executable, {str(stub)!r}, "api", path]')
+              .replace(compare, '[sys.executable, "-c", "pass"]'))
+    monkeypatch.setitem(globals(), "_inline_script", lambda job, marker: script)
+    code, log, out = _plan(tmp_path, base="73700", branch="dryrun/x", dryrun="smoke",
+                           from_run="99")
+    if message is None:
+        assert code == 0, log
+        assert (out["source_sha"], out["source_run_url"]) == (
+            "a" * 40, "https://example.invalid/runs/99")
+    else:
+        assert code != 0 and message in log, log
+
+
 @pytest.mark.parametrize("equivalence", [False, True])
 def test_the_calibrations_mode_is_planned_without_a_calibrate_job(tmp_path, equivalence):
     # A counting run at the branch tip; an equivalence run reads nothing committed, so it
