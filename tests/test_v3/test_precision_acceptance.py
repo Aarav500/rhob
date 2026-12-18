@@ -46,6 +46,14 @@ def pc():
     return load_script("precision_calibration")
 
 
+@pytest.fixture(autouse=True)
+def _before_c_star(pc, monkeypatch, tmp_path):
+    """The calibration script's after-C* refusal reads a file that does not exist, whether
+    or not the repository's admission/frozen_source.json does: these tests derive at test
+    bases."""
+    monkeypatch.setattr(pc, "FROZEN_SOURCE_PATH", tmp_path / "no_frozen_source.json")
+
+
 # --- the pilots ------------------------------------------------------------------------------------
 
 

@@ -6,8 +6,9 @@ is passed and the drawing sources, the numerics environment, numpy's dispatch an
 command line are the frozen ones. Every test here stops before anything is drawn: the
 functions that would roll out are replaced by ones that raise, so a refusal that failed to
 refuse still draws nothing. The end-to-end checks run the scripts' governed wiring against
-a scratch repository frozen by ``rhob.v3.frozen_source``, since
-``admission/frozen_source.json`` does not exist before C*.
+a scratch repository frozen by ``rhob.v3.frozen_source``, and the refusals before C* against
+a folder without ``admission/frozen_source.json``, so that neither depends on whether the
+repository itself is frozen.
 """
 
 from __future__ import annotations
@@ -114,9 +115,20 @@ def test_governed_is_only_for_governed_bases(ledger, no_ledger_draw, capsys, tmp
     assert "--governed is for the governed bases" in capsys.readouterr().err
 
 
-def test_governed_is_refused_before_c_star(ledger, no_ledger_draw, capsys, tmp_path):
-    """No admission/frozen_source.json in step (2): no governed cell can be computed."""
-    assert not (ROOT / fs.FROZEN_SOURCE).exists()
+@pytest.fixture
+def unfrozen(monkeypatch, tmp_path):
+    """The scripts' governed check pointed at a folder without admission/frozen_source.json:
+    the state before C*, which the repository itself left at step (4a)."""
+    root = tmp_path / "unfrozen"
+    root.mkdir()
+    monkeypatch.setattr(fs, "governed_refusals",
+                        functools.partial(fs.governed_refusals, root=root))
+    return root
+
+
+def test_governed_is_refused_before_c_star(ledger, no_ledger_draw, unfrozen, capsys, tmp_path):
+    """No admission/frozen_source.json (before C*): no governed cell can be computed."""
+    assert not (unfrozen / fs.FROZEN_SOURCE).exists()
     assert ledger.main([*CELL, "--gate-base", "73100", "--governed",
                         "--out-dir", str(tmp_path)]) == 2
     assert "no admission/frozen_source.json" in capsys.readouterr().err
@@ -276,7 +288,7 @@ def test_the_difficulty_calibration_has_no_default_seed(difficulty, no_difficult
     (["--gate-base", "73100", "--governed"], "no admission/frozen_source.json"),
 ])
 def test_the_difficulty_calibration_refuses_as_the_ledger_does(
-    difficulty, no_difficulty_draw, tmp_path, capsys, args, message
+    difficulty, no_difficulty_draw, unfrozen, tmp_path, capsys, args, message
 ):
     assert difficulty.main([*args, "--families", "continuous_camping",
                             "--out-dir", str(tmp_path)]) == 2

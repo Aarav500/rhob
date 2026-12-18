@@ -48,6 +48,14 @@ def synthetic(monkeypatch):
     return ph.install(monkeypatch)
 
 
+@pytest.fixture(autouse=True)
+def _before_c_star(pc, monkeypatch, tmp_path):
+    """The script's after-C* refusal reads a file that does not exist, whether or not the
+    repository's admission/frozen_source.json does: these tests derive at test bases. The
+    two tests of that refusal point it at their own file."""
+    monkeypatch.setattr(pc, "FROZEN_SOURCE_PATH", tmp_path / "no_frozen_source.json")
+
+
 # --- helpers -------------------------------------------------------------------------------------
 
 
