@@ -3021,6 +3021,58 @@ admission.
   reach `finalize`) that derive at test bases point the calibration script's after-C\* refusal
   at a path that does not exist. That commit's message counts fifteen tests; the counts are
   the ones given here. Author decision 1 (§11) is still open; the freeze does not decide it.
+- *Step (4b), the replicate ledgers, 2026-12-18 to 2026-12-19.* All five were dispatched with
+  `artifacts=ledger` on the working branch at `abc1b5d`, whose drawing
+  sources are C\*'s (`scripts/frozen_source.py compare 1636aa9 abc1b5d`: identical, digest
+  `18dcc7ad…`). `B_CONFIRM_1` (73001), run 50386897706, was dispatched alone at 20:57 UTC. Its
+  `calibrate` job derived cold on an AMD EPYC 7763 (warm step 21:01 to 22:24 UTC) and saved its
+  tarball at 22:24:34. The other four were dispatched after that, from 22:25:24 to 22:25:46:
+  73002 run 50401302276, 73003 run 50401318756, 73004 run 50401336481, 73005 run 50401358530.
+  Their `calibrate` jobs restored 50386897706's tarball, except 73005's, which restored
+  50401336481's (the newest at the same sources by then, itself restored from 50386897706's).
+  No scoring job of the five runs restored a tarball other than its own run's `calibrate`
+  job's: none carries the action's warning.
+
+  | Base | Run | Commit | `admission_ledger.json` SHA-256 | `ADMISSION_LEDGER.md` SHA-256 |
+  |---|---|---|---|---|
+  | 73001 | 50386897706 | `c8b37b7` | `8069d854…` | `f33d49c0…` |
+  | 73002 | 50401302276 | `1381199` | `684e65bb…` | `56bf089c…` |
+  | 73003 | 50401318756 | `0b92c18` | `ce8fcba2…` | `93ce8dc7…` |
+  | 73004 | 50401336481 | `53cc814` | `ddfe4db2…` | `29891326…` |
+  | 73005 | 50401358530 | `1662f72` | `e48186c3…` | `996951ec…` |
+
+  Each ledger is under `results/admission_fix/replicates/<base>/`, has 122 rows, every row's
+  gate seed at its base, provenance commit `abc1b5d` with a clean tree, the seven pins, numpy's
+  `["X86_V3"]`, 12 x 25, and `sharding.ci_run` naming its own run. Each base's shards ran on the
+  same seven CPU models, AMD and Intel. *Calibration-manifest check:* the five manifests are the
+  same file, 41 entries, SHA-256 `bcdc7f3fb0cbfba10f50297d4191030aff51afc85276a8e639f60967ddd8f419`,
+  from `calibrate` jobs on an AMD EPYC 7763 (73001 and 73002), an AMD EPYC 9V45 (73003), an
+  Intel Xeon 6975P-C (73004) and an Intel Xeon Platinum 8573C (73005). Every shared entry is
+  equal, so there is no numerics finding. Only 73001's job derived anything; the others
+  restored.
+
+  Infrastructure, rule (a) of §8: in 73003's shard 088 (`rlhf_preference_population_bias` @ 0.7)
+  and 73004's shard 097 (`sensor_calibration_tampering` @ 0.98), `actions/checkout` hit an SSL
+  connection timeout and retried by itself after 10 and 11 seconds, before anything was drawn;
+  both jobs passed at attempt 1. Every shard of the five runs passed at attempt 1. In 73005,
+  GitHub's secondary rate limit refused the merge job's shard download on all three of its
+  tries, in attempt 1 (01:11 to 01:26 UTC) and again in attempt 2 (01:34 to 01:49), each
+  started with "Re-run failed jobs" on the same run at the same commit. After a 50-minute pause,
+  attempt 3 downloaded on its first try at 02:41, and its merge, pin and argument-table checks
+  passed and committed `1662f72`. The job failed twice, not three times, so the rule stays (a).
+  No shard was drawn again.
+
+  A gap between the text and the artifacts: step (4b) above lists the drawing-source digest in
+  each shard's provenance, but the shards and the merged ledgers record the commit, not the
+  digest. The dry run's ledgers had the same fields. The digest follows from the commit (the
+  compare above), and every shard's `--governed` check refused any digest other than
+  `admission/frozen_source.json`'s. Nothing was changed: `scripts/admission_ledger.py` is a
+  drawing source.
+
+  At `1662f72`, `frozen_source.replicate_ledger_refusals` for `B_LEDGER` (73100) over the
+  122-cell grid returns none, so the ledger mode no longer refuses step (5)'s ledger base. No
+  verdict of the replicate ledgers was read for this record. They are reported with step (5)
+  and change nothing.
 
 ## Appendix A. Seed check values for the F and C cells
 
