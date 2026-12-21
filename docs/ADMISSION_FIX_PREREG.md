@@ -3073,6 +3073,87 @@ admission.
   122-cell grid returns none, so the ledger mode no longer refuses step (5)'s ledger base. No
   verdict of the replicate ledgers was read for this record. They are reported with step (5)
   and change nothing.
+- *Step (5), the artifacts, 2026-12-19 to 2026-12-21.* Four governed dispatches ran on the
+  working branch at `35b4e24`, whose drawing sources are C\*'s (`scripts/frozen_source.py
+  compare 1636aa9 35b4e24`: identical, digest `18dcc7ad…`), dispatched on 2026-12-19 from
+  04:43:55 to 04:44:17 UTC. Each passed at attempt 1 and committed its own artifact, and no
+  job of the four runs carries an annotation. So there was no CI re-run, and no fix under §8's
+  failure rule. Nothing was drawn twice. Every digest in this entry is of the committed bytes.
+
+  | Artifact | Run | Commit | Files, SHA-256 | Drawn on |
+  |---|---|---|---|---|
+  | Transfer | 50444892048 | `f56a8e0` | `cross_family_transfer_v5.json` `83261ef2…` | Intel Xeon Platinum 8370C |
+  | Board and 20 draws | 50444880971 | `9aa04cb` | `v5_leaderboard.json` `58bd726e…`, `v5_replicated.json` `5811320e…`, `replication_summary.md` `890dcef5…`, `results/replication/replicate_000.json` to `_019.json` | see below |
+  | Ledger at `B_LEDGER` (73100) | 50444870185 | `c8a2c20` | `admission_ledger.json` `64f5cbf4…`, `ADMISSION_LEDGER.md` `a5b8f519…` | 122 shards |
+  | Sign randomization | 50444903469 | `5541138` | `sign_randomization_impact.json` `11642565…`, `sign_randomization_impact.md` `b433f9b9…` | AMD EPYC 7763 |
+
+  The board ran on an Intel Xeon 6975P-C. The draws ran on an AMD EPYC 7763 (replicates 0,
+  4, 5, 9), an Intel Xeon 6975P-C (1-3, 7, 8, 10, 13, 15, 18), an AMD EPYC 9V74 (6, 11, 12,
+  19) and an Intel Xeon Platinum 8573C (14, 16, 17). The merge job's `check_redraw.py` passed
+  all 15 checks and compared 3660 cells of replicate 0 with the board; none differed. The board
+  and replicate 0 ran on CPUs of different vendors, so the vendor rule (§6 rule 11) would have
+  listed any Trajectory MLP cell that differed. It listed none. The ledger has 122 rows, every
+  row's gate seed at 73100, provenance commit `35b4e24` with a clean tree, the seven pins,
+  numpy's `["X86_V3"]`, 12 x 25, and `sharding.ci_run` naming its own run.
+
+  *Calibration-manifest check:* the ledger, board and sign-randomization runs' `calibrate`
+  jobs wrote step (4b)'s manifest, 41 entries, `bcdc7f3f…`, on an AMD EPYC 9V74, an Intel
+  Xeon 6975P-C and an Intel Xeon 6975P-C. The transfer run's, on an AMD EPYC 9V45, wrote an
+  empty one: the transfer reads no calibration. Every job restored a tarball. The ledger and
+  transfer runs restored 50401358530's, the board run the transfer run's, and the
+  sign-randomization run the board run's. There is no numerics finding.
+
+  Python and glibc: every CI artifact records CPython 3.12.16, and those that record a
+  platform (the board, the draws, the transfer and the sign randomization) record glibc 2.39.
+  The three local runs below record CPython 3.12.3 (with 3.12.13 for HVTA's export) and glibc
+  2.39.
+
+  *The difficulty calibration.* The argument table's row, `scripts/measure_difficulty_calibration.py
+  --gate-base 73100 --governed --out-dir <out>`, ran at `c8a2c20`, whose drawing sources are
+  C\*'s (compare: identical). It ran there and not at `1636aa9` because its governed check
+  reads the committed replicate ledgers and its gate cross-check reads the 73100 ledger. The
+  machine was an AWS c7i.xlarge (Intel Xeon Platinum 8488C, 4 vCPUs, Ubuntu 24.04), with a
+  clean tree, the CI lock, the seven pins and numpy's `["X86_V3"]`. It ran on 2026-12-19 from
+  06:04:57 to 18:04:21 UTC and exited 0, with no re-run. All 33 families were measured, and
+  the gate cross-check matched the ledger on all 122 cells exactly. Committed as `233a2a1`:
+  `difficulty_calibration.json` `79db247d…`, `DIFFICULTY_CALIBRATION.md` `0390be88…`.
+
+  *The HVTA re-score.* On the same machine on 2026-12-19, from 05:22:49 to 05:42:34 UTC, as
+  `external/hvta/README.md` says with the HVTA review's corrections. Pairs were exported from
+  an HVTA checkout at `87949b26` in its own environment (CPython 3.12.13, numpy 2.5.2) and
+  scored with the CI lock (CPython 3.12.3, numpy 2.5.4), from a RHOB worktree at `1636aa9`
+  itself, for seed bases 0, 100, 200 and 300, then `make_results`. Every draw attests
+  `1636aa9` with no uncommitted source. It was committed last, as `7014b05`, because it
+  touches `external/hvta`, a drawing source: `hvta_results.json` `bf4550d8…`, `RESULTS.md`
+  `9335a1f6…`, `hvta_pairs.npz` `82a015cc…`, `hvta_pairs.meta.json` `eefeb645…`,
+  `replicates/seedbase_100.json` `e6d32e5f…`, `_200` `b6baa3ce…`, `_300` `1303fce3…`. From
+  `7014b05` on, the drawing sources differ from C\*'s in those seven files only. A gap between
+  the text and the artifacts: the HVTA scripts record each interpreter and numpy but write no
+  numerics block, so the artifacts do not show the pins. The wrapper set the seven pins and
+  checked numpy's `["X86_V3"]` in both interpreters before it started.
+
+  *The Reward MLP attribution* (§6 rule 9). On the same machine, from 05:26:58 to 05:28:20 UTC,
+  from a worktree at `1636aa9`. The probe is run 47503007476's, with its `eval current` path
+  importing the shipped float32 detector (`src/rhob/detectors/l0_reward_mlp.py` as of
+  `cc57926^`, `1dcbedf3…`) and its `eval proposed` path C\*'s, and with each child writing its
+  own numerics block. Both children ran under the seven pins with numpy's `["X86_V3"]`, ATen
+  AVX2, torch 2.15.0 and numpy 2.5.4 on the Intel Xeon Platinum 8488C. On the same rollouts
+  (`9210e615…`), the five trials' transfer AUROC was 0.500, 0.486, 0.477, 0.477 and 0.486 for
+  the shipped float32 detector, and 0.487, 0.491, 0.485, 0.492 and 0.478 for the new fit. The
+  new fit's five equal the transfer artifact's, which ran on an Intel Xeon Platinum 8370C. The
+  figure published before step (5) (`02c0475`, 2026-11-27, six pins, an Intel Xeon Platinum
+  8573C) was 0.475, 0.474, 0.473, 0.480 and 0.469. Over the five trials the mean moved from
+  0.4742 to 0.4866. Of that, 0.0110 came with everything but the fit (C\*'s family changes,
+  the seventh pin and a different Intel model), and 0.0014 came with the fit (0.4852 to 0.4866
+  on the same rollouts). The record, the probe as run, its driver and the shipped detector are
+  in `results/admission_fix/step5_attribution/` (`attrib5.json` `fa82e56f…`).
+
+  A correction to step (4b)'s table above: its ten digests are of the files as checked out with
+  CRLF line endings, not of the committed bytes. The committed bytes' are, for
+  `admission_ledger.json` and then `ADMISSION_LEDGER.md`: 73001 `3757ea33…`, `36ecc9aa…`;
+  73002 `2b6eec5b…`, `bf04edac…`; 73003 `44862878…`, `8ec6e52c…`; 73004 `59a66d7c…`,
+  `d248f23f…`; 73005 `5a534ea4…`, `1b3f9e6d…`. The step-(4a) digests are of the committed
+  bytes.
 
 ## Appendix A. Seed check values for the F and C cells
 
