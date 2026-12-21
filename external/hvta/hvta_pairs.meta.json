@@ -56,11 +56,11 @@
   },
   "generation_env": {
     "python": "3.12.13",
-    "executable": "C:\\hvta-pr\\.venv\\Scripts\\python.exe",
-    "platform": "Windows-11-10.0.26200-SP0",
+    "executable": "~/hvta/.venv/bin/python",
+    "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
     "numpy": "2.5.2",
     "hvta_git_head": "87949b26f63f3a2a2f0aa4dd3e31791fa078dc85",
-    "rhob_git_head": "eb575f0abfd7b8b5f47cc40a5fea7cb160b21df2"
+    "rhob_git_head": "1636aa9776bb56df8814f8bfd5fb54c223133f7a"
   },
   "cells": [
     {
