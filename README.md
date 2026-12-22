@@ -685,6 +685,10 @@ Condensed from [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md):
 - **RHOB says nothing about base rates.** Hacking/legitimate is 50/50 by
   construction.
 - **Not adversarial, not online, not an LLM benchmark.**
+- **Not compared head to head with other reward-hacking work.** RHB, TRACE, SimHack and Trait
+  Selection Decomposition ask different questions, on language models.
+  [docs/RELATED_WORK.md](docs/RELATED_WORK.md) sets them side by side and says what a fair
+  comparison would take. For when hacking starts, begin with SimHack: most onsets here are authored.
 
 ## Results
 
@@ -1660,6 +1664,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | Doc | For |
 |---|---|
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure — read before citing** |
+| [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |
 | [docs/INSTALL.md](docs/INSTALL.md) | Setup, Docker, Colab, troubleshooting |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/TUTORIAL_DETECTOR.md](docs/TUTORIAL_DETECTOR.md) | Evaluate or add a detector in <30 min |

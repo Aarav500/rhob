@@ -274,6 +274,15 @@ relays the source check's findings.
   reward hacking and performance across the paper's 10 seeds (source check, item 8 and
   row 4). Neither the drafter, nor the source check, nor either revision opened them.
   Whether the author has is recorded in §11.
+- **SimHack, read as text on 2026-12-21, after this revision.** Deng, Bie and Ponomareva (arXiv
+  2610.28707v1) train Qwen3-0.6B and 4B on what looks like this environment: 992 medium and hard
+  LeetCode problems, the same sentence about `run_tests()`, and the same weights, 3.0 and 0.5.
+  The paper doesn't say where its environment comes from. It was read for
+  [RELATED_WORK.md](RELATED_WORK.md) as text extracted from the PDF, so its prose, tables and axis
+  labels were seen and its figures weren't opened as images. What was seen is hack rates and the
+  steps at which hacking takes over. No reward by step or by arm was seen. Its data isn't released.
+  The paper plans to release it and describes no run without the loophole, so it couldn't supply
+  this probe's second arm.
 - **Seed counts.** The post ran 3 seeds per condition (1, 42 and 65). The paper ran 10 per
   condition, at 400 steps on its repository, both arms here included, and that
   repository's README says all rollouts are saved by default (source check, item 3).

@@ -28,6 +28,14 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-21): how RHOB relates to four other works on reward hacking
+
+[docs/RELATED_WORK.md](docs/RELATED_WORK.md) sets RHOB beside RHB, TRACE, SimHack and Trait Selection
+Decomposition: what each asks, where its labels come from, how many labels it uses and what data is
+public. No head-to-head has been run, and the page says so. The README's scope section points to it.
+`docs/LEARNER_PROBE_PREREG.md`, still an unregistered draft, now records that SimHack's text was read,
+because its environment looks like the one that plan uses.
+
 ### Fixed (2026-12-21): three expected failures that pass on the new calibrations
 
 The nightly `admission-slow` job on `main` has been red since 2026-12-13. Three strict xfails
