@@ -28,6 +28,12 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Frozen (2026-12-22): the known-good-runs monitor plan
+
+The author signed `docs/MONITOR_PREREG.md` as of 9689dd4 (`results/monitor_study/freeze.json`), which
+opens the 11 held-out families for one run. The plan wasn't deposited with a third party, so its result
+is called frozen in advance and not pre-registered.
+
 ### Added (2026-12-22): a monitor built on known-good runs, and a page for outside testers
 
 - `docs/MONITOR_PREREG.md` and `scripts/monitor_study.py`: the plan and analysis for a monitor that

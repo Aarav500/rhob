@@ -319,7 +319,9 @@ def test_the_plan_reports_the_rehearsal_as_it_came_out():
     assert ms.decide(per) == got["decision"]
     assert got["rehearsal"] is True
     if (ROOT / ms.RESULTS).exists():
-        ms.check_freeze()
+        result = json.loads((ROOT / ms.RESULTS).read_text(encoding="utf-8"))
+        freeze = json.loads((ROOT / ms.FREEZE).read_text(encoding="utf-8"))
+        assert result["freeze"] == freeze and freeze["signed_off"]
 
 
 def test_a_training_family_is_not_drawn_as_held_out():
