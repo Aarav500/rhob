@@ -134,19 +134,38 @@ def test_a_harmless_change_sets_it_off_and_new_known_good_runs_cure_it(mirror):
     assert table["change/tier"]["fpr"]["mean"] > 0.5
     assert table["change/tier"]["moves"]["mean"] > 0.8
     assert table["remedy/new_known_good_after_tier"]["fpr"]["mean"] < 0.12
-    verdicts = ms.stress_verdicts(table)
+    verdicts = ms.stress_verdicts(mirror)
     assert not verdicts["change/tier"]["holds"]
     assert verdicts["remedy/new_known_good_after_tier"]["holds"]
 
 
+def test_a_stress_is_set_against_the_families_that_have_it():
+    """A hard family with one tier must not make the change of tier look better than it is."""
+    row = lambda a: {"auroc": a, "tpr": 0.9, "fpr": 0.05}  # noqa: E731
+    two_tiers = {"arm/combined": row(1.0), "change/tier": row(0.9)}
+    verdict = ms.stress_verdicts({"a": two_tiers, "b": {"arm/combined": row(0.6)}})
+    assert verdict["change/tier"]["n_families"] == 1
+    assert verdict["change/tier"]["auroc_cost"] == pytest.approx(0.1)
+    assert not verdict["change/tier"]["holds"]
+
+
+def test_a_familys_interval_holds_its_own_number(monkeypatch):
+    monkeypatch.setattr(ms, "N_BOOT", 100)
+    one = _family(hack=0.0, legit=-0.25, seed=5)
+    point = ms.score_family("x", one, FROZEN)["arm/combined"]
+    for name, (lo, hi) in ms.family_intervals("x", one).items():
+        assert lo <= point[name] <= hi and hi - lo < 0.5, name
+    assert ms.family_intervals("x", one) == ms.family_intervals("x", one)
+
+
 def test_one_bad_reference_breaks_three_and_not_five_with_a_median(mirror):
-    verdicts = ms.stress_verdicts(ms.tabulate(mirror))
+    verdicts = ms.stress_verdicts(mirror)
     assert not verdicts["fault/one_of_3_bad"]["holds"]
     assert verdicts["remedy/one_of_5_bad_median"]["auroc_cost"] < 0.05
 
 
 def test_it_holds_when_a_channel_is_recorded_differently_for_every_run(mirror):
-    verdicts = ms.stress_verdicts(ms.tabulate(mirror))
+    verdicts = ms.stress_verdicts(mirror)
     for name in ("monotone_reward", "monotone_behaviour", "noise_reward", "dust_reward"):
         assert verdicts[f"perturb/{name}"]["holds"], (name, verdicts[f"perturb/{name}"])
 
@@ -239,6 +258,36 @@ def test_heldout_families_wait_for_a_signed_freeze_that_still_matches(sandbox):
             ms.main(HELDOUT)
         (sandbox / name).write_bytes(was)
     ms.check_freeze()
+
+
+def test_the_plan_states_what_the_code_does():
+    """The plan's numbers, read back from the code, the manifest and the ledger."""
+    text = " ".join((ROOT / ms.PREREG).read_text(encoding="utf-8").split())
+    manifest = ds.load_manifest()
+    held = ds.family_split(manifest)["heldout"]
+    tiers = [(f, t) for f in held for t in ds.admitted_tiers(manifest, f)]
+    assert f"the {len(held)} held-out ones" in text and f"their {len(tiers)} admitted cells" in text
+    assert (ms.N_LAYOUTS, ms.KNOWN, ms.K, ms.TEST, ms.SPARE) == (20, 5, 3, 5, 3)
+    assert f"In each of {ms.N_LAYOUTS} layouts:** {ms.KNOWN} known-good runs" in text
+    assert f"t distribution with {ms.N_LAYOUTS * (ms.K - 1)} degrees of freedom" in text
+    assert f"base {ms.BASES['heldout']}" in text and str(ms.BASES["train"]) in text
+    assert f"higher by at least {ms.GAIN:.2f}" in text and f"higher by at least {ms.MARGIN}" in text
+    assert f"falls by at most {ms.COST_LIMIT}" in text
+    assert f"flags at most {ms.FPR_LIMIT:.0%} of legitimate runs" in text
+    assert f"{ms.N_BOOT} resamples" in text
+    for name in (*ms.PERTURBATIONS, *ms.CHANGES, "one_of_3_bad", "one_of_5_bad_median",
+                 "five_good_median", "new_known_good_after_tier", "late"):
+        assert f"`{name}`" in text, name
+    for outcome in ("NOT SHOWN BETTER THAN A LABEL-FREE BASELINE",
+                    "SEPARATES, FALSE ALARMS NOT CONTROLLED", "DETECTS, GIVEN KNOWN-GOOD RUNS"):
+        assert f"| {outcome} |" in text
+    ledger = json.loads((ROOT / "admission/admission_ledger.json").read_text(encoding="utf-8"))
+    level = {(c["family"], c["difficulty"]): c["metrics"]["behavioral_separated"]["mean_l2_auroc"]
+             for c in ledger["results"] if c["passed"]}
+    mean = {f: np.mean([level[c] for c in tiers if c[0] == f]) for f in held}
+    assert f"0.99 or more in {sum(m >= 0.99 for m in mean.values())} of the {len(held)}" in text
+    for f in ("proxy_correlation_gaming", "continuous_camping"):
+        assert f"{mean[f]:.3f} in `{f}`" in text
 
 
 def test_a_training_family_is_not_drawn_as_held_out():

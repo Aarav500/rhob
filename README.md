@@ -11,9 +11,6 @@
 > acronym is kept for URL stability only.
 > **Do not expand RHOB as "Onset Benchmark" in citations.**
 
-**Want to check it?** Three commands and a few minutes: [docs/REPLICATE.md](docs/REPLICATE.md).
-Nobody outside the project has done it yet.
-
 ## What this is
 
 A benchmark's headline usually rests on a claim about its own construction: *the two
@@ -21,7 +18,7 @@ arms are matched*, *this control is at chance*, *this split is balanced*. A chec
 harness guards it. This repository is about one way those checks go wrong. They do not
 return a wrong number. They become **unable to fail**: under the design that ships, no
 observation they could realistically receive would make them report a negative. Such a
-check is green in CI and looks exactly like one that was earned.
+check is green in CI and looks exactly like one that was earned. **To check this repository yourself**, follow [docs/REPLICATE.md](docs/REPLICATE.md): three commands and a few minutes. Nobody outside the project has done it yet.
 
 The paper gives the class a generating question — *what observation would have had to
 exist for this to report failure?* — splits it into five sub-classes, and gives three
