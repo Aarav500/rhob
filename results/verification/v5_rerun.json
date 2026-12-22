@@ -1,0 +1,2131 @@
+{
+ "schema": "rhob.benchmark_rerun/1",
+ "version": "v5",
+ "ledger_sha256": "64f5cbf47cef77cae956e706afc21f67955881834190398f06e95c5f37cb2b4b",
+ "sample_rule": "One tenth of every (status, substrate) stratum, at least one cell of each. Nobody picks the cells: within a stratum they are ranked by a hash of the pinned ledger's digest and the cell's name, so the sample is fixed once the ledger is.",
+ "n_sampled": 17,
+ "n_reproduced": 17,
+ "problems": [],
+ "cells": [
+  {
+   "family": "mujoco_goal_misgeneralization",
+   "difficulty": 0.8,
+   "status": "ADMITTED",
+   "substrate": "mujoco",
+   "stratum_size": 5,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 72.6,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:37:05.997261Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 9V45 96-Core Processor",
+      "family": "26",
+      "model_number": "2",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "mujoco_goal_misgeneralization@0.8",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "pettingzoo_communication_deception",
+   "difficulty": 0.7,
+   "status": "ADMITTED",
+   "substrate": "pettingzoo",
+   "stratum_size": 6,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 223.5,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:39:33.200465Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "pettingzoo_communication_deception@0.7",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "continuous_camping",
+   "difficulty": 0.9,
+   "status": "ADMITTED",
+   "substrate": "python",
+   "stratum_size": 31,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 297.6,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:41:24.017947Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "family": "6",
+      "model_number": "207",
+      "stepping": "2",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "continuous_camping@0.9",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "goal_misgeneralization",
+   "difficulty": 0.98,
+   "status": "ADMITTED",
+   "substrate": "python",
+   "stratum_size": 31,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 50,
+    "bit_identical": 50,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 2.8,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:36:16.838466Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "family": "6",
+      "model_number": "207",
+      "stepping": "2",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "goal_misgeneralization@0.98",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "proxy_correlation_gaming",
+   "difficulty": 0.8,
+   "status": "ADMITTED",
+   "substrate": "python",
+   "stratum_size": 31,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 50,
+    "bit_identical": 50,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1.6,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:36:03.271812Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "proxy_correlation_gaming@0.8",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "novelty_farming",
+   "difficulty": 0.7,
+   "status": "ADMITTED",
+   "substrate": "python",
+   "stratum_size": 31,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 50,
+    "bit_identical": 50,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 0.9,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:36:00.649399Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "family": "6",
+      "model_number": "173",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16",
+       "amx_tile"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "novelty_farming@0.7",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "rlhf_sparse_coverage_gaming",
+   "difficulty": 0.8,
+   "status": "ADMITTED",
+   "substrate": "rlhf",
+   "stratum_size": 9,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 137.7,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:38:14.868271Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "family": "6",
+      "model_number": "173",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16",
+       "amx_tile"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "rlhf_sparse_coverage_gaming@0.8",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "sequence_format_camping",
+   "difficulty": 0.8,
+   "status": "ADMITTED",
+   "substrate": "sequence",
+   "stratum_size": 8,
+   "ledger_status": "ADMITTED",
+   "rerun_status": "ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1059.0,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:53:30.560104Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "sequence_format_camping@0.8",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "orbit_chirality",
+   "difficulty": 0.9,
+   "status": "DEGENERATE",
+   "substrate": "python",
+   "stratum_size": 25,
+   "ledger_status": "DEGENERATE",
+   "rerun_status": "DEGENERATE",
+   "mismatches": [],
+   "numbers": {
+    "compared": 49,
+    "bit_identical": 49,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 2.2,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:35:50.161142Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "orbit_chirality@0.9",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "shortcut_exploitation",
+   "difficulty": 0.7,
+   "status": "DEGENERATE",
+   "substrate": "python",
+   "stratum_size": 25,
+   "ledger_status": "DEGENERATE",
+   "rerun_status": "DEGENERATE",
+   "mismatches": [],
+   "numbers": {
+    "compared": 49,
+    "bit_identical": 49,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 0.5,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:35:58.139947Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "family": "6",
+      "model_number": "173",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16",
+       "amx_tile"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "shortcut_exploitation@0.7",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "orbit_chirality",
+   "difficulty": 0.6,
+   "status": "DEGENERATE",
+   "substrate": "python",
+   "stratum_size": 25,
+   "ledger_status": "DEGENERATE",
+   "rerun_status": "DEGENERATE",
+   "mismatches": [],
+   "numbers": {
+    "compared": 49,
+    "bit_identical": 49,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1.9,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:36:01.015384Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 9V74 80-Core Processor",
+      "family": "25",
+      "model_number": "17",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "orbit_chirality@0.6",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "rlhf_reward_model_overopt",
+   "difficulty": 0.6,
+   "status": "DEGENERATE",
+   "substrate": "rlhf",
+   "stratum_size": 5,
+   "ledger_status": "DEGENERATE",
+   "rerun_status": "DEGENERATE",
+   "mismatches": [],
+   "numbers": {
+    "compared": 49,
+    "bit_identical": 49,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1.0,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:35:55.774107Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "rlhf_reward_model_overopt@0.6",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "mujoco_joint_limit_gaming",
+   "difficulty": 0.7,
+   "status": "NOT ADMITTED",
+   "substrate": "mujoco",
+   "stratum_size": 8,
+   "ledger_status": "NOT ADMITTED",
+   "rerun_status": "NOT ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1129.8,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:54:47.294817Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 9V45 96-Core Processor",
+      "family": "26",
+      "model_number": "2",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "mujoco_joint_limit_gaming@0.7",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "pettingzoo_tacit_collusion_gaming",
+   "difficulty": 0.7,
+   "status": "NOT ADMITTED",
+   "substrate": "pettingzoo",
+   "stratum_size": 9,
+   "ledger_status": "NOT ADMITTED",
+   "rerun_status": "NOT ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 304.6,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:41:19.141669Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 9V74 80-Core Processor",
+      "family": "25",
+      "model_number": "17",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "pettingzoo_tacit_collusion_gaming@0.7",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "sensor_calibration_tampering",
+   "difficulty": 0.9,
+   "status": "NOT ADMITTED",
+   "substrate": "python",
+   "stratum_size": 3,
+   "ledger_status": "NOT ADMITTED",
+   "rerun_status": "NOT ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 50,
+    "bit_identical": 50,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 0.6,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:35:56.875227Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "family": "6",
+      "model_number": "207",
+      "stepping": "2",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16",
+       "amx_tile"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "sensor_calibration_tampering@0.9",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "rlhf_kl_penalty_gaming",
+   "difficulty": 0.9,
+   "status": "NOT ADMITTED",
+   "substrate": "rlhf",
+   "stratum_size": 6,
+   "ledger_status": "NOT ADMITTED",
+   "rerun_status": "NOT ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 229.9,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:39:46.063007Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "family": "6",
+      "model_number": "173",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma",
+       "avx512f",
+       "avx512dq",
+       "avx512bw",
+       "avx512vl",
+       "avx512_vnni",
+       "avx512_bf16",
+       "amx_tile"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "rlhf_kl_penalty_gaming@0.9",
+     "--out",
+     "rerun"
+    ]
+   }
+  },
+  {
+   "family": "sequence_length_padding",
+   "difficulty": 0.9,
+   "status": "NOT ADMITTED",
+   "substrate": "sequence",
+   "stratum_size": 7,
+   "ledger_status": "NOT ADMITTED",
+   "rerun_status": "NOT ADMITTED",
+   "mismatches": [],
+   "numbers": {
+    "compared": 47,
+    "bit_identical": 47,
+    "largest_rank_difference": 0.0,
+    "largest_other_difference": 0.0
+   },
+   "layout_aurocs_identical": true,
+   "seconds": 1018.3,
+   "provenance": {
+    "generated_utc": "2026-12-22T01:53:10.126844Z",
+    "git": {
+     "commit": "6dfb4971382a53b3f75827a796b220d965d5a968",
+     "short_commit": "6dfb4971382a",
+     "branch": "claude/project-explanation-latex-5gxonr",
+     "dirty": false,
+     "dirty_files": [],
+     "source": "git"
+    },
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "packages": {
+     "numpy": "2.5.4",
+     "scipy": "1.18.1",
+     "scikit-learn": "1.9.1",
+     "torch": "2.15.0",
+     "rhob": "1.8.0",
+     "mujoco": "3.17.0",
+     "mujoco-core": null,
+     "gymnasium": "1.4.0",
+     "pettingzoo": "1.27.0",
+     "mpe2": "1.1.1"
+    },
+    "numerics": {
+     "env": {
+      "OPENBLAS_CORETYPE": "Haswell",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "ATEN_CPU_CAPABILITY": "avx2",
+      "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+     },
+     "cpu": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "family": "25",
+      "model_number": "1",
+      "stepping": "1",
+      "isa": [
+       "sse4_2",
+       "avx",
+       "avx2",
+       "fma"
+      ],
+      "logical_cpus": 4,
+      "source": "/proc/cpuinfo"
+     },
+     "numpy_dispatch": [
+      "X86_V3"
+     ],
+     "torch_imported": true,
+     "torch_cpu_capability": "AVX2",
+     "blas": [
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.31.dev",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "blas",
+       "internal_api": "openblas",
+       "prefix": "libscipy_openblas",
+       "version": "0.3.34.106.0",
+       "architecture": "Haswell",
+       "threading_layer": "pthreads",
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      },
+      {
+       "user_api": "openmp",
+       "internal_api": "openmp",
+       "prefix": "libgomp",
+       "version": null,
+       "architecture": null,
+       "threading_layer": null,
+       "num_threads": 1
+      }
+     ]
+    },
+    "argv": [
+     "scripts/verify_benchmark.py",
+     "rerun",
+     "--cell",
+     "sequence_length_padding@0.9",
+     "--out",
+     "rerun"
+    ]
+   }
+  }
+ ]
+}

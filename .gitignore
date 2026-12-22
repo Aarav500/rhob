@@ -93,6 +93,13 @@ results/admission_fix/**/*.npz
 # what was measured and what was not).
 !results/numerics/
 
+# Committed on purpose: the record of the pinned version's rerun sample, and the detection
+# study's fitted models, freeze and result (docs/DETECTION_PREREG.md). Its draws (*.npz) are
+# regenerated from their seeds, not committed.
+!results/verification/
+!results/detection_study/
+results/detection_study/**/*.npz
+
 # Survey rows that name other groups' benchmarks: the axis-A sheet, the coders' own sheets,
 # the sealed record, the script's saved output, and anything like them. They stay out of
 # the repository until each group has been contacted and its window has closed
