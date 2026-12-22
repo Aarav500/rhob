@@ -154,7 +154,9 @@ The gap shows inside the benchmark too. On nine families, each left out in turn,
 trained on the other eight averages 0.600 AUROC, and the best score that needs no labels
 averages 0.639 ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9, 2026-12-21). An
 admitted cell says a separation exists. It doesn't say that a detector trained elsewhere
-finds it.
+finds it. Being told more closes most of the gap: with three known-good runs of the same
+environment and the axis chosen in advance, a monitor averages 0.946 on 11 held-out families, and
+a harmless change of difficulty can set it off ([MONITOR_RESULTS.md](MONITOR_RESULTS.md), 2026-12-22).
 
 ## 4. The L0 result is a negative control, not a finding
 

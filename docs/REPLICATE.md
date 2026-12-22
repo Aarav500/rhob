@@ -54,8 +54,9 @@ on a machine we don't control. It doesn't show that:
 
 - the design is right, or that a fresh draw would agree. For the second, see the five replicate
   ledgers in [ADMISSION_LEDGER.md](../admission/ADMISSION_LEDGER.md);
-- any detector works. On the training families none was shown to beat a score that needs no
-  labels ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9);
+- a detector works on one run by itself. On the training families none was shown to beat a score
+  that needs no labels ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9). One that is given three
+  known-good runs does better ([MONITOR_RESULTS.md](MONITOR_RESULTS.md)), and this check doesn't cover it;
 - the results carry over to real training. The hacking policies here are scripted
   ([THREAT_MODEL.md](THREAT_MODEL.md)).
 

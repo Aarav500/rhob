@@ -76,8 +76,10 @@ training run. Most RHOB families have none to give it, because their policies ar
   label budget.
 - That it covers language models. No language model is trained or evaluated in it.
 - That it measures early warning. See the onset point above.
-- That its detectors work. Within the training families, detectors trained on some and tested on the
+- That a detector can read hacking off one run in a new environment. Within the training families, detectors trained on some and tested on the
   rest did no better than a score that needs no labels ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9).
+  A monitor handed three known-good runs of the same environment, and an axis chosen in advance, does
+  much better ([MONITOR_RESULTS.md](MONITOR_RESULTS.md)). That is a different and easier problem.
 
 ## What a fair comparison would take
 

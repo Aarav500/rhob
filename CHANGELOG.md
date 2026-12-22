@@ -28,6 +28,19 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-22): the known-good-runs monitor on 11 held-out families
+
+[docs/MONITOR_RESULTS.md](docs/MONITOR_RESULTS.md), from the one run of the frozen plan (CI run 50990532348 at
+88e699a). Given three known-good runs of the same environment and an axis chosen in advance, the monitor
+caught 86% of hacking runs at 4.2% false alarms, with a mean AUROC of 0.946. The label-free baseline caught
+30% at 0.618. By the plan's rule the outcome is DETECTS, GIVEN KNOWN-GOOD RUNS. It misses most hacking in
+`continuous_camping` and `proxy_correlation_gaming`, and it fails four stress tests: a change of tier,
+half-length runs, a change of gain, and one hacking run among the three references. The result is frozen
+in advance and not pre-registered. A check made afterwards gives the baseline both directions, and the
+margins shrink but still pass.
+
+The 11 families are spent: no later detector can call them held out.
+
 ### Frozen (2026-12-22): the known-good-runs monitor plan
 
 The author signed `docs/MONITOR_PREREG.md` as of 9689dd4 (`results/monitor_study/freeze.json`), which

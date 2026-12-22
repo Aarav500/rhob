@@ -290,6 +290,17 @@ def test_the_plan_states_what_the_code_does():
         assert f"{mean[f]:.3f} in `{f}`" in text
 
 
+def _same_decision(again, recorded):
+    """Equal but for the last digits of the averages, which follow the maths library."""
+    assert again["outcome"] == recorded["outcome"]
+    assert again["fpr"] == pytest.approx(recorded["fpr"])
+    assert again["tests"].keys() == recorded["tests"].keys()
+    for name, was in recorded["tests"].items():
+        now = again["tests"][name]
+        assert now["holds"] == was["holds"] and now["needs"] == was["needs"], name
+        assert [now["mean"], *now["ci95"]] == pytest.approx([was["mean"], *was["ci95"]]), name
+
+
 def test_the_plan_reports_the_rehearsal_as_it_came_out():
     text = (ROOT / ms.PREREG).read_text(encoding="utf-8")
     flat = " ".join(text.split())
@@ -316,7 +327,7 @@ def test_the_plan_reports_the_rehearsal_as_it_came_out():
     # The recorded numbers give the recorded decision, and no held-out result comes unsigned.
     per = {f: {f"arm/{a}": {n: table[f"arm/{a}"][n]["families"][f] for n in ("auroc", "tpr", "fpr")}
                for a in ("combined", *ms.BASELINES)} for f in table["arm/combined"]["auroc"]["families"]}
-    assert ms.decide(per) == got["decision"]
+    _same_decision(ms.decide(per), got["decision"])
     assert got["rehearsal"] is True
     if (ROOT / ms.RESULTS).exists():
         result = json.loads((ROOT / ms.RESULTS).read_text(encoding="utf-8"))
@@ -338,7 +349,20 @@ def test_the_results_page_says_what_the_record_and_the_plan_say():
     if (ROOT / mr.RESULTS).exists():
         got = json.loads((ROOT / mr.RESULTS).read_text(encoding="utf-8"))
         page = (ROOT / mr.PAGE).read_text(encoding="utf-8")
-        assert page == mr.render(got, rehearsal, plan)
+        after = json.loads((ROOT / mr.AFTER).read_text(encoding="utf-8"))
+        assert page == mr.render(got, rehearsal, plan, after)
+        # The committed numbers give the committed decision, and the notes' claims hold in them.
+        table, two = got["table"], after["two_sided_label_free"]["auroc"]["families"]
+        per = {f: {f"arm/{a}": {n: table[f"arm/{a}"][n]["families"][f] for n in ("auroc", "tpr", "fpr")}
+                   for a in ("combined", *ms.BASELINES)} for f in two}
+        _same_decision(ms.decide(per), got["decision"])
+        assert after["gain_over_it"]["auroc"]["mean"] >= ms.MARGIN
+        assert after["gain_over_it"]["tpr"]["mean"] >= ms.GAIN
+        assert all(g["ci95"][0] > 0 for g in after["gain_over_it"].values())
+        caught = table["arm/combined"]["tpr"]["families"]
+        assert set(sorted(caught, key=caught.get)[:2]) == {"continuous_camping",
+                                                           "proxy_correlation_gaming"}
+        assert table["arm/behaviour"]["auroc"]["mean"] >= table["arm/combined"]["auroc"]["mean"]
 
 
 def test_a_training_family_is_not_drawn_as_held_out():

@@ -191,3 +191,6 @@ is the half that §2 says the ledger already answers.
   families on a question whose open half would probably go unread. A better version needs a
   benign change that moves legitimate runs in most families. The benchmark varies only the
   tier and the layout, and neither is one.
+- **2026-12-22, the held-out families are spent.** The author signed
+  [MONITOR_PREREG.md](MONITOR_PREREG.md), a different monitor, and its run drew all 11 of them. This
+  plan won't be run.
