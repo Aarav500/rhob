@@ -42,7 +42,8 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
   `tests/test_verify_benchmark.py` alters one thing at a time and requires the right check to
   fail. `rerun` rolls a cell out again.
 - `.github/workflows/verify-benchmark.yml` runs the check and re-certifies a stratified sample
-  whenever an artifact changes.
+  whenever an artifact changes. Its first run reproduced all 17 sampled cells bit for bit
+  (`results/verification/v5_rerun.json`).
 - `scripts/ledger_compare.py` holds the definition of "reproduces the ledger" that
   `test_ledger_reproduces.py` used to hold, unchanged, so the test and the verifier share it.
 
@@ -53,7 +54,7 @@ No drawn value changes.
 `docs/DETECTION_PREREG.md` fixes a detection study before its held-out families are drawn: a
 hash-made split of the 20 families with an admitted cell, eight arms including label-blind,
 shuffled, constant and clock controls, an onset policy, thresholds from training families
-only, and what each outcome may be said to mean. `scripts/detection_study.py` is the analysis
+only, and what each of five outcomes may be said to mean. `scripts/detection_study.py` is the analysis
 and refuses to draw a held-out family before the freeze is signed. No result yet.
 
 ### Fixed (2026-12-21): the access-level table no longer depends on the Python version

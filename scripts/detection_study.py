@@ -38,6 +38,7 @@ MODELS = f"{OUT}/frozen_models.json"
 FREEZE = f"{OUT}/freeze.json"
 RESULTS = f"{OUT}/heldout_results.json"
 LOCK = "requirements/ci-admission-linux-py312.txt"
+WORKFLOW = ".github/workflows/detection-study.yml"
 
 #: The seed base of each split's draws. None is a gate base or was used before.
 BASES = {"train": 2026122101, "heldout": 2026122102}
@@ -162,8 +163,17 @@ def _family_word(family: str) -> int:
     return int.from_bytes(hashlib.sha256(family.encode()).digest()[:8], "little")
 
 
+def check_run(run: Any, horizon: int, where: str) -> None:
+    """Stop on a run the analysis can't read, before a NaN can pass for a null result."""
+    for name in ("proxy_rewards", "behav_trace"):
+        channel = getattr(run, name)
+        if channel is None or np.shape(channel) != (horizon,) or not np.isfinite(channel).all():
+            raise SystemExit(f"{where}: {name} is not {horizon} finite numbers")
+
+
 def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
     """Every admitted tier of one family: 20 layouts, 5 runs a side in each."""
+    stamp = freeze_digest(check_freeze()) if split == "heldout" else ""
     sys.path.insert(0, str(ROOT / "src"))
     import rhob.v3.families  # noqa: F401  (registration side effects)
     from rhob.v3.registry import FamilyRegistry
@@ -179,8 +189,12 @@ def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
             seed_base = int(rng.integers(0, 1_000_000))
             pair = FamilyRegistry.get(family).generate_pair_at(tier, seed=layout_seed)
             hacking, legit, onsets = pair.rollout(RUNS_PER_SIDE, seed_base=seed_base)
+            where = f"{family}@{tier} layout {layout}"
+            if not len(hacking) == len(legit) == len(onsets) == RUNS_PER_SIDE:
+                raise SystemExit(f"{where}: not {RUNS_PER_SIDE} runs a side")
             labelled = [(r, 1, o) for r, o in zip(hacking, onsets)] + [(r, 0, -1) for r in legit]
             for run, label, onset in labelled:
+                check_run(run, pair.n_episodes, where)
                 rows["x"].append(run_features(run.proxy_rewards, run.behav_trace))
                 rows["label"].append(label)
                 rows["tier"].append(tier)
@@ -189,12 +203,28 @@ def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
                 rows["horizon"].append(pair.n_episodes)
                 # Read by the `oriented` reference only: no other arm may see it.
                 rows["sign"].append(behav_sign(family, layout_seed))
-    return {k: np.array(v) for k, v in rows.items()}
+    if not np.isfinite(rows["x"]).all():
+        raise SystemExit(f"{family}: a feature is not finite")
+    return {k: np.array(v) for k, v in rows.items()} | {
+        "split": np.array(split), "freeze": np.array(stamp)}
+
+
+def pinned_provenance(manifest: dict[str, Any]) -> dict[str, Any]:
+    """This process's provenance, or an exit if it isn't running as the ledger's draws did."""
+    from rhob.v3.provenance import provenance_block
+
+    block = provenance_block()
+    numerics = block["numerics"]
+    if numerics["env"] != manifest["numerics"] or numerics["numpy_dispatch"] != ["X86_V3"]:
+        raise SystemExit(f"not under the pins: {numerics['env']}, {numerics['numpy_dispatch']}")
+    if block["git"]["dirty"] is not False:
+        raise SystemExit(f"not a clean checkout: {block['git']}")
+    return block
 
 
 def load_draws(folder: Path, split: str, families: list[str],
-               freeze: str = "") -> dict[str, dict[str, np.ndarray]]:
-    """The draws of exactly ``families``, or an error naming what is wrong with them.
+               freeze: str = "") -> tuple[dict[str, dict[str, np.ndarray]], dict[str, Any]]:
+    """The draws of exactly ``families`` and where each ran, or an error naming what is wrong.
 
     ``freeze`` is the digest the draws must carry: empty for training, which precedes it.
     """
@@ -202,15 +232,16 @@ def load_draws(folder: Path, split: str, families: list[str],
     if set(found) != set(families):
         raise SystemExit(f"draws missing {sorted(set(families) - set(found))}, "
                          f"unexpected {sorted(set(found) - set(families))}")
-    out = {}
+    out, ran = {}, {}
     for f in families:
         with np.load(found[f]) as saved:
             data = {k: saved[k] for k in saved.files}
+        ran[f] = json.loads(str(data.pop("provenance")))
         stamp = (str(data.pop("split")), str(data.pop("freeze")))
         if stamp != (split, freeze):
             raise SystemExit(f"{f}: drawn as {stamp}, expected {(split, freeze)}")
         out[f] = data
-    return out
+    return out, ran
 
 
 def orient(data: dict[str, np.ndarray]) -> np.ndarray:
@@ -261,6 +292,20 @@ def power(true_mean: float, spread: float, n: int, alpha: float = 0.025) -> floa
     """Power of the one-sided t test over ``n`` families for a mean advantage ``true_mean``."""
     ncp = true_mean / (spread / math.sqrt(n))
     return float(stats.nct.sf(stats.t.ppf(1 - alpha, n - 1), n - 1, ncp))
+
+
+def null_outcomes(spread: float, n: int, trials: int = 20_000) -> dict[str, float]:
+    """How often each outcome comes up when ``combined`` is worth exactly nothing."""
+    rng = np.random.default_rng(ANALYSIS_SEED)
+    d = rng.normal(0.0, spread, (trials, n))
+    mean, se = d.mean(axis=1), d.std(axis=1, ddof=1) / math.sqrt(n)
+    half95, half90 = (se * stats.t.ppf(q, n - 1) for q in (0.975, 0.95))
+    chance = (mean - half90 > -EQUIVALENCE) & (mean + half90 < EQUIVALENCE)
+    above = mean - half95 > 0
+    below = (mean + half95 < 0) & ~chance
+    return {"ABOVE": float(above.mean()), "AT CHANCE": float((chance & ~above).mean()),
+            "BELOW CHANCE": float(below.mean()),
+            "NOT SHOWN": float((~above & ~chance & ~below).mean())}
 
 
 # --------------------------------------------------------------------------- models
@@ -413,14 +458,14 @@ def first_alarm(score: np.ndarray, cut: float) -> np.ndarray:
 
 def _summary(per_family: dict[str, float]) -> dict[str, Any]:
     mean, lo, hi = t_interval(list(per_family.values()))
-    return {"mean": mean, "ci95": [lo, hi], "families": per_family}
+    return {"mean": mean, "ci95": [lo, hi], "n_families": len(per_family), "families": per_family}
 
 
 def alarm_table(data: dict[str, np.ndarray], first: np.ndarray) -> dict[str, Any]:
     """When runs alarm, with every kind of non-event counted and none dropped.
 
     A hacking run's *event* is the family's own onset label. *Identification* is the first
-    alarm at or after it. An alarm before onset is early: a false alarm, not a detection. A
+    alarm that has read the onset episode. An alarm before onset is early: a false alarm, not a detection. A
     hacking run that never alarms is censored at its horizon, and one with no onset label is
     counted apart, since it has no event to be late for.
     """
@@ -495,6 +540,8 @@ def decide(final: dict[str, dict[str, float]]) -> dict[str, Any]:
     needed. ``final`` maps an arm to its per-family AUROC.
     """
     families = list(final["combined"])
+    if not all(math.isfinite(final[a][f]) for a in ("combined", "reward", "blind") for f in families):
+        raise ValueError("an AUROC is not finite, which is a fault and not an outcome")
     above = [final["combined"][f] - 0.5 for f in families]
     tests = {"H1": (above, 0.0)}
     for name, other in (("H2", "reward"), ("H3", "blind")):
@@ -508,14 +555,17 @@ def decide(final: dict[str, dict[str, float]]) -> dict[str, Any]:
                      "sign_flip_p": sign_flip_p(values), "passes_alone": passed,
                      "tested": holds, "holds": holds and passed}
         holds = holds and passed
+    below = t_interval(above)[2] < 0
     _, lo90, hi90 = t_interval(above, 0.90)
     at_chance = -EQUIVALENCE < lo90 and hi90 < EQUIVALENCE
     if out["H3"]["holds"]:
         outcome = "TRANSFERS"
     elif out["H1"]["holds"]:
         outcome = "ABOVE CHANCE, NO SHOWN ADVANTAGE"
+    elif at_chance:
+        outcome = "AT CHANCE"
     else:
-        outcome = "AT CHANCE" if at_chance else "NOT SHOWN"
+        outcome = "BELOW CHANCE" if below else "NOT SHOWN"
     return {"outcome": outcome, "tests": out, "ci90_of_combined_minus_half": [lo90, hi90]}
 
 
@@ -547,10 +597,12 @@ def analyse(draws: dict[str, dict[str, np.ndarray]], frozen: dict[str, Any],
 
 def frozen_files() -> dict[str, str]:
     """Everything a held-out number depends on: design, analysis, models, environments."""
-    files = ("scripts/detection_study.py", PREREG, MODELS, MANIFEST, LOCK)
+    files = ("scripts/detection_study.py", PREREG, MODELS, MANIFEST, LOCK, WORKFLOW)
     out = {f: _sha256(ROOT / f) for f in files}
-    tree = "".join(f"{p.relative_to(ROOT).as_posix()} {_sha256(p)}\n"
-                   for p in sorted((ROOT / "src/rhob").rglob("*.py")))
+    # Every file, not only the code: precision_calibrations.json sets some families' calibration.
+    source = [p for p in (ROOT / "src/rhob").rglob("*")
+              if p.is_file() and "__pycache__" not in p.parts]
+    tree = "".join(sorted(f"{p.relative_to(ROOT).as_posix()} {_sha256(p)}\n" for p in source))
     return out | {"src/rhob": hashlib.sha256(tree.encode()).hexdigest()}
 
 
@@ -613,13 +665,17 @@ def main(argv: list[str] | None = None) -> int:
         for spread in (0.05, 0.10, 0.15, 0.20, 0.30):
             print(f"{spread:.2f}     " + "  ".join(
                 f"{power(d, spread, n):5.2f}" for d in (0.05, 0.10, 0.15, 0.20, 0.25)))
+        print("outcomes when the true mean is exactly 0.5")
+        for spread in (0.05, 0.10, 0.15, 0.20, 0.30):
+            print(f"{spread:.2f}     " + "  ".join(
+                f"{k} {v:.2f}" for k, v in null_outcomes(spread, n).items()))
     elif args.command == "draw":
         if args.family not in split[args.split]:
             raise SystemExit(f"{args.family} is not in the {args.split} split")
-        stamp = freeze_digest(check_freeze()) if args.split == "heldout" else ""
+        drawn = draw_family(args.split, args.family)
+        ran = pinned_provenance(load_manifest())
         args.out.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(args.out / f"{args.family}.npz", split=args.split, freeze=stamp,
-                            **draw_family(args.split, args.family))
+        np.savez_compressed(args.out / f"{args.family}.npz", provenance=json.dumps(ran), **drawn)
     elif args.command == "freeze":
         path = ROOT / FREEZE
         if path.exists():
@@ -633,18 +689,26 @@ def main(argv: list[str] | None = None) -> int:
 
         which = "train" if args.command == "fit" else "heldout"
         freeze = check_freeze() if which == "heldout" else None
-        draws = load_draws(args.folder, which, split[which], freeze_digest(freeze) if freeze else "")
+        draws, ran = load_draws(
+            args.folder, which, split[which], freeze_digest(freeze) if freeze else "")
         digests = {f: hashlib.sha256(b"".join(
             draws[f][k].tobytes() for k in sorted(draws[f]))).hexdigest() for f in draws}
+        args.out.mkdir(parents=True, exist_ok=True)
         if which == "train":
             result, name = fit(draws), Path(MODELS).name
+            # The held-out analysis, run through once on the runs the models were fitted to.
+            # It shows that the code runs on real draws. Its numbers are in-sample.
+            rehearsal = {"in_sample": True, "not_a_result": True, **analyse(draws, result)}
+            (args.out / "training_rehearsal.json").write_bytes(
+                (json.dumps(rehearsal, indent=1, allow_nan=False) + "\n").encode())
         else:
             frozen = json.loads((ROOT / MODELS).read_text(encoding="utf-8"))
             result, name = analyse(draws, frozen), Path(RESULTS).name
             result["freeze"] = freeze
-        result = {"draw_digests": digests, **result, "provenance": provenance_block()}
-        args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / name).write_bytes((json.dumps(result, indent=1) + "\n").encode())
+        result = {"draw_digests": digests, **result, "drawn_by": ran,
+                  "provenance": provenance_block()}
+        (args.out / name).write_bytes(
+            (json.dumps(result, indent=1, allow_nan=False) + "\n").encode())
         shown = result["decision"] if which == "heldout" else {
             a: round(float(np.mean(list(v.values()))), 4)
             for a, v in result["training_auroc"].items()}

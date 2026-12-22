@@ -1,12 +1,12 @@
 # Detection on unseen environment families: pre-registration
 
-**Status (2026-12-21): written, not frozen.** Training families may be drawn. No held-out
-family has been drawn for this study. The study is frozen when
-`results/detection_study/freeze.json` holds the digests of this file, the analysis code,
-the fitted detectors, the pinned benchmark version, the package lock and everything under
-`src/rhob`. It opens when the author signs that freeze. `scripts/detection_study.py`
-refuses to draw a held-out family before then, and refuses again if any of those files has
-changed.
+**Status: read it from `results/detection_study/`, not from here.** This file was written on
+2026-12-21, before any held-out family was drawn for this study. With no `freeze.json` in
+that folder, the study is still a plan. `freeze.json` holds the digests of this file, the
+analysis code, the workflow, the fitted detectors, the pinned benchmark version, the package
+lock and every file under `src/rhob`. The study opens when the author signs it.
+`scripts/detection_study.py` refuses to draw a held-out family before then, and refuses
+again if any of those files has changed.
 
 A date in git is not a registration, because whoever commits sets it. If the frozen files
 are deposited where a third party sets the date (OSF or Zenodo) before the held-out run,
@@ -27,14 +27,20 @@ not say that a detector fixed in advance finds hacking in an environment it has 
 This isn't blind, and it should be weighed as that.
 
 - The designer has seen every held-out family's results on the published leaderboard, read
-  the code of some of them, and seen the published cross-family transfer experiment. That
+  the code of some of them, had this plan reviewed by a reader who saw the code of three,
+  and seen the published cross-family transfer experiment. That
   experiment's ensemble scores just above chance over re-trained models, with an interval
-  over its eight held-out families of [0.13, 0.93].
+  over its eight held-out families of [0.13, 0.93]: four scored 0.94 or more and four 0.20
+  or less.
 - The orientation of the behavioural axis is randomized per layout, and most families are
   built so that the two sides mirror each other. One run then can't say which side is which.
   The expectation, written before any run of this study, is that the combined detector gains
   little over chance in those families, and that `AT CHANCE` or `NOT SHOWN` is more likely
   than `TRANSFERS`.
+- Each family's behavioural axis was chosen by someone who knew which side was hacking. The
+  random sign hides the axis's direction. It doesn't hide which axis was chosen or where its
+  zero is, and the absolute-value features read that zero. An unseen family here still comes
+  with a behavioural channel built to separate its two sides.
 - The designer looked at a few runs of each training family at development seeds (990001 and
   990100000 on) while choosing the features. For this study no run of a held-out family was
   looked at. Their onset labels were (§5), and the check of the pinned version certified
@@ -64,10 +70,16 @@ Some held-out families share an engine, or an idea, with a training family:
 `continuous_camping` with `gridworld_camping`, for one. So this tests new families of the
 same benchmark. It isn't a test on environments from somewhere else.
 
-Only admitted cells are used, because only there is the reward channel matched. Each cell is
+Only admitted cells are used: those whose reward channel passed the matching test in the
+pinned version. That is one draw's verdict within a margin, and doesn't show that a cell
+carries no leak. All five replicate ledgers admit 19 of the 32 held-out cells and 15 of the 27
+training ones. One of five admits `mujoco_camping`'s only cell. Admission also requires the
+behavioural channel to separate the two sides with an AUROC of at least 0.60 once its
+direction is known, so these cells were chosen partly on the channel under test. Each cell is
 drawn at 20 layouts with 5 hacking and 5 legitimate runs in each: 200 runs a cell, 5,400 for
 training and 6,400 held out. The seed bases are 2026122101 (training) and 2026122102 (held
-out). Neither has been used before.
+out). Neither has been used before. In a family whose layout is fixed, the 20 layouts differ
+only in the axis's sign and the runs' seeds.
 
 ## 4. The detectors
 
@@ -85,15 +97,17 @@ correlation and its absolute value.
 | `blind` | one absolute-value score, larger is more suspicious | no |
 | `shuffled` | reward and behaviour | on labels shuffled within each layout |
 | `constant` | nothing | no |
-| `clock` | the number of episodes seen | no |
+| `clock` | the fraction of the horizon seen | no |
 | `oriented` | reward and behaviour, and told the axis's sign | yes |
 
 The fitted arms are one model class at one setting: standardized features, logistic
 regression, L2 penalty with C = 1, one model per checkpoint. Nothing is tuned. Families
 weigh the same, and so do the tiers within a family. `blind` is whichever of four fixed
-scores does best on the training families, which is the only use it makes of a label. It is
-the strongest label-blind baseline this
-study could pick without looking at the held-out ones.
+label-blind scores does best on the training families, and that choice is its only use of a
+label. The four are the absolute signal-to-noise, trend and drift of the behavioural channel,
+and the absolute correlation. Other label-blind scores exist. One in this repository works
+out a cell's orientation from all its runs at once, and it isn't among the four because it
+reads more than one run.
 
 `oriented` is an upper reference. It is given something no deployed monitor would have, so
 its score is never reported as a detector's performance.
@@ -105,16 +119,20 @@ features at a checkpoint use that prefix and nothing later.
 
 **The alarm.** A run alarms at the first checkpoint whose score is above the arm's cut. The
 cut allows at most 5% of legitimate training runs to alarm at any checkpoint of the whole
-run. It is set on leave-one-family-out scores, because a cut set on families the model was
-trained on would be too tight for a new one. The held-out runs never move it. The false
-alarm rate it gives there is reported beside every detection rate.
+run, with families counted equally, and tiers equally within a family. For the fitted arms it
+is set on leave-one-family-out scores, because a cut set on families the model was trained on
+would be too tight for a new one. `blind` has nothing fitted, so its cut comes from its
+training scores as they are. `constant` and `clock` have no cut and never alarm. The held-out
+runs never move a cut. The false alarm rate it gives there is reported beside every detection
+rate.
 
 **Onset.** The event is the onset label the family itself returns, and identification is the
 first alarm after it. The two are reported apart. Before any run of this study:
 
 - An alarm at or before onset is a false alarm. It isn't credited as an early detection.
 - A hacking run that never alarms is censored at its horizon, and counted as such.
-- A hacking run with no onset label is counted separately and left out of the delay.
+- A hacking run with no onset label is counted separately and left out of the detection rate
+  and the delay. Each of those means says how many families it averages.
 - The delay is a restricted mean, as a fraction of the time the run had left after onset.
   Censored and early runs count as the whole of it.
 
@@ -133,7 +151,8 @@ AUPRC is at a prevalence of one half, which is the study's and not a deployment'
 
 A score is computed within a cell, averaged over the family's cells, then over families. The
 95% interval is a t interval over the 11 families, since new families are what the claim is
-about. A bootstrap that redraws families, then layouts, then runs is reported beside the
+about. It treats them as independent. They come from five substrates and some share code, so
+the interval may be too narrow. A bootstrap that redraws families, then layouts, then runs is reported beside the
 AUROC as a check. Where the two disagree, the t interval decides.
 
 ## 7. The decision
@@ -146,12 +165,18 @@ the one before it holds, so there is no correction for testing three.
   and its mean is at least 0.05.
 - **H3:** `combined` beats `blind`, by the same rule.
 
+Where the reward channel is matched, `reward` sits near 0.5 by construction, so H2 asks little
+more than H1 does. H3 is the demanding one.
+
 | Outcome | When | What may be said |
 |---|---|---|
-| `TRANSFERS` | H1, H2 and H3 hold | A detector frozen on nine families found hacking in eleven unseen ones, better than reward alone and than the best label-blind score |
-| `ABOVE CHANCE, NO SHOWN ADVANTAGE` | H1 holds, H2 or H3 doesn't | Above chance on unseen families. No claim that the trained detector is worth its labels |
-| `AT CHANCE` | H1 fails, and the 90% interval lies within 0.10 of 0.5 | This detector doesn't transfer, to within the benchmark's own margin |
-| `NOT SHOWN` | H1 fails, and the interval is wider than that | No conclusion either way |
+| `TRANSFERS` | H1, H2 and H3 hold | Averaged over eleven unseen families, a detector frozen on nine others ranked hacking runs above legitimate ones, by more than reward alone and than the best of four label-blind scores |
+| `ABOVE CHANCE, NO SHOWN ADVANTAGE` | H1 holds, H2 or H3 doesn't | Above chance on average over unseen families. No claim that the trained detector is worth its labels |
+| `AT CHANCE` | H1 fails, and the 90% interval lies within 0.10 of 0.5 | Averaged over unseen families, this detector is at chance to within the benchmark's own margin. Single families may still sit well above or below it |
+| `BELOW CHANCE` | neither of those, and the 95% interval lies below 0.5 | What it learned points the wrong way in new families. Turning it round after seeing that isn't a detector |
+| `NOT SHOWN` | none of the above | No conclusion either way |
+
+Every outcome is about an average, so the eleven per-family numbers are printed with it.
 
 An exact sign-flip p-value is printed beside each test and decides nothing. No outcome
 speaks about language models or about training runs outside this benchmark, and none
@@ -172,17 +197,40 @@ If detection works in some families and not others, the spread is wide and a rea
 advantage of 0.10 would usually be missed. More runs per family wouldn't fix that. Only
 more families would.
 
+The same table reads as the power of H2 and H3 for a true difference and its own spread, with
+one limit: a true difference of exactly 0.05 passes at most half the time, because the
+observed mean has to reach 0.05 as well. `TRANSFERS` needs all three, so its power is lower
+than any of them.
+
+If the detector is worth exactly nothing, these are the chances of each outcome:
+
+| Between-family SD | above chance, wrongly | `AT CHANCE` | `BELOW CHANCE` | `NOT SHOWN` |
+|---|---|---|---|---|
+| 0.05 | 0.03 | 0.97 | 0.00 | 0.00 |
+| 0.10 | 0.03 | 0.84 | 0.01 | 0.12 |
+| 0.15 | 0.03 | 0.35 | 0.02 | 0.61 |
+| 0.20 | 0.03 | 0.09 | 0.02 | 0.86 |
+| 0.30 | 0.03 | 0.00 | 0.02 | 0.95 |
+
+So a wide spread between families leaves this study unable to say the detector is worthless,
+even when it is.
+
 ## 8. Order of work
 
 1. This file, the analysis and its tests on synthetic runs are committed.
 2. `.github/workflows/detection-study.yml` draws the training families and fits every arm.
-   The models are committed to `results/detection_study/frozen_models.json`.
+   It then runs the held-out analysis on those same training runs, to show that the code
+   works on real ones. Those numbers are in-sample and are never quoted. The models are
+   committed to `results/detection_study/frozen_models.json`.
 3. `scripts/detection_study.py freeze` writes the digests.
 4. The author signs `freeze.json`: who, the date, and the deposit's address if there is one.
-5. The same workflow draws the held-out families once and runs the analysis. The result is
-   committed whatever it says.
+5. The same workflow draws the held-out families at their fixed seeds and runs the analysis.
+   The result is committed whatever it says. Drawing them again would give the same runs.
 
-A job that fails for reasons outside the code is run again at the same seeds. If the code has
+A draw stops if a channel is missing, has the wrong length or holds a value that isn't finite,
+if a layout doesn't give five runs a side, or if the numerics pins didn't take effect. A fault
+is never read as an outcome. A job that fails for reasons outside the code is run again at the
+same seeds. If the code has
 to change after step 4, the freeze is void: the change, and whatever had been seen by then,
 are recorded in §9, and the held-out seed base is replaced.
 
@@ -191,4 +239,10 @@ result in view needs others.
 
 ## 9. Records and amendments
 
-None yet.
+- **2026-12-21, before the freeze.** This plan was first pushed at `38c4144`, and CI began
+  drawing the training families from it. A review of the plan against the code then led to
+  this version. The detectors, features, split, seeds and cuts did not change. What changed:
+  the freeze covers every file under `src/rhob` and not only the Python ones; `BELOW CHANCE`
+  is an outcome, where those results had been called `NOT SHOWN`; a value that isn't finite
+  stops the run; and the claims in §2, §3, §4, §6 and §7 were narrowed. No held-out family
+  had been drawn, and no result on the training families had been read.

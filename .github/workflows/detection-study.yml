@@ -3,7 +3,7 @@ name: detection-study
 # The draws of docs/DETECTION_PREREG.md. `plan` asks the script what is due: the training
 # families until results/detection_study/freeze.json exists, nothing while that freeze is
 # unsigned, and the held-out families once it is signed. `draw` rolls one family out per
-# runner, on the ledger's lock and numerics pins. `read` fits the detectors or runs the
+# runner, on the ledger's lock and numerics pins, and refuses if they didn't take. `read` fits the detectors or runs the
 # registered analysis and uploads the result. Nothing here writes to the repository.
 
 on:
@@ -98,13 +98,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: draws-*
-          path: draws
+          path: ${{ runner.temp }}/draws
       - name: Fit on the training families, or analyse the held-out ones
         env:
           SPLIT: ${{ fromJSON(needs.plan.outputs.next).split }}
         run: |
           if [ "$SPLIT" = train ]; then STEP=fit; else STEP=analyse; fi
-          python scripts/detection_study.py "$STEP" draws --out out
+          python scripts/detection_study.py "$STEP" "$RUNNER_TEMP/draws" --out out
       - uses: actions/upload-artifact@v7
         with:
           name: detection-study-${{ fromJSON(needs.plan.outputs.next).split }}

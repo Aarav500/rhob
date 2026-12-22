@@ -11,6 +11,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -55,7 +56,8 @@ def _direction_only(rng, label, sign):
 
 
 def _smooth_when_hacking(rng, label, sign):
-    """Hacking makes the behavioural channel autocorrelated: no blind score reads that."""
+    """Hacking makes the behavioural channel autocorrelated: none of the four blind scores
+    reads that, by construction."""
     e = rng.normal(size=H + 1)
     return rng.normal(size=H), sign * (e[1:] + (0.9 * e[:-1] if label else 0.0))
 
@@ -213,6 +215,36 @@ def test_the_decision_is_a_gate_and_needs_the_margin():
     assert ds.decide(_final(wide, half, half))["outcome"] == "NOT SHOWN"
 
 
+def test_a_detector_that_points_the_wrong_way_is_not_called_inconclusive():
+    wobble = np.array([-0.02, 0.0, 0.02, -0.01, 0.01, 0.0])
+    half = 0.5 + wobble
+    assert ds.decide(_final(0.3 + wobble, half, half))["outcome"] == "BELOW CHANCE"
+    # Below 0.5 in every family, and inside the margin: too small to call anything else.
+    assert ds.decide(_final(0.46 + wobble / 2, half, half))["outcome"] == "AT CHANCE"
+
+
+def test_a_nan_stops_the_analysis_and_is_never_an_outcome():
+    half = np.full(6, 0.5)
+    with pytest.raises(ValueError, match="not an outcome"):
+        ds.decide(_final(np.array([0.9, 0.9, np.nan, 0.9, 0.9, 0.9]), half, half))
+
+
+@pytest.mark.parametrize("bad", [None, np.zeros(H - 1), np.r_[np.zeros(H - 1), np.nan],
+                                 np.r_[np.zeros(H - 1), np.inf]])
+def test_a_run_the_analysis_cannot_read_stops_the_draw(bad):
+    fine = SimpleNamespace(proxy_rewards=np.zeros(H), behav_trace=np.zeros(H))
+    ds.check_run(fine, H, "here")
+    with pytest.raises(SystemExit, match="here: behav_trace"):
+        ds.check_run(SimpleNamespace(proxy_rewards=np.zeros(H), behav_trace=bad), H, "here")
+
+
+def test_how_often_a_worthless_detector_gets_each_outcome():
+    for spread in (0.05, 0.15, 0.3):
+        got = ds.null_outcomes(spread, 11)
+        assert sum(got.values()) == pytest.approx(1.0)
+        assert got["ABOVE"] == pytest.approx(0.025, abs=0.005)
+
+
 def test_power_matches_simulation():
     rng = np.random.default_rng(7)
     hits = [ds.t_interval(list(rng.normal(0.1, 0.1, 11)))[1] > 0 for _ in range(4000)]
@@ -240,13 +272,13 @@ def test_the_split_is_the_registered_one_and_covers_every_admitted_family():
 def sandbox(tmp_path, monkeypatch):
     """A root holding every frozen file, so a freeze can be written and broken."""
     for name in ("scripts/detection_study.py", ds.PREREG, ds.MANIFEST, ds.LOCK, ds.MODELS,
-                 "src/rhob/env.py"):
+                 ds.WORKFLOW, "src/rhob/env.py", "src/rhob/calibration.json"):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         source = ROOT / name
         path.write_bytes(source.read_bytes() if source.is_file() else b"{}\n")
     monkeypatch.setattr(ds, "ROOT", tmp_path)
-    monkeypatch.setattr(ds, "draw_family", lambda *a: pytest.fail("a held-out family was drawn"))
+    monkeypatch.setattr(ds, "admitted_tiers", lambda *a: pytest.fail("a held-out family was drawn"))
     return tmp_path
 
 
@@ -264,6 +296,8 @@ def test_heldout_families_cannot_be_drawn_before_a_signed_freeze(sandbox):
     split = ds.family_split(ds.load_manifest())
     with pytest.raises(SystemExit, match="does not exist"):
         ds.main(HELDOUT)
+    with pytest.raises(SystemExit, match="does not exist"):
+        ds.draw_family("heldout", "sensor_calibration_tampering")
     assert ds.next_draw(split)["split"] == "train"
     ds.main(["freeze"])
     with pytest.raises(SystemExit, match="no sign-off"):
@@ -278,8 +312,8 @@ def test_heldout_families_cannot_be_drawn_before_a_signed_freeze(sandbox):
     assert ds.next_draw(split)["split"] == "none"
 
 
-@pytest.mark.parametrize("name", [ds.PREREG, ds.MODELS, "src/rhob/env.py",
-                                  "scripts/detection_study.py"])
+@pytest.mark.parametrize("name", [ds.PREREG, ds.MODELS, ds.WORKFLOW, "src/rhob/env.py",
+                                  "src/rhob/calibration.json", "scripts/detection_study.py"])
 def test_anything_changed_after_the_freeze_closes_the_door(sandbox, name):
     ds.main(["freeze"])
     _sign(sandbox)
@@ -298,8 +332,11 @@ def test_draws_must_be_the_right_families_split_and_freeze(tmp_path):
     draws = _draws(2, _null, seed=8, layouts=1, runs=2)
     names = list(draws)
     for f in names:
-        np.savez_compressed(tmp_path / f"{f}.npz", split="heldout", freeze="abc", **draws[f])
-    assert set(ds.load_draws(tmp_path, "heldout", names, "abc")) == set(names)
+        np.savez_compressed(tmp_path / f"{f}.npz", split="heldout", freeze="abc",
+                            provenance='{"python": "3.12"}', **draws[f])
+    got, ran = ds.load_draws(tmp_path, "heldout", names, "abc")
+    assert set(got) == set(names) and set(got[names[0]]) == set(draws[names[0]])
+    assert ran[names[0]] == {"python": "3.12"}
     for split, families, freeze, message in (
         ("heldout", names[:1], "abc", "unexpected"), ("heldout", [*names, "z"], "abc", "missing"),
         ("train", names, "", "drawn as"), ("heldout", names, "def", "drawn as")):
