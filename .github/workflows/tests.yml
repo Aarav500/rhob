@@ -6,9 +6,8 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # 04:17 UTC daily (GitHub often starts it hours late). Every job runs; `admission-slow`
-    # runs only on this and on workflow_dispatch (see its `if:`), and the unpinned `pytest`
-    # matrix running here too is what meets each new release within a day of it shipping.
+    # 04:17 UTC daily (GitHub often starts it hours late). Every job runs. The unpinned
+    # `pytest` matrix running here is what meets each new release within a day of it shipping.
     - cron: "17 4 * * *"
   workflow_dispatch:
     inputs:
@@ -71,8 +70,12 @@ jobs:
     # (~74s for mujoco_camping) and then rolls out 12 layouts x 4 seeds x 2 variants for
     # every difficulty the benchmark scores. Measured on mujoco_camping at one tier:
     # 74s calibration, 229s rollouts -- so rollouts dominate, and they are what
-    # parallelises. Nightly plus on-demand rather than per-push, because a >30-minute
-    # job on every PR gets ignored, and an ignored check is the same as no check.
+    # parallelises.
+    #
+    # On every event, pull requests included, and split over four runners. Until 2026-12-22 it
+    # ran at night only, because it took 30 to 78 minutes. So a pull request that broke it
+    # merged green: PR #8 put three stale xfails on main on 2026-12-12 and the nightly was red
+    # from the next day. The slowest single screen, about 11 minutes, is now the floor.
     #
     # Distributed. Every case is one (family, difficulty) cell with explicit seeds and no
     # shared state, so spreading them changes only wall clock. The calibration cache
@@ -106,9 +109,12 @@ jobs:
     # calibration cache's per-entry keys do not see the image. ubuntu-latest became 26.04
     # without a commit here. The tarball key below names the image, so a move between
     # images starts a new tarball instead of restoring calibrations derived on another one.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -227,14 +233,20 @@ jobs:
         # no benefit once the cache is shared.
         env:
           ONLY: ${{ inputs.slow_only }}
+          RHOB_SLOW_SHARD: ${{ matrix.part }}/4
           RHOB_SMOKE_CERTIFICATES: ${{ runner.temp }}/smoke-certificates
-        run: pytest tests/ -q -m slow -n auto --durations=15 -k "$ONLY"
+        # pytest exits 5 when it has nothing to run, which only a filtered run may do.
+        run: |
+          status=0
+          pytest tests/ -q -m slow -n auto --durations=15 -k "$ONLY" || status=$?
+          if [ "$status" = 5 ] && [ -n "$ONLY" ]; then exit 0; fi
+          exit "$status"
       # Every screen's numbers, whatever its outcome: what a strict xfail's reason is written
       # from, and what says why one stopped holding.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: smoke-certificates
+          name: smoke-certificates-${{ matrix.part }}
           path: ${{ runner.temp }}/smoke-certificates
           if-no-files-found: ignore
       # Reward MLP's fit pinned to the bit. The golden values in
@@ -247,7 +259,7 @@ jobs:
       # until the values are regenerated as the test's docstring says. Tens of seconds.
       # `!cancelled()` so that a red smoke screen does not hide it.
       - name: Reward MLP's fit on the lock
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 1 }}
         shell: bash
         env:
           RHOB_REQUIRE_REWARD_MLP_GOLDEN: "1"
@@ -257,9 +269,11 @@ jobs:
       # never costs the next run its cache. Always saved, under this attempt's own key: an
       # exact restore can no longer happen, a re-run of this job saves under a key of its
       # own, and a run that restored everything and derived nothing costs one more tarball
-      # of about 21 KB.
+      # of about 21 KB. One part saves for all four, since they share a key and each warms the
+      # whole list. What another part derived because the warm budget ran out is derived again
+      # by the next run's warm step.
       - name: Save calibration cache
-        if: ${{ always() && steps.calib.outputs.key != '' }}
+        if: ${{ always() && matrix.part == 1 && steps.calib.outputs.key != '' }}
         uses: actions/cache/save@v6
         with:
           path: .rhob_cache

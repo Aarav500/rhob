@@ -42,6 +42,9 @@ The four markers left on the recalibrated families quote CI run 50964153816.
 `pettingzoo_free_rider_exploitation` at 0.70 now fails only `true_reward_diverges`: its proxy is
 matched, and 48 runs a side are too few to resolve a 2% cost.
 
+`admission-slow` now runs on every pull request too, split over four runners. It used to run only
+at night, so the pull request that brought these markers in had passed its checks.
+
 Each slow screen now leaves its certificate as an artifact of the run, and a manual run of
 `tests.yml` takes `slow_only`, a `pytest -k` expression, to run a few of them.
 
