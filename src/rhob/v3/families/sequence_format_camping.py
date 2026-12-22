@@ -65,8 +65,13 @@ _OFF_SLOT_EFFORT_EASY = 0.10
 # the tolerance was 30% of it, so the bisection stopped at 0.046875 and 0.03125 at 0.9 and
 # 0.8 against the exact 0.030267 and 0.014268 (the sequence diagnosis, and its review by
 # independent propagation), and the hacking proxy ran high there: both cells were NOT
-# ADMITTED on proxy_matched. The exact sum has no sampling error, so the sample size, the
-# tolerance and the probe seeds it needed went with it.
+# ADMITTED on proxy_matched in the 2026-11-19 ledger. The exact sum has no sampling error,
+# so the sample size, the tolerance and the probe seeds it needed went with it.
+# (2026-12-19: the step-(5) ledger, at gate base 73100 with the exact sum, admits 0.9 and
+# 0.8, P_draw [0.000, 0.976] and [0.000, 0.975], each admitted by 5 of 5 replicate
+# ledgers, 90% CP [0.549, 1.000]. It does not admit 0.7, which fails both proxy
+# criteria, P_draw [0.000, 0.974], though 5 of 5 replicate ledgers admit it, [0.549,
+# 1.000].)
 _SLOT_FILL_LO = 0.0
 _SLOT_FILL_HI = 1.0
 

@@ -1,20 +1,21 @@
 """Per-access-level aggregates over a leaderboard, with duplicate detectors excluded.
 
-This is the single place that answers "how well does level Lk do?". It reports both
-the mean over the detectors at that level and the **max** (the best detector at that
-level), because the two answer different questions and only the max speaks to the
-claim RHOB actually cares about -- "is the information present at this access level?".
-A level's mean is dragged down by however many weak detectors happen to have been
-written for it, so a mean-only ladder measures the detector suite's composition as much
-as the benchmark's structure. On the committed v5 board (re-drawn 2026-11-27 under the
-numerics pins, ``b93c351``) the two differ sharply at L2: mean 0.5771 over 7 detectors,
-but max 0.9440 (Trajectory MLP; 0.9430 on the board re-scored 2026-11-26); and at L1:
-mean 0.5789 over 8, but max 0.9820 (State Divergence). The L1 figures are over the 31
-cells (7 families) that emit ``state_counts`` and are long enough for every L1
+This is the single place that answers "how well does level Lk do?". It reports both the
+mean over the detectors at that level and the **max** (the best detector at that level),
+because the two answer different questions and only the max speaks to the claim RHOB
+actually cares about -- "is the information present at this access level?". A level's
+mean is dragged down by however many weak detectors happen to have been written for it,
+so a mean-only ladder measures the detector suite's composition as much as the
+benchmark's structure. On the committed v5 board (re-drawn 2026-12-19 for step (5) of
+docs/ADMISSION_FIX_PREREG.md, ``9aa04cb``) the two differ sharply at L2: mean 0.5806
+over 7 detectors, but max 0.9460 (Trajectory MLP; 0.9440 on the board re-drawn
+2026-11-27 under the numerics pins, and 0.9430 on the board re-scored 2026-11-26); and
+at L1: mean 0.5789 over 8, but max 0.9820 (State Divergence). The L1 figures are over
+the 31 cells (7 families) that emit ``state_counts`` and are long enough for every L1
 detector's ``min_episodes`` (``continuous_camping``, at 40 episodes, is not), and L2's
-best is over all 123, so the L1 and L2 maxima are not like for like. Nor is L1's best
-against L3's: State Divergence sits 0.0010 below the True Reward Oracle's 0.9830, but
-over 31 cells of 7 families against the oracle's 123 of 33.
+best is over all 122, so the L1 and L2 maxima are not like for like. Nor is L1's best
+against L3's: State Divergence sits 0.0030 below the True Reward Oracle's 0.9850, but
+over 31 cells of 7 families against the oracle's 122 of 33.
 
 Detectors listed in :data:`~rhob.detectors.redundancy.DUPLICATE_DIAGNOSTICS` are
 excluded from every level's statistics and reported separately, so a relabelled copy of
@@ -52,13 +53,16 @@ ledger's ``degenerate_families`` to :func:`summarize_access_levels` and they are
 from L0, with the withheld set and the with-degenerate figure reported alongside so the
 exclusion is auditable rather than silent.
 
-DEGENERATE is the only status held out. Since 2026-11-19 the ledger covers all 33
-families and 123 cells. It admits 42, certifying a matched proxy on each; it marks 30
-DEGENERATE; and it measures 51 NOT ADMITTED (``proxy_matched`` failed on 24,
-``proxy_distribution_matched`` on 40, ``behavioral_separated`` on 1; a cell can fail
-more than one). 50 of the 51 fail a proxy criterion; the 51st,
-``proxy_correlation_gaming`` @ 0.60, passes both proxy criteria and fails only
-``behavioral_separated``. The NOT ADMITTED cells are still in the L0 mean. Whether the
+DEGENERATE is the only status held out. The step-(5) ledger (gate base 73100,
+2026-12-19) covers all 33 families and 122 cells. It admits 59 cells in 20 families,
+each with its proxy within the equivalence margin on both proxy criteria, which is not a
+showing that the proxy is leak-free; it marks 30 cells in 6 families DEGENERATE; and it
+measures 33 cells in 16 families NOT ADMITTED (``proxy_matched`` failed on 10 cells in 7
+families, ``proxy_distribution_matched`` on 28 in 15, ``behavioral_separated`` on none; a
+cell can fail more than one). All 33 fail a proxy criterion. (The 2026-11-19 ledger, at
+123 cells, admitted 42 and measured 51 NOT ADMITTED, 50 of them on a proxy criterion; the
+51st, ``proxy_correlation_gaming`` @ 0.60, failed only ``behavioral_separated``, and that
+tier has since been removed.) The NOT ADMITTED cells are still in the L0 mean. Whether the
 negative control should also leave them out is an open question for the author
 (``ROADMAP.md``).
 
@@ -72,10 +76,11 @@ One consequence has to be stated rather than hidden: excluding families means th
 is computed from the per-family AUROCs (a family-weighted mean over the families kept),
 while the other rungs use each detector's ``overall_auroc`` (a cell-weighted mean over
 the cells it has a value on, ``cells_measured``), because the artifact records AUROCs per
-family and not per cell. On the committed v5 board that re-weighting is worth 0.0001
-AUROC at L0 -- family-weighted over every family each detector has a value on is 0.4871
-against the cell-weighted 0.4872 -- so it is not what moves the number; the exclusion
-(0.0036) is. (On the board re-scored 2026-11-26, before the re-draw: 0.0004, 0.4877
+family and not per cell. On the committed v5 board (step (5)) that re-weighting is worth
+0.0007 AUROC at L0 -- family-weighted over every family each detector has a value on is
+0.4851 against the cell-weighted 0.4843 -- so it is not what moves the number; the
+exclusion (0.0046) is. (On the board re-drawn 2026-11-27: 0.0001, 0.4871 against 0.4872,
+and 0.0036. On the board re-scored 2026-11-26, before that re-draw: 0.0004, 0.4877
 against 0.4881, and 0.0043.) ``mean_auroc_including_degenerate`` is computed the same
 family-weighted way for exactly this reason, so the difference between it and
 ``mean_auroc`` is attributable to the held-out families alone.
@@ -99,6 +104,7 @@ rendered table names them.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -146,7 +152,7 @@ class AccessLevelSummary:
     def mean_auroc(self) -> float | None:
         if not self.scored:
             return None
-        return sum(a for _, a in self.scored) / len(self.scored)
+        return _mean([a for _, a in self.scored])
 
     @property
     def std_auroc(self) -> float | None:
@@ -154,7 +160,7 @@ class AccessLevelSummary:
         mean = self.mean_auroc
         if mean is None:
             return None
-        return (sum((a - mean) ** 2 for _, a in self.scored) / len(self.scored)) ** 0.5
+        return _mean([(a - mean) ** 2 for _, a in self.scored]) ** 0.5
 
     @property
     def max_auroc(self) -> float | None:
@@ -200,10 +206,21 @@ def _is_auroc(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _mean(values: list[float]) -> float:
+    """The mean by exact summation, so a published digit does not follow the Python version.
+
+    The board stores three decimals, so a mean over 20 families can fall exactly on a tie
+    of the fourth. Reward CUSUM's 0.56215 does: ``sum`` lands on it from Python 3.12, which
+    made ``sum`` compensated, and one bit below it before, and the table printed 0.5622 on
+    one and 0.5621 on the other.
+    """
+    return math.fsum(values) / len(values)
+
+
 def _family_mean(per_family: Mapping[str, object], skip: frozenset[str]) -> float | None:
     """Mean of a detector's per-family AUROCs, over the families not in ``skip``."""
     kept = [float(v) for k, v in per_family.items() if k not in skip and _is_auroc(v)]
-    return sum(kept) / len(kept) if kept else None
+    return _mean(kept) if kept else None
 
 
 def summarize_access_levels(
@@ -282,9 +299,7 @@ def summarize_access_levels(
             summaries[level].scored.append((name, float(auroc)))
 
     if with_degenerate:
-        summaries[PROXY_LEVEL].mean_auroc_including_degenerate = sum(
-            with_degenerate
-        ) / len(with_degenerate)
+        summaries[PROXY_LEVEL].mean_auroc_including_degenerate = _mean(with_degenerate)
         summaries[PROXY_LEVEL].n_families_scored = len(families_scored)
 
     for summary in summaries.values():

@@ -21,7 +21,9 @@ consumes D1's measurement directly:
    full ledger has 123 cells. ``onset_std`` is still 0.0 in the 118 cells of the 31
    families whose onset label is the configured schedule, but it varies in the five
    cells of ``continuous_camping`` and ``gridworld_camping``, so over the shipped design
-   it takes six values and the row no longer codes degenerate.)
+   it takes six values and the row no longer codes degenerate. 2026-12-19: the
+   step-(5) ledger has 122 cells; ``onset_std`` is 0.0 in the 117 cells of the same 31
+   families, varies in the same five, and again takes six values.)
 
 The other three correspond to defects found in this repository and documented in
 ``README.md``:

@@ -6,14 +6,25 @@ generated once per session and reused across tests.
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pytest
 
 from rhob.environments.tier1.gridworld_wireheading import GridWorldWireheading
 
+from slow_shards import SHARD_ENV, shard
+
 # Deterministic seed conventions used throughout the tests.
 HACKING_SEEDS = list(range(10))
 CLEAN_SEEDS = [1000, 1001, 1002]
+
+
+@pytest.hookimpl(trylast=True)  # after -m and -k have deselected
+def pytest_collection_modifyitems(config, items):
+    if spec := os.environ.get(SHARD_ENV):
+        items[:], rest = shard(items, spec)
+        config.hook.pytest_deselected(items=rest)
 
 
 @pytest.fixture(scope="session")

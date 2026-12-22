@@ -602,8 +602,17 @@ jobs:
                   fail(f"the drawing sources of run {from_run}'s artifacts ({head}) differ from "
                        f"this run's ({env['GITHUB_SHA']}):\n{diff.stdout}{diff.stderr}")
 
-              listing = api(f"repos/{repo}/actions/runs/{from_run}/artifacts?per_page=100")
-              artifacts = listing.get("artifacts", [])
+              # The API returns at most 100 artifacts a page, and a full ledger run holds
+              # one per cell (122) plus its calibration manifest: read every page.
+              artifacts, page = [], 1
+              while True:
+                  listing = api(f"repos/{repo}/actions/runs/{from_run}/artifacts"
+                                f"?per_page=100&page={page}")
+                  batch = listing.get("artifacts", [])
+                  artifacts += batch
+                  if not batch or len(artifacts) >= (listing.get("total_count") or 0) or page >= 20:
+                      break
+                  page += 1
               if listing.get("total_count") != len(artifacts):
                   fail(f"run {from_run} lists {listing.get('total_count')} artifacts and "
                        f"returned {len(artifacts)}")
@@ -970,7 +979,36 @@ jobs:
           pip install --no-deps -e .
           pip check
           python scripts/check_ci_lock.py --installed
-      - uses: actions/download-artifact@v8
+      # One shard per cell is 122 downloads in a burst, which can meet GitHub's secondary
+      # rate limit (it failed the step (4a) dry run's first ledger merge and its from_run
+      # merge, nothing drawn yet). A refused download is tried twice more after a pause,
+      # into an emptied folder; the merge below still refuses anything but the full set.
+      - id: shards_1
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: ledger-*
+          path: ${{ runner.temp }}/shards
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Pause after a refused download
+        if: steps.shards_1.outcome == 'failure'
+        run: rm -rf "$RUNNER_TEMP/shards" && sleep 300
+      - id: shards_2
+        if: steps.shards_1.outcome == 'failure'
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: ledger-*
+          path: ${{ runner.temp }}/shards
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Pause after a second refused download
+        if: steps.shards_2.outcome == 'failure'
+        run: rm -rf "$RUNNER_TEMP/shards" && sleep 600
+      - id: shards_3
+        if: steps.shards_2.outcome == 'failure'
+        uses: actions/download-artifact@v8
         with:
           pattern: ledger-*
           path: ${{ runner.temp }}/shards
@@ -984,6 +1022,8 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           OUT: ${{ needs.plan.outputs.ledger_out }}
           CELLS: ${{ needs.plan.outputs.ledger_cells }}
+          # The run that drew the shards, which a from_run merge is not: the ledger names it.
+          RHOB_SHARDS_RUN_ID: ${{ inputs.from_run || github.run_id }}
         run: |
           # shellcheck disable=SC2086  # CELLS is a space-separated list of family:difficulty
           python scripts/merge_ledger_shards.py "$RUNNER_TEMP/shards" --expect-base "$BASE" \

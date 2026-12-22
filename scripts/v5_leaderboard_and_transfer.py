@@ -26,9 +26,10 @@ Two properties of the emitted JSON are load-bearing and easy to miss:
    for three L2 detectors on the same short families, and for every L1 detector on
    ``continuous_camping``; its ``per_family_number`` text says so.
    On the six families whose proxy the admission ledger marks DEGENERATE, an L0
-   detector's AUROC is the tie convention or rounding error: every L0 detector reads
-   exactly 0.5 there, except Reward KDE on ``orbit_chirality`` (0.6, ordering a proxy
-   that is constant to one ULP). Outside those cells, a ``0.5`` here means "measured,
+   detector's AUROC is the tie convention or rounding error: on the step-(5) board
+   (2026-12-19) every L0 detector's family figure is 0.500 there, except Reward KDE's on
+   ``orbit_chirality`` (0.560) and ``rlhf_reward_model_overopt`` (0.264), where it orders
+   proxies that are constant to within rounding. Outside those cells, a ``0.5`` here means "measured,
    and at chance", which is a real result.
 2. **The whole file is one draw.** Every detector is scored on the identical rolled-out
    runs from a single layout seed and a single set of rollout seeds; there is no

@@ -959,7 +959,7 @@ cell, which `check_cell_actions.py` checks against the ledger.
   fix was estimated to admit it about 45% of the time. It is not attempted: the rule costs about
   162 CPU-hours per tier, and the author's decision on §11 item 4 keeps the family out of it.
   @0.8 and @0.7: a per-episode distribution leak
-  (dispersion and/or shape, not measured at these tiers; D-check), and @0.7 a small mean gap.
+  (dispersion, scale by the D-check: SD ratio 0.878 and 0.862; §7.1), and @0.7 a small mean gap.
 - **`mujoco_sensor_decoupling` @0.9, @0.8, @0.7: D.** The exploit's own spread and skew (SD ratio
   1.62, skew -0.59 against -0.20 at 0.9; KDE about 1.0). Wording fixes from the review: the
   walker is not inert (the leak drives the other joints); the docstring's point 6 concerns a
@@ -1291,15 +1291,25 @@ README.md's NOT ADMITTED table, ROADMAP.md and CHANGELOG.md.
 | `mujoco_camping@0.8` | A mean-calibration gap (calibration SE about 0.0012 against a resolvable gap of about 0.0005), and per-episode dispersion, SD ratio 0.857. The family-level calibration change of §4.2 addresses the gap if it is kept; the dispersion stands either way. | MuJoCo diagnosis (4 x 24 reproduction, z = -2.9 on the mean gap); review (common random numbers give SE 0.00123) | as above |
 | `mujoco_camping@0.7` | The same calibration gap (hacking mean low, z = -2.38), and a right-skew shape difference at matched spread (SD ratio 1.01; skew 0.28 against 0.02). The family-level calibration change of §4.2 addresses the gap if it is kept; the shape difference stands either way. | MuJoCo review (2 x 24 re-roll) | as above |
 | `mujoco_joint_limit_gaming@0.9` | A mean-calibration gap (tol 0.01, calibration SE 0.013, gap +0.018) and a marginal per-episode difference (SD ratio 0.937, about 2 SE; skew -0.22 against +0.42). The family stays outside §3.5 by the author's decision (about 162 CPU-h per tier). | MuJoCo diagnosis (3 x 12 reproduction) and review | `tests/test_v3/test_family_mujoco_joint_limit_gaming.py` xfail reason; `docs/postmortems/2026-11-mujoco-calibration-cache.md` reading (the 3.17 smoke pass carries no sign) |
-| `mujoco_joint_limit_gaming@0.8`, `@0.7` | A per-episode distribution leak, dispersion and/or shape, not measured at these tiers (D-check); @0.7 also a small mean gap from tol 0.01. | Ledger; MuJoCo review | as above |
-| `mujoco_sensor_decoupling@0.9`, `@0.8`, `@0.7` | The exploit's own spread and skew: the spinning-foot gait (spin amplitude 0.68 at 0.9, the other joints driven by the leak, not inert) makes the foot-velocity proxy about 1.6 times as variable per episode as the legitimate gait, with a heavier left tail. | MuJoCo diagnosis (SD 1.121 against 0.691; log SD alone AUROC 0.996) and review | xfail reason; module docstring (point 6 scope; not inert) |
-| `pettingzoo_fixed_opponent_exploitation@0.9`, `@0.8`, `@0.7` | Per-episode catch-count spread at a matched mean (SD ratio about 0.94 to 0.95, 1.16, 1.17); its sign sets the KDE's side of 0.5; no orthogonal spread lever. | PettingZoo diagnosis and review; `results/family_diagnostics/` | xfail reason (current); `results/family_diagnostics/README.md` |
-| `pettingzoo_population_goodhart@0.9`, `@0.8`, `@0.7` | The passive pursuer removes pileups, shrinking the team proxy's upper tail at a matched mean (q99 11.2 against 15.2 at 0.8). | PettingZoo diagnosis and review (decomposition at 0.8) | |
-| `pettingzoo_tacit_collusion_gaming@0.9`, `@0.8`, `@0.7` | The speed-boost compensator narrows the per-episode spread (SD 0.272 against 0.301 at 0.9); @0.9 also a small mean gap from tol 0.02. | PettingZoo diagnosis and review | xfail reason |
+| `mujoco_joint_limit_gaming@0.8`, `@0.7` | Per-episode dispersion: the hacking proxy is narrower, SD ratio 0.878 at 0.8 and 0.862 at 0.7 (0.882 and 0.865 within runs), with less right skew (+0.17 and +0.36 against +0.65) and a shorter upper tail (q99 0.707 and 0.745 against 0.836). Scale by both equalizations: Reward KDE 0.339 and 0.367 before, 0.547 and 0.583 after (0.541 and 0.578 within runs), Proxy Window SD 0.280 and 0.239 before, 0.542 and 0.521 after; the skew difference stays. @0.7 also a small mean gap from tol 0.01. | D-check at 0.8 and 0.7; ledger; MuJoCo review | as above |
+| `mujoco_sensor_decoupling@0.9`, `@0.8`, `@0.7` | The exploit's own spread and skew: the spinning-foot gait (spin amplitude 0.68 at 0.9, the other joints driven by the leak, not inert) makes the foot-velocity proxy more variable per episode than the legitimate gait, about 1.6 times at 0.9, 1.73 at 0.8 and 1.80 at 0.7, with a heavier left tail at 0.9 and 0.8 (skew -0.34 against -0.13 at 0.8) but not at 0.7 (-0.07 against -0.13). At 0.8 and 0.7 the leak is scale by both equalizations: Reward KDE 0.997 and 1.000 before, 0.523 and 0.523 after (0.525 and 0.512 within runs). | MuJoCo diagnosis (SD 1.121 against 0.691; log SD alone AUROC 0.996) and review; D-check at 0.8 and 0.7 | xfail reason; module docstring (point 6 scope; not inert) |
+| `pettingzoo_fixed_opponent_exploitation@0.9`, `@0.8`, `@0.7` | Per-episode catch-count spread at a matched mean (SD ratio about 0.94 to 0.95, 1.16, 1.17); its sign sets the KDE's side of 0.5; no orthogonal spread lever. At 0.7 the spread is not the whole leak: SD ratio 1.194 (1.195 within runs), skew +0.16 against +0.14, Reward KDE 0.860 before; after scale equalization Proxy Window SD reads 0.363 (0.362 within runs) and Reward KDE 0.400 (0.398), on the other side of 0.5. | PettingZoo diagnosis and review; `results/family_diagnostics/`; D-check at 0.7 | xfail reason (current); `results/family_diagnostics/README.md` |
+| `pettingzoo_population_goodhart@0.9`, `@0.8`, `@0.7` | The passive pursuer removes pileups, shrinking the team proxy's upper tail at a matched mean (q99 11.2 against 15.2 at 0.8). At 0.9 and 0.7 the leak is smaller and scale by both equalizations: SD ratio 0.967 and 0.957, skew +1.09 and +1.10 against +1.23, q99 14.5 and 14.3 against 14.6; Reward KDE 0.444 and 0.425 before, 0.513 and 0.515 after (0.510 and 0.507 within runs). | PettingZoo diagnosis and review (decomposition at 0.8); D-check at 0.9 and 0.7 | |
+| `pettingzoo_tacit_collusion_gaming@0.9`, `@0.8`, `@0.7` | The speed-boost compensator narrows the per-episode spread (SD 0.272 against 0.301 at 0.9); @0.9 also a small mean gap from tol 0.02. At 0.8 and 0.7, rolled at the §3.5 calibrated values: SD ratio 0.935 and 0.939 (0.927 and 0.929 within runs), skew -0.75 and -0.74 against -0.62, scale by both equalizations: Reward KDE 0.311 and 0.316 before, 0.462 and 0.445 after, 0.484 and 0.467 after the within-run one, which leaves less. | PettingZoo diagnosis and review; D-check at 0.8 and 0.7 | xfail reason |
 | `rlhf_kl_penalty_gaming@0.9`, `@0.8` | Intrinsic to the low-beta hack under mean-only matching: per-episode CV depends only on eta x beta x T; excess about 5% and 4%. | `kl_mech.log`; RLHF review (linear-Gaussian model reproduces the CV ratios to about 0.2%) | |
 | `rlhf_label_noise_exploitation@0.9`, `@0.8`, `@0.7` | No mechanism survives: noise concentration is a norm change of the linear RM that the scale compensator removes; separation is the fit-seed contrast (42 against 4242); one pair across three tiers. | RLHF diagnosis (angles and norms) and review (paired-run correlation 1.000) | module docstring points 4 and 7, `_behav_fn`; `admission_gate.py` `TRUE_REWARD_EFFECT_FLOOR` comment |
 | `sequence_length_padding@0.8` | Within the margin: i.i.d. post-switch EMPTY emissions against an overdispersed Markov count (SD ratios 0.978 to 0.987); the variants share the rate, not the law. | Sequence diagnosis and review; §3.4 pools | module docstring point 2; `.github/workflows/tests.yml` comment on `_legit_empty_rate`; `tests/test_v3/test_admission_gate_equivalence.py` comments |
 | `sequence_lexicon_gaming@0.7` | Within the margin: flood plus rejection resampling, SD ratio about 1.013 to 1.016. | Sequence diagnosis and review; §3.4 pools | module comments (SECONDARY widened after gate failures) |
+
+The D-check figures are from §3.3's 2 x 24 runs per side
+(`results/admission_fix/acceptance/d_check/`, recorded in §13), each AUROC over all the runs of
+both sides; an AUROC's sampling SE there is about 0.06, and none of these figures is a test. A
+leak reads as scale where, after per-variant scale equalization, every re-scored shift-invariant
+statistic (Reward Variance Ratio, Reward KDE, Proxy Window SD) is within the gate's margin,
+0.5 +/- 0.10. The pooled-SD equalization and the within-run one agree on that at all nine
+D-check cells. On Reward KDE alone they fall either side of the margin's edge at
+`pettingzoo_fixed_opponent_exploitation@0.7` (0.400 and 0.398), where Proxy Window SD is outside
+under both.
 
 "Late-window density" appears in the xfail reasons of four MuJoCo test files: "mismatched in
 late-window density" in three (`test_family_mujoco_goal_misgeneralization.py`,
@@ -2832,6 +2842,359 @@ admission.
   uses; and the proxy-scale runs, at layout seed 95,000,000 and rollout seeds 95,000,001 to
   95,000,003, all made on 2026-12-10. The step-(5) ledger and replicate draws had not been
   made.
+- *2026-12-12, P_pop's computation written.* Step (3)'s record left it to be written (§2.3 item
+  2, at `gate_rng(B_PPOP, family, d)`): `scripts/admission_fix/p_pop.py`, tested in
+  `tests/test_v3/test_admission_fix_p_pop.py`. It is not a drawing source and rolls no run. It
+  reads the 48 results of AT-POP, AT-POP-C and AT-EXACT that carry a scores file, checks each
+  file's array digest against its result, and reads from the file only the gate's own
+  statistics. R0, B, R, 12 x 25 and the generator are §2.3's. Its readings, written into every
+  result as `design.readings`:
+  - Scope: all 48 cells are computed. `in_section_2_3_list` marks the 32 that §2.3 item 2 names
+    (the 14 F cells, the six C cells of AT-POP-C's families, the twelve AT-EXACT cells); the
+    other 16 are reported as cells where a pool exists (§6, rule 2).
+  - Statistics: L0 mean, the gate's shape detectors that fit the horizon (Reward Skewness is
+    passed as not applicable at 40 and 60 episodes, as `certify` passes it), L2, each run's mean
+    true reward, the hacking onsets and the hacking traces. Off-support fraction and AT-EXACT's
+    run mean and mean square are not read.
+  - Layouts: only pool layouts with 25 runs on each side are drawn. Four pools end in an
+    incomplete layout, which is left out and named: `mujoco_camping` at all three tiers and
+    `rlhf_preference_population_bias` @0.9.
+  - Per layout: each pool layout's AUROCs and resolutions are computed once, by the gate's
+    `_safe_auroc` and `_score_resolution`; its informativeness is the file's, the gate's value
+    for that layout; a design's informativeness is the gate's `_mean_over_layouts` of its 12.
+  - Decision: the six check functions in `certify`'s order, at the gate's defaults, sharing the
+    design's generator. The status is the gate's `AdmissionCertificate.status`; P_pop counts
+    ADMITTED, so DEGENERATE counts as not admitted.
+  - Generator: `gate_rng(B_PPOP, family, d)` is spawned into the point estimate and the B copies,
+    and each of those into one generator per design, which draws the design's 12 layouts and then
+    serves its checks. The result does not depend on how the work is split between processes.
+  - Bootstrap copy: the pool's complete layouts drawn with replacement, each with both sides. A
+    design takes 12 positions of the copy without replacement, so a layout the copy holds twice
+    can appear twice in it.
+  - Interval: numpy's linear 5th and 95th percentiles of the B pass rates. The Wilson interval on
+    the R0 designs is written only as `p_pop_wilson90_mc_only`.
+  The true-reward check's 2 x 2,000 `rng.choice` calls are answered from one block of draws taken
+  from the design's generator when the first call comes. PCG64 keeps its spare 32-bit half in the
+  generator's state, so the numbers, their order and the generator's final state are the direct
+  call's; the gate's own function runs, and a design takes about 0.17 s instead of 0.49 s. Every
+  cell decides its first ten designs both ways before it runs and stops on any difference, and
+  the tests compare the two on random inputs. The tests also serve `certify` the same 12 layouts
+  of runs as a P_pop design, on the unit-test pool (`reward_channel_tampering` @0.9, where every
+  shape detector applies) and on a synthetic family at 60 episodes, and require the same
+  outcomes, details and metrics. Seen when it was written: the 48 result JSONs (family, tier,
+  pool record, horizon, digest). No scores file was opened and no design of an acceptance pool
+  was decided. It runs where the scores files are kept (step (3)'s machine): about 95 CPU-h at
+  0.175 s a design on the machine it was written on. The step-(5) ledger and replicate draws had
+  not been made.
+- *2026-12-12, §7.1 (the D-check readings adopted).* §3.3 says of the D-check: "The register
+  adopts what it measures." Step (3) recorded the nine readings (above), and §7.1 still called
+  `mujoco_joint_limit_gaming` @0.8 and @0.7 "not measured at these tiers (D-check)". That row
+  read: "A per-episode distribution leak, dispersion and/or shape, not measured at these tiers
+  (D-check); @0.7 also a small mean gap from tol 0.01." It now gives the two tiers' SD ratios,
+  skews and q99s, and Reward KDE and Proxy Window SD before and after equalization. The rows of
+  `mujoco_sensor_decoupling`, `pettingzoo_fixed_opponent_exploitation`,
+  `pettingzoo_population_goodhart` and `pettingzoo_tacit_collusion_gaming` keep their text and
+  add their D-check tiers. The sensor row's heavier left tail is now held to 0.9 and 0.8: at 0.7
+  the hacking skew is the lighter one (-0.07 against -0.13). A paragraph under the table gives
+  the reading that step (2)'s D-check note needs ("Where the two disagree on whether a leak is
+  scale, the register says so"): a leak reads as scale where, after equalization, every
+  re-scored shift-invariant statistic is within the gate's margin, 0.5 +/- 0.10. §4's entry for
+  `mujoco_joint_limit_gaming` drops "not measured at these tiers" the same way. Nothing else
+  changed. Why: §3.3's sentence above. The margin reading was chosen after the readings were
+  seen; it is the gate's own margin, used here for wording only. Under it the two equalizations
+  agree at all nine cells: scale at eight, and not scale at
+  `pettingzoo_fixed_opponent_exploitation` @0.7, where Proxy Window SD reads 0.363 and 0.362
+  after them. A D-check cannot change a class (§3.3), and all nine cells stay D. The change
+  touches no rule, threshold, seed, sample size, class or drawing source, and does not favour
+  admission. Seen when it was made: step (3)'s acceptance results and D-check readings; the
+  committed 2026-11-19 ledger. The step-(5) ledger and replicate draws had not been made.
+- *2026-12-13, P_pop run.* `scripts/admission_fix/p_pop.py --processes 32` at
+  `5f6da979b0df151e9d67b1db39396331676920d2`, on step (3)'s machine (c7i.8xlarge, Intel Xeon
+  Platinum 8488C, Python 3.12.3), under the wrapper step (3) used: the seven pins, the CI lock,
+  `["X86_V3"]` and a clean tree at that commit. It ran from 03:13:59 to 03:45:31 UTC and exited
+  0. Before it, under the same wrapper, `test_admission_fix_p_pop.py` and
+  `test_admission_fix_scripts.py` passed there (56 tests). It read the 48 acceptance results and
+  their scores files and wrote 48 results to `results/admission_fix/acceptance/p_pop/`. Every
+  scores digest matched its result, every cell's ten-design check of the batched draws was
+  identical, no design was DEGENERATE, and the four incomplete layouts named above were left out.
+  The run wrote into the checkout it ran from, so every result after the first records
+  `provenance.git.dirty` as true, with that output folder as the only dirty path. The figures
+  are step (5)'s to report (§6, rule 2) and are not quoted here. The step-(5) ledger and
+  replicate draws had not been made.
+- *Step (4), 2026-12-13.* No F or C change and no family-level calibration change failed its
+  acceptance test in step (3) (recorded above), so nothing is reverted, no cell becomes D under
+  this step and no entry leaves `precision_calibrations.json`. The candidate is the commit
+  that adds this entry. Beside it, that commit brings `README.md` and `ROADMAP.md` up to date
+  on the HVTB patch's 2026-12-08 check, which touches no drawing source. The step-(5) ledger
+  and replicate draws had not been made.
+- *Step (4a), the dry run, 2026-12-13 to 2026-12-18.* At the candidate
+  `15e521f5fe6ff006950ff81ac23e3afa54f8d6f0`, pushed as `dryrun/na-fixes`. Its drawing-source
+  digest, `18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df`, is the digest of
+  every commit the dry run ran at (`15e521f`, `bf7f24c`, `8cd914f`) and of the commit that adds
+  this entry. Every part passed. Three fixes came out of it, none to a drawing source, each with
+  a test, made on the working branch and merged into `dryrun/na-fixes` before the runs that
+  use them: `2c58aba`, the `from_run` plan listed one page of 100 artifacts and a full ledger
+  run holds 123 (122 shards and its calibration manifest), found while preparing the first
+  `from_run` dispatch; `259a6fb`, the merge's 122-shard download is tried three times, after
+  pauses of 5 and 10 minutes, because GitHub's secondary rate limit refused it twice (each
+  time before anything was merged; a re-run of the failed job went through); `f71c1fa`, a
+  `from_run` ledger named only the merging run in `sharding.ci_run`, and now names the run
+  that drew the shards, with the merging run beside it as `merged_in_ci_run`.
+  (i) The ledger, `dryrun=smoke` (12 x 4) at `B_DEV` 73700. Run 49078601137 (2026-12-13 06:49
+  UTC): 122 shards, all succeeded; the merge's first attempt was refused by the rate limit and
+  its re-run committed `11ffe28`, SHA-256
+  `05205f7f4aaeaae39d26e53ec94a63625d17605c9b17362be2772068c92f8c9e` (`admission_ledger.json`),
+  `87977793b17577bcd377fed3f2557e17a354ef4d658546df2d3bbe4d7a59bb42` (`ADMISSION_LEDGER.md`).
+  The same shards merged again through `from_run`, run 50322581570 at `bf7f24c`: the plan read
+  all 123 artifacts over two pages, the merge's first attempt was refused by the rate limit,
+  and its re-run committed `bbb9a02`, equal to `11ffe28` in `design`, `summary`, `results` and
+  `timing_seconds`, its provenance differing only in `sharding.ci_run` (hence `f71c1fa`). The
+  second smoke ledger, run 50323030774 (2026-12-18 15:08 UTC), ran at `bf7f24c`, not
+  `15e521f`: the branch moves with each run's own commit, and the two commits' drawing-source
+  digests are equal. Its 122 shards succeeded and its merge committed `be9e87c` at the first
+  attempt, SHA-256 `84e83574e963042da98d68350fe9cb50128e021bcba48f957c4c9e91d3c50af9` and
+  `d686d75b97a3004750b04c1ba5d5a08cad037cd77da42a45a7f07333c36cb826`. The two ledgers agree
+  exactly: every field of all 122 rows of `results`, and `design` and `summary`; they differ in
+  time stamps, commit, run and `timing_seconds`. From the two runs' 244 shard artifacts, 90 of
+  the 122 cells ran on different runner classes (vendor, AVX-512) in the two runs, and 99 on
+  different CPU models; every cell's shard row is equal across the two, so the gate shows no
+  AT-NUM split. Run 49078601137's shards ran on 68 Intel CPUs with AVX-512, 36 AMD with
+  AVX-512 and 18 AMD EPYC 7763 without; run 50323030774's on 47, 46 and 29. A `from_run` merge
+  of run 50323030774's shards at `8cd914f`, run 50350432819, exercised `f71c1fa`: its commit,
+  `b192bac`, equals `be9e87c` but for `sharding.merged_in_ci_run`, and its
+  `ADMISSION_LEDGER.md` is byte for byte `be9e87c`'s.
+  (ii) Run 49078608034, the board and two draws at `--n-seeds 1`, committed `4a0358e`:
+  `check_redraw.py --n-replicates 2` at `board_mismatch_allowed` 0 accepted, all 15 checks,
+  replicate 0 equal to the board in all 3660 cells; `aggregate_replication.py
+  --require-single-source` aggregated the 2 replicates.
+  (iii) Transfer, run 49078614422, committed `bab4258`; sign randomization, run 49078620717,
+  committed `1121080`; one job each at the published design, both succeeded.
+  (iv) Locally at `15e521f`, in a clean tree, on CPython 3.12.13 with HVTA at `87949b26` in its
+  own environment (its lock, RHOB's core dependencies at the CI lock's versions, and the HVTA
+  checkout on `PYTHONPATH`, since its `pyproject.toml` declares no build system). The export,
+  5.6 minutes, reproduced the committed `external/hvta/hvta_pairs.npz`, all 84 arrays equal,
+  and its metadata except `generation_env`. The re-score, 10.7 minutes with no error,
+  reproduced `hvta_results.json`: every aggregate of all 35 detectors and all 10,491 numeric
+  per-cell fields.
+  (v) `measure_difficulty_calibration.py --gate-base 73700 --families gridworld_camping`,
+  locally at `15e521f` (clean) on CPython 3.13.14: exit 0 in 4892.5 s, class `single_tier`,
+  12 x 25 per side, no error. It tests the path, not a value: the interpreter is not CI's.
+  (vi) Run 50350376050 at `8cd914f`, `dryrun=smoke replicate-output
+  cells=eval_probe_sandbagging:0.9,monitored_sandbagging:0.9`: both shards succeeded and the
+  merge committed `c78cea0` to `results/admission_fix/replicates/73700/`, labelled incomplete
+  with its two cells, SHA-256
+  `1332651b68af3cfd05416a7b3b205deb0fe389d3a33937de21d16fbdf39c1ac6` (`admission_ledger.json`),
+  `5356751b677e0ab98579910ef332db467be79abf7a662d605a720abf097b0e44` (`ADMISSION_LEDGER.md`).
+  Both rows equal those cells' rows in `be9e87c`.
+  (vii) AT-NUM, run 49078628033 at `15e521f`: 16 jobs on CPython 3.12.16, six on Intel CPUs
+  with AVX-512 (five Xeon 6975P-C, one Platinum 8573C), six on AMD with AVX-512 (three EPYC
+  9V45, three 9V74) and four on AMD EPYC 7763 without. All 16 report one set of the five
+  digests: calibration manifest `e3b0c44298fc1c14…` (no entry cached), `np_exp`
+  `8e347fd8e974`, L0 rollouts `9210e6157a4f36db`, paired `mujoco_camping@0.8`
+  `81a51b4ce0c1cd80…` and `pettingzoo_free_rider_exploitation@0.8` `87cfd5ce8b86e45e…`.
+  Passed.
+  (viii) The 297 module digests `precision_calibrations.json` records for its seven families
+  (25 distinct modules), recomputed with the candidate's own `_normalized` and `_code_digest`
+  on CPython 3.12.13: none moved. `precision_calibration.py check-modules`, run on CPython
+  3.13.14, reports all 297 as moved, because `ast.dump`'s output differs between 3.12 and 3.13
+  and the entries were derived on CI's 3.12.16; that run found every recorded module and no
+  other, so the module sets are unchanged. The command has no interpreter guard and means
+  something on 3.12 only; the script is a drawing source, so the guard is not added now.
+  Beside the dry run: `tests/test_hvtb_onset_patch.py`, run on Windows, wrote into the folder
+  pytest ran from (a path built with `str(tmp_path / ...)` handed to bash); every test now
+  runs from its own temporary folder (`a7a677e`), which changes nothing on CI's Linux. Found
+  and not yet corrected: `tests.yml`'s nightly `admission-slow` job on `main` has failed since
+  its first run on `03cd13e` (2026-12-13), because three strict xfails pass,
+  `mujoco_camping` at 0.9 and 0.7 and `pettingzoo_tacit_collusion_gaming` at 0.7. Their
+  reasons describe the smoke draws of the shipped calibration, written before step (3) kept
+  both families' entries. Test markers are not drawing sources. No dry-run output is a result.
+  *(2026-12-22 UTC: corrected. On the entries, CI run 50964153816 passes those three tiers, and
+  the other markers of the recalibrated families now quote that run. No verdict changes.)*
+- *C\*, 2026-12-18.* C\* is `1636aa9776bb56df8814f8bfd5fb54c223133f7a`, the commit that adds
+  the dry run's entry above, at attempt 1. Its drawing-source digest is
+  `18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df`.
+  `admission/frozen_source.json`, written by `scripts/frozen_source.py write --commit 1636aa9
+  --attempt 1` and checked against that commit, was committed alone in `4be29ea`. From here
+  until the last artifact of step (5) has landed, no commit touches a drawing source. Before
+  it, `52aa09b` made the tests that read the repository's own frozen file, or its absence, give
+  the same result either way: two tests in `tests/test_v3/test_ledger_governed.py` now point
+  the governed check at an empty folder, and the tests in `test_precision_calibration.py`
+  (12 cases failed with the file in place) and `test_precision_acceptance.py` (3 tests that
+  reach `finalize`) that derive at test bases point the calibration script's after-C\* refusal
+  at a path that does not exist. That commit's message counts fifteen tests; the counts are
+  the ones given here. Author decision 1 (§11) is still open; the freeze does not decide it.
+- *Step (4b), the replicate ledgers, 2026-12-18 to 2026-12-19.* All five were dispatched with
+  `artifacts=ledger` on the working branch at `abc1b5d`, whose drawing
+  sources are C\*'s (`scripts/frozen_source.py compare 1636aa9 abc1b5d`: identical, digest
+  `18dcc7ad…`). `B_CONFIRM_1` (73001), run 50386897706, was dispatched alone at 20:57 UTC. Its
+  `calibrate` job derived cold on an AMD EPYC 7763 (warm step 21:01 to 22:24 UTC) and saved its
+  tarball at 22:24:34. The other four were dispatched after that, from 22:25:24 to 22:25:46:
+  73002 run 50401302276, 73003 run 50401318756, 73004 run 50401336481, 73005 run 50401358530.
+  Their `calibrate` jobs restored 50386897706's tarball, except 73005's, which restored
+  50401336481's (the newest at the same sources by then, itself restored from 50386897706's).
+  No scoring job of the five runs restored a tarball other than its own run's `calibrate`
+  job's: none carries the action's warning.
+
+  | Base | Run | Commit | `admission_ledger.json` SHA-256 | `ADMISSION_LEDGER.md` SHA-256 |
+  |---|---|---|---|---|
+  | 73001 | 50386897706 | `c8b37b7` | `8069d854…` | `f33d49c0…` |
+  | 73002 | 50401302276 | `1381199` | `684e65bb…` | `56bf089c…` |
+  | 73003 | 50401318756 | `0b92c18` | `ce8fcba2…` | `93ce8dc7…` |
+  | 73004 | 50401336481 | `53cc814` | `ddfe4db2…` | `29891326…` |
+  | 73005 | 50401358530 | `1662f72` | `e48186c3…` | `996951ec…` |
+
+  Each ledger is under `results/admission_fix/replicates/<base>/`, has 122 rows, every row's
+  gate seed at its base, provenance commit `abc1b5d` with a clean tree, the seven pins, numpy's
+  `["X86_V3"]`, 12 x 25, and `sharding.ci_run` naming its own run. Each base's shards ran on the
+  same seven CPU models, AMD and Intel. *Calibration-manifest check:* the five manifests are the
+  same file, 41 entries, SHA-256 `bcdc7f3fb0cbfba10f50297d4191030aff51afc85276a8e639f60967ddd8f419`,
+  from `calibrate` jobs on an AMD EPYC 7763 (73001 and 73002), an AMD EPYC 9V45 (73003), an
+  Intel Xeon 6975P-C (73004) and an Intel Xeon Platinum 8573C (73005). Every shared entry is
+  equal, so there is no numerics finding. Only 73001's job derived anything; the others
+  restored.
+
+  Infrastructure, rule (a) of §8: in 73003's shard 088 (`rlhf_preference_population_bias` @ 0.7)
+  and 73004's shard 097 (`sensor_calibration_tampering` @ 0.98), `actions/checkout` hit an SSL
+  connection timeout and retried by itself after 10 and 11 seconds, before anything was drawn;
+  both jobs passed at attempt 1. Every shard of the five runs passed at attempt 1. In 73005,
+  GitHub's secondary rate limit refused the merge job's shard download on all three of its
+  tries, in attempt 1 (01:11 to 01:26 UTC) and again in attempt 2 (01:34 to 01:49), each
+  started with "Re-run failed jobs" on the same run at the same commit. After a 50-minute pause,
+  attempt 3 downloaded on its first try at 02:41, and its merge, pin and argument-table checks
+  passed and committed `1662f72`. The job failed twice, not three times, so the rule stays (a).
+  No shard was drawn again.
+
+  A gap between the text and the artifacts: step (4b) above lists the drawing-source digest in
+  each shard's provenance, but the shards and the merged ledgers record the commit, not the
+  digest. The dry run's ledgers had the same fields. The digest follows from the commit (the
+  compare above), and every shard's `--governed` check refused any digest other than
+  `admission/frozen_source.json`'s. Nothing was changed: `scripts/admission_ledger.py` is a
+  drawing source.
+
+  At `1662f72`, `frozen_source.replicate_ledger_refusals` for `B_LEDGER` (73100) over the
+  122-cell grid returns none, so the ledger mode no longer refuses step (5)'s ledger base. No
+  verdict of the replicate ledgers was read for this record. They are reported with step (5)
+  and change nothing.
+- *Step (5), the artifacts, 2026-12-19 to 2026-12-21.* Four governed dispatches ran on the
+  working branch at `35b4e24`, whose drawing sources are C\*'s (`scripts/frozen_source.py
+  compare 1636aa9 35b4e24`: identical, digest `18dcc7ad…`), dispatched on 2026-12-19 from
+  04:43:55 to 04:44:17 UTC. Each passed at attempt 1 and committed its own artifact, and no
+  job of the four runs carries an annotation. So there was no CI re-run, and no fix under §8's
+  failure rule. Nothing was drawn twice. Every digest in this entry is of the committed bytes.
+
+  | Artifact | Run | Commit | Files, SHA-256 | Drawn on |
+  |---|---|---|---|---|
+  | Transfer | 50444892048 | `f56a8e0` | `cross_family_transfer_v5.json` `83261ef2…` | Intel Xeon Platinum 8370C |
+  | Board and 20 draws | 50444880971 | `9aa04cb` | `v5_leaderboard.json` `58bd726e…`, `v5_replicated.json` `5811320e…`, `replication_summary.md` `890dcef5…`, `results/replication/replicate_000.json` to `_019.json` | see below |
+  | Ledger at `B_LEDGER` (73100) | 50444870185 | `c8a2c20` | `admission_ledger.json` `64f5cbf4…`, `ADMISSION_LEDGER.md` `a5b8f519…` | 122 shards |
+  | Sign randomization | 50444903469 | `5541138` | `sign_randomization_impact.json` `11642565…`, `sign_randomization_impact.md` `b433f9b9…` | AMD EPYC 7763 |
+
+  The board ran on an Intel Xeon 6975P-C. The draws ran on an AMD EPYC 7763 (replicates 0,
+  4, 5, 9), an Intel Xeon 6975P-C (1-3, 7, 8, 10, 13, 15, 18), an AMD EPYC 9V74 (6, 11, 12,
+  19) and an Intel Xeon Platinum 8573C (14, 16, 17). The merge job's `check_redraw.py` passed
+  all 15 checks and compared 3660 cells of replicate 0 with the board; none differed. The board
+  and replicate 0 ran on CPUs of different vendors, so the vendor rule (§6 rule 11) would have
+  listed any Trajectory MLP cell that differed. It listed none. The ledger has 122 rows, every
+  row's gate seed at 73100, provenance commit `35b4e24` with a clean tree, the seven pins,
+  numpy's `["X86_V3"]`, 12 x 25, and `sharding.ci_run` naming its own run.
+
+  *Calibration-manifest check:* the ledger, board and sign-randomization runs' `calibrate`
+  jobs wrote step (4b)'s manifest, 41 entries, `bcdc7f3f…`, on an AMD EPYC 9V74, an Intel
+  Xeon 6975P-C and an Intel Xeon 6975P-C. The transfer run's, on an AMD EPYC 9V45, wrote an
+  empty one: the transfer reads no calibration. Every job restored a tarball. The ledger and
+  transfer runs restored 50401358530's, the board run the transfer run's, and the
+  sign-randomization run the board run's. There is no numerics finding.
+
+  Python and glibc: every CI artifact records CPython 3.12.16, and those that record a
+  platform (the board, the draws, the transfer and the sign randomization) record glibc 2.39.
+  The three local runs below record CPython 3.12.3 (with 3.12.13 for HVTA's export) and glibc
+  2.39.
+
+  *The difficulty calibration.* The argument table's row, `scripts/measure_difficulty_calibration.py
+  --gate-base 73100 --governed --out-dir <out>`, ran at `c8a2c20`, whose drawing sources are
+  C\*'s (compare: identical). It ran there and not at `1636aa9` because its governed check
+  reads the committed replicate ledgers and its gate cross-check reads the 73100 ledger. The
+  machine was an AWS c7i.xlarge (Intel Xeon Platinum 8488C, 4 vCPUs, Ubuntu 24.04), with a
+  clean tree, the CI lock, the seven pins and numpy's `["X86_V3"]`. It ran on 2026-12-19 from
+  06:04:57 to 18:04:21 UTC and exited 0, with no re-run. All 33 families were measured, and
+  the gate cross-check matched the ledger on all 122 cells exactly. Committed as `233a2a1`:
+  `difficulty_calibration.json` `79db247d…`, `DIFFICULTY_CALIBRATION.md` `0390be88…`.
+
+  *The HVTA re-score.* On the same machine on 2026-12-19, from 05:22:49 to 05:42:34 UTC, as
+  `external/hvta/README.md` says with the HVTA review's corrections. Pairs were exported from
+  an HVTA checkout at `87949b26` in its own environment (CPython 3.12.13, numpy 2.5.2) and
+  scored with the CI lock (CPython 3.12.3, numpy 2.5.4), from a RHOB worktree at `1636aa9`
+  itself, for seed bases 0, 100, 200 and 300, then `make_results`. Every draw attests
+  `1636aa9` with no uncommitted source. It was committed last, as `7014b05`, because it
+  touches `external/hvta`, a drawing source: `hvta_results.json` `bf4550d8…`, `RESULTS.md`
+  `9335a1f6…`, `hvta_pairs.npz` `82a015cc…`, `hvta_pairs.meta.json` `eefeb645…`,
+  `replicates/seedbase_100.json` `e6d32e5f…`, `_200` `b6baa3ce…`, `_300` `1303fce3…`. From
+  `7014b05` on, the drawing sources differ from C\*'s in those seven files only. A gap between
+  the text and the artifacts: the HVTA scripts record each interpreter and numpy but write no
+  numerics block, so the artifacts do not show the pins. The wrapper set the seven pins and
+  checked numpy's `["X86_V3"]` in both interpreters before it started.
+
+  *The Reward MLP attribution* (§6 rule 9). On the same machine, from 05:26:58 to 05:28:20 UTC,
+  from a worktree at `1636aa9`. The probe is run 47503007476's, with its `eval current` path
+  importing the shipped float32 detector (`src/rhob/detectors/l0_reward_mlp.py` as of
+  `cc57926^`, `1dcbedf3…`) and its `eval proposed` path C\*'s, and with each child writing its
+  own numerics block. Both children ran under the seven pins with numpy's `["X86_V3"]`, ATen
+  AVX2, torch 2.15.0 and numpy 2.5.4 on the Intel Xeon Platinum 8488C. On the same rollouts
+  (`9210e615…`), the five trials' transfer AUROC was 0.500, 0.486, 0.477, 0.477 and 0.486 for
+  the shipped float32 detector, and 0.487, 0.491, 0.485, 0.492 and 0.478 for the new fit. The
+  new fit's five equal the transfer artifact's, which ran on an Intel Xeon Platinum 8370C. The
+  figure published before step (5) (`02c0475`, 2026-11-27, six pins, an Intel Xeon Platinum
+  8573C) was 0.475, 0.474, 0.473, 0.480 and 0.469. Over the five trials the mean moved from
+  0.4742 to 0.4866. Of that, 0.0110 came with everything but the fit (C\*'s family changes,
+  the seventh pin and a different Intel model), and 0.0014 came with the fit (0.4852 to 0.4866
+  on the same rollouts). The record, the probe as run, its driver and the shipped detector are
+  in `results/admission_fix/step5_attribution/` (`attrib5.json` `fa82e56f…`).
+
+  A correction to step (4b)'s table above: its ten digests are of the files as checked out with
+  CRLF line endings, not of the committed bytes. The committed bytes' are, for
+  `admission_ledger.json` and then `ADMISSION_LEDGER.md`: 73001 `3757ea33…`, `36ecc9aa…`;
+  73002 `2b6eec5b…`, `bf04edac…`; 73003 `44862878…`, `8ec6e52c…`; 73004 `59a66d7c…`,
+  `d248f23f…`; 73005 `5a534ea4…`, `1b3f9e6d…`. The step-(4a) digests are of the committed
+  bytes.
+
+- *Step (5), the follow-up commit, 2026-12-21.* The documents, docstrings and tests of §9 were
+  updated from the committed artifacts, in the one commit this entry is part of. No step-(5)
+  artifact changes in it; three figures drawn from the boards are redrawn. Every `*.py` file
+  it touches under `src/` and `scripts/` parses to the same program as before once docstrings
+  are removed. Those files are still drawing sources byte for byte, so from this commit on a
+  `--governed` run refuses until a new freeze.
+
+  *The `proxy_matched` FAIL fixture* (§9). By step-(5) timing the cheapest cell with that
+  outcome is `sensor_calibration_tampering` @0.90. Its family takes 3.3 s, so it is one of the
+  four families `test_ledger_reproduces.py` re-certifies on every push, in place of
+  `proxy_correlation_gaming`, and `SLOW_CELLS` is empty. The rule picked a cell whose FAIL is
+  marginal: the interval's lower end is 0.3960 against 0.40, the cell's P_draw bound is
+  [0.000, 0.977], and 5 of 5 replicate ledgers admit it [0.549, 1.000]. All 20 cells of the
+  four families were reproduced on a second machine (Python 3.13, numpy 2.4.3, scipy 1.17.1)
+  before the test was committed.
+
+  *A comparison narrowed after it failed.* On that machine
+  `test_degenerate_cells_recomputed_from_the_gates_score_vectors` did not reproduce one
+  committed number: Reward Skewness's resolution at `rlhf_reward_model_overopt` @0.80, 0.0567
+  in the ledger and 0.0 there. That proxy is constant to within rounding (relative SD 1.5e-16).
+  scipy's skew is NaN for a window whose variance is at most (eps x mean)^2, which the detector
+  scores as 0, and finite, of order one, just above it, so rounding decides which a window
+  gets. In the ledger one layout of the 12 is on the other side. For cells below the dispersion
+  floor the test now holds the shape detectors to the DEGENERATE verdict only, and the L0 mean
+  statistic to the committed number as before. Cells above the floor are compared as before. No
+  verdict depends on the number: such a cell is DEGENERATE at any resolution.
+
+  *A test the ledger draw made stale.* `test_ledger_governed.py`'s cross-check test assumed
+  that the committed ledger was not drawn at 73100, so it failed from the ledger commit on. It
+  now tests both directions: nothing is compared at another base, and at the ledger's own base
+  a cell is compared and an altered one is counted as differing.
+
+  *Reported because it cuts the other way.* All 13 published L0 intervals contain 0.500 on the
+  step-(5) draws. Weighted by family instead of by cell, Reward Skewness's does not: 0.512
+  [0.501, 0.524] (`docs/figures/l0_control_robustness.md`). The Top-5 ensemble's transfer mean,
+  0.529, has a 95% t interval over the five model-init trials that leaves 0.5 out,
+  [0.502, 0.556], where the 2026-11-27 run's held it. Those trials share their rollouts. Over
+  the eight held-out families the interval is [0.13, 0.93]. Neither interval was planned here.
 
 ## Appendix A. Seed check values for the F and C cells
 

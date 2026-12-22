@@ -1,0 +1,64 @@
+{
+  "schema": "rhob.frozen_source/1",
+  "attempt": 1,
+  "commit": "1636aa9776bb56df8814f8bfd5fb54c223133f7a",
+  "digest": "18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df",
+  "digest_definition": "SHA-256 over the bytes of `git ls-tree -r <commit> -- <drawing_source_paths>`, then the lines `numerics`, NAME=VALUE per entry of regenerate.yml's workflow-level env: in file order, `cache-key-names`, the calibration-cache action's key variables space-separated, `arguments`, and `<step>\\t<command>` per row of `arguments`; each line ends with a newline (docs/ADMISSION_FIX_PREREG.md, section 8; src/rhob/v3/frozen_source.py)",
+  "drawing_source_paths": [
+    "src",
+    "requirements",
+    "pyproject.toml",
+    "external/hvta",
+    "scripts/admission_ledger.py",
+    "scripts/v5_leaderboard_and_transfer.py",
+    "scripts/replicate_leaderboard.py",
+    "scripts/cross_family_transfer.py",
+    "scripts/measure_sign_randomization.py",
+    "scripts/measure_difficulty_calibration.py",
+    "scripts/admission_fix/precision_calibration.py"
+  ],
+  "numerics": {
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3"
+  },
+  "cache_key_names": [
+    "OPENBLAS_CORETYPE",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_CBWR",
+    "MKL_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "ATEN_CPU_CAPABILITY",
+    "NPY_ENABLE_CPU_FEATURES"
+  ],
+  "arguments": [
+    {
+      "step": "ledger-shard",
+      "command": "scripts/admission_ledger.py --families <family> --difficulties <d> --gate-base <base> --governed --out-dir <out>"
+    },
+    {
+      "step": "board",
+      "command": "scripts/v5_leaderboard_and_transfer.py --out <out> --cells-out <out>"
+    },
+    {
+      "step": "draw",
+      "command": "scripts/replicate_leaderboard.py --replicate-id <r> --out-dir <out>"
+    },
+    {
+      "step": "transfer",
+      "command": "scripts/cross_family_transfer.py --n-seeds-train 10 --n-seeds-test 20 --n-trials 5 --out <out>"
+    },
+    {
+      "step": "sign-randomization",
+      "command": "scripts/measure_sign_randomization.py ci --out-json <out> --out-md <out> --work-dir <out>"
+    },
+    {
+      "step": "difficulty-calibration",
+      "command": "scripts/measure_difficulty_calibration.py --gate-base <ledger-base> --governed --out-dir <out>"
+    }
+  ]
+}

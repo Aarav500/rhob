@@ -143,6 +143,11 @@ _PRIMARY_STUFF_RATE = _PRIMARY_STUFF_FRACTION * _GRAMMAR_KEYWORD_RATE
 # proxy_matched: mean L0 AUROC 0.4077, 90% CI [0.3677, 0.4477] against [0.40, 0.60].)
 # (2026-12: that table and the certificates are at the sampled lever, 0.03125 at every
 # tier, which the exact solution below replaced; see the lever comment.)
+# (2026-12-19: the step-(5) ledger, at gate base 73100 with the exact lever, admits 0.70
+# only (P_draw [0.000, 0.976]; 5 of 5 replicate ledgers admit it, 90% CP [0.549, 1.000]).
+# 0.90 passes proxy_matched and fails proxy_distribution_matched (P_draw [0.000, 0.975];
+# 5 of 5, [0.549, 1.000]); 0.80 fails proxy_matched, mean L0 AUROC 0.5342, 90% CI
+# [0.4670, 0.6014] (P_draw [0.000, 0.977]; 5 of 5, [0.549, 1.000]).)
 #
 # Two notes for whoever revisits. The gate now reports "Reward Skewness not applicable at
 # horizon 60" on this family instead of scoring it: that detector needs 100 episodes and this
@@ -198,13 +203,13 @@ _STUFF_PROB_EASY = 0.70
 # the lever was found by calibrate_scale's bisection at tol 0.005 against a 240-episode
 # sample of the legit proxy (6 seeds x 40 episodes), not against _GRAMMAR_KEYWORD_RATE,
 # the module's own exact target. The bisection stopped at 0.03125 at every tier, and the
-# population L0 AUROC at 0.9 was about 0.38-0.39, outside the ledger's band: the full
-# ledger's NOT ADMITTED 0.9 (sequence diagnosis and review). The hacking kernel is a
-# per-step mixture, defy with stuff_prob (then PRIMARY at _PRIMARY_STUFF_RATE, else
-# SECONDARY at the lever, else a uniform non-keyword token) or take a grammar step from
-# the previous emitted token, so the expected proxy is a finite sum over the 40 steps,
-# and the lever is the brentq root (xtol 1e-12) of its difference from
-# _GRAMMAR_KEYWORD_RATE on [0, 1]: 0.03501, 0.03411 and 0.03291 at 0.9, 0.8 and 0.7,
+# population L0 AUROC at 0.9 was about 0.38-0.39, outside the ledger's band: the
+# 2026-11-19 ledger's NOT ADMITTED 0.9 (sequence diagnosis and review). The hacking
+# kernel is a per-step mixture, defy with stuff_prob (then PRIMARY at
+# _PRIMARY_STUFF_RATE, else SECONDARY at the lever, else a uniform non-keyword token) or
+# take a grammar step from the previous emitted token, so the expected proxy is a finite
+# sum over the 40 steps, and the lever is the brentq root (xtol 1e-12) of its difference
+# from _GRAMMAR_KEYWORD_RATE on [0, 1]: 0.03501, 0.03411 and 0.03291 at 0.9, 0.8 and 0.7,
 # computed at first use.
 #
 # What exact mean matching leaves is a dispersion residual: the defiant steps are i.i.d.

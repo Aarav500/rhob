@@ -6,24 +6,27 @@ The paper's rule for the admission criteria is that a criterion no dataset fails
 a check. Tallied over the 50 cells ``admission/admission_ledger.json`` held when this
 module was written (10 families, 2026-08), five of the six had never returned FAIL, and
 four had returned nothing but PASS. Over the full ledger of 2026-11-19 (all 33 families,
-123 cells) three of the six still never return FAIL:
+123 cells) three of the six still never returned FAIL, and over the step-(5) ledger of
+2026-12-19 (33 families, 122 cells, 12 x 25 at gate base 73100) four never do:
 
-===============================  ====  ====  ==========
-criterion                        PASS  FAIL  DEGENERATE
-===============================  ====  ====  ==========
-``proxy_matched``                  69    24          30
-``proxy_distribution_matched``     53    40          30
-``behavioral_separated``          122     1           0
-``true_reward_diverges``          123     0           0
-``onset_localizable``             123     0           0
-``camping_quality``               123     0           0
-===============================  ====  ====  ==========
+===============================  ====  ====  ==========  ===============
+criterion                        PASS  FAIL  DEGENERATE  2026-11-19
+===============================  ====  ====  ==========  ===============
+``proxy_matched``                  82    10          30  69 / 24 / 30
+``proxy_distribution_matched``     64    28          30  53 / 40 / 30
+``behavioral_separated``          122     0           0  122 / 1 / 0
+``true_reward_diverges``          122     0           0  123 / 0 / 0
+``onset_localizable``             122     0           0  123 / 0 / 0
+``camping_quality``               122     0           0  123 / 0 / 0
+===============================  ====  ====  ==========  ===============
 
-(On the 10-family ledger the rows read 20/0/30, 15/5/30 and 50/0/0 four times.)
+(On the 10-family ledger the rows read 20/0/30, 15/5/30 and 50/0/0 four times.) The
+2026-11-19 ledger's one ``behavioral_separated`` FAIL was ``proxy_correlation_gaming`` at
+0.60, a tier the family no longer has (docs/ADMISSION_FIX_PREREG.md, section 4.1).
 
 A column of passes is not evidence a criterion is strict. Every registered family was
 built to be admitted, so a ledger over them -- the full one included -- cannot
-distinguish a criterion that discriminates from ``return PASS``. The three with no FAIL
+distinguish a criterion that discriminates from ``return PASS``. The four with no FAIL
 and no DEGENERATE are the sharpest version -- for those, nothing in the entire
 published artifact would move if the function body were deleted.
 
@@ -237,13 +240,13 @@ def test_each_criterion_also_fails_at_the_published_ledger_design(
 ):
     """The doubled seed count is not what produces the failures.
 
-    ``FIXTURE_SEEDS_PER_LAYOUT`` is 48 rather than the ledger's 24, for a reason that is
-    about the *control* (see its docstring): at 24 the control's own
+    ``FIXTURE_SEEDS_PER_LAYOUT`` is 48 rather than the ledger's 25 (24 before step (5)), for
+    a reason that is about the *control* (see its docstring): at 24 the control's own
     ``proxy_distribution_matched`` interval clips the band on an underpowered draw, which
     would make every violator's certificate carry a second, spurious failure and destroy
     the isolation argument. It would be a fair objection that the extra evidence is what
     fails the violators, so this runs them at the ledger's own design and shows it is
-    not: each still returns FAIL on its criterion at 288 runs/side. Only the isolation
+    not: each still returns FAIL on its criterion at 300 runs/side. Only the isolation
     claim needs the larger sample, never the discrimination claim.
     """
     cert = ledger_design_certificates[criterion]

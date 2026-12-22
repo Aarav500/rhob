@@ -1,0 +1,103 @@
+name: detection-round
+
+# The improvement round of docs/DETECTION_PREREG.md, section 10. Training families only:
+# scripts/detection_round.py refuses any other. `traces` rolls out the runs the training fit
+# used, `evaluate` scores the three candidates once. Nothing here writes to the repository.
+
+on:
+  push:
+    paths:
+      - "scripts/detection_round.py"
+      - ".github/workflows/detection-round.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: detection-round-${{ github.ref }}
+  cancel-in-progress: false
+
+# The ledger's seven numerics pins: see regenerate.yml, which draws under the same ones.
+env:
+  OPENBLAS_CORETYPE: Haswell
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_CBWR: COMPATIBLE
+  MKL_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  ATEN_CPU_CAPABILITY: avx2
+  NPY_ENABLE_CPU_FEATURES: X86_V3
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      families: ${{ steps.split.outputs.families }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy scikit-learn pytest
+      - name: The round finds what is there, on synthetic runs, and refuses held-out families
+        run: python -m pytest tests/test_detection_round.py --noconftest
+      - name: The training families
+        id: split
+        run: |
+          FAMILIES=$(python scripts/detection_study.py split | python -c "import json, sys; print(json.dumps(json.load(sys.stdin)['train']))")
+          echo "families=$FAMILIES" | tee -a "$GITHUB_OUTPUT"
+
+  traces:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ${{ fromJSON(needs.plan.outputs.families) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the ledger's lock
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+      - name: Roll the family out
+        env:
+          FAMILY: ${{ matrix.family }}
+        run: python scripts/detection_round.py traces --family "$FAMILY" --out traces
+      - uses: actions/upload-artifact@v7
+        with:
+          name: traces-${{ matrix.family }}
+          path: traces/
+          if-no-files-found: error
+
+  evaluate:
+    needs: traces
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the ledger's lock
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: traces-*
+          path: ${{ runner.temp }}/traces
+      - name: Score the candidates once
+        run: python scripts/detection_round.py evaluate "$RUNNER_TEMP/traces" --out out/round1.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: detection-round
+          path: out/
+          if-no-files-found: error

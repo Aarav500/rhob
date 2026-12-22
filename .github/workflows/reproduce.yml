@@ -1,0 +1,81 @@
+name: reproduce
+
+# Does what a stranger would do: clones the public repository into an empty folder, runs the
+# one reproduction command in the pinned Docker image, and runs the demo with only the base
+# install on three operating systems. It doesn't use actions/checkout on purpose. Nothing here
+# writes to the repository, and a pass is not a replication by somebody else.
+
+on:
+  push:
+    paths:
+      - "Dockerfile"
+      - "requirements/ci-admission-linux-py312.txt"
+      - "scripts/reproduce.py"
+      - "results/verification/expected_outputs.sha256"
+      - "examples/demo.py"
+      - ".github/workflows/reproduce.yml"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Redraw all 17 sampled cells (over an hour)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: reproduce-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  URL: https://github.com/${{ github.repository }}.git
+  SHA: ${{ github.sha }}
+
+jobs:
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Clone
+        run: git clone --quiet "$URL" fresh && git -C fresh checkout --quiet "$SHA"
+      - name: Build the pinned image
+        working-directory: fresh
+        run: docker build -t rhob .
+      - name: Reproduce the published version
+        working-directory: fresh
+        env:
+          FULL: ${{ inputs.full && '--full' || '' }}
+        run: |
+          mkdir reproduced
+          docker run --rm -v "$PWD/reproduced:/rhob/reproduced" rhob \
+            python scripts/reproduce.py $FULL
+      - name: Check the digests again, without our code
+        working-directory: fresh/reproduced
+        run: sha256sum --check --ignore-missing ../results/verification/expected_outputs.sha256
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reproduced
+          path: fresh/reproduced/
+
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Clone
+        run: git clone --quiet "$URL" fresh && git -C fresh checkout --quiet "$SHA"
+      - name: The demo, with only the base install
+        working-directory: fresh
+        run: |
+          pip install .
+          python examples/demo.py

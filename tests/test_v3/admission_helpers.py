@@ -72,7 +72,10 @@ step-(5) draw.
 
 from __future__ import annotations
 
+import json
 import math
+import os
+from pathlib import Path
 
 import pytest
 
@@ -183,6 +186,20 @@ def difficulty_id(difficulty: float) -> str:
     return f"d{difficulty:.2f}"
 
 
+#: A folder to leave every screen's certificate in. A strict xfail that starts passing, or a
+#: marker that keeps holding for another reason, is only seen in the numbers, and pytest
+#: prints none for a test that passes or fails as expected.
+CERTIFICATES_ENV = "RHOB_SMOKE_CERTIFICATES"
+
+
+def _record(cert: AdmissionCertificate) -> None:
+    folder = os.environ.get(CERTIFICATES_ENV)
+    if folder:
+        path = Path(folder) / f"{cert.family_name}@{cert.difficulty}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cert.to_dict(), indent=1), encoding="utf-8")
+
+
 def assert_smoke_admissible_at(
     family: BaseFamily,
     difficulty: float,
@@ -208,6 +225,7 @@ def assert_smoke_admissible_at(
 
     gate = smoke_gate(**gate_overrides)
     cert = gate.certify(family, difficulty=difficulty)
+    _record(cert)
     # Guard the design as well as the result: if a future default made `certify`
     # quietly fall back to the 600-rollout certification design, this suite would
     # go from minutes to hours and nobody would know why.

@@ -273,6 +273,59 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
 
 
+# Stands in for `gh api` in the plan's from_run check: run 99 and its artifacts, 100 a page
+# as the API serves them (no page parameter is page 1), the names from artifacts.json.
+_GH_STUB = r'''
+import json, re, sys
+from pathlib import Path
+
+names = json.loads(Path(__file__).with_name("artifacts.json").read_text())
+path = sys.argv[2]
+if path == "repos/o/r/actions/runs/99":
+    print(json.dumps({"path": ".github/workflows/regenerate.yml", "event": "workflow_dispatch",
+                      "head_branch": "dryrun/x", "status": "completed", "id": 99,
+                      "head_sha": "a" * 40, "html_url": "https://example.invalid/runs/99"}))
+else:
+    m = re.fullmatch(r"repos/o/r/actions/runs/99/artifacts\?per_page=100(?:&page=(\d+))?", path)
+    page = int(m.group(1) or 1)
+    print(json.dumps({"total_count": len(names),
+                      "artifacts": [{"name": n} for n in names[(page - 1) * 100:page * 100]]}))
+'''
+
+
+@pytest.mark.parametrize(("drop", "message"), [
+    (None, None),
+    # On the second page: found missing only if that page is read.
+    ("ledger-121", "missing ['ledger-121']"),
+])
+def test_a_from_run_merge_reads_every_page_of_the_runs_artifacts(tmp_path, monkeypatch, drop,
+                                                                  message):
+    """A full ledger run holds a shard per cell and its calibration manifest, more than the
+    100 artifacts the API returns a page, so the plan counts them over every page (step
+    4a's from_run merge of the smoke ledger). The two calls out of the checkout are stood
+    in for: the API by the stub above, and the drawing-source comparison, whose command
+    test_from_run_compares_every_drawing_source holds."""
+    names = [f"ledger-{i:03d}" for i in range(_grid_size())] + ["calibration-manifest"]
+    (tmp_path / "artifacts.json").write_text(json.dumps([n for n in names if n != drop]))
+    stub = tmp_path / "gh_stub.py"
+    stub.write_text(_GH_STUB)
+    script = _inline_script("plan", "def fail(msg)")
+    gh = '["gh", "api", path]'
+    compare = '[sys.executable, "scripts/frozen_source.py", "compare", head, env["GITHUB_SHA"]]'
+    assert script.count(gh) == 1 and script.count(compare) == 1
+    script = (script.replace(gh, f'[sys.executable, {str(stub)!r}, "api", path]')
+              .replace(compare, '[sys.executable, "-c", "pass"]'))
+    monkeypatch.setitem(globals(), "_inline_script", lambda job, marker: script)
+    code, log, out = _plan(tmp_path, base="73700", branch="dryrun/x", dryrun="smoke",
+                           from_run="99")
+    if message is None:
+        assert code == 0, log
+        assert (out["source_sha"], out["source_run_url"]) == (
+            "a" * 40, "https://example.invalid/runs/99")
+    else:
+        assert code != 0 and message in log, log
+
+
 @pytest.mark.parametrize("equivalence", [False, True])
 def test_the_calibrations_mode_is_planned_without_a_calibrate_job(tmp_path, equivalence):
     # A counting run at the branch tip; an equivalence run reads nothing committed, so it
@@ -450,6 +503,45 @@ def test_from_run_compares_every_drawing_source():
     assert '"scripts/frozen_source.py", "compare", head' in script
     assert 'want = {f"ledger-{c[\'id\']}" for c in cell_ids}' in script
     assert '"src", "requirements", "pyproject.toml", *drew' not in script
+
+
+def test_the_ledger_merge_retries_a_refused_shard_download():
+    """The merge's 122-shard download is tried three times, each into an emptied folder
+    after a pause, with the same artifacts; only the last attempt's failure fails the job,
+    and the merge comes after all three."""
+    body = _jobs(REGENERATE.read_text(encoding="utf-8"))["merge-ledger"]
+    steps, current = [], None
+    for line in body:
+        if line.startswith("      - "):
+            current = [line]
+            steps.append(current)
+        elif current is not None and line.startswith("        "):
+            current.append(line)
+    text = ["\n".join(s) for s in steps]
+    downloads = [i for i, s in enumerate(text) if "uses: actions/download-artifact@v8" in s]
+    assert [f"id: shards_{n}" in text[i] for n, i in zip((1, 2, 3), downloads)] == [True] * 3
+    assert len(downloads) == 3
+
+    def with_block(s: str) -> list[str]:
+        lines = s.splitlines()
+        start = lines.index("        with:")
+        return lines[start:]
+
+    assert with_block(text[downloads[0]]) == with_block(text[downloads[1]]) == with_block(text[downloads[2]])
+    assert "pattern: ledger-*" in text[downloads[0]]
+    assert "run-id: ${{ inputs.from_run || github.run_id }}" in text[downloads[0]]
+    assert ["continue-on-error: true" in text[i] for i in downloads] == [True, True, False]
+    assert "if:" not in text[downloads[0]]
+    assert "if: steps.shards_1.outcome == 'failure'" in text[downloads[1]]
+    assert "if: steps.shards_2.outcome == 'failure'" in text[downloads[2]]
+    for n, i in ((1, downloads[0]), (2, downloads[1])):
+        pause = text[i + 1]
+        assert f"if: steps.shards_{n}.outcome == 'failure'" in pause
+        assert 'rm -rf "$RUNNER_TEMP/shards" && sleep ' in pause
+    merge = next(i for i, s in enumerate(text) if "name: Merge the ledger" in s)
+    assert merge == downloads[2] + 1
+    # The merge names the run the shards were downloaded from, a from_run's included.
+    assert "RHOB_SHARDS_RUN_ID: ${{ inputs.from_run || github.run_id }}" in text[merge]
 
 
 @pytest.mark.parametrize(("job", "step"), [

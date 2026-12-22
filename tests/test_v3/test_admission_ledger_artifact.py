@@ -133,6 +133,11 @@ _RESULT_KEYS = {
     "metrics",
     "design",
     "error",
+    # Since step (2) of docs/ADMISSION_FIX_PREREG.md; the step-(5) ledger is the first
+    # committed one to carry them (docs/API_SPECIFICATION.md documents all three).
+    "gate_seed",
+    "layout_aurocs",
+    "p_draw",
 }
 
 

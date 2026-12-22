@@ -57,14 +57,17 @@ needs PyTorch, so the family needs the `continuous` extra.
 
 ## Docker
 
-If you'd rather not manage a local Python environment:
+The image is the environment the published numbers were drawn in: Python 3.12.16, the hashed
+package lock and the numerics pins. From a clone with its full history:
 
 ```bash
-docker build -t rhob .
-docker run --rm rhob pytest tests/ -q
+docker build -t rhob . && docker run --rm rhob    # reproduce the published version
+docker run --rm rhob pytest tests/ -q             # run the test suite
 ```
 
-See the root [`Dockerfile`](../Dockerfile) for what's included.
+The image is several gigabytes, because PyTorch's Linux build brings its CUDA packages, though
+nothing here uses a GPU. It needs an x86-64 CPU with AVX2. See the root
+[`Dockerfile`](../Dockerfile) for what's included.
 
 ## Google Colab
 

@@ -33,8 +33,11 @@ record. Replicate 0 is the layout-0 draw by design, so the comparison below is
 unaffected.)* *(2026-11-27, later: those 20 draws have been replaced by a re-draw in
 which each draw runs at its own layout and behavioural orientation (CI run 46011019246,
 `b93c351`). The 0.0686, 4.9x, 0.407-0.646 and ~17x above are the 2026-08-04 draws'
-figures. Over the re-draw Behavioral Threshold's draw-to-draw standard deviation is 0.0923
+figures. Over that re-draw Behavioral Threshold's draw-to-draw standard deviation was 0.0923
 and its range 0.354-0.670; the two-stack comparison below was not repeated against it.)*
+*(2026-12-19: the step-(5) re-draw (CI run 50444880971, `9aa04cb`) replaced those draws in
+turn. Over it Behavioral Threshold's draw-to-draw standard deviation is 0.0873 and its range
+0.318-0.635; the two-stack comparison below was not repeated against it either.)*
 
 ## What this means
 
@@ -82,6 +85,13 @@ camper trained to different weights on Intel and AMD runners under the pins. It 
 frozen weights since `ddc8ab5` (CHANGELOG.md). The table below compares the 2026-08-04
 replicate 0 on two stacks. The 10 rows the note above calls current are current for that
 file as last written in `827ae57`, not for the re-drawn `replicate_000.json`.)*
+*(2026-12-19: the board and all 20 committed replicates are now the step-(5) re-draw (run
+50444880971 at `35b4e24`, `9aa04cb`), under the hashed Linux lock and seven numerics pins,
+the six above plus `NPY_ENABLE_CPU_FEATURES=X86_V3`, on 12 Intel and 8 AMD runners. This time
+the board ran on an Intel runner (Xeon 6975P-C) and replicate 0 on an AMD one (EPYC 7763),
+and `scripts/check_redraw.py` passed again: the two agree in all 3,660 cells, 30 detectors
+on 122 cells. The ledger is drawn under the same seven pins since its step-(5) regeneration
+(run 50444870185, `c8a2c20`).)*
 *(2026-11-27, later: the sign-randomization artifacts, which the 2026-11-19 note leaves on
 the Windows stack, were regenerated on CI too (run 46011028034 at `54cd63c`, `0ff0d42`),
 under the hashed Linux lock and the six numerics pins on an AMD runner, so they now share
@@ -96,6 +106,13 @@ randomization off, which does not reach an L0 detector's input (the flip multipl
 `behav_trace`, which `restrict` withholds below L2): its train AUROCs agree on all three
 trials and its transfer AUROC on two, trial 2 reading 0.483 there and 0.473 in the v5
 file, a difference neither artifact explains.)*
+*(2026-12-19: both were regenerated in step (5) under the seven pins: the sign-randomization
+artifacts on an AMD EPYC 7763 (run 50444903469 at `35b4e24`, `5541138`) and the cross-family
+transfer on an Intel Xeon Platinum 8370C (run 50444892048, `f56a8e0`). Trajectory MLP's and
+the ensemble's train and transfer AUROCs again agree on all three trials. Reward MLP's now
+agree on all three too: transfer 0.487, 0.491 and 0.485 in both files. Since step (2) of
+docs/ADMISSION_FIX_PREREG.md it is fitted in float64 in a fixed order; the float32 fit it
+replaced split by CPU vendor under the six pins (that document's "What is already known").)*
 
 | Detector | Windows (locked) | Linux (ranges) | abs diff |
 |---|---|---|---|

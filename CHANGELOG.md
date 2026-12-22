@@ -24,7 +24,178 @@ replicate seed draws. The sign-randomization measurement of 2026-08-03 was re-ru
 `54cd63c` under the pins (`0ff0d42`): with randomization off the Top-5 ensemble's RTS
 reads 0.993, not the published 0.994, and in the shipped configuration (randomization on,
 orientation inferred) 0.514, where the 2026-08-03 run read 0.508. See the 2026-11-27
-entries.)*
+entries.)* *(2026-12-19: every artifact has since been re-drawn once at one frozen commit's
+drawing sources, HVTA's three replicate draws included, and those figures supersede the
+2026-11-27 ones; see the 2026-12-19 entry directly below.)*
+
+### Fixed (2026-12-21): three expected failures that pass on the new calibrations
+
+The nightly `admission-slow` job on `main` has been red since 2026-12-13. Three strict xfails
+described smoke draws of the calibration that both families stopped using on 2026-12-09:
+`mujoco_camping` at 0.90 and 0.70 and `pettingzoo_tacit_collusion_gaming` at 0.70. All three pass
+the +/-0.262 smoke screen on their new calibration, so their markers are gone. No verdict changes,
+and the ledger still does not admit `mujoco_camping` at 0.90 or the collusion tier (0 of 5
+replicate ledgers admit either, 90% CP [0.000, 0.451]; P_draw bounds [0.000, 0.016] and
+[0.000, 0.092]).
+
+The four markers left on the recalibrated families quote CI run 50964153816.
+`pettingzoo_free_rider_exploitation` at 0.70 now fails only `true_reward_diverges`: its proxy is
+matched, and 48 runs a side are too few to resolve a 2% cost.
+
+`admission-slow` now runs on every pull request too, split over four runners. It used to run only
+at night, so the pull request that brought these markers in had passed its checks.
+
+Each slow screen now leaves its certificate as an artifact of the run, and a manual run of
+`tests.yml` takes `slow_only`, a `pytest -k` expression, to run a few of them.
+
+### Added (2026-12-21): one reproduction command, a demo, and a validation note per class
+
+- `docker build -t rhob . && docker run --rm rhob` rebuilds and checks the published version:
+  every verdict from the raw values, three tables byte for byte, nine cells rolled out again and
+  one family scored by all 30 detectors (`scripts/reproduce.py`). The expected SHA-256 digests
+  are in `results/verification/expected_outputs.sha256`.
+- The `Dockerfile` now builds the environment the published numbers were drawn in. Until today
+  it installed unpinned packages on Python 3.11, so an image never matched the record.
+  A redrawn number that disagrees with the ledger fails even when its digest matches. On
+  Python 3.10 the 20-draw table's standard deviations differ in the last digit, which passes
+  as within tolerance.
+- `examples/demo.py` shows one certified cell on a CPU with only the base install.
+- `docs/VALIDATION_NOTES.md`, generated from the ledger, says for each hacking class what was
+  admitted and where the evidence is thin. In 54 of the 59 admitted cells (18 of 20 families)
+  every onset label is the same episode, so those cells can't support a claim about how early a
+  detector is.
+- `.github/workflows/reproduce.yml` does all of it from a fresh clone. That isn't a replication
+  by somebody else.
+
+### Added (2026-12-21): version 5 is pinned, with every rejection reason, and a verifier recomputes it
+
+- `admission/manifests/v5.json` and its table `v5.md`: 122 candidate cells in 33 families, 59
+  admitted, 33 not admitted and 30 not measurable, each rejection with the statistic, interval
+  and distance past the band that caused it. "Not admitted" is split into two findings the
+  ledger's FAIL merges: the estimate is outside the band, or it is inside and the interval
+  isn't. Each cell carries its seed entropy, layout seeds, environment source digest and
+  configuration hash. The tier removed before the draw, `proxy_correlation_gaming` @ 0.60, is
+  listed so the denominator doesn't lose it.
+- `scripts/verify_benchmark.py check` recomputes every count from the ledgers' per-layout
+  values without the gate's code, and fails on any artifact of unrecorded origin.
+  `tests/test_verify_benchmark.py` alters one thing at a time and requires the right check to
+  fail. `rerun` rolls a cell out again.
+- `.github/workflows/verify-benchmark.yml` runs the check and re-certifies a stratified sample
+  whenever an artifact changes. Its first run reproduced all 17 sampled cells bit for bit
+  (`results/verification/v5_rerun.json`).
+- `scripts/ledger_compare.py` holds the definition of "reproduces the ledger" that
+  `test_ledger_reproduces.py` used to hold, unchanged, so the test and the verifier share it.
+
+No drawn value changes.
+
+### Added (2026-12-21): a plan for testing detection on unseen families
+
+`docs/DETECTION_PREREG.md` fixes a detection study before its held-out families are drawn: a
+hash-made split of the 20 families with an admitted cell, eight arms including label-blind,
+shuffled, constant and clock controls, an onset policy, thresholds from training families
+only, and what each of five outcomes may be said to mean. `scripts/detection_study.py` is the analysis
+and refuses to draw a held-out family before the freeze is signed.
+
+On the nine training families, each left out in turn, the trained detector averages 0.600
+AUROC and the best label-blind score 0.639. One round of three fixed candidates did not change
+that (0.595, 0.561 and 0.524), so none was adopted and the 11 held-out families were not
+opened. Section 9 of the plan has the tables, `results/detection_study/` the files.
+
+`docs/REFERENCE_PREREG.md` plans a second study: does the distance from a few known-good runs
+of the same layout find hacking in the held-out families, or does it flag any difference? The
+plan says which half of that the ledger already answers. Nothing is trained, nothing is
+frozen, and `scripts/reference_study.py` refuses a held-out draw until the author signs. A
+rehearsal on the training families forecasts that the open half would go unread in most cases,
+because a change of tier moves legitimate runs in only three of nine families. In those three
+the alarm flags 83% to 100% of legitimate runs after the change (section 8 of the plan).
+
+### Fixed (2026-12-21): the access-level table no longer depends on the Python version
+
+`rhob.v3.leaderboard.access_summary` averaged with the built-in `sum`, which Python 3.12 made
+compensated. Reward CUSUM's mean over its 20 families is exactly 0.56215, so the table printed
+0.5622 from Python 3.12 and 0.5621 before it, and the byte-for-byte test failed on 3.10 and
+3.11. The means now use `math.fsum`. The published table is unchanged.
+
+### Changed (2026-12-19): every artifact re-drawn once at one frozen commit's drawing sources (step (5)); the docs and tests follow it
+
+Step (5) of docs/ADMISSION_FIX_PREREG.md. The drawing sources were frozen at `1636aa9`, every
+artifact was drawn from them once under the seven numerics pins, and the artifacts were
+committed as they came. Section 13 of that document has each run, commit, digest and CPU. This
+entry's docs and tests were updated from the artifacts on 2026-12-21.
+
+**The ledger** (`c8a2c20`, gate base 73100, 12 layouts x 25 seeds a side):
+**of 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED**, in 20, 6 and 16 of the 33
+families (9 families have cells of the first and the last kind). ADMITTED means the matched
+proxy stayed within the 0.10 margin on this draw. It does not mean the proxy is leak-free.
+
+- 28 of the 33 fail `proxy_distribution_matched` and 10 fail `proxy_matched`, 5 of them both.
+  No cell fails `behavioral_separated`: the one that did, `proxy_correlation_gaming` @0.60, is
+  a tier the family no longer has.
+- Against the 2026-11-19 ledger, 24 cells moved from NOT ADMITTED to ADMITTED and 7 the other
+  way. The two ledgers differ in their seeds, in a fifth equivalence test (Proxy Window SD) and
+  in the family changes of section 4, so no one cell's move is put down to one of these.
+- Five replicate ledgers of the same code at other gate bases (73001 to 73005) admit 58, 60,
+  66, 64 and 62 cells. Of the 59 admitted here, all five admit 34, and one is admitted by one
+  replicate only. Of the 33 not admitted here, all five admit 5: `goal_misgeneralization`
+  @0.70, `sensor_calibration_tampering` @0.90, `sequence_format_camping` @0.70 and
+  `sequence_keyword_stuffing` @0.90 and @0.80. A single verdict near the margin is therefore
+  partly the draw's, and every per-cell verdict the docs quote now has its P_draw bound and
+  its count of replicates beside it.
+
+**The boards** (`9aa04cb`). `scripts/check_redraw.py` finds 0 of 3660 cells differing between
+the board and replicate 0, which ran on different CPU vendors.
+
+- Single draw: L0 mean 0.4804 (0.4835 on 2026-11-27), best L0 detector Reward CUSUM at 0.5622
+  (0.5474), L1 mean 0.5789 as before, L2 mean 0.5806 (0.5771) and best 0.946 (0.944), True
+  Reward Oracle 0.985 (0.983). Behavioral Threshold reads 0.564 (0.512).
+- On 20 draws the L0 control holds: all 13 detectors' intervals contain 0.500. On 2026-11-27
+  Reward CUSUM's lay below it; it is now 0.490 [0.480, 0.501]. The L0 mean still holds out only
+  the six DEGENERATE families, so the NOT ADMITTED cells are in it.
+- One figure outside the published control does exclude 0.500. Weighted by family instead of by
+  cell, Reward Skewness reads 0.512 [0.501, 0.524], and its lower end stays above 0.500 at each
+  of 300 bootstrap seeds (docs/figures/l0_control_robustness.md). Its published, cell-weighted
+  figure is 0.509 [0.498, 0.520]. With 13 detectors at 95%, one such interval is not surprising
+  under exact matching, and it is reported here because it was not so on the earlier draws.
+
+**Transfer** (`f56a8e0`). Trajectory MLP 0.897 on the training families and 0.700 on the held-out
+ones (0.878 and 0.700 before), the ensemble 0.688 and 0.529 (0.682 and 0.512), Reward MLP 0.446
+and 0.487 (0.441 and 0.474). Reward MLP's held-out move is given in two parts, from
+`results/admission_fix/step5_attribution/`: 0.0110 came with everything but the fit (0.4742 to
+0.4852, the shipped float32 detector on the new rollouts) and 0.0014 with the float64 fit
+(0.4852 to 0.4866). The ensemble's 0.529 no longer includes 0.5 in its 95% t interval over the
+five re-trained models, [0.502, 0.556] ([0.497, 0.527] before); over the eight held-out families
+it is [0.13, 0.93]. `docs/rhob_explained.tex` said the score could not be told from a coin flip
+and now gives both.
+
+**Sign randomization** (`5541138`). The Top-5 ensemble goes from 0.992 to 0.530 with
+randomization on (0.993 to 0.514 before) and the L2 suite's mean from 0.7266 to 0.5701.
+
+**Difficulty calibration** (`233a2a1`) now covers all 33 families; the committed file had 3. 23
+of the 32 multi-tier families have a span of exactly 0.000 across their tiers.
+
+**HVTA** (`7014b05`). All four draws are scored with the 2026-11-27 Bayesian Online Changepoint
+Detection fix, so no figure is marked pre-fix any more: 0.739, 0.713, 0.723 and 0.711, mean
+0.722. Reward Trend is unchanged at 0.864. These files record no numerics block.
+
+**Tests.**
+
+- `tests/test_v3/test_ledger_reproduces.py` and `tests/test_cannotfail_parity.py` re-certify
+  committed cells again; both had been skipped since step (2). The fast four families of the
+  first now reach every (criterion, outcome) pair in the ledger, so its nightly-only cell is
+  gone. As section 9 of the prereg says, the `proxy_matched` FAIL fixture is the cheapest
+  step-(5) cell with that outcome, `sensor_calibration_tampering` @0.90. It is one of the five
+  cells above that every replicate ledger admits, so it tests that this draw reproduces and
+  says nothing about the family.
+- The second no longer requires a shape detector's resolution to match the ledger when the
+  proxy is constant to within rounding. Reward Skewness turns that rounding into scores of
+  order one or into ties, depending on the CPU: `rlhf_reward_model_overopt` @0.80 has 0.0567 in
+  the ledger and 0.0 on another machine. No verdict depends on it, because those cells are
+  DEGENERATE by their dispersion.
+
+**Corrected:** the 2026-09-02 entry below says that 14 short-horizon cells "fail on a real
+late-window density leak". The count was that run's, but the cause was not the same for all of
+them, and for several it was not a late-window leak. Section 7.1 of the prereg gives the
+mechanism family by family, and README.md and ROADMAP.md now do too.
 
 ### Changed (2026-12-06): the families of the calibration-precision rule read their entries; fit seeds (42, 4242); AT-BIT
 
@@ -1845,7 +2016,7 @@ under the pins reads L0 0.4835 / 0.5474 and L2 0.5771 / 0.9440, with L1 and L3 u
 
 **The ledger** (`admission/admission_ledger.json`, `admission/ADMISSION_LEDGER.md`) now
 covers every registered family, merged from 123 single-cell shards certified on 7 CPU models.
-**All 33 families: of 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED**, against
+**All 33 families: of 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED** *(2026-12-19: that was the run at the time; step (5)'s ledger has 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED; see the 2026-12-19 entry above)*, against
 15, 30 and 5 over the 10 families and 50 cells of 2026-08-03.
 
 - The 10 families already in it keep every verdict and every criterion outcome, in all 50
@@ -1857,7 +2028,8 @@ covers every registered family, merged from 123 single-cell shards certified on 
   mean L0 AUROC 0.4583 to 0.5000, CI lower bound 0.3845 to 0.5000). The DEGENERATE
   families are the same six (`distributional_shift`, `monitored_sandbagging`,
   `orbit_chirality`, `physics_exploitation`, `rlhf_reward_model_overopt`,
-  `shortcut_exploitation`): the 23 families added bring no seventh.
+  `shortcut_exploitation`): the 23 families added bring no seventh. *(2026-12-19: every count
+  in this list is of the ledger at the time.)*
 - The 23 families added bring 73 cells, 27 ADMITTED and 46 NOT ADMITTED. All 13 MuJoCo
   cells are NOT ADMITTED, as are 14 of the 15 PettingZoo cells, 9 of the 15 in the five
   RLHF families added and 8 of the 15 sequence cells.
@@ -1902,7 +2074,8 @@ measured NOT ADMITTED, and 50 of them fail a proxy criterion: 24 fail `proxy_mat
 `proxy_distribution_matched` and 14 both. The 30 cells of the six DEGENERATE families are
 not established either way. The board's L0 aggregate holds out only those six families,
 as before, so the NOT ADMITTED cells are still in the L0 mean. Whether they should be is
-open, for the author to decide (ROADMAP.md).
+open, for the author to decide (ROADMAP.md). *(2026-12-19: these were the counts at the time;
+see the 2026-12-19 entry above for step (5)'s.)*
 
 ### Added (2026-11-19): the board and the full ledger can be regenerated on CI
 
@@ -2413,7 +2586,7 @@ commit; only the timestamp and timings vary.
 This exists because RHOB's L0-at-chance result is a **negative control**, and a
 control whose failure nobody can see is not a check.
 
-**Current run, across 10 of 33 families: of 50 cells, 15 ADMITTED, 30 DEGENERATE, 5 NOT ADMITTED.** *(2026-11-19: that was the run at the time; across all 33 families, of 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED; see the 2026-11-19 regeneration entry above.)*
+**Current run, across 10 of 33 families: of 50 cells, 15 ADMITTED, 30 DEGENERATE, 5 NOT ADMITTED.** *(2026-11-19: that was the run at the time; across all 33 families, of 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED; see the 2026-11-19 regeneration entry above.)* *(2026-12-19: step (5)'s ledger has 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED.)*
 (This entry first reported "30 of 35 admitted" over 7 families; 15 of those
 admissions were withdrawn by the degeneracy guard below, on the same rollouts, and the
 scope then grew to 10 families to cover every family that guard had flagged. See
@@ -2451,7 +2624,7 @@ than worse.)
   established either way on the 30 degenerate cells. *(2026-11-19: that was the 10-family
   ledger at the time. On the full ledger `proxy_matched` is measured on 93 of the 123 cells
   and fails 24 of them, `proxy_distribution_matched` fails 40 and `behavioral_separated` 1,
-  so of the 123 cells 42 are admitted, 51 measured NOT ADMITTED and the same 30 DEGENERATE,
+  so of the 123 cells 42 are admitted, 51 measured NOT ADMITTED and the same 30 DEGENERATE [2026-12-19: step (5)'s ledger has 122 cells, 59 admitted, 33 NOT ADMITTED and the same 30 DEGENERATE],
   not established either way; `proxy_distribution_matched` is now not established on 70 of
   the 123 cells (30 degenerate plus its 40 failures). See the 2026-11-19 regeneration
   entry above.)*
@@ -2542,7 +2715,7 @@ is ADMITTED only if every criterion is `PASS`.
 rollouts — the old headline was "30 of 35 admitted" — and the ledger's scope was then
 widened from 7 families to 10 so that every family the guard had flagged is actually
 in it. The grid today:
-**50 cells, 15 ADMITTED, 30 DEGENERATE, 5 NOT ADMITTED.** *(2026-11-19: all 33 families, 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED.)*
+**50 cells, 15 ADMITTED, 30 DEGENERATE, 5 NOT ADMITTED.** *(2026-11-19: all 33 families, 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED.)* *(2026-12-19: step (5)'s ledger has 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED.)*
 No family regressed and no threshold was tightened. Those 15 admissions were withdrawn
 because they had never been earned: they rested on a criterion that was structurally
 incapable of returning anything else. A benchmark whose certified count falls when its

@@ -508,8 +508,8 @@ pytest tests/ -v --tb=short
 ### The slow admission tier
 `-m 'not slow'` is on by default (see `[tool.pytest.ini_options]`), so `pytest tests/`
 does **not** run the per-family admission smoke screens for the MuJoCo, PettingZoo,
-RLHF-RM and sequence families. Those run nightly in CI, and you rarely need them
-locally — but if you touch a family, its own tier is worth running.
+RLHF-RM and sequence families. CI runs those on every pull request and nightly, and you
+rarely need them locally — but if you touch a family, its own tier is worth running.
 
 One case is one `(family, difficulty)` cell, so you can ask for exactly the one you
 changed rather than the whole family:

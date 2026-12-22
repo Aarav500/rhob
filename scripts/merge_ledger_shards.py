@@ -310,13 +310,21 @@ def merge_shards(
     }
     if cells is not None:
         provenance["scope"]["cells"] = [[f, d] for f, d in expected]
-    ci_run = None
-    if os.environ.get("GITHUB_RUN_ID"):
-        ci_run = (
+    # `ci_run` names the run whose ledger jobs drew the shards. A from_run merge runs in a
+    # run that drew nothing, so the workflow names the shards' run in RHOB_SHARDS_RUN_ID and
+    # the merging run goes beside it (`merged_in_ci_run`). Before this, a from_run ledger
+    # named only the merging run (dry run, 2026-12-18).
+    ci_run = merged_in_ci_run = None
+    merging_run = os.environ.get("GITHUB_RUN_ID")
+    shards_run = os.environ.get("RHOB_SHARDS_RUN_ID") or merging_run
+    if shards_run:
+        runs = (
             f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
             f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/"
-            f"{os.environ['GITHUB_RUN_ID']}"
         )
+        ci_run = runs + shards_run
+        if merging_run and merging_run != shards_run:
+            merged_in_ci_run = runs + merging_run
     governed = " --governed" if base in GOVERNED_BASES else ""
     provenance["sharding"] = {
         "unit": "one (family, difficulty) cell per run",
@@ -336,6 +344,8 @@ def merge_shards(
         "timing_seconds": "sum of each family's per-cell wall-clock, on separate machines",
         "ci_run": ci_run,
     }
+    if merged_in_ci_run:
+        provenance["sharding"]["merged_in_ci_run"] = merged_in_ci_run
     return ledger.build_payload(rows, timing, provenance)
 
 

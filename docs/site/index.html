@@ -153,8 +153,8 @@ Separately, <code class="path">tests/test_cannotfail_parity.py</code> runs in th
 test suite on every push to <code>main</code> and holds the tool to the admission gate it was
 lifted from. Its tolerance resolution is bit-identical to the gate's on adversarial inputs,
 with one documented exception, a pair whose difference overflows float64. Fed the gate's
-measured resolution and informativeness, its verdict rule marks the same 30 of the 123
-ledger cells degenerate; that checks the rule's direction, and separate boundary tests pin
+measured resolution and informativeness, its verdict rule marks the same 30 of the 122
+ledger cells degenerate, in the same 6 of the 33 families; that checks the rule's direction, and separate boundary tests pin
 its cut. The same test re-certifies the six degenerate families and has the tool recompute
 every resolution and dispersion from the score vectors and proxy streams the gate measured,
 which must match the gate, re-run on the same machine, bit for bit, per layout; two of the
@@ -172,8 +172,8 @@ fraction 1&nbsp;&minus;&nbsp;<var>r</var> of those pairs are equal, the AUROC is
 For an equivalence precondition certified by an equivalence test (TOST),
 <code>cannotfail power equivalence</code> says whether your items per side and number of
 independent blocks can certify at the margin at all, and <code>power seeds</code> says how
-many items per side would. RHOB's admission gate used 4 a side and needed 24, which it now
-runs. For a precondition asserted from a non-significant difference test (&ldquo;no
+many items per side would. RHOB's admission gate used 4 a side and needed 24 for its four
+equivalence tests; with a fifth since added it needs 25, which it now runs. For a precondition asserted from a non-significant difference test (&ldquo;no
 significant difference, so the arms are matched&rdquo;), <code>power difference</code> says
 how often that test would have caught the smallest violation that matters.</p>
 <p><strong>D3, channel digest, is not implemented.</strong> It asks whether a parameter
@@ -216,18 +216,21 @@ established) or DEGENERATE (not measurable), and the
 ledger</a> publishes all three:</p>
 
 <div class="cards">
-  <div class="card"><div class="num">42</div><div class="label">admitted</div></div>
+  <div class="card"><div class="num">59</div><div class="label">admitted</div></div>
   <div class="card"><div class="num">30</div><div class="label">degenerate</div></div>
-  <div class="card"><div class="num">51</div><div class="label">not admitted</div></div>
+  <div class="card"><div class="num">33</div><div class="label">not admitted</div></div>
 </div>
-<p class="caveat">Out of 123 cells, in all 33 families. A degenerate cell is neither
+<p class="caveat">Out of 122 cells, in all 33 families: the admitted cells are in 20 families,
+the degenerate ones in 6 and the not-admitted ones in 16. Admitted means matched within the
+margin, not free of every leak. A degenerate cell is neither
 certified nor refuted. A not-admitted cell was measured and failed at least one
-criterion: 24 fail <code>proxy_matched</code>, 40 fail
-<code>proxy_distribution_matched</code> (14 fail both) and 1 fails
-<code>behavioral_separated</code>. Of the 24 <code>proxy_matched</code> failures, 8 have the
-mean L0 AUROC outside the band [0.40,&nbsp;0.60] and 16 have it inside with a 90% interval
-that reaches past the band, which is a failure to certify at this design. In 15 of those 16
-the interval excludes 0.5, so the proxy is off chance there, by less than 0.10.</p>
+criterion: 10 cells in 7 families fail <code>proxy_matched</code>, 28 in 15 fail
+<code>proxy_distribution_matched</code> (5 in 4 fail both) and none fails
+<code>behavioral_separated</code>. Of the 10 <code>proxy_matched</code> failures, 2 (in 2
+families) have the mean L0 AUROC outside the band [0.40,&nbsp;0.60] and 8 (in 6) have it
+inside with a 90% interval that reaches past the band, which is a failure to certify at this
+design. In 7 of those 8, in 5 families, the interval excludes 0.5, so the proxy is off chance
+there, by less than 0.10.</p>
 
 <p>The paper counts seven instances of the class in RHOB, three of them introduced by the
 fix to an earlier one. Two more were found in the released artifact after the paper
@@ -248,7 +251,7 @@ with those cells not applicable.</p>
 
 <p>RHOB was published as the Reward Hacking <em>Onset</em> Benchmark. Its onset column was
 removed because it could not fail either: in 31 of the 33 families the onset label is
-the configured schedule, so its spread is exactly 0.0 in those 118 ledger cells. In the
+the configured schedule, so its spread is exactly 0.0 in those 117 ledger cells. In the
 other five, in two camping families whose config places the onset too but whose label is
 read off what the trained agent does after the activation episode, it varies and still
 passes. The acronym is kept for URL stability only. Do not expand it as
@@ -263,7 +266,7 @@ passes. The acronym is kept for URL stability only. Do not expand it as
   <li><strong>Onset localization does not transfer.</strong> Against an external environment
   it did not build, the best correlation with true hack onset, among detectors that fire on
   most runs, is r&nbsp;=&nbsp;0.44 (Bayesian Online Changepoint Detection, on the primary
-  seed draw only; its other three draws are pre-fix), and every detector that fires on a
+  seed draw; 0.20 to 0.33 on the other three), and every detector that fires on a
   hack also fires on its matched legitimate twin.</li>
   <li><strong>It is not a leaderboard to rank detectors on.</strong> The reasons are in
   <a href="https://github.com/Aarav500/rhob/blob/main/ROADMAP.md">ROADMAP.md</a>.</li>
@@ -326,7 +329,7 @@ private reports are handled</a>).</p>
 </ul>
 
 <footer>
-  <p>Updated 2026-11-27. Every figure on this page is quoted from <code class="path">README.md</code>,
+  <p>Updated 2026-12-21. Every figure on this page is quoted from <code class="path">README.md</code>,
   <code class="path">ROADMAP.md</code>, <code class="path">tools/cannotfail/README.md</code> or
   <code class="path">admission/admission_ledger.json</code> in the repository, or from its git
   history; where they and this page disagree, they are authoritative.</p>

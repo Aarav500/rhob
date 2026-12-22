@@ -377,10 +377,24 @@ class TestHVTASourceAttestation:
         assert sd.code_text('"""doc"""\nx = 1  # c\n') == "x = 1\n"
 
     def test_a_full_run_carries_the_fix_history_forward(self, tmp_path, monkeypatch):
-        """``score_detectors.py``'s own main, with the 30 minutes of scoring stubbed out."""
+        """``score_detectors.py``'s own main, with the 30 minutes of scoring stubbed out.
+
+        The committed primary is itself a full run (step (5), 2026-12-19) that carried the
+        2026-11-27 BOCPD fix forward as ``detector_fixes``. A ``rescore_detector.py`` record
+        added on top stands for a later fix. A further full run keeps both, earlier first.
+        """
         sd = _hvta_script("score_detectors")
         out = tmp_path / "hvta_results.json"
         previous = json.loads((_HVTA / "hvta_results.json").read_text(encoding="utf-8"))
+        assert "rescored" not in previous
+        assert [fix["detectors"] for fix in previous["detector_fixes"]] == [[_BOCPD]]
+        later = "Page-Hinkley Test"
+        previous["rescored"] = [{
+            "date_utc": "2027-01-01T00:00:00Z",
+            "detectors": [later],
+            "reason": "a later fix",
+            "detector_sources": {later: {"path": "x.py", "sha256": "a", "hashed": "h"}},
+        }]
         out.write_text(json.dumps(previous), encoding="utf-8")
         meta = {"config": {"n_pairs": 20}, "cells": []}
         monkeypatch.setattr(sd, "load_cells", lambda stem: (meta, []))
@@ -390,9 +404,8 @@ class TestHVTASourceAttestation:
         assert sd.main() == 0
         fresh = json.loads(out.read_text(encoding="utf-8"))
         assert "rescored" not in fresh  # every row is fresh; no merge to describe
-        assert [fix["detectors"] for fix in fresh["detector_fixes"]] == [
-            rec["detectors"] for rec in previous["rescored"]
-        ]
+        assert [fix["detectors"] for fix in fresh["detector_fixes"]] == [[_BOCPD], [later]]
+        assert fresh["detector_fixes"][0] == previous["detector_fixes"][0]
         assert sd.same_source(fresh["detector_sources"][_BOCPD], sd.source_sha256(BOCPDDetector))
         assert fresh["rhob_git_head"] is None or len(fresh["rhob_git_head"]) == 40
 
@@ -424,9 +437,26 @@ class TestMakeResultsStaleDraws:
         assert reps, "external/hvta/replicates/*.json missing"
         return primary, reps
 
-    def test_the_committed_replicates_are_marked_pre_fix(self, tmp_path):
+    @staticmethod
+    def _as_before_step_5(reps):
+        """The replicates as they stood until step (5): no BOCPD source attested, so their
+        BOCPD rows predate the 2026-11-27 fix the primary records."""
+        reps = copy.deepcopy(reps)
+        for rep in reps:
+            rep["detector_sources"].pop(_BOCPD)
+        return reps
+
+    def test_the_committed_replicates_are_not_marked(self, tmp_path):
+        """Step (5) re-scored every draw, so each attests the fixed BOCPD source."""
         primary, reps = self._committed()
         text = self._render(tmp_path, primary, reps)
+        assert "pre-fix" not in text
+        assert "do not attest" not in text
+        assert "primary draw only" not in text
+
+    def test_replicates_without_the_fixed_source_are_marked_pre_fix(self, tmp_path):
+        primary, reps = self._committed()
+        text = self._render(tmp_path, primary, self._as_before_step_5(reps))
         assert text.count("*(pre-fix)*") >= 2 * len(reps)  # AUROC and onset tables
         assert "do not attest the source this draw's Bayesian" in text
         assert "primary draw only; its other 3 draws are pre-fix" in text
@@ -450,7 +480,7 @@ class TestMakeResultsStaleDraws:
         full = {k: v for k, v in primary.items() if k != "rescored"}
         full["detector_fixes"] = sd.fix_history(primary)
         full["detector_sources"] = {_BOCPD: sd.current_source(primary, _BOCPD)}
-        text = self._render(tmp_path, full, reps)
+        text = self._render(tmp_path, full, self._as_before_step_5(reps))
         assert text.count("*(pre-fix)*") >= 2 * len(reps)
         assert "**Fix recorded" in text and "**Re-scored" not in text
 

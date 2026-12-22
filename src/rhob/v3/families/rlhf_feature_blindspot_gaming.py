@@ -111,7 +111,11 @@ equivalent investigations):
    _HACK_FIT_SEED) = (100, 200)``, found in that sweep, which passes ``proxy_matched``
    at all three default difficulty tiers. (2026-11-19: that was at the smoke design.
    The full ledger, in ``admission/ADMISSION_LEDGER.md``, fails ``proxy_matched`` at
-   0.80, mean L0 AUROC 0.4332, 90% CI [0.3841, 0.4822], and admits 0.90 and 0.70.)
+   0.80, mean L0 AUROC 0.4332, 90% CI [0.3841, 0.4822], and admits 0.90 and 0.70.
+   2026-12-19: the step-(5) ledger, at gate base 73100, admits all three: 0.90 (P_draw
+   [0.000, 0.976]; 5 of 5 replicate ledgers admit it, 90% CP [0.549, 1.000]), 0.80
+   (P_draw [0.000, 0.977]; 3 of 5, [0.189, 0.924]) and 0.70 (P_draw [0.000, 0.975];
+   5 of 5, [0.549, 1.000]).)
    Correction (docs/ADMISSION_FIX_PREREG.md, section 4.4): the population check above
    could not tell noise from a calibration gap, so it does not show that the deviation
    was "pure small-sample noise". Its SE, 0.028 over 60 seeds, is about 0.17 sigma_run

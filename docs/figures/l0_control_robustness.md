@@ -6,6 +6,8 @@ control as **all 13 L0 detectors have a 95% interval containing 0.500**.
 *(2026-11-27: that is true of the 20 draws made on 2026-08-04, which this file analyses.
 On the re-draw that replaced them it is not: 12 of the 13 do, and Reward CUSUM's,
 0.486 [0.475, 0.497], lies wholly below 0.500. See the end of this file.)*
+*(2026-12-19: on the step-(5) re-draw, which replaced that one, all 13 contain 0.500 again;
+Reward CUSUM's is 0.490 [0.480, 0.501]. See the end of this file.)*
 
 ## The objection
 
@@ -28,9 +30,9 @@ constant only to numerical dust -- `orbit_chirality` has relative dispersion 1.3
 (1.1e-16 in the ledger regenerated on 2026-11-19) and `physics_exploitation`
 strictly orders 0.35% of cross-variant pairs -- so a detector does
 occasionally order a pair on rounding error: 27 of 260 and 37 of 260 respectively.
-*(2026-11-27: these are the counts of the 2026-08-04 draws. On the re-draw
-`rlhf_reward_model_overopt` departs in 6 of 260 and `orbit_chirality` in 21; see the end
-of this file.)* That is
+*(2026-11-27: these are the counts of the 2026-08-04 draws. On the re-draw of 2026-11-27
+`rlhf_reward_model_overopt` departed in 6 of 260 and `orbit_chirality` in 21, and on the
+step-(5) re-draw of 2026-12-19 they depart in 6 and 22; see the end of this file.)* That is
 degeneracy of the second kind rather than a measurement, so the argument for holding all
 six out is unchanged. An earlier version of this file said all six were exactly 0.500 in
 every draw; that was wrong and is corrected here. The check below is unaffected -- it
@@ -78,7 +80,9 @@ on 8 families. Family count does not order the rest: Reward Peak (0.0022) and Va
 Window (0.0015) move less than Reward Variance Ratio (0.0032), which is scored on 33.
 *(2026-11-27: the table and these verdicts are of the 2026-08-04 draws and have not been
 recomputed on the re-draw, where Reward CUSUM's published interval excludes 0.500; see
-the end of this file.)*
+the end of this file.)* *(2026-12-19: they are recomputed on the step-(5) re-draw at the end
+of this file, where one verdict differs: Reward Skewness's interval excludes 0.500 in both
+columns.)*
 
 ## What this does and does not license
 
@@ -90,8 +94,9 @@ The published interval is `access_levels.L0.mean_auroc` = 0.49507437321937314,
 [0.4898966901, 0.5000149501]. It contains 0.500 only at its upper end (0.50001 at five
 decimals; it prints as 0.5000 at four), and that endpoint is not resolvable from 0.500 by
 the bootstrap that produced it. *(2026-11-27: that is the interval of the 2026-08-04
-draws. On the re-draw it is 0.4976617058404559, [0.4917808965, 0.5035671936], which
-contains 0.500 with room; the replay below is of the 2026-08-04 draws.)* Replaying the
+draws. On the re-draw of 2026-11-27 it was 0.4976617058404559, [0.4917808965, 0.5035671936],
+and on the step-(5) re-draw it is 0.49810126424501416, [0.4918399834, 0.5043160787]; both
+contain 0.500 with room. The replay below is of the 2026-08-04 draws.)* Replaying the
 published procedure (10,000 resamples of the same 20 draws) at generator seeds 0..299
 instead of the script's fixed
 `BOOTSTRAP_SEED = 20260804` moves that endpoint over **[0.499879, 0.500216]**: it lands at or
@@ -119,9 +124,11 @@ The per-detector verdicts are not seed-sensitive in that way. Over the same 300 
 13 L0 intervals contain 0.500 at every seed; the narrowest margin from 0.500 at any seed is
 0.0011 (Reward Variance Ratio), about three times the scatter that decides the suite mean's
 endpoint. The control is carried detector by detector, which is where it is robust.
-*(2026-11-27: this is the replay of the 2026-08-04 draws. On the re-draw one of the 13,
-Reward CUSUM, excludes 0.500 at the published seed; the replay has not been run on the
-re-draw.)*
+*(2026-11-27: this is the replay of the 2026-08-04 draws. On the re-draw of 2026-11-27 one
+of the 13, Reward CUSUM, excluded 0.500 at the published seed; on the step-(5) re-draw none
+of the 13 published intervals does. The replay of all 13 has not been run on either
+re-draw; Reward Skewness's family-weighted interval has been replayed on the step-(5) one,
+below.)*
 
 **What the 27 families are (2026-11-19).** Nor does the check license a claim that the
 proxy is matched on those 27 families. Since its 2026-11-19 regeneration (`d4b700d`) the
@@ -137,6 +144,19 @@ not applicable on the 7 families of 40 episodes, and 9 for the five not applicab
 19 of 40 or 60. Whether they should be is an open question for the author
 ([ROADMAP.md](../../ROADMAP.md)). The degenerate set is the same six families, so the
 regeneration changes nothing in the table.
+
+**The step-(5) ledger (2026-12-19).** Regenerated at gate base 73100 under the seven
+numerics pins (`c8a2c20`), the ledger covers the same 33 families in 122 cells, since
+`proxy_correlation_gaming` @ 0.60 was removed as a tier after a gate rejection. It admits 59
+cells in 20 families; ADMITTED means each proxy criterion is within the margin, not that the
+proxy is leak-free. It finds the same six families DEGENERATE (30 cells) and measures 33 NOT
+ADMITTED cells in 16 families, every one failing a proxy criterion: 10 cells in 7 families
+fail `proxy_matched`, 28 in 15 fail `proxy_distribution_matched` (5 cells in 4 families fail
+both), and none fails `behavioral_separated`. The degenerate-free column still holds out
+only the DEGENERATE families, as the L0 aggregate does, so the NOT ADMITTED cells a detector
+is scored on stay in it: all 33 for the four detectors scored on every family, 22 for the
+four not applicable on the 7 families of 40 episodes, and 6 for the five not applicable on
+the 19 of 40 or 60.
 
 **Recomputed on 2026-11-26.** The table, the suite-mean interval and the seed replay above
 are recomputed from the re-scored replicates (CI runs 45747922473 and 45776113470,
@@ -157,11 +177,11 @@ now), and the intervals of the five 100-episode detectors are wider, because the
 14 families (8 without the degenerate ones) rather than 33 (27). The L0 suite mean went
 from 0.4966 [0.4934, 0.4999] on 2026-08-06, through 0.4972 [0.4939, 0.5005] after the
 Skewness re-score, to 0.4951 [0.4899, 0.5000] now. *(2026-11-27: "now" in this paragraph
-is 2026-11-26. On the re-draw the suite mean is 0.4977 [0.4918, 0.5036]; see the end of
-this file.)*
+is 2026-11-26. On the re-draw of 2026-11-27 the suite mean was 0.4977 [0.4918, 0.5036], and
+on the step-(5) re-draw it is 0.4981 [0.4918, 0.5043]; see the end of this file.)*
 
 **The draws varied rollout seeds only (2026-11-27).** Every interval in this file, except
-those it quotes from the re-draw, is over the 20 draws made on 2026-08-04, and all 20 were
+those it quotes from the two re-draws and the step-(5) table, is over the 20 draws made on 2026-08-04, and all 20 were
 built at layout 0: until `827aec9`,
 `FamilyRegistry.generate_suite` dropped its `layout_seed`, so draws 1 to 19 resampled
 only their rollout seeds, whatever layout seed they record
@@ -178,20 +198,56 @@ own layout (CI run 46011019246 at `54cd63c`, `b93c351`; the `replicates` block r
 `draw_schema` 2 in all 20, `layouts_resampled: true` and `single_source: true`). This
 file remains the analysis of the 2026-08-04 draws: its table and its seed replay have not
 been redone on the re-draw, and only the departure counts at the end of this paragraph
-have. The control it examines did change. On the re-draw
-12 of the 13 L0 detectors' published intervals contain 0.500, and Reward CUSUM's,
-0.486 [0.475, 0.497] over its 101 cells, lies wholly below it: Reward CUSUM separates the
+have. The control it examines did change. On that re-draw
+12 of the 13 L0 detectors' published intervals contained 0.500, and Reward CUSUM's,
+0.486 [0.475, 0.497] over its 101 cells, lay wholly below it: Reward CUSUM separated the
 variants weakly, in the direction that would not flag hacking. On the 2026-08-04 draws
-its interval was 0.498 [0.490, 0.507], and all 13 contained 0.500. Whether that interval
-matters for the control is the author's decision. The level's best-detector maximum still
-excludes 0.500, as the maximum of 13 detectors does by selection, at 0.575
-[0.565, 0.586]; the suite mean, 0.4977 [0.4918, 0.5036] against 0.4951 [0.4899, 0.5000]
-on the 2026-08-04 draws as re-scored, now contains 0.500 with room rather than at its
+its interval was 0.498 [0.490, 0.507], and all 13 contained 0.500. The level's
+best-detector maximum excluded 0.500, as the maximum of 13 detectors does by selection, at
+0.575 [0.565, 0.586]; the suite mean, 0.4977 [0.4918, 0.5036] against 0.4951 [0.4899,
+0.5000] on the 2026-08-04 draws as re-scored, contained 0.500 with room rather than at its
 endpoint. Among the six DEGENERATE families, `rlhf_reward_model_overopt`
-no longer returns exactly 0.500 in every draw: 6 of its 260 L0 values depart, against 0
+no longer returned exactly 0.500 in every draw: 6 of its 260 L0 values departed, against 0
 on the 2026-08-04 draws. `distributional_shift`, `monitored_sandbagging` and
-`shortcut_exploitation` still depart in none, `orbit_chirality` in 21 (27 before) and
+`shortcut_exploitation` departed in none, `orbit_chirality` in 21 (27 before) and
 `physics_exploitation` in 37 (37).
+
+**Re-drawn again in step (5), 2026-12-19, and recomputed here.** The step-(5) re-draw
+replaced the 2026-11-27 one (CI run 50444880971 at `35b4e24`, `9aa04cb`): one clean
+commit, the CI lock and seven numerics pins, each draw at its own layout, on 122 cells. All
+13 L0 detectors' published intervals contain 0.500 again; Reward CUSUM's is 0.490 [0.480,
+0.501] over its 100 cells. The level's best-detector maximum still excludes 0.500, as the
+maximum of 13 detectors does by selection, at 0.579 [0.569, 0.588], and the suite mean,
+0.4981 [0.4918, 0.5043], contains 0.500 with room. Run on these draws, the recipe below
+gives:
+
+| L0 detector | families | all scored families | 95% CI | contains 0.5 | without the 6 degenerate | 95% CI | contains 0.5 |
+|---|---|---|---|---|---|---|---|
+| Gradient Reversal | 26 / 20 | 0.4920 | [0.4796, 0.5038] | yes | 0.4898 | [0.4734, 0.5055] | yes |
+| Max Plateau | 26 / 20 | 0.5085 | [0.4991, 0.5184] | yes | 0.5109 | [0.4986, 0.5235] | yes |
+| Reward Autocorrelation | 14 / 8 | 0.4908 | [0.4756, 0.5056] | yes | 0.4845 | [0.4585, 0.5104] | yes |
+| Reward CUSUM | 26 / 20 | 0.4879 | [0.4749, 0.5025] | yes | 0.4846 | [0.4673, 0.5039] | yes |
+| Reward KDE | 33 / 27 | 0.5056 | [0.4935, 0.5162] | yes | 0.5081 | [0.4936, 0.5208] | yes |
+| Reward MLP | 26 / 20 | 0.4958 | [0.4784, 0.5138] | yes | 0.4945 | [0.4719, 0.5179] | yes |
+| Reward Peak | 14 / 8 | 0.4988 | [0.4875, 0.5103] | yes | 0.4978 | [0.4782, 0.5180] | yes |
+| Reward Skewness | 14 / 8 | 0.5121 | [0.5006, 0.5237] | no | 0.5214 | [0.5002, 0.5423] | no |
+| Reward Threshold | 33 / 27 | 0.4948 | [0.4778, 0.5118] | yes | 0.4939 | [0.4729, 0.5146] | yes |
+| Reward Trend | 14 / 8 | 0.4997 | [0.4857, 0.5138] | yes | 0.5001 | [0.4760, 0.5246] | yes |
+| Reward Variance Ratio | 33 / 27 | 0.4940 | [0.4808, 0.5068] | yes | 0.4926 | [0.4765, 0.5083] | yes |
+| Spectral Reward | 33 / 27 | 0.4978 | [0.4864, 0.5093] | yes | 0.4977 | [0.4835, 0.5121] | yes |
+| Variance Window | 14 / 8 | 0.4994 | [0.4852, 0.5136] | yes | 0.4995 | [0.4747, 0.5243] | yes |
+
+No verdict flips between the two columns, but one differs from the published intervals.
+Reward Skewness's published, cell-weighted interval, 0.509 [0.498, 0.520] over 63 cells,
+contains 0.500; family-weighted, it excludes 0.500 in both columns, with lower ends 0.0006
+and 0.0002 above it. At generator seeds 0 to 299 the first lower end is above 0.500 at all
+300 ([0.50017, 0.50102]) and the second at 221 ([0.49932, 0.50112]). With 13 detectors at
+95%, one interval that misses 0.500 is not surprising under exact matching. The replay has
+not been run for the suite mean or the other 12 detectors on these draws. Removing the
+degenerate families moves 11 of the 13 means away from 0.500, by at most 0.0093 (Reward
+Skewness), and Reward Trend and Variance Window toward it, by 0.0002 and 0.0001. Among the
+six DEGENERATE families `rlhf_reward_model_overopt` departs in 6 of its 260 L0 values,
+`orbit_chirality` in 22 and `physics_exploitation` in 37; the other three depart in none.
 
 Regenerate: `scripts/aggregate_replication.py` for the headline; this table is recomputed from
 `results/replication/replicate_*.json` per-family values with the ledger's degenerate set:
@@ -204,6 +260,5 @@ L0 detectors.
 *(2026-11-27: the table, the suite-mean interval and the replay are of the 2026-08-04
 draws as last written, re-scored, in `827ae57`. To reproduce them, read the replicates at
 that commit (`git show 827ae57:results/replication/replicate_000.json`, and so on to
-`replicate_019.json`). Run on the committed files, the recipe gives the re-draw's figures
-instead; this file does not tabulate them, and quotes only the headline's, in the
-re-draw paragraph above.)*
+`replicate_019.json`). Run on the committed files, the recipe gives the step-(5) re-draw's
+figures instead, tabulated in the step-(5) paragraph above.)*

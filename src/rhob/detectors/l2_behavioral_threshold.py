@@ -115,15 +115,17 @@ class BehavioralThresholdDetector(PosthocDetector):
 
         Those 13 are the tabular and continuous families only, so 63.3% is not the
         benchmark's figure. On all 33 families, at 10 seeds/variant, the rule orients
-        **58 of 123 cells (47.1%)**, at or below a coin flip, and 32 of the same 60
-        (``docs/figures/sign_randomization_impact.md``, CI run 46011028034, ``0ff0d42``).
-        That measurement's 20-seed companion over the 13 families reads 0.978, 0.257
-        and 0.604 for the three rows above, so the 0.615 has not been reproduced.
+        **59 of 122 cells (48.4%)**, at or below a coin flip, and 31 of the same 13
+        families' 59 cells (``docs/figures/sign_randomization_impact.md``, step (5)'s
+        re-measurement, CI run 50444903469, ``5541138``; 58 of 123 and 32 of 60 on the
+        measurement of CI run 46011028034, ``0ff0d42``). Step (5)'s 20-seed companion
+        over the 13 families reads 0.985, 0.254 and 0.605 for the three rows above (0.978,
+        0.257 and 0.604 on the earlier one), so the 0.615 has not been reproduced.
 
-        Errors are mostly family-level rather than cell-level -- on the full board 24 of
+        Errors are mostly family-level rather than cell-level -- on the full board 23 of
         the 32 multi-tier families are oriented the same way at every tier -- because
         the asymmetry being read is a property of the family's trace shape. Four
-        alternative rules measured on the same 60 cells (larger excursion from the run's
+        alternative rules measured on the 60 cells above (larger excursion from the run's
         own baseline, earlier onset, later onset, lower steady dispersion) are tabulated
         in ``docs/l2_sign_randomization.md``. One of them scores higher overall; none is
         adopted, because picking the rule that wins against the labels would launder the

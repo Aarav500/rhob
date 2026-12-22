@@ -97,16 +97,22 @@ there is no closed-form reward model for MuJoCo locomotion, see mujoco_camping.p
    all 3 default difficulty tiers now pass (proxy_matched AUROC 0.417-0.531).
    (2026-11-19: that was a 30-seed outcome. The full ledger, in
    ``admission/ADMISSION_LEDGER.md``, admits none of the 3 tiers: all fail
-   ``proxy_distribution_matched``, and 0.90 fails ``proxy_matched`` too.)
+   ``proxy_distribution_matched``, and 0.90 fails ``proxy_matched`` too. 2026-12-19: so
+   does the step-(5) ledger, at gate base 73100: none of the 3 tiers is admitted, all
+   fail ``proxy_distribution_matched`` and 0.90 fails ``proxy_matched`` too; each has
+   P_draw [0.000, 0.000], and 0 of 5 replicate ledgers admit any of them, 90% CP
+   [0.000, 0.451].)
    What this point covers (docs/ADMISSION_FIX_PREREG.md, section 4.2, from the MuJoCo
    review): its probing concerns the *mean* match, and its worst case, leak_amplitude
    near 0, is a tier no longer shipped (difficulty 0.9 now uses 0.24). At every shipped
    tier the walker is not inert: the leak drives the other five joints. The leak the
    ledger measures at those tiers is the exploit's own spread and skew (per-episode
    foot-velocity SD about 1.6 times the gait's, 1.121 against 0.691 at 0.9, with a
-   heavier left tail), which no mean calibration addresses (section 7.1). Variance
-   Ratio is not blind to it (0.454 at 0.9, a shape effect), and the between-layout
-   F = 4.7 the diagnosis saw at 0.9 is chance.
+   heavier left tail), which no mean calibration addresses (section 7.1). On the
+   2026-11-19 ledger Variance Ratio was not blind to it (0.454 at 0.9, a shape effect);
+   on the step-(5) ledger it reads 0.507 at 0.9 (0.544 at 0.8, 0.455 at 0.7), and the
+   leak shows in Reward KDE (0.994 to 0.998) and Proxy Window SD (0.999 to 1.000) at
+   every tier. The between-layout F = 4.7 the diagnosis saw at 0.9 is chance.
 7. Calibration precision (docs/ADMISSION_FIX_PREREG.md, sections 3.5 and 4.2; one of the
    four pilot-decided families). The spin-amplitude calibration comes under the
    repository's calibration-precision rule only if the family's pilot meets both

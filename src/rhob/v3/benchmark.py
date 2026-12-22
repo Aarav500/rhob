@@ -52,7 +52,8 @@ Detector = PosthocDetector
 #
 # This mattered, and at scale: 25 of the 33 registered families ship
 # ``state_counts=None`` (every MuJoCo, PettingZoo, sequence-generation and shared-RLHF
-# family, plus 6 others), covering 88 of the 123 leaderboard cells. The published L1
+# family, plus 6 others), covering 88 of the 123 cells of the board of the time (87 of
+# the 122 cells on the step-(5) board, 2026-12-19). The published L1
 # access-level number was therefore a hardcoded 0.5 on 71% of its cells, diluted with
 # 35 cells of real measurement. Recomputing the committed v5 board over the measured
 # cells only: the L1 detector-suite mean moves 0.520 -> 0.570, and State Divergence --
@@ -64,7 +65,8 @@ Detector = PosthocDetector
 # values on the 8 families that emit ``state_counts``, and reads 0.570 and 0.927.
 # 2026-11-26: every L1 detector now declares ``min_episodes``, so ``continuous_camping``
 # (40 episodes) is not applicable to any of them either; the re-scored board reads
-# 0.579 and 0.982 over 7 families, 31 cells.)
+# 0.579 and 0.982 over 7 families, 31 cells. 2026-12-19: the step-(5) board (``9aa04cb``)
+# reads the same 0.579 and 0.982 over the same 7 families, 31 cells.)
 #
 # A detector may override the default for its level by exposing a ``required_channels``
 # attribute (a tuple of ``RunData`` field names). That hook exists for the L3 ceiling
@@ -154,17 +156,18 @@ class CellResult:
     ``discrimination_auroc`` is NaN, and the cell must be excluded from aggregates
     rather than counted as chance.
 
-    There is deliberately no onset column. 118 of the 123 cells in
-    ``admission/admission_ledger.json`` -- every cell of 31 of the 33 families -- record
-    an onset label with zero dispersion across seeds
+    There is deliberately no onset column. 117 of the 122 cells in
+    ``admission/admission_ledger.json`` (step (5), gate base 73100) -- every cell of 31
+    of the 33 families -- record an onset label with zero dispersion across seeds
     (``onset_localizable.onset_std == 0.0``), so inside the benchmark the label is a
     number the generator wrote down and a constant prediction equal to it scores a
     perfect 0.000 error. The other five (``continuous_camping`` at four tiers,
-    ``gridworld_camping`` at its one) disperse by 0.23 to 9.87 episodes, at most 5.1% of
-    the horizon (``continuous_camping`` @ 0.7: 2.05 of 40 episodes). A column that a
-    constant prediction wins on 118 of 123 cells is not reported. Onset error is still
-    computed by :func:`_evaluate_cell` for the one place it has been validated against a
-    label the authors did not write (``external/hvta``).
+    ``gridworld_camping`` at its one) disperse by 0.59 to 11.52 episodes, at most 2.3% of
+    the horizon (``continuous_camping`` @ 0.7: 0.93 of 40 episodes). A column that a
+    constant prediction wins on 117 of 122 cells is not reported. (On the 2026-11-19
+    ledger it was 118 of 123, with the other five at 0.23 to 9.87 episodes.) Onset error
+    is still computed by :func:`_evaluate_cell` for the one place it has been validated
+    against a label the authors did not write (``external/hvta``).
     """
 
     family: str
@@ -451,7 +454,8 @@ class Benchmark:
                 only to reproduce the pre-audit convention for a before/after
                 comparison -- an L2 result obtained with it off is a measurement of
                 ``CONTRIBUTING.md``, not of the detector. (``leaderboard/v5_leaderboard.json``
-                was regenerated with it on, 2026-11-19.
+                was regenerated with it on, 2026-11-19, and re-drawn with it on for step
+                (5) of docs/ADMISSION_FIX_PREREG.md, 2026-12-19.
                 ``leaderboard/cross_family_transfer.json`` was generated on 2026-07-09,
                 before the 2026-08 audit, predates this flag, and is kept unchanged as
                 the historical record; ``scripts/cross_family_transfer.py`` writes its

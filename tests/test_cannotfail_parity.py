@@ -9,8 +9,8 @@ the verdict rule against the gate's own cut at the boundary; and, on the committ
 admission ledger, which cells the gate marks degenerate.
 
 The ledger is checked twice. The first test feeds the gate's *measured* resolution and
-informativeness, as committed, into the tool's verdict rule for all 123 cells. Those values
-sit far from the cut (at most 0.0035, or at least 0.874), so on their own they check the
+informativeness, as committed, into the tool's verdict rule for all 122 cells. Those values
+sit far from the cut (at most 0.0232, or at least 0.847), so on their own they check the
 rule's direction, not where it cuts. The boundary tests below pin the cut. The second test
 does not take the gate's word for the numbers. The ledger stores aggregates, not score
 vectors, so it re-certifies each DEGENERATE family at the ledger's design and captures
@@ -18,10 +18,13 @@ every score vector and proxy stream the gate measures. The tool recomputes each
 resolution and dispersion from those vectors and must reproduce the gate's figures bit
 for bit, per layout, and call the cell degenerate on its own. The per-cell means are
 held to the committed ledger within 1e-12 (resolution) and 1e-6 relative
-(informativeness), or 1e-15 absolute for a dust-level proxy. Two of the six families, one
+(informativeness), or 1e-15 absolute for a dust-level proxy. The one exception is a shape
+detector's resolution on a dust-level proxy, which is rounding error and differs between
+CPUs: there only the verdict is held (:data:`_FAST_DEGENERATE_FAMILIES`). Two of the six
+families, one
 of each kind of degeneracy, run in the fast suite, and the other four under ``-m slow``.
-That re-certification is skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until step
-(5)'s ledger lands (its section 2.2; :data:`RECERTIFICATION_SKIPPED`).
+That re-certification was skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until step
+(5)'s ledger landed (its section 2.2), and runs at that ledger's design, gate base 73100.
 ``tests/test_v3/test_ledger_reproduces.py`` covers the ADMITTED and NOT ADMITTED cells,
 and every number in a certificate.
 
@@ -185,7 +188,7 @@ def test_verdicts_on_the_ledger_match_the_gates_outcomes():
     are those two halves, and ``fixed`` is the limiting case of the second.
     """
     cells = _ledger_cells()
-    assert len(cells) == 123
+    assert len(cells) == 122
     for cell in cells:
         m = cell["metrics"]["proxy_matched"]
         r = Resolution(
@@ -213,15 +216,15 @@ def test_onset_localizable_on_the_shipped_design():
 
     The 10-family ledger had ``onset_std`` 0.0 in all 50 cells, and the tool called it
     fixed: one value across the whole design. The shipped design is now the full ledger
-    (2026-11-19, 123 cells), and there the statistic takes six distinct values, so the
-    tool must not call it fixed: it is 0.0 in the 118 cells of the 31 families whose
-    onset label is the configured schedule, and varies only in the 5 cells of the two
-    families whose onset is read off the trained agent's behaviour. The tool must still
-    call the statistic fixed on those 118 cells alone, which is the case it was written
-    to catch. ``onset_localizable`` passes in every cell either way.
+    (step (5), 2026-12-19, 122 cells; 123 from 2026-11-19 until then), and there the
+    statistic takes six distinct values, so the tool must not call it fixed: it is 0.0 in
+    the 117 cells of the 31 families whose onset label is the configured schedule, and
+    varies only in the 5 cells of the two families whose onset is read off the trained
+    agent's behaviour. The tool must still call the statistic fixed on those 117 cells
+    alone, which is the case it was written to catch. ``onset_localizable`` passes in every cell either way.
     """
     cells = _ledger_cells()
-    assert len(cells) == 123
+    assert len(cells) == 122
     assert all(c["outcomes"]["onset_localizable"] == "pass" for c in cells)
 
     r_all = cannotfail.resolution([c["metrics"]["onset_localizable"]["onset_std"] for c in cells])
@@ -231,7 +234,7 @@ def test_onset_localizable_on_the_shipped_design():
     assert varying == _AGENT_ONSET_FAMILIES
 
     scheduled = [c for c in cells if c["family"] not in _AGENT_ONSET_FAMILIES]
-    assert len(scheduled) == 118
+    assert len(scheduled) == 117
     assert len({c["family"] for c in scheduled}) == 31
     r = cannotfail.resolution([c["metrics"]["onset_localizable"]["onset_std"] for c in scheduled])
     assert r.n_distinct == 1
@@ -281,6 +284,17 @@ _DEGENERATE_FAMILIES: list[str] = _LEDGER_JSON["summary"]["degenerate_families"]
 #: 0.98 tier they were exact ties (AUROC 0.5000, bootstrap SE 0.0). That CPU dependence is
 #: why ``tests/test_v3/test_ledger_reproduces.py`` leaves this family out. Nothing here
 #: reads an AUROC.
+#:
+#: Reward Skewness can lift that dust over the tie tolerance. ``scipy.stats.skew`` returns
+#: NaN, which the detector scores as 0.0, for a window whose variance is at most
+#: ``(eps * mean) ** 2``, and a finite value of order one just above that; which side a
+#: near-constant window lands on is decided by the rounding of its mean. The step-(5)
+#: ledger has one such layout at 0.80 (layout 3 orders 0.68 of its pairs, so the cell's
+#: resolution is 0.0567), and ``orbit_chirality`` has 0.0033 at 0.98 and 0.80. Re-run on
+#: another CPU (2026-12-21), all 1200 windows of the 0.80 cell came back NaN and the
+#: resolution 0.0. No verdict depends on it: these cells are DEGENERATE by the dispersion
+#: floor at any resolution. So on a proxy below the floor the shape detectors are held to
+#: the verdict, and only the L0 mean statistic to the committed resolution.
 #:
 #: ``shortcut_exploitation`` (about 3 s) is degenerate by resolution: a richly
 #: informative proxy (dispersion 3.0 to 4.4) that is the same in every run, so every
@@ -396,7 +410,10 @@ def _check_degenerate_cell_from_its_vectors(cell: dict, row: dict, events: list[
     for name, layouts in vectors.items():
         tolerance = _mean_over_layouts([r.tolerance_resolution for *_, r in layouts])
         exact = _mean_over_layouts([r.exact_resolution for *_, r in layouts])
-        assert tolerance == pytest.approx(committed[name], abs=1e-12), (where, name)
+        # On a proxy below the dispersion floor a shape detector's resolution is rounding
+        # error (see _FAST_DEGENERATE_FAMILIES), so the committed one is not reproducible.
+        if name == "proxy_matched" or not uninformative:
+            assert tolerance == pytest.approx(committed[name], abs=1e-12), (where, name)
 
         # And from those figures alone, the tool calls the statistic degenerate. The
         # counts come from the cell's pooled vector, the resolutions from the per-layout
@@ -418,8 +435,13 @@ def _check_degenerate_cell_from_its_vectors(cell: dict, row: dict, events: list[
             # Degenerate by resolution, so the scores alone have to show it.
             no_floor = dataclasses.replace(verdict, dispersion_floor=None)
             assert no_floor.verdict in _DEGENERATE_VERDICTS, (where, name, no_floor.as_dict())
-        # Every layout on its own is degenerate too: no layout carries the cell.
-        for _, _, r in layouts:
+        # Every layout on its own is degenerate too: no layout carries the cell. On a proxy
+        # below the floor that is said with the layout's own dispersion, for the reason above.
+        for (_, _, r), dispersion in zip(layouts, dispersions, strict=True):
+            if uninformative:
+                r = dataclasses.replace(
+                    r, margin=margin, dispersion=dispersion, dispersion_floor=floor
+                )
             assert r.verdict in _DEGENERATE_VERDICTS, (where, name, r.as_dict())
 
 
@@ -449,18 +471,12 @@ def test_the_degenerate_families_are_the_ledgers_six():
 
 
 #: docs/ADMISSION_FIX_PREREG.md section 2.2: from the implementation commit of step (2)
-#: until step (5)'s artifacts land, re-certifying a committed ledger cell is skipped. The
-#: gate then draws each cell's seeds from its own generator, not from the ledger's seed
-#: 12345, so the committed cells could be reproduced only at the step-(5) ledger's base,
-#: which no test may draw at. Once step (5)'s ledger is committed this test is rebuilt at
-#: its design.
-RECERTIFICATION_SKIPPED = (
-    "docs/ADMISSION_FIX_PREREG.md section 2.2: re-certifying committed ledger cells is "
-    "skipped from step (2) until step (5)'s ledger lands, then rebuilt at its design"
-)
+#: until step (5)'s artifacts landed, re-certifying a committed ledger cell was skipped,
+#: because the gate draws each cell's seeds from its own generator and the committed cells
+#: could be reproduced only at the step-(5) ledger's base. That ledger is now committed, and
+#: its ``provenance.gate`` carries the base (73100), so the gate below draws at it.
 
 
-@pytest.mark.skip(reason=RECERTIFICATION_SKIPPED)
 @pytest.mark.parametrize(
     "family",
     [

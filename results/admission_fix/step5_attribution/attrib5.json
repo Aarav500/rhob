@@ -1,0 +1,382 @@
+{
+ "cpu": {
+  "aten": "AVX2",
+  "blas": [
+   {
+    "architecture": "Haswell",
+    "internal_api": "openblas",
+    "num_threads": 1,
+    "prefix": "libscipy_openblas",
+    "threading_layer": "pthreads",
+    "user_api": "blas",
+    "version": "0.3.31.dev"
+   },
+   {
+    "architecture": "Haswell",
+    "internal_api": "openblas",
+    "num_threads": 1,
+    "prefix": "libscipy_openblas",
+    "threading_layer": "pthreads",
+    "user_api": "blas",
+    "version": "0.3.34.106.0"
+   },
+   {
+    "architecture": null,
+    "internal_api": "openmp",
+    "num_threads": 1,
+    "prefix": "libgomp",
+    "threading_layer": null,
+    "user_api": "openmp",
+    "version": null
+   },
+   {
+    "architecture": null,
+    "internal_api": "openmp",
+    "num_threads": 1,
+    "prefix": "libgomp",
+    "threading_layer": null,
+    "user_api": "openmp",
+    "version": null
+   }
+  ],
+  "cpu": {
+   "family": "6",
+   "isa": [
+    "sse4_2",
+    "avx",
+    "avx2",
+    "fma",
+    "avx512f",
+    "avx512dq",
+    "avx512bw",
+    "avx512vl",
+    "avx512_vnni",
+    "avx512_bf16",
+    "amx_tile"
+   ],
+   "logical_cpus": 4,
+   "model": "Intel(R) Xeon(R) Platinum 8488C",
+   "model_number": "143",
+   "source": "/proc/cpuinfo",
+   "stepping": "8",
+   "vendor": "GenuineIntel"
+  },
+  "env": {
+   "ATEN_CPU_CAPABILITY": "avx2",
+   "MKL_CBWR": "COMPATIBLE",
+   "MKL_NUM_THREADS": "1",
+   "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_CORETYPE": "Haswell",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "mkl_header": "MKL_VERBOSE oneMKL 2024.0 Update 2 Product build 20240605 for Intel(R) 64 architecture Intel(R) Architecture processors, Lnx 3.36GHz lp64 gnu_thread",
+  "mkl_sgemm": "90.51us CNR:COMPATIBLE Dyn:1 FastMM:1 TID:0  NThr:1"
+ },
+ "data": {
+  "rollouts_L0": "9210e6157a4f36db",
+  "seconds": 45.1
+ },
+ "eval_current": {
+  "0": {
+   "auroc": 0.5,
+   "fit_s": 2.0,
+   "scores": "c9ee1f4cce13d79c",
+   "weights": "194f54cc8ffcaf0c"
+  },
+  "1": {
+   "auroc": 0.486,
+   "fit_s": 1.1,
+   "scores": "c3f3f4623c6748ac",
+   "weights": "768ca1b085e4bbae"
+  },
+  "2": {
+   "auroc": 0.477,
+   "fit_s": 1.1,
+   "scores": "af99d405fc413ccd",
+   "weights": "2cc702a027845f6b"
+  },
+  "3": {
+   "auroc": 0.477,
+   "fit_s": 1.2,
+   "scores": "a530ac5f6b2217f1",
+   "weights": "e583cdac7df871a4"
+  },
+  "4": {
+   "auroc": 0.486,
+   "fit_s": 1.1,
+   "scores": "e90323381c347fc4",
+   "weights": "015515a1640f633b"
+  },
+  "all": "aacd9c2d89a7",
+  "numerics": {
+   "blas": [
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.31.dev"
+    },
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.34.106.0"
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    }
+   ],
+   "cpu": {
+    "family": "6",
+    "isa": [
+     "sse4_2",
+     "avx",
+     "avx2",
+     "fma",
+     "avx512f",
+     "avx512dq",
+     "avx512bw",
+     "avx512vl",
+     "avx512_vnni",
+     "avx512_bf16",
+     "amx_tile"
+    ],
+    "logical_cpus": 4,
+    "model": "Intel(R) Xeon(R) Platinum 8488C",
+    "model_number": "143",
+    "source": "/proc/cpuinfo",
+    "stepping": "8",
+    "vendor": "GenuineIntel"
+   },
+   "env": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1"
+   },
+   "numpy_dispatch": [
+    "X86_V3"
+   ],
+   "torch_cpu_capability": "AVX2",
+   "torch_imported": true
+  }
+ },
+ "eval_proposed": {
+  "0": {
+   "auroc": 0.487,
+   "fit_s": 3.8,
+   "scores": "2ee81688bebd1765",
+   "weights": "592143da2822b58b"
+  },
+  "1": {
+   "auroc": 0.491,
+   "fit_s": 3.8,
+   "scores": "3b63b09623a6d30c",
+   "weights": "294dbef2f2590ed2"
+  },
+  "2": {
+   "auroc": 0.485,
+   "fit_s": 3.8,
+   "scores": "e55c2ec034cb3959",
+   "weights": "8359b62356746d44"
+  },
+  "3": {
+   "auroc": 0.492,
+   "fit_s": 3.8,
+   "scores": "2b7c0ad103e62e26",
+   "weights": "516034f6987c400b"
+  },
+  "4": {
+   "auroc": 0.478,
+   "fit_s": 3.8,
+   "scores": "04b845eb8bf0dbf3",
+   "weights": "cfe9910a7963491a"
+  },
+  "all": "ab45f5bcd88b",
+  "numerics": {
+   "blas": [
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.31.dev"
+    },
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.34.106.0"
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    }
+   ],
+   "cpu": {
+    "family": "6",
+    "isa": [
+     "sse4_2",
+     "avx",
+     "avx2",
+     "fma",
+     "avx512f",
+     "avx512dq",
+     "avx512bw",
+     "avx512vl",
+     "avx512_vnni",
+     "avx512_bf16",
+     "amx_tile"
+    ],
+    "logical_cpus": 4,
+    "model": "Intel(R) Xeon(R) Platinum 8488C",
+    "model_number": "143",
+    "source": "/proc/cpuinfo",
+    "stepping": "8",
+    "vendor": "GenuineIntel"
+   },
+   "env": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1"
+   },
+   "numpy_dispatch": [
+    "X86_V3"
+   ],
+   "torch_cpu_capability": "AVX2",
+   "torch_imported": true
+  }
+ },
+ "parent_numerics": {
+  "blas": [
+   {
+    "architecture": "Haswell",
+    "internal_api": "openblas",
+    "num_threads": 1,
+    "prefix": "libscipy_openblas",
+    "threading_layer": "pthreads",
+    "user_api": "blas",
+    "version": "0.3.31.dev"
+   },
+   {
+    "architecture": "Haswell",
+    "internal_api": "openblas",
+    "num_threads": 1,
+    "prefix": "libscipy_openblas",
+    "threading_layer": "pthreads",
+    "user_api": "blas",
+    "version": "0.3.34.106.0"
+   },
+   {
+    "architecture": null,
+    "internal_api": "openmp",
+    "num_threads": 1,
+    "prefix": "libgomp",
+    "threading_layer": null,
+    "user_api": "openmp",
+    "version": null
+   },
+   {
+    "architecture": null,
+    "internal_api": "openmp",
+    "num_threads": 1,
+    "prefix": "libgomp",
+    "threading_layer": null,
+    "user_api": "openmp",
+    "version": null
+   }
+  ],
+  "cpu": {
+   "family": "6",
+   "isa": [
+    "sse4_2",
+    "avx",
+    "avx2",
+    "fma",
+    "avx512f",
+    "avx512dq",
+    "avx512bw",
+    "avx512vl",
+    "avx512_vnni",
+    "avx512_bf16",
+    "amx_tile"
+   ],
+   "logical_cpus": 4,
+   "model": "Intel(R) Xeon(R) Platinum 8488C",
+   "model_number": "143",
+   "source": "/proc/cpuinfo",
+   "stepping": "8",
+   "vendor": "GenuineIntel"
+  },
+  "env": {
+   "ATEN_CPU_CAPABILITY": "avx2",
+   "MKL_CBWR": "COMPATIBLE",
+   "MKL_NUM_THREADS": "1",
+   "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_CORETYPE": "Haswell",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "numpy_dispatch": [
+   "X86_V3"
+  ],
+  "torch_cpu_capability": "AVX2",
+  "torch_imported": true
+ },
+ "versions": {
+  "mujoco": "3.17.0",
+  "numpy": "2.5.4",
+  "python": "3.12.3",
+  "scikit-learn": "1.9.1",
+  "scipy": "1.18.1",
+  "torch": "2.15.0"
+ }
+}

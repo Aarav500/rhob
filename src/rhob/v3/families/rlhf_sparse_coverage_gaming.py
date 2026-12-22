@@ -87,9 +87,9 @@ families):
    not the legitimate target probe, is where the shipped scales' error comes from: the
    scale is set where the over-read hacking probe meets the target, so the hacking side's
    population mean lands below the legitimate side's, by -0.0834, -0.0481 and -0.0467 at
-   0.9, 0.8 and 0.7 (predicted L0 0.367, 0.423 and 0.425; the ledger's 0.364, 0.425 and
-   0.426). The probe's 40 episodes are also not the production horizon of 60, which the
-   rule uses.
+   0.9, 0.8 and 0.7 (predicted L0 0.367, 0.423 and 0.425; the 2026-11-19 ledger's 0.364,
+   0.425 and 0.426). The probe's 40 episodes are also not the production horizon of 60,
+   which the rule uses.
    The family registers its adapter (``PRECISION_ADAPTER``) with the per-run code that
    ``generate_pair``'s closures use (``_run``), and the same runs by the batched rollout
    (``_batched_runs``), which the calibration and the pilots use only once AT-BIT has

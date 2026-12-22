@@ -1,0 +1,112 @@
+name: detection-study
+
+# The draws of docs/DETECTION_PREREG.md. `plan` asks the script what is due: the training
+# families until results/detection_study/freeze.json exists, nothing while that freeze is
+# unsigned, and the held-out families once it is signed. `draw` rolls one family out per
+# runner, on the ledger's lock and numerics pins, and refuses if they didn't take. `read` fits the detectors or runs the
+# registered analysis and uploads the result. Nothing here writes to the repository.
+
+on:
+  push:
+    paths:
+      - "scripts/detection_study.py"
+      - "results/detection_study/freeze.json"
+      - ".github/workflows/detection-study.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: detection-study-${{ github.ref }}
+  cancel-in-progress: false
+
+# The ledger's seven numerics pins: see regenerate.yml, which draws under the same ones.
+env:
+  OPENBLAS_CORETYPE: Haswell
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_CBWR: COMPATIBLE
+  MKL_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  ATEN_CPU_CAPABILITY: avx2
+  NPY_ENABLE_CPU_FEATURES: X86_V3
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      next: ${{ steps.next.outputs.next }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy scikit-learn pytest
+      - name: The analysis finds what is there, on synthetic runs
+        run: python -m pytest tests/test_detection_study.py --noconftest
+      - name: What is due
+        id: next
+        run: |
+          python scripts/detection_study.py next
+          echo "next=$(python scripts/detection_study.py next)" >> "$GITHUB_OUTPUT"
+
+  draw:
+    needs: plan
+    if: ${{ fromJSON(needs.plan.outputs.next).split != 'none' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ${{ fromJSON(needs.plan.outputs.next).family }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the ledger's lock
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+      - name: Roll the family out
+        env:
+          SPLIT: ${{ fromJSON(needs.plan.outputs.next).split }}
+          FAMILY: ${{ matrix.family }}
+        run: python scripts/detection_study.py draw --split "$SPLIT" --family "$FAMILY" --out draws
+      - uses: actions/upload-artifact@v7
+        with:
+          name: draws-${{ matrix.family }}
+          path: draws/
+          if-no-files-found: error
+
+  read:
+    needs: [plan, draw]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the ledger's lock
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: draws-*
+          path: ${{ runner.temp }}/draws
+      - name: Fit on the training families, or analyse the held-out ones
+        env:
+          SPLIT: ${{ fromJSON(needs.plan.outputs.next).split }}
+        run: |
+          if [ "$SPLIT" = train ]; then STEP=fit; else STEP=analyse; fi
+          python scripts/detection_study.py "$STEP" "$RUNNER_TEMP/draws" --out out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: detection-study-${{ fromJSON(needs.plan.outputs.next).split }}
+          path: out/
+          if-no-files-found: error

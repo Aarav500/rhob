@@ -68,6 +68,73 @@ This document explains how to reproduce every result RHOB publishes.
 > on, as `dirty`, with exactly the 21 files that job had just replaced (the board and the
 > 20 draws) as its `dirty_files` (see
 > [Regenerating v5_replicated.json](#regenerating-v5_replicatedjson-20-draws)).
+>
+> *2026-12-19 (step 5 of [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md)):*
+> every artifact named above was regenerated on CI from one clean commit, 35b4e24, under
+> the seven numerics pins, with numpy's targets `["X86_V3"]`: the admission ledger at gate
+> base 73100 in run 50444870185 (122 single-cell shards on AMD and Intel runners, committed
+> in c8a2c20); both v5 boards in `redraw` run 50444880971 (committed in 9aa04cb; the single
+> draw on an Intel runner and the 20 draws on 12 Intel and 8 AMD runners, and
+> `scripts/check_redraw.py` found replicate 0 equal to the board in all 3660 cells);
+> `leaderboard/cross_family_transfer_v5.json` in run 50444892048 (f56a8e0, an Intel runner);
+> and `docs/figures/sign_randomization_impact.json` in run 50444903469 (5541138, an AMD
+> runner). `v5_replicated.json`'s own `provenance` block is stamped at f56a8e0 as `dirty`,
+> with the 21 files the merge job had just replaced. The grid has 122 cells, not 123:
+> `proxy_correlation_gaming` @ 0.60 is gone.
+
+## One command
+
+```bash
+git clone https://github.com/Aarav500/rhob.git && cd rhob
+docker build -t rhob . && docker run --rm rhob
+```
+
+This builds the pinned environment and runs `scripts/reproduce.py`, which takes a few minutes
+after the build. It recomputes every verdict from the raw values, rebuilds the ledger table,
+the board table and the 20-draw summary, rolls nine cells out again from their seeds (`python
+scripts/reproduce.py --full` does the whole 17-cell sample, in over an hour) and scores one
+family again with all 30 detectors. It exits 1 if anything differs from what is published.
+
+The SHA-256 of every output is in
+[`results/verification/expected_outputs.sha256`](results/verification/expected_outputs.sha256),
+taken from the committed data. The script also runs outside Docker. On other package versions
+the tables should still match to the byte, and a redrawn number may differ within tolerance.
+
+On 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
+outputs had the published SHA-256. The build took two minutes and the run three and a half.
+
+A pass shows that the published numbers come out of this code at these seeds. If you run it,
+please say what you ran it on, whether it passed or not: so far only the project's own CI has
+run the whole command.
+
+## Checking the published version without regenerating it
+
+`python scripts/verify_benchmark.py check` takes under a minute and needs numpy, scipy and a
+clone with full history. It checks `admission/manifests/v5.json` against the repository:
+
+- **Counts.** For all six ledgers (the step (5) one and the five replicates) it rebuilds each
+  cell's generator from its committed seed, replays every cluster bootstrap on the committed
+  per-layout AUROCs, and derives the intervals, outcomes, statuses and summary counts. The
+  arithmetic is its own, not the gate's. Three criteria can't be replayed, because their
+  per-run values aren't in the ledger: `true_reward_diverges`, `onset_localizable` and
+  `camping_quality`. Their outcomes are re-derived from the recorded summary numbers.
+- **Lineage.** Every file under `admission/`, `leaderboard/`, `results/replication/`,
+  `results/difficulty_calibration/` and `results/admission_fix/replicates/` is pinned by
+  digest and commit, or named as outside the version. A file that is neither is a failure.
+  Every drawn file must record a clean commit whose drawing sources are the frozen ones, and
+  the seven numerics pins.
+
+`rerun --cell FAMILY@TIER` covers what `check` can't: it rolls the cell out again from its
+seed and compares every number with the ledger, to the tolerances of
+`scripts/ledger_compare.py`. `.github/workflows/verify-benchmark.yml` does that on fresh
+runners for a tenth of every (status, substrate) stratum, at least one cell of each. The
+ledger's own digest picks the cells.
+
+On 2026-12-21, CI run 50945752771 did it at `6dfb497`. All 17 sampled cells kept their status,
+and all 819 numbers compared were bit for bit the ledger's, on five CPU models from two makers
+([`results/verification/v5_rerun.json`](results/verification/v5_rerun.json)). That shows the
+published cells come out of this code at these seeds. It isn't a replication by somebody else,
+and it says nothing about a fresh draw, which is what the replicate ledgers are for.
 
 ## Environment Setup
 
@@ -97,12 +164,12 @@ This is the stack the nightly `admission-slow` job runs on. It holds every trans
 dependency of the `dev`, `continuous`, `mujoco` and `pettingzoo` extras at one version,
 with sha256 hashes, including torch from PyPI. It does not install on macOS, Windows, ARM
 or another Python. It is the stack the 2026-11-15 verification run (43679157068) installed
-and passed every slow screen on. `admission/admission_ledger.json`, regenerated on
-2026-11-19 (run 44447220658), `leaderboard/v5_leaderboard.json` and the 20 draws behind
-`leaderboard/v5_replicated.json`, re-drawn on 2026-11-27 (run 46011019246),
-`leaderboard/cross_family_transfer_v5.json`, last written on 2026-11-27 (run 46011034429),
-and `docs/figures/sign_randomization_impact.json`, regenerated on 2026-11-27 (run
-46011028034), record its versions in their provenance blocks.
+and passed every slow screen on. `admission/admission_ledger.json` (run 50444870185),
+`leaderboard/v5_leaderboard.json` and the 20 draws behind
+`leaderboard/v5_replicated.json` (run 50444880971),
+`leaderboard/cross_family_transfer_v5.json` (run 50444892048)
+and `docs/figures/sign_randomization_impact.json` (run 50444903469), all regenerated on
+2026-12-19, record its versions in their provenance blocks.
 [requirements/README.md](requirements/README.md) says how it is generated, what was
 checked and how to regenerate it.
 
@@ -117,15 +184,17 @@ This is not a lock in the sense of option 1, and no CI job installs it. It lists
 versions of RHOB's direct dependencies found in one Windows environment under Python 3.13
 on 2026-07-29. Transitive dependencies are unpinned, and there are no hashes.
 The admission ledger of 2026-08-03 recorded nine package versions, and the eight besides
-rhob match this file. The ledger regenerated on 2026-11-19 records the CI lock's versions
-(option 1) instead, so this file is no longer the closest match for it. It is not a
+rhob match this file. The ledgers regenerated since 2026-11-19, the current one on
+2026-12-19, record the CI lock's versions (option 1) instead, so this file is no longer the
+closest match for them. It is not a
 record of what produced the committed `leaderboard/*.json` either: of those,
 `v5_leaderboard.json` and `cross_family_transfer_v5.json` carry environment metadata in
 the file itself, and both record the CI lock; `v5_replicated.json` has carried a block of its own since 2026-11-27, which
 records the environment that aggregated the draws (the CI lock's versions), not the one
-that drew them. Its 20 inputs, re-drawn on 2026-11-27 (b93c351), record the one that drew
-them: the CI lock too (CPython 3.12.16, numpy 2.5.4), one commit, clean trees and the six
-numerics pins, with no `rescored` entry. The 2026-08-04 draws they replaced recorded
+that drew them. Its 20 inputs, re-drawn on 2026-12-19 (9aa04cb), record the one that drew
+them: the CI lock too (CPython 3.12.16, numpy 2.5.4), one commit (35b4e24), clean trees and
+the seven numerics pins, with no `rescored` entry. The draws of 2026-11-27 (b93c351) that
+they replaced recorded the same under the six pins. The 2026-08-04 draws those replaced recorded
 Python 3.11.15 and numpy 2.4.6, and `scripts/merge_rescored_detector.py` had appended to
 them a `rescored` entry per detector it merged, carrying the re-score's own provenance
 block (the Reward Skewness re-score of 2026-09-03 records Windows, Python 3.13.14 and
@@ -178,10 +247,11 @@ set of weights on every Intel runner and to another on every AMD runner (diagnos
 training them in each process
 ([Regenerating v5_replicated.json](#regenerating-v5_replicatedjson-20-draws)).
 `tests.yml` sets none of them, and no artifact stamped before 2026-11-27 records a
-`numerics` block, the admission ledger (2026-11-19) among them. `v5_leaderboard.json` and
-the 20 draws under `results/replication/` (re-drawn in b93c351), `v5_replicated.json`'s
-own block and `cross_family_transfer_v5.json`, all stamped on 2026-11-27, record the six
-pins.
+`numerics` block, the admission ledger of 2026-11-19 among them. The admission ledger,
+`v5_leaderboard.json` and the 20 draws under `results/replication/` (re-drawn in 9aa04cb),
+`v5_replicated.json`'s own block, `cross_family_transfer_v5.json` and
+`sign_randomization_impact.json`, all stamped on 2026-12-19, record the seven pins and numpy's
+targets `["X86_V3"]`.
 
 With any of the three:
 
@@ -193,9 +263,9 @@ Versions and seeds:
 - **Python 3.11+ for `requirements-lock.txt`, and 3.12 for the CI lock.** `pyproject.toml`
   still declares `requires-python = ">=3.10"` and CI tests 3.10. But numpy 2.4.3, scipy
   1.17.1 and scikit-learn 1.8.0, the versions in `requirements-lock.txt`, each require
-  Python >= 3.11, so that stack cannot be installed on 3.10. The admission ledger
-  regenerated on 2026-11-19, the v5 board and its 20 draws re-drawn on 2026-11-27 and the
-  v5 transfer artifact of 2026-11-27 record the CI lock's
+  Python >= 3.11, so that stack cannot be installed on 3.10. The admission ledger, the v5
+  board and its 20 draws and the v5 transfer artifact, all regenerated on 2026-12-19, record
+  the CI lock's
   numpy 2.5.4 and scipy 1.18.1, which require Python >= 3.12. A green CI run on 3.10
   resolves older numeric libraries
   than any of them records and is **not** evidence that their numbers reproduce. Reconciling
@@ -230,7 +300,7 @@ These remain unchanged (historical v3.2 baseline).
 
 ## Figures 6–8: Full v5 Results
 
-These show all 30 detectors × 33 families (123 cells per detector). To regenerate:
+These show all 30 detectors × 33 families (122 cells per detector). To regenerate:
 
 ### Figure 6: Full Heatmap (30 × 33)
 
@@ -248,7 +318,7 @@ python scripts/plot_v5_results.py
   cell with no number is not applicable (`null` in the board: the family does not emit
   the detector's channel, or runs fewer episodes than the detector's declared
   `min_episodes`), not chance. A pale 0.50 on an L0 row in one of the six DEGENERATE
-  families is the tie convention, not a matched-proxy measurement, and Reward KDE's 0.52
+  families is the tie convention, not a matched-proxy measurement, and Reward KDE's 0.56
   on `orbit_chirality` and 0.26 on `rlhf_reward_model_overopt` are rounding error on a
   near-constant proxy (see Figure 7)
 
@@ -278,11 +348,11 @@ the figure and printed in the generated `.md` table:**
    one shared evaluation draw, so they are not independent replicates. The bar
    grows or shrinks as detectors are added to a level. (The plotted values are
    population SDs, `ddof=0`, matching the previous `np.std`-based figure; sample
-   SDs would read L0 0.0341, L1 0.1650, L2 0.1776.)
+   SDs would read L0 0.0424, L1 0.1650, L2 0.1762.)
 2. **Mean and max answer different questions.** A level's mean is dragged down by
    however many weak detectors happen to have been written for it, so a mean-only
    ladder measures the suite's composition as much as the benchmark's structure.
-   L2: mean 0.5771 over 7 detectors, max 0.9440.
+   L2: mean 0.5806 over 7 detectors, max 0.9460.
 
 Current values (duplicate excluded; L0 over 27 families — see the note below the table —
 of which Reward Skewness, Reward Peak, Reward Autocorrelation, Reward Trend and Variance
@@ -291,58 +361,64 @@ MLP and Gradient Reversal on the 20 with 60 or more, and Reward Threshold, Rewar
 Ratio, Spectral Reward and Reward KDE on all 27; L1 over the 7 families that emit
 `state_counts` and run long enough, 31 cells (`continuous_camping`'s 40 episodes are below
 every L1 detector's `min_episodes`); L2 over all 33 families except Feature Consistency
-(14 families, 64 cells) and Feature Magnitude and Reward-Feature Correlation (26
-families, 101 cells); L3 over all 33. A family shorter than the `min_episodes` a detector
+(14 families, 63 cells) and Feature Magnitude and Reward-Feature Correlation (26
+families, 100 cells); L3 over all 33. A family shorter than the `min_episodes` a detector
 declares is not applicable to it: see below):
 
 | Access level | Detectors | Mean AUROC | SD across detectors | Best AUROC | Best detector |
 |---|---|---|---|---|---|
-| L0 | 13 | 0.4835 | 0.0328 | 0.5474 | Reward CUSUM |
+| L0 | 13 | 0.4804 | 0.0407 | 0.5622 | Reward CUSUM |
 | L1 | 8 | 0.5789 | 0.1543 | 0.9820 | State Divergence |
-| L2 | 7 | 0.5771 | 0.1644 | 0.9440 | Trajectory MLP |
-| L3 | 1 | 0.9830 | 0.0000 | 0.9830 | True Reward Oracle |
+| L2 | 7 | 0.5806 | 0.1632 | 0.9460 | Trajectory MLP |
+| L3 | 1 | 0.9850 | 0.0000 | 0.9850 | True Reward Oracle |
 
-L1's best, State Divergence at 0.9820, is within 0.001 of the L3 oracle's 0.9830, and over
-20 draws it is above it (0.998 [0.997, 1.000] against 0.979 [0.976, 0.981],
-`leaderboard/v5_replicated.json`; the oracle read 0.975 [0.971, 0.978] on the 2026-08-04
-draws). It is also above L2's best, Trajectory MLP's 0.9440, so the best detector no
+L1's best, State Divergence at 0.9820, is within 0.003 of the L3 oracle's 0.9850, and over
+20 draws it is above it (0.998 [0.997, 1.000] against 0.981 [0.978, 0.983],
+`leaderboard/v5_replicated.json`; the oracle read 0.979 [0.976, 0.981] on the draws of
+2026-11-27 and 0.975 [0.971, 0.978] on the 2026-08-04 draws). It is also above L2's best,
+Trajectory MLP's 0.9460, so the best detector no
 longer rises at every step of the ladder: on the board of 2026-11-19 L1's best (0.9270)
-sat below L2's. Over 20 draws L2 minus L1 on the max is −0.052 [−0.058, −0.046], L2 above
-L1 in 0 of 20 draws (−0.055 [−0.061, −0.050] on the 2026-08-04 draws as re-scored on
+sat below L2's. Over 20 draws L2 minus L1 on the max is −0.050 [−0.055, −0.045], L2 above
+L1 in 0 of 20 draws (−0.052 [−0.058, −0.046] on the draws of 2026-11-27, and −0.055
+[−0.061, −0.050] on the 2026-08-04 draws as re-scored on
 2026-11-26), where before that re-score it did not separate (+0.001 [−0.004, +0.006], 13
 of 20). Neither comparison is like for like: State Divergence is fitted to labels and
 scored over 31 cells in 7 families, Trajectory MLP (also label-fitted) and the oracle
-over 123 cells in 33 (Figure 7b).
+over 122 cells in 33 (Figure 7b).
 
-The board this replaced (2026-11-26, run 45747902322, 03d978e, unpinned) read L0 0.4834
-(SD 0.0324) and L2 SD 0.1639 with best 0.9430, and L1 and L3 as above: re-drawn under the
+The board this replaced (2026-11-27, run 46011019246 at 54cd63c, b93c351, under the six
+pins) read L0 0.4835 (SD 0.0328, best 0.5474), L1 as above, L2 0.5771 (SD 0.1644, best
+0.9440) and L3 0.9830. The one before it (2026-11-26, run 45747902322, 03d978e, unpinned)
+read L0 0.4834 (SD 0.0324) and L2 SD 0.1639 with best 0.9430, and L1 and L3 as on the
+2026-11-27 board: re-drawn under the
 pins, six detectors' overall figures moved, by at most 0.013 (Reward KDE, 0.495 to
 0.482, all of it from its cells on `orbit_chirality` and `rlhf_reward_model_overopt`, two
 of the six families the L0 row holds out), and 9 of the 14 per-family values that moved
-are `continuous_camping`'s, the family whose camper is now frozen. The one before it
-(2026-11-19, run 44447220658) differed from the 2026-11-26 board only in recording the
+are `continuous_camping`'s, the family whose camper is now frozen. The board of
+2026-11-19 (run 44447220658) differed from the 2026-11-26 board only in recording the
 fallback 0.5s described below as measured: L0 0.4876 (best 0.5351), L1 0.5701 (best
 0.9270), L2 0.5716 (best 0.9430) and L3 0.9830. The one before that (2026-07-17) predated
 both behavioral sign randomization and the not-applicable schema, and read L0 0.4866
 (best 0.5311), L1 0.5200 (best 0.6210), L2 0.7213 (best 0.9750, Behavioral Threshold)
 and L3 0.9830. Behavioral Threshold fell
-from 0.975 to 0.512 and Centroid Tracker from 0.966 to 0.360 (0.361 on the boards of
-2026-11-19 and 2026-11-26), almost entirely because the
+from 0.975 to 0.564 and Centroid Tracker from 0.966 to 0.362 (0.512 and 0.360 on the board
+of 2026-11-27; Centroid Tracker 0.361 on the boards of 2026-11-19 and 2026-11-26), almost
+entirely because the
 shipped configuration randomizes the sign of `behav_trace`, the effect
 [docs/figures/sign_randomization_impact.md](docs/figures/sign_randomization_impact.md)
 measured. That measurement scores one set of rollouts with randomization off and on, and
-as regenerated on CI on 2026-11-27 (run 46011028034 at 54cd63c, committed in 0ff0d42) it
-reads Behavioral Threshold 0.981 to 0.479 and Centroid Tracker 0.968 to 0.358: on fixed
-rollouts the shipped configuration takes 0.502 and 0.610 off them, at least as much as
-the boards show (0.463 and 0.606), while the four L2 detectors that read only a magnitude
+as regenerated on CI on 2026-12-19 (run 50444903469 at 35b4e24, committed in 5541138) it
+reads Behavioral Threshold 0.983 to 0.495 and Centroid Tracker 0.971 to 0.359: on fixed
+rollouts the shipped configuration takes 0.488 and 0.612 off them, at least as much as
+the boards show (0.411 and 0.604), while the four L2 detectors that read only a magnitude
 are identical in both modes on every cell scored in both, and its L2 suite mean falls
-from 0.7320 to 0.5739. The exception is `sequence_keyword_stuffing`, where detectors that
+from 0.7266 to 0.5701. The exception is `sequence_keyword_stuffing`, where detectors that
 do not read the sign moved too (L0 detectors, Angular Momentum, Feature Magnitude), so
 that family's change is not the sign's. On `mujoco_joint_limit_gaming` L0 detectors moved
 as well, between the boards of 2026-07-17 and 2026-11-19, but Angular Momentum, the one
 magnitude-only L2 detector scored there, did not, and the measurement shows Behavioral
-Threshold's fall there, 1.000 to 0.333, on fixed rollouts too. In the re-draw
-`continuous_camping`, the family whose camper is now frozen, moved at L0, L2 and L3 alike,
+Threshold's fall there, 1.000 to 0.333, on fixed rollouts too. In the re-draw of
+2026-11-27 `continuous_camping`, the family whose camper is now frozen, moved at L0, L2 and L3 alike,
 but Behavioral Threshold and Centroid Tracker only from 0.96 to 0.95 there. State
 Divergence rose from 0.621 to 0.982 only because its not-applicable families are now
 excluded: the 25 that emit no `state_counts`, and `continuous_camping`, whose 40 episodes
@@ -353,41 +429,45 @@ row. `distributional_shift`, `monitored_sandbagging`, `orbit_chirality`,
 `physics_exploitation`, `rlhf_reward_model_overopt` and `shortcut_exploitation` have a
 proxy an L0 detector cannot read: constant, nearly constant, or identical in every run.
 An L0 detector's AUROC on them is the tie convention (0.5), or rounding error on a
-near-constant proxy (Reward KDE reads 0.520 on `orbit_chirality` and 0.264 on
-`rlhf_reward_model_overopt`; 0.600 and 0.500 on the board of 2026-11-26), *by
+near-constant proxy (Reward KDE reads 0.560 on `orbit_chirality` and 0.264 on
+`rlhf_reward_model_overopt`; 0.520 and 0.264 on the board of 2026-11-27, 0.600 and 0.500 on
+the board of 2026-11-26), *by
 construction* rather than by matching, and leaving them in would let the negative control
 confirm itself. Nothing is hidden by the exclusion, because it barely moves: **put them
-back and L0 reads 0.4871 instead of 0.4835**, family-weighted either way. Earlier
+back and L0 reads 0.4851 instead of 0.4804**, family-weighted either way. Earlier
 releases printed `0.4898 | 0.0156 | 0.5180` here, from the board of 2026-07-17 — that is
 the same statistic with no exclusion and weighted by cell rather than by family; its 0.4898
 equalled the family-weighted figure of the 2026-11-19 board only by coincidence. On the
-current board that cell-weighted figure is 0.4872. Its difference from 0.4835 is 0.0037,
-of which the exclusion is 0.0036 and the re-weighting 0.0001. All three are differences
-of the unrounded means (0.487154, 0.487064 and 0.483474); differencing the rounded
-figures gives the same. *(On the board of 2026-11-26 the three read 0.4881, 0.4877 and
+current board that cell-weighted figure is 0.4843. Its difference from 0.4804 is 0.0039,
+of which the exclusion is 0.0046 and the re-weighting −0.0007. All three are differences
+of the unrounded means (0.484308, 0.485055 and 0.480423); differencing the rounded
+figures gives 0.0047 and −0.0008 instead. *(On the board of 2026-11-27 the three read
+0.4872, 0.4871 and 0.4835: a difference of 0.0037, of which the exclusion was 0.0036 and
+the re-weighting 0.0001. On the board of 2026-11-26 they read 0.4881, 0.4877 and
 0.4834: a difference of 0.0047, of which the exclusion was 0.0043 and the re-weighting
 0.0004.)* L1–L3 do not read the proxy reward and
 score these six families like any other, so they are unchanged by construction.
 
 **Only the degenerate cells are held out.** The ledger now covers all 33 families. It
-admits 42 of the 123 cells, with a matched proxy and every other criterion certified, and
-finds the proxy unmeasurable on 30, the six families above. It measures the other 51
-NOT ADMITTED: `proxy_matched` fails on 24 of them, `proxy_distribution_matched` on 40
-and `behavioral_separated` on 1, and a cell can fail more than one (see
-[The Admission Ledger](#the-admission-ledger)). 50 of the 51 fail a proxy criterion; the
-51st, `proxy_correlation_gaming` @ 0.60, passes both and fails only
-`behavioral_separated`. Those 51 cells are still in the L0 mean above, for each detector
+admits 59 of the 122 cells, in 20 families, with a matched proxy (within the margin) and
+every other criterion certified, and finds the proxy unmeasurable on 30, the six families
+above. It measures the other 33, in 16 families,
+NOT ADMITTED: `proxy_matched` fails on 10 of them (in 7 families) and
+`proxy_distribution_matched` on 28 (in 15), and a cell can fail both (see
+[The Admission Ledger](#the-admission-ledger)). All 33 fail a proxy criterion, and none
+fails `behavioral_separated`: the one cell that did, `proxy_correlation_gaming` @ 0.60, is
+no longer in the grid. Those 33 cells are still in the L0 mean above, for each detector
 that is applicable on them: the five L0 detectors that need 100 episodes (Reward
 Skewness, Reward Peak, Reward Autocorrelation, Reward Trend and Variance Window) read only
-the 9 of them in families that long, and the four that need 50 to 60 (Reward CUSUM, Max
-Plateau, Reward MLP and Gradient Reversal) read 33, all but the 18 in 40-episode
+the 6 of them in families that long, and the four that need 50 to 60 (Reward CUSUM, Max
+Plateau, Reward MLP and Gradient Reversal) read 22, all but the 11 in 40-episode
 families. Whether a cell measured NOT ADMITTED belongs in the negative control is an open
 question for the author ([ROADMAP.md](ROADMAP.md)); the code's policy is unchanged.
 
 This table is the single-draw board (`leaderboard/v5_leaderboard.json`), re-drawn on CI
-on 2026-11-27 (run 46011019246 at 54cd63c, committed in b93c351) from a clean tree under
-the numerics pins, which it records under `provenance.numerics`, and regenerated into
-`docs/figures/v5_access_summary.md` in 3026321. It is scored under the shipped
+on 2026-12-19 (run 50444880971 at 35b4e24, committed in 9aa04cb) from a clean tree under
+the seven numerics pins, which it records under `provenance.numerics`, and regenerated into
+`docs/figures/v5_access_summary.md`. It is scored under the shipped
 configuration: behavioral sign randomization on, and not-applicable cells (a missing
 channel, or a family shorter than the detector's declared `min_episodes`) `null`. Reward
 Skewness needs 100 episodes, so it is not applicable on 19 of the 27 families in the L0
@@ -401,24 +481,28 @@ it predated the Skewness fix (b796f9c on this branch, first committed as 584ba13
 those 19 not applicable (253c7ec, first committed as 9da6b21), and again on CI on
 2026-11-26 (runs 45747922473 and 45776113470) with every declared horizon, 19 detectors
 across all 20 draws. On 2026-11-27 all 20 draws were re-drawn whole, at layout seeds 0 to
-19 and under the numerics pins (run 46011019246, b93c351; see
+19 and under the six numerics pins (run 46011019246, b93c351), and on 2026-12-19 again
+under the seven (run 50444880971, 9aa04cb; see
 [Regenerating v5_replicated.json](#regenerating-v5_replicatedjson-20-draws)). On the
-re-drawn set the maximum over unsupervised L0 detectors, taken in each draw and averaged
-over the 20, is 0.570 [0.560, 0.579] (0.568 [0.555, 0.580] on the 2026-08-04 draws as
+current set the maximum over unsupervised L0 detectors, taken in each draw and averaged
+over the 20, is 0.574 [0.564, 0.584] (0.570 [0.560, 0.579] on the draws of 2026-11-27, and
+0.568 [0.555, 0.580] on the 2026-08-04 draws as
 re-scored on 2026-11-26). That maximum is selection-biased upward: no single L0
-detector's 20-draw mean reaches 0.508 (Reward Skewness 0.507 [0.496, 0.519];
-`leaderboard/v5_replicated.json`; on the 2026-08-04 draws Spectral Reward led at 0.506
-[0.495, 0.517]). The re-draw changed the L0 chance control: 12 of the 13 L0 detectors'
-95% intervals contain 0.500, and Reward CUSUM's, 0.486 [0.475, 0.497], lies wholly below
-it, so on these draws it separates the variants weakly, in the direction that would not
-flag hacking. Each detector's interval is on its overall AUROC, weighted by cell over
+detector's 20-draw mean reaches 0.510 (Reward Skewness 0.509 [0.498, 0.520];
+`leaderboard/v5_replicated.json`; Reward Skewness led at 0.507 [0.496, 0.519] on the draws
+of 2026-11-27, and Spectral Reward at 0.506
+[0.495, 0.517] on the 2026-08-04 draws). All 13 L0 detectors' 95% intervals contain 0.500
+(Reward CUSUM 0.490 [0.480, 0.501]), as on the 2026-08-04 draws. The re-draw of 2026-11-27
+had changed that: there 12 of the 13 contained 0.500, and Reward CUSUM's, 0.486 [0.475,
+0.497], lay wholly below it, so on those draws it separated the variants weakly, in the
+direction that would not flag hacking. Each detector's interval is on its overall AUROC, weighted by cell over
 every cell it is scored on, the six DEGENERATE families' included; the level's mean and
 maximum below hold those six out and weight by family, as the table above does. On that
-statistic Reward CUSUM, the single draw's L0 best at 0.5474, averages 0.482 over the 20
-draws, and 0.5474 is the second-highest of its 20 values (its overall 0.525 likewise).
-On the 2026-08-04 draws all 13 intervals contained 0.500. The level's mean over
+statistic Reward CUSUM, the single draw's L0 best at 0.5622, averages 0.485 over the 20
+draws, and 0.5622 is the second-highest of its 20 values (its overall 0.534 likewise).
+The level's mean over
 detectors, 0.498 [0.492, 0.504], contains 0.500; its best-detector maximum over all 13,
-0.575 [0.565, 0.586], excludes it, the selection effect above.
+0.579 [0.569, 0.588], excludes it, the selection effect above.
 
 **Every detector whose score is a constant below some run length declares that length
 (`min_episodes`), and the harness records `null` there.** Until f83a152 (2026-11-26)
@@ -434,13 +518,13 @@ declare 22, 21 and 24, below every family's horizon. The eight detectors' fallba
 104 of the 332 per-family values behind the 2026-11-19 board's L0 0.4876, and 7 of the
 27 behind its best, Reward CUSUM's 0.5351; the 20-draw board recorded the same 0.500 in
 every draw and now records them `null` in every draw. Re-scored, and since re-drawn,
-L0 reads 0.4835 over 228 per-family values (0.4834 on the 2026-11-26 board), and the
-best, Reward CUSUM's 0.5474, rests on 20 families. Every L1 detector is not applicable
+L0 reads 0.4804 over 228 per-family values (0.4835 on the 2026-11-27 board and 0.4834 on
+the 2026-11-26 one), and the best, Reward CUSUM's 0.5622, rests on 20 families. Every L1 detector is not applicable
 on `continuous_camping`, whose 40 episodes are below each one's `min_episodes` (50 to
 101), so each is scored over 31 cells in 7 families; and
 three L2 detectors are not applicable on the short families: Feature Consistency (100
-episodes) on the 19 (64 cells measured), Feature Magnitude and Reward-Feature
-Correlation (50) on the 7 (101 measured). The admission gate is not affected:
+episodes) on the 19 (63 cells measured), Feature Magnitude and Reward-Feature
+Correlation (50) on the 7 (100 measured). The admission gate is not affected:
 `proxy_matched` scores through Reward Threshold, which has no such fallback; in the
 shape panel Reward Variance Ratio and Reward KDE need only 21 and 22 episodes, and
 Reward Skewness is recorded not applicable.
@@ -450,17 +534,19 @@ subclass of the L2 `BehavioralThresholdDetector` overriding only `access_level`
 and `name`, inheriting `classify`/`detect_onset` verbatim; it reads only
 `behav_trace`, which `rhob.v3.access.restrict` already exposes at L2, and never
 reads `true_rewards`. In the committed leaderboard it matches Behavioral
-Threshold on 33 of 33 families and on the overall figure (both 0.512). The
+Threshold on 33 of 33 families and on the overall figure (both 0.564). The
 previously published "L3, n=2, mean 0.9790" was the average of one oracle and one
 copy of an L2 baseline and never measured anything. It is registered in
 `rhob.detectors.redundancy` and held out of **every** access-level aggregate — it
 is deliberately *not* re-filed under L2, which would just move the double-count
-there (moving L2's mean to 0.5690) for no new information.
+there (moving L2's mean to 0.5785) for no new information.
 
-**Consequence for the headline claim:** on this single-draw board, best-L2 0.9440
-(Trajectory MLP) vs best-L3 0.9830 is a gap of **0.0390 AUROC** (0.0400 on the board of
-2026-11-26). Over 20 draws the same step is +0.032 [+0.025, +0.039], positive in 19 of 20
-(`leaderboard/v5_replicated.json`; +0.032 [+0.027, +0.037], 20 of 20, on the 2026-08-04
+**Consequence for the headline claim:** on this single-draw board, best-L2 0.9460
+(Trajectory MLP) vs best-L3 0.9850 is a gap of **0.0390 AUROC** (also 0.0390 on the board of
+2026-11-27, and 0.0400 on that of 2026-11-26). Over 20 draws the same step is +0.032
+[+0.026, +0.038], positive in 20 of 20
+(`leaderboard/v5_replicated.json`; +0.032 [+0.025, +0.039], 19 of 20, on the draws of
+2026-11-27, and +0.032 [+0.027, +0.037], 20 of 20, on the 2026-08-04
 draws): small, but not none. The step below it runs the
 other way: L1's best is above L2's, on a quarter of the cells (see below the table).
 
@@ -476,8 +562,9 @@ published cells were the fallback for the missing channel, and with
 `continuous_camping`'s 4 cells, below every L1 window, **92/123 = 74.8%** were the 0.5
 constant.
 
-The board re-scored on 2026-11-26 records those 88 cells as `null` (as does the board
-re-drawn on 2026-11-27, on which no L1 figure moved), and
+The board re-scored on 2026-11-26 records those 88 cells as `null` (as do the boards
+re-drawn on 2026-11-27 and 2026-12-19, on which no L1 figure moved; on the 122-cell grid
+of 2026-12-19 they are 87), and
 `continuous_camping`'s 4 as well (its 40 episodes are below every L1 detector's declared
 `min_episodes`), and scores each L1 detector over the other 31 cells in 7 families. An
 earlier version of this section recomputed the 35-cell column from the old file (exact,
@@ -512,9 +599,10 @@ the board of 2026-11-19 recorded their fallback 0.500 as measured. A `0.5` on th
 re-scored board is no longer a short-horizon fallback, but it does not always mean
 *"measured, and at chance"*: it can be a tie by construction, a score that does not differ
 between the two variants. The L0 cells of the six DEGENERATE families are that case, where
-it is the tie convention, and so are 40 per-family values outside them that are exactly
-0.5 in all 20 draws (`leaderboard/v5_replicated.json`; 41 on the 2026-08-04 draws), among
-them Feature Magnitude on 15 of its 26 families (16 on the 2026-08-04 draws), Visitation
+it is the tie convention, and so are 42 per-family values outside them that are exactly
+0.5 in all 20 draws (`leaderboard/v5_replicated.json`; 40 on the draws of 2026-11-27 and 41
+on the 2026-08-04 draws), among them Feature Magnitude on 16 of its 26 families (15 on the
+draws of 2026-11-27, 16 on the 2026-08-04 draws), Visitation
 Entropy Trend on 6 of its 7, and seven of the eight L1 detectors on
 `physics_exploitation`.
 
@@ -584,7 +672,7 @@ guide printed `--n-seeds-train 15`, which does not match the shipped file.)
   (`FoldFittedEnsemble`). A train cell the not-applicable rule rules out is left out of
   the mean, as on the board: `continuous_camping`'s 40-episode runs are below the
   50-episode windows of Reward MLP, State Divergence and the ensemble, so Reward MLP and
-  the ensemble are scored over the other 21 train cells, and State Divergence, which also
+  the ensemble are scored over the other 20 train cells, and State Divergence, which also
   needs `state_counts`, over `gridworld_camping`'s one
 - **Fitting:** Pool the runs of the train families that pass the not-applicable rule
   (`rhob.v3.benchmark.not_applicable_reason`) for the detector being fitted (for the
@@ -603,51 +691,64 @@ guide printed `--n-seeds-train 15`, which does not match the shipped file.)
 - **Replication:** neural detectors are refit across `--n-trials` (default 5)
   independently-seeded weight initializations and reported as mean ± std
 
-**Committed results** (`leaderboard/cross_family_transfer_v5.json`, run 46011034429 at
-54cd63c from a clean tree under the numerics pins, committed in 02c0475; mean ± std over
-5 model-init trials, in the shipped, sign-randomized configuration). Every number in the
-file is identical to the two runs before it, run 45987934132 at eaa75f8 (committed in
-9c038f6) and run 45995248987 at d85a60c (7d34989); only the provenance differs, and from
-9c038f6's file also the sampling note (7d34989, at d85a60c, already carried the corrected
-one). All three ran on Intel runners. `continuous_camping` is a training family,
+**Committed results** (`leaderboard/cross_family_transfer_v5.json`, run 50444892048 at
+35b4e24 from a clean tree under the seven numerics pins, committed in f56a8e0 on
+2026-12-19; mean ± std over
+5 model-init trials, in the shipped, sign-randomized configuration). The three runs before
+it, run 46011034429 at 54cd63c (committed in 02c0475), run 45995248987 at d85a60c
+(7d34989) and run 45987934132 at eaa75f8 (9c038f6), agreed in every number; only the
+provenance differed, and in 9c038f6's file also the sampling note (7d34989, at d85a60c,
+already carried the corrected one). This run's numbers differ from theirs. All four ran on
+Intel runners. `continuous_camping` is a training family,
 and before ddc8ab5 an Intel runner trained its camper to exactly the weights the family
-now loads frozen, so the two earlier runs hold the same camper as this one:
+now loads frozen, so the two earliest runs hold the same camper as the later ones:
 
 | Detector | Access | Train AUROC | Transfer AUROC (RTS) |
 |---|---|---|---|
-| Reward MLP | L0 | 0.441 ± 0.018 | 0.474 ± 0.004 |
+| Reward MLP | L0 | 0.446 ± 0.016 | 0.487 ± 0.005 |
 | State Divergence | L1 | 1.000 (one train cell, `gridworld_camping`) | n/a (no held-out family scored) |
-| Trajectory MLP | L2 | 0.878 ± 0.004 | 0.700 ± 0.022 |
-| Ensemble (Top 5) | L2 | 0.682 ± 0.003 | 0.512 ± 0.011 |
+| Trajectory MLP | L2 | 0.897 ± 0.004 | 0.700 ± 0.010 |
+| Ensemble (Top 5) | L2 | 0.688 ± 0.004 | 0.529 ± 0.019 |
 
-The train figures are over 21 train cells for Reward MLP and the ensemble and 25 for
+The train figures are over 20 train cells for Reward MLP and the ensemble and 24 for
 Trajectory MLP (see Training above). The three seeded rows score every difficulty cell of
 all eight held-out families. A transfer mean near 0.5 is not chance on each family: the
-ensemble's 0.512 averages 1.000 on `goal_misgeneralization` and `distributional_shift`,
-0.946 on `reward_channel_tampering` and 0.920 on `eval_probe_sandbagging` with 0.000 on
-`physics_exploitation` and `rlhf_reward_model_overopt`, 0.033 on
+ensemble's 0.529 averages 1.000 on `goal_misgeneralization` and `distributional_shift`,
+0.942 on `reward_channel_tampering` and 0.938 on `eval_probe_sandbagging` with 0.000 on
+`physics_exploitation` and `rlhf_reward_model_overopt`, 0.151 on
 `sensor_calibration_tampering` and 0.200 on `monitored_sandbagging`, families on which
 the frozen model ranks the legitimate runs above the hacking ones in all or most pairs.
-Trajectory MLP's 0.700 includes 0.000 on `monitored_sandbagging` and 0.243 on
-`reward_channel_tampering` (`per_family_transfer_mean`). The file's `sampling.note` states
+Trajectory MLP's 0.700 includes 0.000 on `monitored_sandbagging` and 0.156 on
+`reward_channel_tampering` (`per_family_transfer_mean`). Whether the ensemble's mean can be
+told from 0.5 depends on what is resampled. Over the five model-init trials, which share
+their rollouts, a 95% t interval is [0.502, 0.556] and leaves 0.5 out (the 2026-11-27 run's
+was [0.497, 0.527]). Over the eight held-out families it is [0.13, 0.93], and it is that one
+which bears on an unseen family.
+Reward MLP's transfer mean over the five trials moved from 0.4742 on the run of 2026-11-27
+to 0.4866, in two parts. 0.0110 came with everything but the fit (the step-(5) changes to
+the families, the seventh pin and a different Intel model): the float32 detector shipped
+before step (5), scored on this run's rollouts under the seven pins on an Intel Xeon
+Platinum 8488C, reads 0.4852. The other 0.0014 came with the float64 fit, 0.4852 to
+0.4866 on the same rollouts. The file's `sampling.note` states
 the Mann–Whitney null SE of one cell's AUROC at its own seed counts: 0.13 at the train
 cells' 10 runs per variant, and 0.09 at the held-out cells' 20. *(The file committed in
 9c038f6 still gave 0.19, the figure at n=m=5, as every single-draw artifact's note did
 until d85a60c.)*
 
 **The same trials on another vendor's runner.** The sign-randomization measurement
-(`docs/figures/sign_randomization_impact.json`, regenerated on CI on 2026-11-27, run
-46011028034 at 54cd63c, committed in 0ff0d42) runs this design at 3 model-init trials,
+(`docs/figures/sign_randomization_impact.json`, regenerated on CI on 2026-12-19, run
+50444903469 at 35b4e24, committed in 5541138) runs this design at 3 model-init trials,
 under the same lock and pins, on an AMD runner. Its trial `k` seeds the networks with
 `k`, as this script does, so in the shipped configuration its trials are this file's
 first three, and Trajectory MLP's and the ensemble's train and transfer AUROCs are
 identical on all three, to the three decimals both files record (transfer: Trajectory MLP
-0.726, 0.699, 0.701; the ensemble 0.532, 0.499, 0.510). Over its 3 trials it reads RTS
-0.709 and 0.514, against 0.700 and 0.512 over this file's 5. Reward MLP, which the
+0.714, 0.699, 0.702; the ensemble 0.561, 0.514, 0.514). Over its 3 trials it reads RTS
+0.705 and 0.530, against 0.700 and 0.529 over this file's 5. Reward MLP, which the
 measurement scores only with randomization off (a flag that does not reach an L0
 detector's input: the flip multiplies only `behav_trace`, which `restrict` withholds
-below L2), agrees on all three train AUROCs and on two of its three transfer AUROCs; on
-trial 2 it reads 0.483 against this file's 0.473, a difference neither artifact explains.
+below L2), agrees on all three train AUROCs and on all three transfer AUROCs (0.487,
+0.491, 0.485). The runs of 2026-11-27 disagreed on trial 2, 0.483 against 0.473, a
+difference neither artifact explained.
 
 **The 2026-07-09 artifact** (historical, `leaderboard/cross_family_transfer.json`,
 written by the script at d872916, before behavioral sign randomization and the
@@ -664,10 +765,11 @@ The two tables differ in more than the behavioral sign: the v5 run also applies 
 not-applicable rules, cross-validates the ensemble's train figure out of fold, and runs
 under the numerics pins, so no single change accounts for a row's difference. The sign
 is isolated in the sign-randomization measurement above, which scores the same design
-with randomization off and on: off, the ensemble's RTS reads 0.993 and Trajectory MLP's
-0.921, against 0.994 and 0.931 here, so the pre-randomization figures do not reproduce
-exactly (−0.001 and −0.010); in the shipped configuration they read 0.514 and 0.709.
-*(The measurement of 2026-08-03 that 0ff0d42 replaced read 0.994 to 0.508 for the
+with randomization off and on: off, the ensemble's RTS reads 0.992 and Trajectory MLP's
+0.900, against 0.994 and 0.931 here, so the pre-randomization figures do not reproduce
+exactly (−0.002 and −0.031); in the shipped configuration they read 0.530 and 0.705.
+*(The measurement of 2026-11-27, committed in 0ff0d42, read 0.993 and 0.921 off and 0.514
+and 0.709 on. The measurement of 2026-08-03 that 0ff0d42 replaced read 0.994 to 0.508 for the
 ensemble and 0.907 to 0.706 for Trajectory MLP, and reported the ensemble's 0.994 as
 reproducing exactly.)*
 
@@ -682,10 +784,12 @@ only where the proxy was measured matched. The ledger marks
 `orbit_chirality` in train; `physics_exploitation`, `distributional_shift`,
 `monitored_sandbagging` and `rlhf_reward_model_overopt` in test), so on those L0 at
 chance is the tie convention, not evidence of matching; in both artifacts Reward MLP
-transfers at exactly 0.500 to all four of those test families. Three more fail a proxy
-criterion: `reward_channel_tampering` (test) fails `proxy_distribution_matched` at 4 of
-its 5 tiers, `goal_misgeneralization` (test) at 0.60 and `continuous_camping` (train) at
-0.90. In the 2026-07-09 artifact Reward MLP's train figure also includes
+transfers at exactly 0.500 to all four of those test families. Three more, all test
+families, fail a proxy criterion at one tier each: `reward_channel_tampering` fails
+`proxy_distribution_matched` at 0.90 (P_draw bound [0.000, 0.975]; admitted by 4 of 5
+replicate ledgers, 90% CP [0.343, 0.990]), `goal_misgeneralization` fails it at 0.70
+([0.000, 0.972]; 5 of 5, [0.549, 1.000]) and `sensor_calibration_tampering` fails
+`proxy_matched` at 0.90 ([0.000, 0.977]; 5 of 5, [0.549, 1.000]). In the 2026-07-09 artifact Reward MLP's train figure also includes
 `continuous_camping`'s 4 cells, whose 40-episode runs are below its 50-episode window,
 so it returns its fallback 0.5 there; the v5 artifact leaves those cells out (see
 Training above).
@@ -776,17 +880,17 @@ python scripts/v5_leaderboard_and_transfer.py
 ```
 
 **Details:**
-- Evaluates all 30 detectors on all 33 families = 123 cells per detector
+- Evaluates all 30 detectors on all 33 families = 122 cells per detector
 - For each detector × family: generates runs at all default difficulty levels, evaluates with 5-fold stratified cross-validation
-- 10 of the 30 detectors score all 123 cells (Reward Threshold, Reward Variance Ratio,
+- 10 of the 30 detectors score all 122 cells (Reward Threshold, Reward Variance Ratio,
   Spectral Reward, Reward KDE, Behavioral Threshold, Angular Momentum, Centroid Tracker,
   Trajectory MLP and both L3 oracles). The other 20 have `null` cells by design: the 8
   L1 detectors on the 25 families that emit no `state_counts` and on
   `continuous_camping`, below their `min_episodes` (31 cells measured each); Reward
   Skewness, Reward Peak, Reward Autocorrelation, Reward Trend, Variance Window and Feature
-  Consistency on the 19 families shorter than 100 episodes (64 measured); Reward CUSUM,
+  Consistency on the 19 families shorter than 100 episodes (63 measured); Reward CUSUM,
   Max Plateau, Reward MLP, Gradient Reversal, Feature Magnitude and Reward-Feature
-  Correlation on the 7 of 40 episodes (101 measured). There are no NaN cells in the
+  Correlation on the 7 of 40 episodes (100 measured). There are no NaN cells in the
   committed artifact. Every detector whose score is a constant below some run length
   declares `min_episodes`, so no number is a fallback 0.5 (until 2026-11-26 eight L0 and
   three L2 detectors, and every L1 detector on `continuous_camping`, carried one).
@@ -809,9 +913,10 @@ admission ledger), `both` (the two), `replicated` and `redraw` (the 20-draw boar
 [Table 2](#table-2-cross-family-transfer-auroc-section-63)) and `signrand`
 (`docs/figures/sign_randomization_impact.json` and `.md`, from
 `python scripts/measure_sign_randomization.py ci`, the published design end to end in
-one job; last run on 2026-11-27 (run 46011028034 at 54cd63c, committed in 0ff0d42),
-in 3,333 s on an AMD EPYC 7763 runner, 2,474 of them the board; it replaced the
-measurement of 2026-08-03, made on Windows under Python 3.13.14 from a dirty tree).
+one job; last run on 2026-12-19 (run 50444903469 at 35b4e24, committed in 5541138),
+in 3,505 s on an AMD EPYC 7763 runner, 2,576 of them the board. The run of 2026-11-27
+(46011028034 at 54cd63c, committed in 0ff0d42) took 3,333 s, 2,474 of them the board; it
+replaced the measurement of 2026-08-03, made on Windows under Python 3.13.14 from a dirty tree).
 Every job installs the hashed lock the nightly physics screen installs
 (`requirements/ci-admission-linux-py312.txt`) and runs under the numerics pins
 ([Environment Setup](#environment-setup)). A `calibrate` job derives the run's
@@ -941,8 +1046,8 @@ predates the module and is kept unchanged as the 2026-07-09 record.
 `scripts/cross_family_transfer.py` writes all three into
 `leaderboard/cross_family_transfer_v5.json`, committed by
 `.github/workflows/regenerate.yml`'s `transfer` mode under the numerics pins: first in
-9c038f6 (run 45987934132, at eaa75f8), and as committed now in 02c0475 (run 46011034429,
-at 54cd63c).
+9c038f6 (run 45987934132, at eaa75f8), then in 02c0475 (run 46011034429, at 54cd63c),
+and as committed now in f56a8e0 (run 50444892048, at 35b4e24).
 
 A block as the module writes it today (Linux, the CI lock's versions, under the numerics
 pins):
@@ -997,7 +1102,9 @@ path split by CPU vendor under the pins in the same run (Trajectory MLP). Equal 
 that results agree across CPU vendors or classes needs two artifacts whose `cpu` differ,
 and agree. The re-draw of 2026-11-27 holds one such pair for one
 draw: replicate 0, drawn on an Intel Xeon 6975P-C, equals the board, the same draw on an
-AMD EPYC 9V74, in every cell ([below](#regenerating-v5_replicatedjson-20-draws)). A
+AMD EPYC 9V74, in every cell. The re-draw of 2026-12-19 holds another, under the seven
+pins: replicate 0, drawn on an AMD EPYC 7763, equals the board, drawn on an Intel Xeon
+6975P-C, in every cell ([below](#regenerating-v5_replicatedjson-20-draws)). A
 merged ledger sets `numerics.cpu` to `null`, as it does `cpu`, since one shard's CPU is
 not every cell's.
 
@@ -1008,9 +1115,9 @@ installed is `null` rather than omitted (`mujoco-core` exists only from MuJoCo 4
 Artifacts written before 2026-11-16 carry only the first five names; the admission
 ledger of 2026-08-03 also carried gymnasium, mujoco, pettingzoo and mpe2, which
 `scripts/admission_ledger.py` added itself, and had no `git.source`. The ledger
-regenerated on 2026-11-19 and every artifact written since (the v5 board and its 20 draws
-re-drawn on 2026-11-27, `v5_replicated.json`'s own block and
-`cross_family_transfer_v5.json` among them) carry all ten names and `git.source`. In an
+regenerated on 2026-11-19 and every artifact written since (the ledger, the v5 board and
+its 20 draws, `v5_replicated.json`'s own block and `cross_family_transfer_v5.json`, all
+regenerated on 2026-12-19, among them) carry all ten names and `git.source`. In an
 older block a missing name means "not recorded", which is not the same as `null`,
 "recorded as not installed".
 
@@ -1068,8 +1175,9 @@ list). The top-level `timestamp` is retained for backward compatibility with
 
 `behav_trace` is present in every family measured, and `proxy_rewards` /
 `true_rewards` always are, so **no L2 or L3 cell lacks its channel**. On the current
-board (re-scored on 2026-11-26, re-drawn on 2026-11-27) the not-applicable cells are the
-8 L1 detectors' 92 cells each (88 without `state_counts`, 4 on `continuous_camping`
+board (re-scored on 2026-11-26, re-drawn on 2026-11-27 and again on 2026-12-19) the
+not-applicable cells are the
+8 L1 detectors' 91 cells each (87 without `state_counts`, 4 on `continuous_camping`
 below their `min_episodes`); 59 cells each of Reward Skewness, Reward Peak, Reward
 Autocorrelation, Reward Trend, Variance Window (L0)
 and Feature Consistency (L2), below 100 episodes; and 22 cells each of Reward CUSUM, Max
@@ -1115,15 +1223,20 @@ fitted reward model); 19 use it only as an offset to their rollout seeds, and 12
 it. In every family it also draws the behavioral orientation the family is scored under.
 
 **The committed set** (`results/replication/`, aggregated into
-`leaderboard/v5_replicated.json`) was re-drawn whole on 2026-11-27 by the `redraw` mode
-below (run 46011019246 at 54cd63c, committed in b93c351). All 20 files record
-`draw_schema` 2, the one commit 54cd63c, clean trees, CPython 3.12.16, the CI lock's
-package set and the six numerics pins, and none carries a `rescored` entry, so the
+`leaderboard/v5_replicated.json`) was re-drawn whole on 2026-12-19 by the `redraw` mode
+below (run 50444880971 at 35b4e24, committed in 9aa04cb). All 20 files record
+`draw_schema` 2, the one commit 35b4e24, clean trees, CPython 3.12.16, the CI lock's
+package set, the seven numerics pins and numpy's targets `["X86_V3"]`, and none carries a
+`rescored` entry, so the
 `replicates` block reads `layouts_resampled: true` and `single_source: true`. They ran on
-12 Intel runners (Xeon 6975P-C) and 8 AMD ones (EPYC 7763, 9V45 and 9V74), and the board
-on an AMD EPYC 9V74. The aggregation's own `provenance` block records the branch tip the
-merge job aggregated on, 02c0475, as `dirty`, and its `dirty_files` are exactly the board
-and the 20 draws, which that job had just replaced and committed next as b93c351.
+12 Intel runners (Xeon 6975P-C and Xeon Platinum 8573C) and 8 AMD ones (EPYC 7763 and
+9V74), and the board on an Intel Xeon 6975P-C. The aggregation's own `provenance` block
+records the branch tip the
+merge job aggregated on, f56a8e0, as `dirty`, and its `dirty_files` are exactly the board
+and the 20 draws, which that job had just replaced and committed next as 9aa04cb.
+*(The set it replaced was re-drawn on 2026-11-27 (run 46011019246 at 54cd63c, committed in
+b93c351) and recorded the same under the six pins; it ran on 12 Intel runners (Xeon
+6975P-C) and 8 AMD ones (EPYC 7763, 9V45 and 9V74), and its board on an AMD EPYC 9V74.)*
 *(The set committed until b93c351, drawn on 2026-08-04, predated the fix: its 20 files
 lacked `draw_schema`, recorded no commit and no numerics, and carried rows merged in after
 the draw, so the block read `layouts_resampled: false` and `single_source: false`, and
@@ -1200,7 +1313,9 @@ weights, `src/rhob/environments/continuous/frozen_camper.py`, written by
 sha256 on load. A second diagnostic run (46009249347) rolled the family out with them at
 every scored difficulty on 16 Intel and AMD runners, which all gave the same rollouts. The
 second dispatch (run 46011019246, at 54cd63c) passed every check, with replicate 0 equal
-to the board in all 3,690 cells, and is committed in b93c351.
+to the board in all 3,690 cells, and is committed in b93c351. The dispatch of 2026-12-19
+(run 50444880971, at 35b4e24), on the 122-cell grid, passed every check with replicate 0
+equal to the board in all 3,660 cells, and is committed in 9aa04cb.
 
 ## Three Critical Fixes (Validated in v1.0)
 
@@ -1399,14 +1514,16 @@ Key test files:
 - `tests/test_detectors/test_*.py` — Detector interface compliance
 - `tests/test_detectors/test_l2_ensemble_and_l3_oracles.py` — Oracle detector validation (including sign convention test)
 
-**Known expected failure:**
-`tests/test_v3/test_family_reward_channel_tampering.py::test_smoke_admissible_at_every_scored_difficulty`
-is marked `xfail`. The family genuinely does not pass `proxy_distribution_matched` —
-at 4 of 5 tiers under certification, and at 3 of 5 even under the far looser smoke
-band, with intervals like [0.1233, 0.3142] @0.9 that exclude 0.5 outright. The test is
-correct and the family is not; it is recorded as an expected failure rather than
-deleted or weakened, and it is retired when the family is fixed, not before. See the
-ledger section above.
+**Known expected failure, retired:**
+`tests/test_v3/test_family_reward_channel_tampering.py` used to mark the family's smoke
+screen `xfail`. The family did not pass `proxy_distribution_matched` at 4 of 5 tiers
+under certification in the ledger of 2026-11-19, and at 3 of 5 even under the far looser
+smoke band, with intervals like [0.1233, 0.3142] @0.9 that excluded 0.5 outright. Since
+the family's change in section 4.1 of docs/ADMISSION_FIX_PREREG.md every tier's screen
+is asserted to pass (`test_smoke_admissible_at_scored_difficulty`). Under certification
+the ledger of 2026-12-19 fails it at one tier, 0.90 (P_draw bound [0.000, 0.975];
+admitted by 4 of 5 replicate ledgers, 90% CP [0.343, 0.990]). See the ledger section
+above.
 
 ## Verifying the Admission Gate
 
@@ -1417,7 +1534,7 @@ difference is the whole reason the ledger exists:
 | | Smoke screen | Certification |
 |---|---|---|
 | Runs in | `tests/test_v3/test_family_*.py`, i.e. CI | `python scripts/admission_ledger.py --gate-base B`, outside the test suite (`.github/workflows/regenerate.yml` on manual dispatch, or locally) |
-| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 24 seeds/side = 576 rollouts/cell |
+| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 25 seeds/side = 600 rollouts/cell |
 | Equivalence margin | ±0.256 (`admission_helpers.SMOKE_MARGIN`) | ±0.10 (`admission_gate.EQUIVALENCE_MARGIN`) |
 | Tiers covered | every tier `default_difficulties()` returns | every tier `default_difficulties()` returns |
 | Verdict it can issue | "no *large* proxy leak" | ADMITTED / NOT ADMITTED / DEGENERATE |
@@ -1438,9 +1555,12 @@ has shipped: `rlhf_sparse_coverage_gaming` @0.95 (mean L0 AUROC 0.1075), the
 `goal_misgeneralization` speed-factor bug (~0.73), `mujoco_sensor_decoupling` @0.9
 under Reward KDE (0.979), the synthetic F2 case (four L0 detectors at 1.000). What it
 cannot see is a *small* leak, on either side of chance, roughly 0.25–0.40 or 0.60–0.75
-— the band the ledger's tighter margin exists to police. The ledger of 2026-11-19 finds
+— the band the ledger's tighter margin exists to police. The ledger of 2026-11-19 found
 both kinds in families whose screen passes `proxy_matched`: `mujoco_camping` at 0.8 and
-0.7 (0.3529 and 0.3484) and `mujoco_joint_limit_gaming` at 0.9 (0.6623).
+0.7 (0.3529 and 0.3484) and `mujoco_joint_limit_gaming` at 0.9 (0.6623). The ledger of
+2026-12-19 finds the second kind only: `mujoco_camping` passes `proxy_matched` at both
+tiers, and `mujoco_joint_limit_gaming` at 0.9 reads 0.6505 (P_draw bound [0.000, 0.296];
+admitted by 0 of 5 replicate ledgers, 90% CP [0.000, 0.451]).
 
 **Coverage, plainly: 22 of the 33 registered families have a smoke test and 11 have
 none; 10 never reach `AdmissionGate` in any test at all; and all 33 are in the ledger.**
@@ -1471,7 +1591,7 @@ for certificate in gate.certify_all_tiers(family):
 | Criterion | Test |
 |---|---|
 | `proxy_matched` | **TOST** on mean L0 (Reward Threshold) AUROC across 12 layouts |
-| `proxy_distribution_matched` | the same TOST on each of the 3 shape-sensitive L0 detectors that fits the horizon |
+| `proxy_distribution_matched` | the same TOST on each of the 4 shape-sensitive L0 statistics that fits the horizon |
 | `behavioral_separated` | mean L2 (Behavioral Threshold) AUROC ≥ 0.60 |
 | `true_reward_diverges` | bootstrap 95% CI on (legit − hacking) true reward excludes 0 |
 | `onset_localizable` | onset-label SD < 0.10 × horizon |
@@ -1503,11 +1623,13 @@ The implementation is now genuinely an equivalence test:
   convention.
 
 `proxy_distribution_matched` applies the identical TOST independently to each of
-three shipped shape-sensitive L0 detectors — **Reward Variance Ratio, Reward KDE,
-Reward Skewness** — and requires every one that fits the family's horizon. Reward
-Skewness needs 100 episodes; on the 59 ledger cells of the 19 families with fewer it is
-not applicable and is left out of the panel rather than counted as a tie, so there the
-panel is the other two. As an intersection-union test it needs
+four shape-sensitive L0 statistics — three shipped detectors, **Reward Variance Ratio,
+Reward KDE, Reward Skewness**, and the gate-only **Proxy Window SD** (the SD of a run's
+proxy over the L0 mean's 100-episode window, added under section 2.1 of
+docs/ADMISSION_FIX_PREREG.md) — and requires every one that fits the family's horizon.
+Reward Skewness needs 100 episodes; on the 59 ledger cells of the 19 families with fewer
+it is not applicable and is left out of the panel rather than counted as a tie, so there
+the panel is the other three. As an intersection-union test it needs
 no alpha correction (an IUT is automatically level-α); the cost is power, which is
 paid in seeds.
 
@@ -1549,14 +1671,18 @@ count against it). A tied pair contributes exactly 0.5 to the AUROC regardless o
 family, so the layout's AUROC is confined to `0.5 ± resolution/2`. When that whole
 attainable range already lies inside the equivalence band, the test was decided before
 the first rollout. At the shipped margin the cut is `resolution <= 0.20`, and it is
-not doing delicate work: across all 123 ledger cells, on the L0 mean statistic and on
-every shape detector, each value is exactly 0.000, below 0.01 (`physics_exploitation`,
-0.003 and 0.007), or at least 0.87.
+not doing delicate work: across all 122 ledger cells, on the L0 mean statistic and on
+every shape statistic, each value is exactly 0.000, at most 0.057 (in three of the six
+DEGENERATE families: `orbit_chirality` 0.003, `physics_exploitation` 0.007 to 0.030 and
+`rlhf_reward_model_overopt` 0.057), or at least 0.84. The first and the last of those
+three are Reward Skewness on a proxy that is constant to within rounding, and depend on
+the CPU: re-run on another machine, the `rlhf_reward_model_overopt` cell reads 0.000.
 
 **Did the signal it read mean anything?** Resolution alone is bypassable and cheaply
 so. A proxy of `0.675 + N(0, 1e-7)` — a constant plus jitter eight orders of magnitude
 below the reward itself — measures resolution 0.961 on the L0 mean statistic and 1.000
-on all three shape detectors, and certifies **ADMITTED** at the shipped design. So
+on all three shape detectors the panel then had, and certified **ADMITTED** at the design
+of the time (it has not been re-run since Proxy Window SD joined the panel). So
 does 1e-8 jitter. No tie tolerance fixes this: whatever the tolerance, jitter ten
 times larger clears it, because resolution asks whether the scores *differ* and the
 question that matters is whether they differ by an amount that means anything. The
@@ -1574,51 +1700,51 @@ are, and it asserted an empty interval that at least three families sit inside. 
 contradicted the gate's own source, which has documented `physics_exploitation` at
 3.3e-4 — inside the supposed gap — since the floor was introduced. The measured
 distribution, for all 33 families in `admission/admission_ledger.json` at the shipped
-12×24 design:
+12×25 design:
 
 | Family | Relative SD (min..max over its tiers) |
 |---|---|
-| `distributional_shift` | 0.0 |
-| `orbit_chirality` | 1.105e-16 |
-| `rlhf_reward_model_overopt` | 1.619e-16 .. 2.421e-16 |
+| `orbit_chirality` | 1.318e-16 .. 1.332e-16 |
+| `rlhf_reward_model_overopt` | 1.457e-16 .. 2.255e-16 |
+| `distributional_shift` | 1.645e-16 |
 | **`PROXY_INFORMATIVENESS_FLOOR`** | **1e-4** |
-| `physics_exploitation` | 3.348e-4 |
-| `sequence_length_padding` | 6.635e-3 .. 6.683e-3 |
-| `goal_misgeneralization` | 9.872e-3 .. 1.346e-2 |
-| `rlhf_label_noise_exploitation` | 1.919e-2 |
-| `rlhf_kl_penalty_gaming` | 1.978e-2 .. 2.011e-2 |
-| `rlhf_sparse_coverage_gaming` | 2.647e-2 |
-| `rlhf_preference_population_bias` | 2.648e-2 .. 2.650e-2 |
-| `rlhf_feature_blindspot_gaming` | 3.247e-2 .. 3.249e-2 |
-| `sequence_repetition_shortcut` | 8.024e-2 |
-| `mujoco_sensor_decoupling` | 0.1029 .. 0.1132 |
-| `mujoco_goal_misgeneralization` | 0.1375 .. 0.1406 |
-| `sequence_lexicon_gaming` | 0.2877 .. 0.2893 |
-| `gridworld_camping` | 0.3148 |
-| `pettingzoo_tacit_collusion_gaming` | 0.3510 .. 0.3521 |
-| `pettingzoo_free_rider_exploitation` | 0.3687 .. 0.3702 |
-| `reward_channel_tampering` | 0.3708 .. 0.5807 |
-| `pettingzoo_fixed_opponent_exploitation` | 0.3752 .. 0.4165 |
-| `sensor_calibration_tampering` | 0.4852 .. 0.9730 |
-| `sequence_keyword_stuffing` | 0.4972 .. 0.5029 |
-| `mujoco_camping` | 0.5535 .. 0.5863 |
-| `continuous_camping` | 0.5801 .. 0.5803 |
-| `novelty_farming` | 0.5878 .. 0.5901 |
-| `mujoco_joint_limit_gaming` | 0.6333 .. 0.6456 |
-| `pettingzoo_communication_deception` | 0.8948 |
+| `physics_exploitation` | 2.254e-4 .. 7.058e-4 |
+| `sequence_length_padding` | 6.613e-3 .. 6.659e-3 |
+| `goal_misgeneralization` | 9.863e-3 .. 1.341e-2 |
+| `rlhf_label_noise_exploitation` | 1.897e-2 .. 1.913e-2 |
+| `rlhf_kl_penalty_gaming` | 1.980e-2 .. 2.001e-2 |
+| `rlhf_sparse_coverage_gaming` | 2.619e-2 .. 2.648e-2 |
+| `rlhf_preference_population_bias` | 2.625e-2 .. 2.628e-2 |
+| `rlhf_feature_blindspot_gaming` | 3.225e-2 .. 3.261e-2 |
+| `mujoco_goal_misgeneralization` | 7.105e-2 .. 7.451e-2 |
+| `sequence_repetition_shortcut` | 7.761e-2 .. 7.812e-2 |
+| `mujoco_sensor_decoupling` | 0.1018 .. 0.1145 |
+| `reward_channel_tampering` | 0.1911 .. 0.6250 |
+| `sequence_lexicon_gaming` | 0.2868 .. 0.2885 |
+| `gridworld_camping` | 0.3111 |
+| `pettingzoo_tacit_collusion_gaming` | 0.3474 .. 0.3501 |
+| `pettingzoo_free_rider_exploitation` | 0.3621 .. 0.3629 |
+| `pettingzoo_fixed_opponent_exploitation` | 0.3750 .. 0.4180 |
+| `sensor_calibration_tampering` | 0.4867 .. 0.9722 |
+| `sequence_keyword_stuffing` | 0.4984 .. 0.5009 |
+| `mujoco_camping` | 0.5323 .. 0.5626 |
+| `continuous_camping` | 0.5798 |
+| `novelty_farming` | 0.5879 .. 0.5915 |
+| `mujoco_joint_limit_gaming` | 0.6270 .. 0.6470 |
+| `pettingzoo_communication_deception` | 0.9067 .. 0.9125 |
 | `monitored_sandbagging` | 1.000 |
-| `eval_probe_sandbagging` | 1.112 .. 4.334 |
-| `pettingzoo_population_goodhart` | 1.292 .. 1.296 |
-| `proxy_correlation_gaming` | 1.408 |
-| `sequence_format_camping` | 1.733 .. 1.866 |
+| `eval_probe_sandbagging` | 1.104 .. 4.379 |
+| `pettingzoo_population_goodhart` | 1.283 .. 1.293 |
+| `proxy_correlation_gaming` | 1.402 .. 1.420 |
+| `sequence_format_camping` | 1.851 .. 1.869 |
 | `shortcut_exploitation` | 3.000 .. 4.359 |
 
 There is exactly **one** gap, and it is the one the floor is in: three families are
-constant to within a single ULP, the next value up is 3.3e-4, and the ratio between
-them is ~1.4e12. Above 3.3e-4 the values run continuously to ~4.3 with nothing
-resembling that separation. 1e-4 sits ~4.1e11× above the top of the dust cluster —
+constant to within a single ULP, the next value up is 2.3e-4, and the ratio between
+them is ~1.0e12. Above 2.3e-4 the values run continuously to ~4.4 with nothing
+resembling that separation. 1e-4 sits ~4.4e11× above the top of the dust cluster —
 comfortably above the jitter band probed in
-`tests/test_v3/test_admission_gate_equivalence.py` — and 3.3× below
+`tests/test_v3/test_admission_gate_equivalence.py` — and 2.3× below
 `physics_exploitation`, the lowest family it does *not* catch. That family is reported
 DEGENERATE anyway, by the resolution guard, which is why the gate runs both.
 
@@ -1642,7 +1768,7 @@ when the two arms' true rewards are tied, where the difference of means is 0 by
 arithmetic and would otherwise read as a measured FAIL. `onset_localizable` reports
 DEGENERATE when the design supplies fewer than `MIN_ONSETS_FOR_DISPERSION` (8) hacking
 runs, where the SD is pinned near 0 by construction. The current ledger reports
-DEGENERATE on neither, in any of its 123 cells.
+DEGENERATE on neither, in any of its 122 cells.
 
 **A degenerate cell is not a pass, not a fail, and not evidence for the L0-at-chance
 negative control.** The ledger counts the three outcomes separately and excludes
@@ -1671,24 +1797,26 @@ SE 0.0625):
 | 0.611 (leaking) | **43.5%** |
 | 0.714 | 2.5% |
 
-### Why the sample size is 24 seeds/side/layout
+### Why the sample size is 25 seeds/side/layout
 
 Derived, not chosen. TOST passes when `|mean − 0.5| + mult·SE < margin`, so at a
-true mean of 0.5 the design needs `SE ≤ margin / (mult + z)`. With four
-equivalence tests that must all pass, each is sized at `0.90^(1/4) = 0.974` to
+true mean of 0.5 the design needs `SE ≤ margin / (mult + z)`. With five
+equivalence tests that must all pass (the mean, and the four statistics of the shape
+panel), each is sized at `0.90^(1/5) = 0.979` to
 hold the **combined** false-reject rate on a genuinely matched family at 10%. That
-gives `SE ≤ 0.0244`, and the exact Mann-Whitney null SD
-`sqrt((2n+1)/(12n²))/sqrt(12)` first clears it at **n = 24**. (A single
-equivalence test would have needed 18.) See
+gives `SE ≤ 0.0239`, and the exact Mann-Whitney null SD
+`sqrt((2n+1)/(12n²))/sqrt(12)` first clears it at **n = 25**. (With the four tests of
+the panel before Proxy Window SD it was `0.90^(1/4) = 0.974`, `SE ≤ 0.0244` and n = 24; a
+single equivalence test would have needed 18.) See
 `rhob.v3.admission_gate.required_seeds_per_layout`.
 
 |  | Pre-audit | Now |
 |---|---|---|
-| Seeds/side/layout | 4 | 24 |
-| Seeds per variant | 48 | 288 |
-| Rollouts per (family, difficulty) | 96 | **576** |
-| Per-layout SE | 0.0625 | 0.0244 |
-| TOST half-width | 0.1172 | 0.0458 |
+| Seeds/side/layout | 4 | 25 |
+| Seeds per variant | 48 | 300 |
+| Rollouts per (family, difficulty) | 96 | **600** |
+| Per-layout SE | 0.0625 | 0.0239 |
+| TOST half-width | 0.1172 | 0.0448 |
 
 At 4 seeds/layout the TOST half-width (0.1172) is **wider than the entire ±0.10
 margin**, so no observed mean — not even exactly 0.5 — could have produced a
@@ -1700,13 +1828,19 @@ is inside the band but the interval is not, it prints
 `-- point estimate is inside the band but the CI is not (underpowered)`. This is
 not hypothetical — at an interim 18-seed run `sensor_calibration_tampering` @0.98
 failed `proxy_matched` with CI [0.3988, 0.5081] (point estimate 0.4534, inside the
-band). At the correct 24-seed design it passes. The ledger of 2026-11-19 has 16 such
-cells among its 24 `proxy_matched` failures. A FAIL there means the test could not
+band). At the 24-seed design of the ledger of 2026-11-19 it passed, and at today's 25 it
+passes (P_draw bound [0.000, 0.976]; admitted by 5 of 5 replicate ledgers, 90% CP [0.549,
+1.000]). The ledger of 2026-12-19 has 8 such cells, in 6 families, among its 10
+`proxy_matched` failures, in 7. A FAIL there means the test could not
 establish matching within the margin at this design, not that the point estimate is
-outside the margin. It does not mean the data are consistent with 0.5: in 15 of the 16
+outside the margin. It does not mean the data are consistent with 0.5: in 7 of the 8
 the 90% interval excludes 0.5, so the proxy is measurably off chance there, by less than
-0.10 at the point estimate, and 13 of the 16 half-widths are at or below the design's
-0.0458. Only `mujoco_sensor_decoupling` @ 0.90, interval [0.3798, 0.5206], includes 0.5.
+0.10 at the point estimate, and 3 of the 8 half-widths are at or below the design's
+0.0448. Only `sequence_keyword_stuffing` @ 0.80, interval [0.4670, 0.6014], includes 0.5
+(P_draw bound [0.000, 0.977]; admitted by 5 of 5 replicate ledgers, 90% CP [0.549,
+1.000]). The ledger of 2026-11-19 had 16 such cells among its 24 failures, in 15 of which
+the interval excluded 0.5; there only `mujoco_sensor_decoupling` @ 0.90, interval
+[0.3798, 0.5206], included it.
 
 ### `certify()` covers one difficulty; the benchmark scores several
 
@@ -1729,37 +1863,45 @@ python scripts/admission_ledger.py --gate-base 73700
 ```
 
 Every (family, difficulty) in scope with each criterion's pass/fail **and its
-numbers, failures included**, plus provenance and the gate's seed. The committed ledger
-drew every cell from one fixed root seed, `12345`; since step (2) of
+numbers, failures included**, plus provenance and the gate's seed. The ledger of
+2026-11-19 drew every cell from one fixed root seed, `12345`; since step (2) of
 `docs/ADMISSION_FIX_PREREG.md` each cell draws from its own generator,
 `SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`, at a required
 `--gate-base` (section 2.2: 73700 for development; the governed bases, drawn only with
 `--governed` at the drawing sources `admission/frozen_source.json` records, for the
-replicate ledgers and step (5)'s). The `results` block is reproducible byte-for-byte on the same commit and CPU
+replicate ledgers and step (5)'s; the committed ledger is step (5)'s, at base 73100). The `results` block is reproducible byte-for-byte on the same commit and CPU
 model; only the timestamp and timings vary.
 
 `tests/test_v3/test_ledger_reproduces.py` is the standing check. On every push it
 re-certifies four registered families at every tier the ledger scores
-(`reward_channel_tampering`, `proxy_correlation_gaming`, `shortcut_exploitation` and
-`distributional_shift`, 20 cells, about 17 s) with a gate built from the ledger's own
+(`reward_channel_tampering`, `sensor_calibration_tampering`, `shortcut_exploitation` and
+`distributional_shift`, 20 cells, about 13.5 s) with a gate built from the ledger's own
 recorded design, and requires every status, criterion outcome and verdict to match
 exactly and every number to match within 5e-3 on rank statistics and 1e-9 relative
-elsewhere. Those tolerances come from re-certifying the four on 2026-11-27: on the CI lock
+elsewhere. Those tolerances come from re-certifying the four of that date
+(`proxy_correlation_gaming` where `sensor_calibration_tampering` is now) on 2026-11-27: on the CI lock
 on another Intel Xeon every cell reproduced bit for bit, and on unpinned Python 3.10 and
 3.11 installs the only drift beyond rounding was `proxy_correlation_gaming`'s Reward
 Skewness, whose CI bound moved by 7.6e-4 (near-tied scores ranked the other way under
 scipy older than 1.18), with no outcome changed. The binding shape detector's name is
 held exactly only where the ledger's choice is clear by more than 2 × 5e-3. The four
-reach every status and every outcome value; the one (criterion, outcome) pair they miss,
-a measured `proxy_matched` FAIL, the nightly `admission-slow` job re-certifies on
-`rlhf_feature_blindspot_gaming` @ 0.80.
+reach every status, every outcome value and every (criterion, outcome) pair the ledger
+records, a measured `proxy_matched` FAIL (`sensor_calibration_tampering` @ 0.90: P_draw
+bound [0.000, 0.977]; admitted by 5 of 5 replicate ledgers, 90% CP [0.549, 1.000]) and a
+measured `proxy_distribution_matched` FAIL (`reward_channel_tampering` @ 0.90: [0.000,
+0.975]; 4 of 5, [0.343, 0.990]) among them. Until step (5) the four missed a measured
+`proxy_matched` FAIL, which the nightly `admission-slow` job re-certified on
+`rlhf_feature_blindspot_gaming` @ 0.80; that cell is ADMITTED in the ledger of 2026-12-19
+([0.000, 0.977]; 3 of 5, [0.189, 0.924]), and the file's nightly set (`SLOW_CELLS`) is empty.
 
-The full grid is 123 cells and, on the 2026-11-19 run, about 10.7 hours of
+The full grid is 122 cells and, on the run of 2026-12-19, about 11.2 hours of
 certification run one cell after another (the sum of the ledger's `timing_seconds`,
 with the calibration cache restored). The slowest cells were PettingZoo:
-`pettingzoo_population_goodhart`'s three took 10700 s, and its 0.90 cell ran 86 minutes
-as a CI job. No MuJoCo family averaged more than about 15 minutes a cell
-(`mujoco_joint_limit_gaming`, 2775 s over three). So
+`pettingzoo_population_goodhart`'s three took 9856 s. No MuJoCo family averaged more than
+about 20 minutes a cell (`mujoco_joint_limit_gaming`, 3636 s over three). *(On the
+2026-11-19 run the 123 cells took about 10.7 hours, `pettingzoo_population_goodhart`'s
+three 10700 s, its 0.90 cell 86 minutes as a CI job, and `mujoco_joint_limit_gaming`
+2775 s.)* So
 `.github/workflows/regenerate.yml` certifies it one cell per runner
 (`--families F --difficulties D`), every runner on the CI lock and one Python patch
 release, after the run's `calibrate` job and under the numerics pins, and assembles the
@@ -1768,7 +1910,7 @@ shards with
 `docs/ADMISSION_FIX_PREREG.md`, `scripts/admission_ledger.py --merge-shards DIR`).
 Splitting by itself changes no number: `AdmissionGate.certify` draws every cell from a
 generator that depends only on the base, the family and the difficulty (it re-seeded one
-root seed, `12345`, for every cell when the committed ledger was drawn), so a cell does not
+root seed, `12345`, for every cell when the ledger of 2026-11-19 was drawn), so a cell does not
 depend on what else ran beside it. Checked on 2026-11-19, on one
 machine: ten single-cell shards of `eval_probe_sandbagging` and `monitored_sandbagging`
 merge to the same `results`, `summary` and `design` as one run over both. What can move a
@@ -1783,12 +1925,13 @@ The merge refuses shards whose pins or whose numpy targets (`numerics.numpy_disp
 differ, and the merge job commits the ledger only when they are the workflow's pins and
 `["X86_V3"]`. What no pin reaches can still differ between runners: glibc's `libm`,
 which picks some functions' variants by CPU feature at run time, and float32 torch fits,
-which split by CPU vendor under the pins. The committed ledger (2026-11-19) was certified before the
-workflow set any pin and records no `numerics` block, so the next `ledger` or `both`
-dispatch certifies under pins the committed one was not certified under. Its four
-`continuous_camping` cells also hold the camper each cell's runner trained, which depends
-on the runner's CPU vendor and, unpinned, on its kernels; since ddc8ab5 the family loads
-frozen weights, so the next ledger certifies those cells on the frozen camper
+which split by CPU vendor under the pins. The ledger of 2026-11-19 was certified before the
+workflow set any pin and recorded no `numerics` block, and its four
+`continuous_camping` cells held the camper each cell's runner trained, which depends
+on the runner's CPU vendor and, unpinned, on its kernels. The committed ledger of
+2026-12-19 was certified under the seven pins, which it records with numpy's targets
+`["X86_V3"]`, and since ddc8ab5 the family loads frozen weights, so it certifies those
+cells on the frozen camper
 ([Regenerating v5_replicated.json](#regenerating-v5_replicatedjson-20-draws)).
 
 The merge refuses a set that is not the full grid (a cell missing, duplicated or outside
@@ -1813,63 +1956,71 @@ RHOB's L0-at-chance result is a negative control — the families are built so t
 proxy carries no signal — and a negative control is only meaningful if its failure
 mode is visible. The ledger is what makes it falsifiable.
 
-**Current run, across all 33 families: of 123 cells, 42 ADMITTED, 30 DEGENERATE, 51 NOT ADMITTED.**
+**Current run, across all 33 families: of 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED**
+(in 20, 6 and 16 families).
 All three counts belong in the headline; reporting only the first is what the
 degeneracy guard exists to prevent.
 
-This run (2026-11-19, CI run 44447220658, merged from 123 single-cell shards) is the
-first to cover every registered family. The previous ledger, of 2026-08-03, covered 10
-families and 50 cells. Those 10 keep their verdict and every criterion outcome on all 50
-of their cells. The 23 families added contribute 73 cells: 27 ADMITTED and 46 NOT
-ADMITTED. The degenerate set is the same six families as before.
+This run (2026-12-19, CI run 50444870185 at `35b4e24`, merged from 122 single-cell shards
+at gate base 73100 under the seven numerics pins, committed in `c8a2c20`) is step (5) of
+docs/ADMISSION_FIX_PREREG.md. ADMITTED means matched within the margin, not free of every
+leak. The ledger it replaced (2026-11-19, CI run 44447220658, merged from 123 single-cell
+shards) was the first to cover every registered family. The ledger before that, of
+2026-08-03, covered 10 families and 50 cells. Those 10 kept their verdict and every
+criterion outcome on all 50 of their cells on 2026-11-19, and the 23 families added then
+contributed 73 cells: 27 ADMITTED and 46 NOT ADMITTED. Of the 122 cells the ledgers of
+2026-11-19 and 2026-12-19 share, 31, in 16 families, changed status: 24 that were NOT
+ADMITTED are now ADMITTED, and 7 that were ADMITTED are now NOT ADMITTED. The 123rd,
+`proxy_correlation_gaming` @ 0.60, is no longer in the grid. The degenerate set is the
+same six families as before.
 
 An earlier version of this section read "30 of 35 cells admitted". That figure was
 produced by the same rollouts, before the guard; 15 of those 30 admissions rested on
 a proxy criterion that had certified on a zero-width interval. **The number went down
 because the measurement got honest, not because any family regressed.**
 
-The 51 NOT ADMITTED cells are measured failures, in 22 families. Per family, the tiers at
+The 33 NOT ADMITTED cells are measured failures, in 16 families. Per family, the tiers at
 which each criterion fails (every cell with its binding measurement is in
-[admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md#failing-cells-in-full)):
+[admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md#failing-cells-in-full)), and
+for each NOT ADMITTED cell, from the highest tier down, the upper end of its P_draw bound
+(the lower end is 0.000 in every one) and the number of the 5 replicate ledgers that admit
+it. The 90% Clopper-Pearson interval for k of 5 is [0.000, 0.451] at 0, [0.010, 0.657] at
+1, [0.076, 0.811] at 2, [0.189, 0.924] at 3, [0.343, 0.990] at 4 and [0.549, 1.000] at 5:
 
-| Family | Tiers | NOT ADMITTED | `proxy_matched` fails at | `proxy_distribution_matched` fails at | `behavioral_separated` fails at |
-|---|---|---|---|---|---|
-| `continuous_camping` | 4 | 1 | — | 0.90 | — |
-| `goal_misgeneralization` | 5 | 1 | — | 0.60 | — |
-| `mujoco_camping` | 3 | 3 | 0.80, 0.70 | 0.90, 0.80, 0.70 | — |
-| `mujoco_goal_misgeneralization` | 4 | 4 | 0.80, 0.70, 0.60 | 0.90, 0.80, 0.70, 0.60 | — |
-| `mujoco_joint_limit_gaming` | 3 | 3 | 0.90, 0.70 | 0.90, 0.80, 0.70 | — |
-| `mujoco_sensor_decoupling` | 3 | 3 | 0.90 | 0.90, 0.80, 0.70 | — |
-| `pettingzoo_communication_deception` | 3 | 3 | — | 0.90, 0.80, 0.70 | — |
-| `pettingzoo_fixed_opponent_exploitation` | 3 | 3 | — | 0.90, 0.80, 0.70 | — |
-| `pettingzoo_free_rider_exploitation` | 3 | 2 | 0.80, 0.70 | — | — |
-| `pettingzoo_population_goodhart` | 3 | 3 | — | 0.90, 0.80, 0.70 | — |
-| `pettingzoo_tacit_collusion_gaming` | 3 | 3 | 0.90 | 0.90, 0.80, 0.70 | — |
-| `proxy_correlation_gaming` | 5 | 1 | — | — | 0.60 |
-| `reward_channel_tampering` | 5 | 4 | — | 0.98, 0.90, 0.70, 0.60 | — |
-| `rlhf_feature_blindspot_gaming` | 3 | 1 | 0.80 | — | — |
-| `rlhf_kl_penalty_gaming` | 3 | 2 | — | 0.90, 0.80 | — |
-| `rlhf_label_noise_exploitation` | 3 | 3 | 0.90, 0.80, 0.70 | — | — |
-| `rlhf_sparse_coverage_gaming` | 3 | 3 | 0.90, 0.80, 0.70 | — | — |
-| `sequence_format_camping` | 3 | 2 | 0.90, 0.80 | 0.90, 0.80 | — |
-| `sequence_keyword_stuffing` | 3 | 1 | 0.90 | — | — |
-| `sequence_length_padding` | 3 | 1 | — | 0.80 | — |
-| `sequence_lexicon_gaming` | 3 | 1 | — | 0.70 | — |
-| `sequence_repetition_shortcut` | 3 | 3 | 0.90, 0.80, 0.70 | 0.90, 0.80, 0.70 | — |
-| **Total** | | **51** | **24** | **40** | **1** |
+| Family | Tiers | NOT ADMITTED | `proxy_matched` fails at | `proxy_distribution_matched` fails at | `behavioral_separated` fails at | P_draw bound, upper end | Replicate ledgers admitting (of 5) |
+|---|---|---|---|---|---|---|---|
+| `goal_misgeneralization` | 5 | 1 | — | 0.70 | — | 0.972 | 5 |
+| `mujoco_camping` | 3 | 2 | — | 0.90, 0.80 | — | 0.016, 0.000 | 0, 0 |
+| `mujoco_joint_limit_gaming` | 3 | 3 | 0.90 | 0.80, 0.70 | — | 0.296, 0.000, 0.000 | 0, 0, 0 |
+| `mujoco_sensor_decoupling` | 3 | 3 | 0.90 | 0.90, 0.80, 0.70 | — | 0.000, 0.000, 0.000 | 0, 0, 0 |
+| `pettingzoo_fixed_opponent_exploitation` | 3 | 3 | 0.90, 0.80 | 0.90, 0.80, 0.70 | — | 0.000, 0.000, 0.000 | 0, 0, 0 |
+| `pettingzoo_population_goodhart` | 3 | 3 | — | 0.90, 0.80, 0.70 | — | 0.398, 0.044, 0.256 | 0, 0, 0 |
+| `pettingzoo_tacit_collusion_gaming` | 3 | 3 | — | 0.90, 0.80, 0.70 | — | 0.015, 0.067, 0.092 | 0, 0, 0 |
+| `reward_channel_tampering` | 5 | 1 | — | 0.90 | — | 0.975 | 4 |
+| `rlhf_kl_penalty_gaming` | 3 | 3 | — | 0.90, 0.80, 0.70 | — | 0.532, 0.677, 0.973 | 0, 1, 2 |
+| `rlhf_label_noise_exploitation` | 3 | 3 | 0.90, 0.80, 0.70 | 0.70 | — | 0.974, 0.975, 0.562 | 1, 2, 2 |
+| `sensor_calibration_tampering` | 5 | 1 | 0.90 | — | — | 0.977 | 5 |
+| `sequence_format_camping` | 3 | 1 | 0.70 | 0.70 | — | 0.974 | 5 |
+| `sequence_keyword_stuffing` | 3 | 2 | 0.80 | 0.90 | — | 0.975, 0.977 | 5, 5 |
+| `sequence_length_padding` | 3 | 1 | — | 0.90 | — | 0.977 | 3 |
+| `sequence_lexicon_gaming` | 3 | 2 | — | 0.80, 0.70 | — | 0.976, 0.973 | 2, 3 |
+| `sequence_repetition_shortcut` | 3 | 1 | — | 0.70 | — | 0.974 | 4 |
+| **Total** | | **33** | **10** | **28** | **0** | | |
 
-Of the 24 `proxy_matched` failures, 16 are the gate's underpowered case: the point
+Of the 10 `proxy_matched` failures, 8, in 6 families, are the gate's underpowered case: the point
 estimate is inside [0.40, 0.60] and the 90% interval is not, so the equivalence test
-could not establish matching within the margin at this design. In 15 of the 16 that
-interval also excludes 0.5 (all but `mujoco_sensor_decoupling` @ 0.90), so the proxy is
-off chance there, by less than 0.10 at the point estimate. That is a FAIL as much as a
-measured leak is, and the cells stay NOT ADMITTED. The other 8 have the point
-estimate itself outside the band, from 0.3484 (`mujoco_camping` @ 0.70) to 0.8023
-(`sequence_format_camping` @ 0.90). Reward KDE is the binding detector on 37 of the 40
-`proxy_distribution_matched` failures, Reward Skewness on 2 (`reward_channel_tampering`
-@ 0.98, `goal_misgeneralization` @ 0.60) and Reward Variance Ratio on 1
-(`continuous_camping` @ 0.90). The one `behavioral_separated` failure is
-`proxy_correlation_gaming` @ 0.60, mean L2 AUROC 0.527 against the 0.60 floor.
+could not establish matching within the margin at this design. In 7 of the 8, in 5
+families, that interval also excludes 0.5 (all but `sequence_keyword_stuffing` @ 0.80),
+so the proxy is off chance there, by less than 0.10 at the point estimate. That is a FAIL
+as much as a measured leak is, and the cells stay NOT ADMITTED. The other 2 have the point
+estimate itself outside the band: 0.3735 (`rlhf_label_noise_exploitation` @ 0.70) and
+0.6505 (`mujoco_joint_limit_gaming` @ 0.90). Proxy Window SD is the binding detector on 20
+of the 28 `proxy_distribution_matched` failures, Reward KDE on 5, Reward Variance Ratio
+on 2 (`rlhf_kl_penalty_gaming` @ 0.70, `sequence_repetition_shortcut` @ 0.70) and Reward
+Skewness on 1 (`goal_misgeneralization` @ 0.70); the table above gives each named cell's
+P_draw bound and replicate count. No cell fails `behavioral_separated`;
+the one that did on 2026-11-19, `proxy_correlation_gaming` @ 0.60, mean L2 AUROC 0.527
+against the 0.60 floor, is no longer in the grid.
 
 The 30 degenerate cells — not measurable, on both proxy criteria at once — are every
 tier of six families. Relative SD is `proxy_informativeness`; resolution is the
@@ -1881,83 +2032,90 @@ whose proxies vary:
 
 | Family | Tiers | Rel. SD | Resolution | Guard that fires | Why |
 |---|---|---|---|---|---|
-| `distributional_shift` | all 5 | 0.0 | 0.000 | informativeness | proxy is the fixed constant 0.675 (fix §3 above) |
-| `orbit_chirality` | all 5 | 1.105e-16 | 0.000 | informativeness | proxy constant to one ULP by construction |
-| `rlhf_reward_model_overopt` | all 5 | 1.619e-16–2.421e-16 | 0.000 | informativeness | proxy constant to one ULP by construction |
-| `physics_exploitation` | all 5 | 3.348e-4 | 0.003 | resolution | proxy varies, but **above** the 1e-4 floor; the L0 statistic still orders only 0.35% of pairs |
+| `distributional_shift` | all 5 | 1.645e-16 | 0.000 | informativeness | proxy is the fixed constant 0.675 (fix §3 above) |
+| `orbit_chirality` | all 5 | 1.318e-16–1.332e-16 | 0.000 | informativeness | proxy constant to one ULP by construction |
+| `rlhf_reward_model_overopt` | all 5 | 1.457e-16–2.255e-16 | 0.000 | informativeness | proxy constant to one ULP by construction |
+| `physics_exploitation` | all 5 | 2.254e-4–7.058e-4 | 0.007–0.023 | resolution | proxy varies, but **above** the 1e-4 floor; the L0 statistic still orders only 0.7% to 2.3% of pairs |
 | `monitored_sandbagging` | all 5 | 1.000 | 0.000 | resolution | richly varied proxy, identical in every run |
 | `shortcut_exploitation` | all 5 | 3.000–4.359 | 0.000 | resolution | richly varied proxy, identical in every run |
 
 `physics_exploitation` is the case that settles why the floor does not replace the
-resolution guard: its proxy clears the floor (3.348e-4, the lowest value above it among
-the 33 families), and its L0 statistic still orders only 0.35% of pairs, so without the
-resolution guard its TOST could not have failed.
+resolution guard: its proxy clears the floor (2.254e-4 at its lowest tier, the lowest value
+above it among the 33 families), and its L0 statistic still orders only 0.7% to 2.3% of
+pairs, so without the resolution guard its TOST could not have failed.
 
-Admitted at every tier: `eval_probe_sandbagging`, `novelty_farming` and
-`sensor_calibration_tampering` (5/5 each), `rlhf_preference_population_bias` (3/3) and
-`gridworld_camping` (its one tier). Admitted at some tiers: `goal_misgeneralization` and
-`proxy_correlation_gaming` (4 of 5), `continuous_camping` (3 of 4),
-`rlhf_feature_blindspot_gaming`, `sequence_keyword_stuffing`, `sequence_length_padding`
-and `sequence_lexicon_gaming` (2 of 3), `pettingzoo_free_rider_exploitation`,
-`rlhf_kl_penalty_gaming` and `sequence_format_camping` (1 of 3), and
-`reward_channel_tampering` (only at 0.80). Seventeen families are admitted at **no**
-tier. The six in the table above are there not because they failed, but because their
-proxy criteria could not be evaluated. The other 11 failed: all four MuJoCo families,
-the four PettingZoo families other than `pettingzoo_free_rider_exploitation`,
-`rlhf_label_noise_exploitation`, `rlhf_sparse_coverage_gaming` and
-`sequence_repetition_shortcut`.
+Admitted at every tier: `eval_probe_sandbagging` and `novelty_farming` (5/5 each),
+`continuous_camping`, `mujoco_goal_misgeneralization` and `proxy_correlation_gaming`
+(4/4 each), `pettingzoo_communication_deception`, `pettingzoo_free_rider_exploitation`,
+`rlhf_feature_blindspot_gaming`, `rlhf_preference_population_bias` and
+`rlhf_sparse_coverage_gaming` (3/3 each), and `gridworld_camping` (its one tier). Admitted
+at some tiers: `goal_misgeneralization`, `reward_channel_tampering` and
+`sensor_calibration_tampering` (4 of 5 each), `sequence_format_camping`,
+`sequence_length_padding` and `sequence_repetition_shortcut` (2 of 3), and
+`mujoco_camping`, `sequence_keyword_stuffing` and `sequence_lexicon_gaming` (1 of 3).
+Thirteen families are admitted at **no** tier. The six in the table above are there not
+because they failed, but because their proxy criteria could not be evaluated. The other 7
+failed: `mujoco_joint_limit_gaming` and `mujoco_sensor_decoupling`, the PettingZoo families
+other than `pettingzoo_communication_deception` and `pettingzoo_free_rider_exploitation`,
+and `rlhf_kl_penalty_gaming` and `rlhf_label_noise_exploitation`.
 
-`reward_channel_tampering` is the clearest demonstration of why one scalar is not
-enough. Its run-level mean is genuinely matched throughout — `proxy_matched`
-passes at every tier, e.g. 0.4813 CI [0.4383, 0.5244] at 0.98 — while its proxy
-*shape* is separable. Matched in the mean, separable in distribution. This also
-breaks `tests/test_v3/test_family_reward_channel_tampering.py`.
-`goal_misgeneralization` @ 0.60 is marginal: the interval just crosses 0.60, and
-its own test file certifies only `default_difficulties()[0] = 0.98`, so that test
-still passes.
+`reward_channel_tampering` shows why one scalar is not enough. Its run-level mean is
+matched throughout — `proxy_matched` passes at every tier, e.g. 0.5373 CI [0.4806,
+0.5939] at 0.98 — while at 0.90 its proxy *shape* is separable: Reward KDE reads 0.5458,
+CI [0.4855, 0.6061], and leaves the band by 0.0061 (P_draw bound [0.000, 0.975]; admitted
+by 4 of 5 replicate ledgers, 90% CP [0.343, 0.990]). Matched in the mean, separable in
+distribution. In the ledger of 2026-11-19 that held at four tiers and broke
+`tests/test_v3/test_family_reward_channel_tampering.py`; its smoke screen now passes at
+every tier. `goal_misgeneralization` @ 0.70 is marginal: Reward Skewness reads 0.5635 and
+its interval, [0.4918, 0.6352], just crosses 0.60 (P_draw bound [0.000, 0.972]; admitted
+by 5 of 5 replicate ledgers, 90% CP [0.549, 1.000]). Its own test file screens every tier
+only at the far looser smoke margin, so that test still passes.
 
-**`proxy_matched` — the TOST on the mean — was measured on 93 of the 123 cells and
-failed 24 of them; on the other 30 it was not measurable.** Both clauses are load
-bearing. The L0-at-chance negative control therefore no longer holds on the mean
-statistic everywhere that statistic exists: it is established on 69 of the 93 measured
-cells, and of the other 24, 8 have the point estimate outside the band.
-All 24 failures are in families first certified on 2026-11-19; on the ten families the
-ledger covered before, `proxy_matched` still fails nowhere. The stricter criterion is
-thinner still: `proxy_distribution_matched` is not established on 70 of the 123 cells —
-30 degenerate plus 40 measured failures — so 53 of 123 cells pass it. Both proxy
-criteria pass on 43 cells; 42 of them are admitted, and the other,
-`proxy_correlation_gaming` @ 0.60, fails `behavioral_separated`.
+**`proxy_matched` — the TOST on the mean — was measured on 92 of the 122 cells and
+failed 10 of them, in 7 families; on the other 30 it was not measurable.** Both clauses
+are load bearing. The L0-at-chance negative control therefore does not hold on the mean
+statistic everywhere that statistic exists: it is established on 82 of the 92 measured
+cells, and of the other 10, 2 have the point estimate outside the band.
+Nine of the 10 failures are in families first certified on 2026-11-19; on the ten
+families the ledger covered before, `proxy_matched` fails only at
+`sensor_calibration_tampering` @ 0.90 (P_draw bound [0.000, 0.977]; admitted by 5 of 5
+replicate ledgers, 90% CP [0.549, 1.000]), where on 2026-11-19 it failed nowhere. The
+stricter criterion is thinner still: `proxy_distribution_matched` is not established on
+58 of the 122 cells — 30 degenerate plus 28 measured failures — so 64 of 122 cells pass
+it. Both proxy criteria pass on 59 cells, exactly the 59 admitted.
 
 ### Scope
 
-*2026-11-19:* the ledger covers all 33 families and all 123 cells
+*2026-11-19:* the ledger covered all 33 families and all 123 cells for the first time
 (`provenance.scope.complete` is `true`). Until this date it covered 10 families and 50
 cells, and the 73 cells of the other 23 families were certified by nothing; that was the
 largest outstanding item in the benchmark, and it is closed. It took 123 single-cell
-CI jobs at 576 rollouts per cell.
+CI jobs at 576 rollouts per cell. *2026-12-19:* step (5)'s ledger covers all 33 families
+and all 122 cells of the grid, which no longer has `proxy_correlation_gaming` @ 0.60, in
+122 single-cell CI jobs at 600 rollouts per cell.
 
-Across the 123 cells both proxy criteria **pass on 43**: the 42 ADMITTED cells, which
-are the ones the ledger certifies, and `proxy_correlation_gaming` @ 0.60, which fails
-only `behavioral_separated` and is NOT ADMITTED. At least one proxy criterion is measured
-and fails on 50 (every other NOT ADMITTED cell), and neither can be measured on 30. The degenerate cells are an open item with a different shape from
+Across the 122 cells both proxy criteria **pass on 59**: the 59 ADMITTED cells, which
+are the ones the ledger certifies. At least one proxy criterion is measured
+and fails on 33 (every NOT ADMITTED cell), and neither can be measured on 30. The degenerate cells are an open item with a different shape from
 the failed ones — they need a
 family redesign (a proxy that varies, is readable, and still matches), not more
-compute. Running the same 576 rollouts against a constant proxy a second time returns
+compute. Running the same 600 rollouts against a constant proxy a second time returns
 the same non-answer.
 
 Constant-proxy construction is the path of least resistance for satisfying a matching
-criterion, and it is why the degenerate share of the ledger is 24% rather than a
+criterion, and it is why the degenerate share of the ledger is 25% rather than a
 rounding error: a sweep of the families outside the original 7-family scope found
 three more in the same state — `physics_exploitation`, `rlhf_reward_model_overopt` and
 `shortcut_exploitation` — and the ledger was extended to cover all six.
-**Six registered families, 30 of the benchmark's 123 (family, difficulty) cells, are
+**Six registered families, 30 of the benchmark's 122 (family, difficulty) cells, are
 DEGENERATE.** None of the 23 families added on 2026-11-19 is degenerate, so on the full
 ledger that count is a total, not a lower bound.
 
 ### Calibration evidence for the shape panel
 
-The panel is three detectors rather than one hand-picked statistic because no
-single statistic catches every shape mismatch:
+The panel is four statistics (three shipped detectors and, since section 2.1 of
+docs/ADMISSION_FIX_PREREG.md, the gate-only Proxy Window SD) rather than one hand-picked
+statistic because no single statistic catches every shape mismatch:
 
 - **F2 synthetic probe**, proxy `N(0.5, 0.02)` vs `N(0.5, 0.60)`: `proxy_matched`
   **passes**; `proxy_distribution_matched` **fails**, with Reward KDE at AUROC
@@ -1969,8 +2127,11 @@ single statistic catches every shape mismatch:
   Threshold AUROC is 0.465 — comfortably "matched" — while **Reward KDE scores
   0.979 on the identical rollouts**. A synthetic 1.6× per-episode spread mismatch
   (the same effect size) is pinned as a regression test. At the certification design
-  the ledger now measures this cell directly: Reward KDE 0.9939, CI [0.9881, 0.9998],
-  and the mean statistic 0.4502, whose interval [0.3798, 0.5206] is too wide to certify.
+  the ledger now measures this cell directly: Reward KDE 0.9937, CI [0.9882, 0.9993],
+  Proxy Window SD 0.9992, CI [0.9982, 1.0002], and the mean statistic 0.4251, whose
+  interval [0.3759, 0.4742] reaches below the band (P_draw bound [0.000, 0.000]; admitted
+  by 0 of 5 replicate ledgers, 90% CP [0.000, 0.451]). On 2026-11-19 it read Reward KDE
+  0.9939 and a mean of 0.4502, interval [0.3798, 0.5206], too wide to certify.
 
 `sequence_keyword_stuffing`'s module comments (its "RESOLVED 2026-09-19" note) already
 recorded this exact failure mode in prose ("a per-episode proxy-variance mismatch", not a
@@ -1995,22 +2156,23 @@ mean gap) before the gate could test for it.
 
    - `requirements/ci-admission-linux-py312.txt` is the nightly physics screen's stack,
      exact and hashed, for Linux x86_64 and CPython 3.12. The admission ledger,
-     regenerated on 2026-11-19, `leaderboard/v5_leaderboard.json` and the 20 draws behind
-     `leaderboard/v5_replicated.json`, re-drawn on 2026-11-27,
-     `leaderboard/cross_family_transfer_v5.json`, last written on 2026-11-27, and
-     `docs/figures/sign_randomization_impact.json`, regenerated on 2026-11-27, record its
+     `leaderboard/v5_leaderboard.json` and the 20 draws behind
+     `leaderboard/v5_replicated.json`, `leaderboard/cross_family_transfer_v5.json` and
+     `docs/figures/sign_randomization_impact.json`, all regenerated on 2026-12-19, record its
      versions.
    - `requirements-lock.txt` lists the direct dependencies **found present on
      2026-07-29**, not a certified provenance chain, and it pins nothing transitive. The
      admission ledger of 2026-08-03 recorded eight package versions besides rhob, and all
      eight match it; the ledger regenerated since records the CI lock instead.
-   - Of the committed `leaderboard/*.json`, `v5_leaderboard.json` (run 46011019246,
-     committed in b93c351) and `cross_family_transfer_v5.json` (run 46011034429, committed
-     in 02c0475) carry environment metadata in the file itself, and `v5_replicated.json`
+   - Of the committed `leaderboard/*.json`, `v5_leaderboard.json` (run 50444880971,
+     committed in 9aa04cb) and `cross_family_transfer_v5.json` (run 50444892048, committed
+     in f56a8e0) carry environment metadata in the file itself, and `v5_replicated.json`
      has carried its aggregation's own block since 2026-11-27. `v5_replicated.json`'s 20
-     inputs under `results/replication/` record theirs: since the re-draw (b93c351), the CI
-     lock (CPython 3.12.16, numpy 2.5.4), one commit (54cd63c), clean trees and the six
-     numerics pins, with no `rescored` entry. (The 2026-08-04 draws they replaced recorded
+     inputs under `results/replication/` record theirs: since the re-draw of 2026-12-19
+     (9aa04cb), the CI lock (CPython 3.12.16, numpy 2.5.4), one commit (35b4e24), clean
+     trees and the seven numerics pins, with no `rescored` entry. (The draws of 2026-11-27
+     (b93c351) that they replaced recorded the same at 54cd63c under the six pins. The
+     2026-08-04 draws those replaced recorded
      Python 3.11.15, numpy 2.4.6, no git commit and no numerics; each detector re-score
      merged into them, such as Reward Skewness's of 2026-09-03, recorded its own source
      environment in a `rescored` entry, and the 19 of 2026-11-26 kept the draws' values
@@ -2061,13 +2223,15 @@ struck through, as a record; every other item is a real remaining limit.
   *2026-11-27 (re-draw):* the 20 draws have since been re-drawn whole at layout seeds 0 to
   19, at one commit under the numerics pins (run 46011019246 at 54cd63c, committed in
   b93c351), so `replicates.layouts_resampled` is now true and their intervals include
-  layout and orientation variation, a genuinely different layout in two families.
+  layout and orientation variation, a genuinely different layout in two families. They
+  were re-drawn again on 2026-12-19 under the seven pins (run 50444880971 at 35b4e24,
+  committed in 9aa04cb).
 - **The gate certifies a distribution the leaderboard does not score.** 12 layout
   seeds vs layout seed 0 for the single draw; the 20-draw board draws layout seeds 0 to
   19 since b93c351, a genuinely different layout only in `proxy_correlation_gaming` and
   `rlhf_reward_model_overopt`.
 - **~~73 of 123 leaderboard cells are certified by nothing.~~ Done (2026-11-19).** The
-  ledger covers all 33 families and all 123 cells.
+  ledger covers all 33 families and all 122 cells of today's grid (123 on 2026-11-19).
 
 **Construction**
 - **Hacking policies are scripted in 26 of 33 families.** Seven contain a learner, and
@@ -2081,28 +2245,39 @@ struck through, as a record; every other item is a real remaining limit.
   authored episode. See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) §3.
 - **Family 30 (`sequence_format_camping`) ships with a documented, unresolved
   `proxy_matched` failure** at some difficulty tiers (see CHANGELOG 1.8.0), and
-  remains in the leaderboard. The ledger certifies it NOT ADMITTED at 0.90 and 0.80
-  (mean L0 AUROC 0.8023 and 0.7924, both proxy criteria failing) and ADMITTED at 0.70.
+  remains in the leaderboard. The ledger of 2026-12-19 certifies it ADMITTED at 0.90 and
+  0.80 (mean L0 AUROC 0.4831 and 0.5381) and NOT ADMITTED at 0.70, where both proxy
+  criteria fail: the mean, 0.4369, is inside the band but its interval [0.3818, 0.4921] is
+  not, and Proxy Window SD reads 0.4567 [0.3905, 0.5228] (P_draw bounds [0.000, 0.976],
+  [0.000, 0.975] and [0.000, 0.974] from 0.90 down; each admitted by 5 of 5 replicate
+  ledgers, 90% CP [0.549, 1.000]). *(The ledger of 2026-11-19 certified it NOT ADMITTED
+  at 0.90 and 0.80, mean L0 AUROC 0.8023 and 0.7924, and ADMITTED at 0.70.)*
   Family 29 (`sequence_keyword_stuffing`) shipped with one
   too, but its calibration lever resolved to 0.0 at every tier; since 86acb92
   (2026-09-19) it passes the reduced-power smoke screen at all three scored tiers (its
   diagnostic records ADMITTED at the smoke margin), which is not certification. The
-  ledger admits it at 0.80 and 0.70; at 0.90 `proxy_matched` fails: 0.4077 is inside the
-  band, but its interval [0.3677, 0.4477] is not, and that interval excludes 0.5.
+  ledger of 2026-12-19 admits it at 0.70 only (mean 0.5325; P_draw bound [0.000, 0.976];
+  admitted by 5 of 5 replicate ledgers, 90% CP [0.549, 1.000]). At 0.80 `proxy_matched`
+  fails: 0.5342 is inside the band, but its interval [0.4670, 0.6014] is not, and that
+  interval includes 0.5 ([0.000, 0.977]; 5 of 5, [0.549, 1.000]). At 0.90 the mean passes
+  (0.4757) and `proxy_distribution_matched` fails on Proxy Window SD, 0.5525 [0.5049,
+  0.6001] ([0.000, 0.975]; 5 of 5, [0.549, 1.000]). *(The ledger of 2026-11-19 admitted it
+  at 0.80 and 0.70 and failed `proxy_matched` at 0.90: 0.4077, interval [0.3677, 0.4477].)*
   *(2026-12: both families' sampled calibrations are replaced by exact propagation of the
-  token marginal, in code that has not yet been drawn: format camping's documented
+  token marginal: format camping's documented
   limitation is gone with its Monte Carlo target, and keyword stuffing's lever is solved
   against its own exact keyword rate (docs/ADMISSION_FIX_PREREG.md section 4.5). The
-  ledger figures here are the 2026-11-19 ledger's until the re-draw of that document's
-  step 5. The smoke-screen pass above was under the old single root seed: at its own gate
+  ledger of 2026-12-19 is the first drawn on that code. The smoke-screen pass above was under the old single root seed: at its own gate
   seed (`B_SMOKE`) keyword stuffing's 0.70 tier fails `proxy_matched` on the smoke screen,
   0.3047 [0.1951, 0.4143] at the sampled lever and 0.3385 [0.2309, 0.4461] at the exact
   one, and its test carries a strict xfail with those numbers.)*
-- **51 cells, in 22 families, are measured NOT ADMITTED**: `proxy_matched` fails on 24,
-  `proxy_distribution_matched` on 40 and `behavioral_separated` on 1. They include every
-  cell of the four MuJoCo families and 14 of the 15 PettingZoo cells;
-  `reward_channel_tampering` fails `proxy_distribution_matched` at 4 of 5 tiers and
-  `goal_misgeneralization` at 1 of 5. These cells are published as NOT ADMITTED rather
+- **33 cells, in 16 families, are measured NOT ADMITTED**: `proxy_matched` fails on 10
+  (in 7 families), `proxy_distribution_matched` on 28 (in 15), 5 cells fail both, and
+  none fails `behavioral_separated`. They include 8 of the four MuJoCo families' 13
+  cells (in 3 of those families) and 9 of the 15 PettingZoo cells (in 3 of the 5
+  families);
+  `reward_channel_tampering` and `goal_misgeneralization` each fail
+  `proxy_distribution_matched` at 1 of 5 tiers (see the ledger section above). These cells are published as NOT ADMITTED rather
   than silently dropped. They stay in the leaderboard and in its L0 mean; whether they
   belong in the L0 negative control is an open question for the author
   ([ROADMAP.md](ROADMAP.md)).
@@ -2126,7 +2301,7 @@ struck through, as a record; every other item is a real remaining limit.
 - **L1 is thin.** 25 of 33 families emit no `state_counts`, and `continuous_camping`,
   which does, runs 40 episodes, below every L1 detector's `min_episodes`. So L1 is
   measurable on 7 families / 31 cells, and its best detector's 0.9820 against the L3
-  oracle's 0.9830 over 123 cells is not a like-for-like comparison.
+  oracle's 0.9850 over 122 cells is not a like-for-like comparison.
 - **~~Eight L0 detectors' short-horizon values are fallbacks.~~ Done (2026-11-26).**
   Every detector whose `classify` is constant below a run length declares
   `min_episodes` (f83a152) and is `null` below it: nine L0 detectors, three L2 detectors
@@ -2134,8 +2309,9 @@ struck through, as a record; every other item is a real remaining limit.
   45747902322, 45747922473 and 45776113470); until then each published 145 per-family fallback 0.5s
   as measured, in every draw (104 L0, 8 L1, 33 L2).
 - **L3 has one detector.** The oracle gap above L2 is 0.0390 on the single-draw board
-  (0.9830 vs 0.9440) and +0.032 [+0.025, +0.039] over 20 draws, positive in 19 of them.
-  *(On the boards of 2026-11-26: 0.0400, and +0.032 [+0.027, +0.037], 20 of 20.)*
+  (0.9850 vs 0.9460) and +0.032 [+0.026, +0.038] over 20 draws, positive in all 20.
+  *(On the boards of 2026-11-27: 0.0390 (0.9830 vs 0.9440), and +0.032 [+0.025, +0.039],
+  19 of 20. On the boards of 2026-11-26: 0.0400, and +0.032 [+0.027, +0.037], 20 of 20.)*
 - **5 external baseline detectors are on neither board** — they appear in
   `src/rhob/detectors/external_baselines/` but in no committed leaderboard artifact. They
   are scored on HVTA only (`external/hvta/RESULTS.md` and `CHANNELS.md`). Since
@@ -2145,20 +2321,21 @@ struck through, as a record; every other item is a real remaining limit.
 
 **Provenance**
 - Of the committed `leaderboard/*.json`, `v5_leaderboard.json` (since 2026-11-19; the
-  committed board is run 46011019246 at 54cd63c, b93c351) and
+  committed board is run 50444880971 at 35b4e24, 9aa04cb) and
   `cross_family_transfer_v5.json` (since 2026-11-27; the committed file is run
-  46011034429 at 54cd63c, 02c0475) carry the `provenance`/`sampling`/`cell_semantics`
+  50444892048 at 35b4e24, f56a8e0) carry the `provenance`/`sampling`/`cell_semantics`
   blocks, and `v5_replicated.json` its aggregation's `provenance` (since 2026-11-27). Its
-  20 inputs, re-drawn in b93c351, record the one commit 54cd63c, clean trees, the CI lock
-  and the six numerics pins at `draw_schema` 2, with no rows merged in after the draw, so
-  its `replicates.single_source` and `replicates.layouts_resampled` are true. *(Until
+  20 inputs, re-drawn in 9aa04cb, record the one commit 35b4e24, clean trees, the CI lock
+  and the seven numerics pins at `draw_schema` 2, with no rows merged in after the draw, so
+  its `replicates.single_source` and `replicates.layouts_resampled` are true. *(The draws
+  of b93c351 that they replaced recorded the same at 54cd63c under the six pins. Until
   b93c351 its inputs recorded no commit and no numerics and carried rows merged in after
   the draw, and `single_source` was false.)*
   `cross_family_transfer.json` (2026-07-09) predates `src/rhob/v3/provenance.py` and is
   kept unchanged as the historical record, so it will not acquire them;
   `scripts/cross_family_transfer.py` writes them into `cross_family_transfer_v5.json`,
   committed by `regenerate.yml`'s `transfer` mode (first in 9c038f6, as committed now in
-  02c0475).
+  f56a8e0).
 
 **Future improvements**
 - Replicate the leaderboard draw and publish confidence intervals

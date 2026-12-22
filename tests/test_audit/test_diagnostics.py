@@ -194,8 +194,8 @@ def test_post_audit_rhob_has_no_finding_left_on_the_full_ledger():
     tests/test_v3/test_criteria_discriminate.py were committed before that coding. On the
     50-cell ledger one finding was left, onset_localizable, coded degenerate (see
     test_post_audit_onset_localizable_coding_follows_the_design). Coded over the full
-    123-cell ledger, as docs/SURVEY_PROTOCOL.md requires, its statistic takes six values,
-    so no finding is left.
+    ledger (123 cells from 2026-11-19, 122 from step (5)), as docs/SURVEY_PROTOCOL.md
+    requires, its statistic takes six values, so no finding is left.
     """
     result = run_survey(load_snapshot(SELF_CODING, "rhob_post_audit"))
     assert not result.undemonstrated
@@ -243,10 +243,11 @@ def test_post_audit_onset_localizable_coding_follows_the_design():
     was never offered to the degeneracy check.
 
     The protocol counts distinct values over the whole shipped design, which is now the
-    full 123-cell ledger. There onset_std is still 0.0 in the 118 cells of the 31 families
-    whose onset label is the configured schedule, but it varies in the five cells of
-    continuous_camping and gridworld_camping: 6 distinct values, so the row as coded is not
-    degenerate. Counting over the 118 alone would pick the subset that gives the verdict.
+    full 122-cell ledger of step (5). There onset_std is still 0.0 in the 117 cells of the
+    31 families whose onset label is the configured schedule (118 of 123 before), but it
+    varies in the five cells of continuous_camping and gridworld_camping: 6 distinct values,
+    so the row as coded is not degenerate. Counting over the 117 alone would pick the subset
+    that gives the verdict.
     """
     rows = load_snapshot(SELF_CODING, "rhob_post_audit")
     (onset,) = [r for r in rows if r.criterion == "onset_localizable"]

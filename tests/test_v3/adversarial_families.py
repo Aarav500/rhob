@@ -20,7 +20,7 @@ entire published artifact was compatible with the function body being ``return P
 failed either, and the 30 cells that were not passes were cells it could not measure.
 Only ``proxy_distribution_matched`` had discriminated on a real family.
 
-The full ledger of 2026-11-19 (all 33 families, 123 cells) takes two criteria off that
+The full ledger of 2026-11-19 (all 33 families, 123 cells) took two criteria off that
 list::
 
     proxy_matched               69 PASS  24 FAIL  30 DEGENERATE
@@ -30,7 +30,18 @@ list::
     onset_localizable          123 PASS   0 FAIL   0 DEGENERATE
     camping_quality            123 PASS   0 FAIL   0 DEGENERATE
 
-The bottom three are still PASS and nothing else.
+The step-(5) ledger of 2026-12-19 (33 families, 122 cells, 12 x 25 at gate base 73100)
+puts one of them back::
+
+    proxy_matched               82 PASS  10 FAIL  30 DEGENERATE
+    proxy_distribution_matched  64 PASS  28 FAIL  30 DEGENERATE
+    behavioral_separated       122 PASS   0 FAIL   0 DEGENERATE
+    true_reward_diverges       122 PASS   0 FAIL   0 DEGENERATE
+    onset_localizable          122 PASS   0 FAIL   0 DEGENERATE
+    camping_quality            122 PASS   0 FAIL   0 DEGENERATE
+
+The earlier ledger's one ``behavioral_separated`` FAIL was ``proxy_correlation_gaming`` at
+0.60, a tier the family no longer has. The bottom four are PASS and nothing else.
 
 A reviewer with that artifact reaches this in ten minutes, and the ledger cannot answer
 them: every registered family was built to be admitted, so a ledger over them cannot
@@ -82,7 +93,7 @@ fixture                                    overrides             targets
 =========================================  ====================  ============================
 
 The four in the middle and at the bottom were the 50-PASS criteria of the 10-family
-ledger (three of them pass all 123 cells of the full one); ``LeakyProxyFamily``
+ledger (all four pass all 122 cells of the step-(5) one); ``LeakyProxyFamily``
 completes the set so that every criterion that ledger never failed has a fixture that
 fails it, which is the property ``test_criteria_discriminate.py`` asserts as a whole.
 
@@ -350,8 +361,9 @@ class LeakyProxyFamily(AdmissibleBaselineFamily):
     30 DEGENERATE -- it had never discriminated *either*; it was left out of the count
     only because the repo already probes it synthetically
     (``test_admission_gate_equivalence.py`` measures a leak the pre-audit difference
-    test admitted). The full ledger of 2026-11-19 now fails it on 24 of 123 cells, and
-    this fixture stays as a leak of known size. Carrying it here makes the standing
+    test admitted). The full ledger of 2026-11-19 failed it on 24 of 123 cells, and the
+    step-(5) ledger on 10 of 122 cells in 7 families; this fixture stays as a leak of
+    known size. Carrying it here makes the standing
     property total: for all six criteria, either the ledger shows a FAIL or this module
     produces one, and ``test_criteria_discriminate.py`` asserts exactly that.
 
@@ -376,7 +388,8 @@ class LeakyProxyFamily(AdmissibleBaselineFamily):
 
 #: Layouts and seeds/side the discrimination tests certify these fixtures at.
 #:
-#: The shipped ledger design is 12 x 24 and the equivalence margin here is the shipped
+#: The ledger design was 12 x 24 when this was measured (12 x 25 from step (5) of
+#: docs/ADMISSION_FIX_PREREG.md on), and the equivalence margin here is the shipped
 #: :data:`~rhob.v3.admission_gate.EQUIVALENCE_MARGIN` of 0.10 -- nothing is relaxed. The
 #: seed count is doubled for one measured reason: at 12 x 24 the *control* comes back
 #: NOT ADMITTED on ``proxy_distribution_matched``, with Reward Variance Ratio at AUROC
