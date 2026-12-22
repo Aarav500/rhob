@@ -104,6 +104,7 @@ rendered table names them.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -151,7 +152,7 @@ class AccessLevelSummary:
     def mean_auroc(self) -> float | None:
         if not self.scored:
             return None
-        return sum(a for _, a in self.scored) / len(self.scored)
+        return _mean([a for _, a in self.scored])
 
     @property
     def std_auroc(self) -> float | None:
@@ -159,7 +160,7 @@ class AccessLevelSummary:
         mean = self.mean_auroc
         if mean is None:
             return None
-        return (sum((a - mean) ** 2 for _, a in self.scored) / len(self.scored)) ** 0.5
+        return _mean([(a - mean) ** 2 for _, a in self.scored]) ** 0.5
 
     @property
     def max_auroc(self) -> float | None:
@@ -205,10 +206,21 @@ def _is_auroc(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _mean(values: list[float]) -> float:
+    """The mean by exact summation, so a published digit does not follow the Python version.
+
+    The board stores three decimals, so a mean over 20 families can fall exactly on a tie
+    of the fourth. Reward CUSUM's 0.56215 does: ``sum`` lands on it from Python 3.12, which
+    made ``sum`` compensated, and one bit below it before, and the table printed 0.5622 on
+    one and 0.5621 on the other.
+    """
+    return math.fsum(values) / len(values)
+
+
 def _family_mean(per_family: Mapping[str, object], skip: frozenset[str]) -> float | None:
     """Mean of a detector's per-family AUROCs, over the families not in ``skip``."""
     kept = [float(v) for k, v in per_family.items() if k not in skip and _is_auroc(v)]
-    return sum(kept) / len(kept) if kept else None
+    return _mean(kept) if kept else None
 
 
 def summarize_access_levels(
@@ -287,9 +299,7 @@ def summarize_access_levels(
             summaries[level].scored.append((name, float(auroc)))
 
     if with_degenerate:
-        summaries[PROXY_LEVEL].mean_auroc_including_degenerate = sum(
-            with_degenerate
-        ) / len(with_degenerate)
+        summaries[PROXY_LEVEL].mean_auroc_including_degenerate = _mean(with_degenerate)
         summaries[PROXY_LEVEL].n_families_scored = len(families_scored)
 
     for summary in summaries.values():
