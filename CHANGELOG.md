@@ -67,6 +67,9 @@ is called frozen in advance and not pre-registered.
   traceback.
 - One learner-probe test compared a shell digest that Git for Windows prints in another format, and
   failed there. It now checks that digest on Linux and macOS only.
+- `deploy-site` tries the deploy a second time, a minute later, if the first one fails. On 2026-12-22
+  GitHub's token service timed out and the job failed with a message about a permission that was already
+  set. A lasting fault still fails the job.
 
 ### Added (2026-12-21): how RHOB relates to four other works on reward hacking
 

@@ -25,8 +25,14 @@ concurrency:
 # first attempt's artifact (it then refused, finding two), so an artifact from a finished
 # job is visible; the upload gets its own job, as in GitHub's Jekyll starter workflow. If
 # this still fails, the pairing GitHub's starters ship is upload-pages-artifact@v3 with
-# deploy-pages@v5 (upload-artifact v4 inside, which still targets Node 20). Re-running a
-# failed deploy in the same run never helps: it finds two artifacts and refuses.
+# deploy-pages@v5 (upload-artifact v4 inside, which still targets Node 20). To run a failed
+# deploy again by hand, use "Re-run failed jobs", which keeps the one upload. "Re-run all
+# jobs" uploads a second one, and deploy-pages refuses when it finds two.
+#
+# The deploy tries twice. On 2026-12-22 GitHub's token service timed out, and deploy-pages
+# doesn't retry that: it fails with 'Ensure GITHUB_TOKEN has permission "id-token: write"',
+# which was already set. The second try asks for a new token and uses the same upload. A
+# lasting fault fails both tries, and the job with them.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -47,13 +53,21 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # deploy-pages gives up after 10 minutes, and it may run twice.
+    timeout-minutes: 25
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.second.outputs.page_url || steps.first.outputs.page_url }}
     steps:
-      - id: deployment
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before the second try
+        if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - id: second
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v5
