@@ -100,9 +100,12 @@ The SHA-256 of every output is in
 taken from the committed data. The script also runs outside Docker. On other package versions
 the tables should still match to the byte, and a redrawn number may differ within tolerance.
 
+On 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
+outputs had the published SHA-256. The build took two minutes and the run three and a half.
+
 A pass shows that the published numbers come out of this code at these seeds. If you run it,
-please say what you ran it on, whether it passed or not: so far only the project's own machines
-and CI have.
+please say what you ran it on, whether it passed or not: so far only the project's own CI has
+run the whole command.
 
 ## Checking the published version without regenerating it
 

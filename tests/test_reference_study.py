@@ -203,6 +203,27 @@ def test_the_plan_states_what_the_code_does():
         assert f"{mean[f]:.3f}" in text, f
 
 
+def test_the_plan_reports_the_rehearsal_as_it_came_out():
+    text = (ROOT / rs.PREREG).read_text(encoding="utf-8")
+    got = json.loads((ROOT / rs.OUT / rs.REHEARSAL).read_text(encoding="utf-8"))
+    column = {(k, n): got[k][n]["families"] for k in ("auroc", "change", "alarm") for n in got[k]}
+    shown = [("auroc", "reference"), ("auroc", "blind"), ("change", "size"),
+             ("change", "hacking_vs_changed"), ("alarm", "tpr"), ("alarm", "fpr"),
+             ("alarm", "fpr_after_change_of_tier")]
+    for f in ds.family_split(ds.load_manifest())["train"]:
+        cells = [f"{column[c][f]:.2f}" if f in column[c] else "n/a" for c in shown]
+        assert f"| `{f}` | {' | '.join(cells)} |" in text, f
+    for outcome in ("NOT SHOWN BETTER THAN A LABEL-FREE SCORE", "FLAGS CHANGE, NOT HACKING",
+                    "SEPARATES, CHANGE OF TIER NOT TESTED", "SEPARATES HACKING FROM A CHANGE OF TIER"):
+        assert f"| {outcome} | {got['forecast'].get(outcome, 0):.0%} |" in text
+    # The committed numbers give the committed decision, and nothing held out exists.
+    again = rs.decide(*(column[c] for c in shown[:4]))
+    assert again["outcome"] == got["decision"]["outcome"]
+    assert again["families_the_change_moves"] == got["decision"]["families_the_change_moves"]
+    assert column["auroc", "constant"] == dict.fromkeys(column["auroc", "constant"], 0.5)
+    assert not (ROOT / rs.FREEZE).exists() and not (ROOT / rs.RESULTS).exists()
+
+
 def test_a_training_family_is_not_drawn_as_held_out():
     with pytest.raises(SystemExit, match="not in the heldout split"):
         rs.main(["draw", "--split", "heldout", "--family", "novelty_farming", "--out", "x"])

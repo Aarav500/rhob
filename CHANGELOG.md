@@ -81,7 +81,10 @@ opened. Section 9 of the plan has the tables, `results/detection_study/` the fil
 `docs/REFERENCE_PREREG.md` plans a second study: does the distance from a few known-good runs
 of the same layout find hacking in the held-out families, or does it flag any difference? The
 plan says which half of that the ledger already answers. Nothing is trained, nothing is
-frozen, and `scripts/reference_study.py` refuses a held-out draw until the author signs.
+frozen, and `scripts/reference_study.py` refuses a held-out draw until the author signs. A
+rehearsal on the training families forecasts that the open half would go unread in most cases,
+because a change of tier moves legitimate runs in only three of nine families. In those three
+the alarm flags 83% to 100% of legitimate runs after the change (section 8 of the plan).
 
 ### Fixed (2026-12-21): the access-level table no longer depends on the Python version
 
