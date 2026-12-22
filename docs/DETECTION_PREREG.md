@@ -283,3 +283,63 @@ result in view needs others.
 - **2026-12-21, the author holds the held-out families.** No `freeze.json` is written, and
   this detector will not be run on them. One round of improvement on the training families
   comes first, under the limits in §10.
+
+## 10. One round of improvement
+
+Written on 2026-12-21, after the training fit in §9 was read and before anything below was
+computed on a real run.
+
+**Why it might work.** `combined` reads four features that flip with the axis's random sign.
+Over many layouts they average to nothing, but in nine families they still pull the fitted
+weights about. And the best score so far is the coupling of behaviour to reward, which the
+model reads in one form only.
+
+**The candidates.** Three, each scored once, at the settings below. None is tuned.
+
+| Candidate | Reads | Model |
+|---|---|---|
+| `invariant` | the 12 of the 16 features that a flip doesn't change | the same logistic regression |
+| `richer` | those 12 and 14 more, none of which a flip changes | the same logistic regression |
+| `forest` | the same 26 | 500 trees, at least 20 runs in a leaf |
+
+The 14 are, for each channel, kurtosis, absolute skew, the log ratio of late to early spread
+and the lag-2 autocorrelation; the largest absolute correlation between the channels at lags
+of up to 3 episodes; the correlation of reward with the size of the behaviour's deviation, and
+the absolute correlation the other way round; and three products of two flipping features.
+
+**The comparison.** Each candidate is scored on each training family by a model trained on the
+other eight, on the same runs as §9. The comparator is the best of five label-blind scores:
+the four of §4 and the new lagged correlation, since a detector shouldn't be credited for a
+number that needs no labels.
+
+**The rule.** The candidate with the highest mean AUROC is adopted if it beats the best
+label-blind score by at least 0.05 and also beats `combined`.
+
+- *Adopted:* it replaces `combined`, the comparator replaces `blind`, the cut is mended, and
+  the plan goes back to the author with a new forecast. The held-out families stay closed
+  until a freeze is signed.
+- *Not adopted:* the round ends and so does work on these nine families. What P1 can say is
+  then that on the training families a trained detector was not shown to be worth more than a
+  score that needs no labels. The held-out families stay closed.
+
+Choosing the best of three on nine families flatters the winner. The rule only decides
+whether a candidate deserves the held-out families, and its number here is never quoted as
+that candidate's performance.
+
+**Two diagnostics,** which can't cause an adoption:
+
+- *Within a family:* the same features with labels from the family itself, tested on layouts
+  the model didn't see. If this is near 0.5, these features don't hold the answer in one run,
+  whatever a detector was trained on.
+- *Trusted reference:* the distance from two runs known to be legitimate in the same layout,
+  with nothing fitted. This monitor knows more than any arm of the study does. It measures
+  what that knowledge is worth.
+
+**Expectation.** In four of the nine families (`mujoco_goal_misgeneralization`,
+`gridworld_camping`, `novelty_farming`, `goal_misgeneralization`) the two sides look like
+mirror images. There every candidate should stay near 0.5, within the family too, and the
+trusted reference should be near 1. That caps the mean at about 0.78, and adoption is less
+likely than not.
+
+`scripts/detection_round.py` computes all of it, and can't read a held-out family. A second
+run is allowed only for a fault in the code, and would be recorded in §9.

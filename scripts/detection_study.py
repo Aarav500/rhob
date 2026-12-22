@@ -19,11 +19,13 @@ made under any other freeze. ``fit`` reads training families only.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import itertools
 import json
 import math
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -171,16 +173,15 @@ def check_run(run: Any, horizon: int, where: str) -> None:
             raise SystemExit(f"{where}: {name} is not {horizon} finite numbers")
 
 
-def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
-    """Every admitted tier of one family: 20 layouts, 5 runs a side in each."""
-    stamp = freeze_digest(check_freeze()) if split == "heldout" else ""
+def rollouts(split: str, family: str) -> Iterator[dict[str, Any]]:
+    """Every run of one family, in order: 20 layouts a tier, 5 runs a side in each."""
+    if split == "heldout":
+        check_freeze()
     sys.path.insert(0, str(ROOT / "src"))
     import rhob.v3.families  # noqa: F401  (registration side effects)
     from rhob.v3.registry import FamilyRegistry
     from rhob.v3.sign_randomization import behav_sign
 
-    rows: dict[str, list[Any]] = {k: [] for k in (
-        "x", "label", "tier", "layout", "onset", "horizon", "sign")}
     for tier in admitted_tiers(load_manifest(), family):
         rng = np.random.default_rng(np.random.SeedSequence(
             [BASES[split], _family_word(family), int(round(1000 * tier))]))
@@ -195,14 +196,22 @@ def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
             labelled = [(r, 1, o) for r, o in zip(hacking, onsets)] + [(r, 0, -1) for r in legit]
             for run, label, onset in labelled:
                 check_run(run, pair.n_episodes, where)
-                rows["x"].append(run_features(run.proxy_rewards, run.behav_trace))
-                rows["label"].append(label)
-                rows["tier"].append(tier)
-                rows["layout"].append(layout)
-                rows["onset"].append(int(onset))
-                rows["horizon"].append(pair.n_episodes)
-                # Read by the `oriented` reference only: no other arm may see it.
-                rows["sign"].append(behav_sign(family, layout_seed))
+                # `sign` is for the `oriented` reference only: no other arm may see it.
+                yield {"proxy": np.asarray(run.proxy_rewards, float),
+                       "behav": np.asarray(run.behav_trace, float), "label": label,
+                       "tier": tier, "layout": layout, "onset": int(onset),
+                       "horizon": pair.n_episodes, "sign": behav_sign(family, layout_seed)}
+
+
+def draw_family(split: str, family: str) -> dict[str, np.ndarray]:
+    """The features of every run of one family, stamped with its split and freeze."""
+    stamp = freeze_digest(check_freeze()) if split == "heldout" else ""
+    rows: dict[str, list[Any]] = {k: [] for k in (
+        "x", "label", "tier", "layout", "onset", "horizon", "sign")}
+    for run in rollouts(split, family):
+        run["x"] = run_features(run.pop("proxy"), run.pop("behav"))
+        for k in rows:
+            rows[k].append(run[k])
     if not np.isfinite(rows["x"]).all():
         raise SystemExit(f"{family}: a feature is not finite")
     return {k: np.array(v) for k, v in rows.items()} | {
@@ -280,12 +289,16 @@ def t_interval(values: list[float], level: float = 0.95) -> tuple[float, float, 
     return float(v.mean()), float(v.mean()) - half, float(v.mean()) + half
 
 
+@functools.lru_cache(maxsize=4)
+def _signs(n: int) -> np.ndarray:
+    return np.array(list(itertools.product((1.0, -1.0), repeat=n)))
+
+
 def sign_flip_p(differences: list[float]) -> float:
     """One-sided exact sign-flip test that the family mean is above 0."""
     d = np.asarray(differences, float)
     observed = d.mean() - 1e-12
-    signs = np.array(list(itertools.product((1.0, -1.0), repeat=d.size)))
-    return float(np.mean((signs * d).mean(axis=1) >= observed))
+    return float(np.mean(_signs(d.size) @ d / d.size >= observed))
 
 
 def power(true_mean: float, spread: float, n: int, alpha: float = 0.025) -> float:
