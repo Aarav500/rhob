@@ -9,6 +9,8 @@ Both are cheap to assert, so they are asserted here rather than trusted to a com
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from rhob.v3.admission_gate import (
@@ -18,11 +20,14 @@ from rhob.v3.admission_gate import (
     TOST_ALPHA,
     required_seeds_per_layout,
 )
+from rhob.v3.registry import FamilyRegistry
 
 from admission_helpers import (
+    CERTIFICATES_ENV,
     SMOKE_LAYOUTS,
     SMOKE_MARGIN,
     SMOKE_SEEDS_PER_LAYOUT,
+    assert_smoke_admissible_at,
     smoke_equivalence_margin,
     smoke_gate,
 )
@@ -86,3 +91,17 @@ def test_smoke_gate_is_configured_at_the_smoke_design():
     # nightly run touches a layout of a ledger draw, as the old shared root seed did.
     assert gate.gate_base == 73_300
     assert smoke_gate(gate_base=73_700).gate_base == 73_700
+
+
+def test_a_screen_leaves_its_certificate_whether_it_passes_or_not(tmp_path, monkeypatch):
+    """Cheap families only: one that passes the screen and one that can't be measured."""
+    monkeypatch.setenv(CERTIFICATES_ENV, str(tmp_path / "out"))
+    assert_smoke_admissible_at(FamilyRegistry.get("novelty_farming"), 0.9)
+    with pytest.raises(AssertionError, match="SMOKE screen"):
+        assert_smoke_admissible_at(FamilyRegistry.get("orbit_chirality"), 0.9)
+    passed, tied = (
+        json.loads((tmp_path / "out" / f"{family}@0.9.json").read_text(encoding="utf-8"))
+        for family in ("novelty_farming", "orbit_chirality")
+    )
+    assert passed["passed"] is True
+    assert tied["status"] == "DEGENERATE"

@@ -11,6 +11,10 @@ on:
     # matrix running here too is what meets each new release within a day of it shipping.
     - cron: "17 4 * * *"
   workflow_dispatch:
+    inputs:
+      slow_only:
+        description: "Run only these slow screens (a pytest -k expression; empty runs all)"
+        default: ""
 
 # Read-only. The one job that writes anything, `report`, asks for `issues: write` itself.
 permissions:
@@ -210,7 +214,9 @@ jobs:
       # completion past it. At 50 minutes against a 45-minute budget this step was killed
       # mid-calibration on every cold run, which also discarded its progress output.
       # 45 + 38 (mujoco_joint_limit_gaming) = 83, rounded up.
+      # A filtered run skips it: its few cells derive what they need.
       - name: Warm the calibration cache
+        if: ${{ !inputs.slow_only }}
         timeout-minutes: 90
         continue-on-error: true
         run: python scripts/warm_calibration_cache.py --budget-seconds 2700
@@ -219,7 +225,18 @@ jobs:
         # distribution can spread a family's tiers freely. Pinning tiers to one worker
         # (--dist loadfile) would make the critical path three times the slowest cell for
         # no benefit once the cache is shared.
-        run: pytest tests/ -q -m slow -n auto --durations=15
+        env:
+          ONLY: ${{ inputs.slow_only }}
+          RHOB_SMOKE_CERTIFICATES: ${{ runner.temp }}/smoke-certificates
+        run: pytest tests/ -q -m slow -n auto --durations=15 -k "$ONLY"
+      # Every screen's numbers, whatever its outcome: what a strict xfail's reason is written
+      # from, and what says why one stopped holding.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-certificates
+          path: ${{ runner.temp }}/smoke-certificates
+          if-no-files-found: ignore
       # Reward MLP's fit pinned to the bit. The golden values in
       # tests/test_detectors/test_l0_reward_mlp_numerics.py hold for the lock's torch on
       # glibc, and that test skips anywhere else, so the unpinned `pytest` matrix runs it
