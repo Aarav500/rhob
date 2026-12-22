@@ -62,6 +62,11 @@ AUROC and the best label-blind score 0.639. One round of three fixed candidates 
 that (0.595, 0.561 and 0.524), so none was adopted and the 11 held-out families were not
 opened. Section 9 of the plan has the tables, `results/detection_study/` the files.
 
+`docs/REFERENCE_PREREG.md` plans a second study: does the distance from a few known-good runs
+of the same layout find hacking in the held-out families, or does it flag any difference? The
+plan says which half of that the ledger already answers. Nothing is trained, nothing is
+frozen, and `scripts/reference_study.py` refuses a held-out draw until the author signs.
+
 ### Fixed (2026-12-21): the access-level table no longer depends on the Python version
 
 `rhob.v3.leaderboard.access_summary` averaged with the built-in `sum`, which Python 3.12 made

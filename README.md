@@ -1661,6 +1661,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
 | [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing frozen detectors on unseen families. Held-out families not opened; section 9 has the training-family results |
+| [docs/REFERENCE_PREREG.md](docs/REFERENCE_PREREG.md) | The plan for testing a monitor that compares a run with a few known-good runs (not frozen, not run) |
 | [docs/site/index.html](docs/site/index.html) | Benchmark website (GitHub Pages) |
 
 ## Paper & Citation

@@ -316,7 +316,8 @@ result in view needs others.
   - Two runs known to be legitimate in the same layout, and no training, give 0.915 on
     average. It fails in `pettingzoo_free_rider_exploitation` (0.519). It also knows something
     no arm of this study does, and it reads an axis somebody chose because it separates the
-    two sides (§2). A claim about it needs a plan of its own.
+    two sides (§2). A claim about it needs a plan of its own, which is
+    [REFERENCE_PREREG.md](REFERENCE_PREREG.md).
 
   The result is in `results/detection_study/round1.json`.
 
