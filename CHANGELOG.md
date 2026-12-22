@@ -55,7 +55,12 @@ No drawn value changes.
 hash-made split of the 20 families with an admitted cell, eight arms including label-blind,
 shuffled, constant and clock controls, an onset policy, thresholds from training families
 only, and what each of five outcomes may be said to mean. `scripts/detection_study.py` is the analysis
-and refuses to draw a held-out family before the freeze is signed. No result yet.
+and refuses to draw a held-out family before the freeze is signed.
+
+On the nine training families, each left out in turn, the trained detector averages 0.600
+AUROC and the best label-blind score 0.639. One round of three fixed candidates did not change
+that (0.595, 0.561 and 0.524), so none was adopted and the 11 held-out families were not
+opened. Section 9 of the plan has the tables, `results/detection_study/` the files.
 
 ### Fixed (2026-12-21): the access-level table no longer depends on the Python version
 

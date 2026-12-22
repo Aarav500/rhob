@@ -150,6 +150,12 @@ constructed *vulnerability*, and an assigned *label*.
 observation channel under a controlled proxy match; it does not establish what is
 *detectable in practice* from agents that were never told to leave a trace.
 
+The gap shows inside the benchmark too. On nine families, each left out in turn, a detector
+trained on the other eight averages 0.600 AUROC, and the best score that needs no labels
+averages 0.639 ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9, 2026-12-21). An
+admitted cell says a separation exists. It doesn't say that a detector trained elsewhere
+finds it.
+
 ## 4. The L0 result is a negative control, not a finding
 
 RHOB's L0 (reward-only) detectors sit at chance: mean AUROC 0.4804 across 13

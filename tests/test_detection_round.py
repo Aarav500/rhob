@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -113,6 +114,27 @@ def test_the_rule_needs_the_margin_over_the_best_blind_score():
     assert got["adopted"] is None and got["best_candidate"] == "richer"
     # Better than every blind score and still behind the detector it would replace.
     assert dr.choose(scores | {"current": flat(0.8)}, {"x": flat(0.5)})["adopted"] is None
+
+
+def test_the_plan_reports_the_round_as_it_came_out():
+    """The committed result, the rule applied to it again, and the table in the plan."""
+    folder = ROOT / "results/detection_study"
+    got = json.loads((folder / "round1.json").read_text(encoding="utf-8"))
+    fitted = json.loads((folder / "frozen_models.json").read_text(encoding="utf-8"))
+    scores = {c: v["families"] for c, v in got["candidates"].items()}
+    blind = {n: v["families"] for n, v in got["blind"].items()}
+    assert dr.choose(scores, blind) == got["rule"]
+    assert got["rule"]["adopted"] is None
+    assert scores["current"] == pytest.approx(fitted["training_auroc"]["combined"], abs=1e-9)
+    text = (ROOT / ds.PREREG).read_text(encoding="utf-8")
+    columns = [*(got["candidates"][c] for c in dr.CANDIDATES), got["blind"][got["rule"]["best_blind"]],
+               got["diagnostics"]["within_family_richer"], got["diagnostics"]["trusted_reference"]]
+    for family in ds.family_split(ds.load_manifest())["train"]:
+        cells = " | ".join(f"{c['families'][family]:.3f}" for c in columns)
+        assert f"| `{family}` | {cells} |" in text, family
+    assert "| **mean** | " + " | ".join(f"{c['mean']:.3f}" for c in columns) + " |" in text
+    # The study is not frozen and no held-out result exists.
+    assert not (ROOT / ds.FREEZE).exists() and not (ROOT / ds.RESULTS).exists()
 
 
 def test_a_held_out_family_has_no_way_in(tmp_path):

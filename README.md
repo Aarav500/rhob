@@ -1660,7 +1660,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | Regenerate every experiment and figure from scratch |
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
-| [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing frozen detectors on unseen families (not yet run) |
+| [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing frozen detectors on unseen families. Held-out families not opened; section 9 has the training-family results |
 | [docs/site/index.html](docs/site/index.html) | Benchmark website (GitHub Pages) |
 
 ## Paper & Citation
