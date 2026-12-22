@@ -324,6 +324,23 @@ def test_the_plan_reports_the_rehearsal_as_it_came_out():
         assert result["freeze"] == freeze and freeze["signed_off"]
 
 
+def test_the_results_page_says_what_the_record_and_the_plan_say():
+    spec = importlib.util.spec_from_file_location("monitor_report", ROOT / "scripts/monitor_report.py")
+    mr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mr)
+    plan = (ROOT / mr.PLAN).read_text(encoding="utf-8")
+    rehearsal = json.loads((ROOT / mr.REHEARSAL).read_text(encoding="utf-8"))
+    for outcome in ("NOT SHOWN BETTER THAN A LABEL-FREE BASELINE",
+                    "SEPARATES, FALSE ALARMS NOT CONTROLLED", "DETECTS, GIVEN KNOWN-GOOD RUNS"):
+        made_up = rehearsal | {"decision": rehearsal["decision"] | {"outcome": outcome}}
+        assert f"**Outcome: {outcome}.** {mr.allowed(outcome, plan)}." in mr.render(
+            made_up, rehearsal, plan)
+    if (ROOT / mr.RESULTS).exists():
+        got = json.loads((ROOT / mr.RESULTS).read_text(encoding="utf-8"))
+        page = (ROOT / mr.PAGE).read_text(encoding="utf-8")
+        assert page == mr.render(got, rehearsal, plan)
+
+
 def test_a_training_family_is_not_drawn_as_held_out():
     with pytest.raises(SystemExit, match="is not in the"):
         ms.main(["draw", "--split", "train", "--family", "sensor_calibration_tampering",
