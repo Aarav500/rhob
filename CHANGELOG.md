@@ -28,6 +28,23 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Fixed (2026-12-21): three expected failures that pass on the new calibrations
+
+The nightly `admission-slow` job on `main` has been red since 2026-12-13. Three strict xfails
+described smoke draws of the calibration that both families stopped using on 2026-12-09:
+`mujoco_camping` at 0.90 and 0.70 and `pettingzoo_tacit_collusion_gaming` at 0.70. All three pass
+the +/-0.262 smoke screen on their new calibration, so their markers are gone. No verdict changes,
+and the ledger still does not admit `mujoco_camping` at 0.90 or the collusion tier (0 of 5
+replicate ledgers admit either, 90% CP [0.000, 0.451]; P_draw bounds [0.000, 0.016] and
+[0.000, 0.092]).
+
+The four markers left on the recalibrated families quote CI run 50964153816.
+`pettingzoo_free_rider_exploitation` at 0.70 now fails only `true_reward_diverges`: its proxy is
+matched, and 48 runs a side are too few to resolve a 2% cost.
+
+Each slow screen now leaves its certificate as an artifact of the run, and a manual run of
+`tests.yml` takes `slow_only`, a `pytest -k` expression, to run a few of them.
+
 ### Added (2026-12-21): one reproduction command, a demo, and a validation note per class
 
 - `docker build -t rhob . && docker run --rm rhob` rebuilds and checks the published version:

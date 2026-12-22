@@ -1600,14 +1600,12 @@ A family can be green in CI and NOT ADMITTED (or DEGENERATE) in the ledger; when
 disagree **the ledger is the authority**. The smoke screen is a real screen and not a
 formality, but it cannot see a *small* leak, roughly 0.60–0.75 AUROC or 0.25–0.40 on the
 other side of chance, which is precisely the range the ledger's tighter margin exists to
-police: when last recorded (2026-09-03, in the xfail note in
-`tests/test_v3/test_family_mujoco_camping.py`), `mujoco_camping` passed the smoke screen's
-`proxy_matched` at 0.80 and 0.70 and failed the screen on the distribution criterion; the
-2026-11-19 ledger failed its `proxy_matched` at both, at mean L0 AUROC 0.3529 and 0.3484.
-Step (5)'s ledger passes `proxy_matched` at both (0.4853 [0.4313, 0.5394] and 0.5189
-[0.4616, 0.5763]); at 0.80 the cell is still NOT ADMITTED on the distribution (P_draw
-bound [0.000, 0.000]; 0 of 5 replicate ledgers admit it [0.000, 0.451]), and at 0.70 it is
-ADMITTED (P_draw bound [0.000, 0.974]; 1 of 5 replicate ledgers admit it [0.010, 0.657]),
+police. `mujoco_camping` shows the difference. At 0.90 it passes the smoke screen (Reward KDE AUROC
+0.4479 [0.3540, 0.5418], CI run 50964153816) and is NOT ADMITTED in step (5)'s ledger, where
+Reward KDE reads 0.3344 [0.2868, 0.3820] (P_draw bound [0.000, 0.016]; 0 of 5 replicate
+ledgers admit it [0.000, 0.451]). At 0.80 it fails both on the distribution (P_draw
+bound [0.000, 0.000]; 0 of 5 replicate ledgers admit it [0.000, 0.451]), and at 0.70 it passes
+both and is ADMITTED (P_draw bound [0.000, 0.974]; 1 of 5 replicate ledgers admit it [0.010, 0.657]),
 which means matched within the margin on that draw and does not mean it has no leak. The split is specified in `tests/test_v3/admission_helpers.py` and pinned by
 `tests/test_v3/test_admission_smoke_design.py`, which asserts that the smoke margin is
 the gate's own power calculation inverted rather than a tolerance somebody chose, and

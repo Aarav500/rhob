@@ -387,11 +387,11 @@ decision.
   short-horizon cells admitted and 14 failed, read then as a real late-window density leak
   (`9da6b21`; the 14 were marked `xfail(strict=True)` per tier in
   `tests/test_v3/test_family_*.py`). *(2026-12-21: the smoke screen now draws at its own
-  gate base, `B_SMOKE`, and after its 2026-12-06 run the test files mark 15 tiers in 8 of
+  gate base, `B_SMOKE`, and the test files mark 12 tiers in 8 of
   the 19 short-horizon families strict xfail, each with its reason and numbers. Those
   reasons name the mechanisms of docs/ADMISSION_FIX_PREREG.md section 7.1, not all of them
-  a late-window density leak: `mujoco_camping`'s 0.80 and 0.70 tiers, for one, fail on a mean-calibration
-  gap, with dispersion at 0.80 and a shape difference at 0.70.)* The certification ledger
+  a late-window density leak: `mujoco_camping`'s 0.80 tier, for one, fails on a difference in
+  per-episode spread.)* The certification ledger
   then covered all 33 families and 123 cells (CI run 44447220658, `d4b700d`): 42 ADMITTED,
   30 DEGENERATE and 51 NOT ADMITTED, against 15, 30 and 5 over the 10 families and 50 cells
   of 2026-08-03. The 10 families already in it kept every verdict in all 50 of their

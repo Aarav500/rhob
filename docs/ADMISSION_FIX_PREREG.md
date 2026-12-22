@@ -3008,6 +3008,8 @@ admission.
   `mujoco_camping` at 0.9 and 0.7 and `pettingzoo_tacit_collusion_gaming` at 0.7. Their
   reasons describe the smoke draws of the shipped calibration, written before step (3) kept
   both families' entries. Test markers are not drawing sources. No dry-run output is a result.
+  *(2026-12-22 UTC: corrected. On the entries, CI run 50964153816 passes those three tiers, and
+  the other markers of the recalibrated families now quote that run. No verdict changes.)*
 - *C\*, 2026-12-18.* C\* is `1636aa9776bb56df8814f8bfd5fb54c223133f7a`, the commit that adds
   the dry run's entry above, at attempt 1. Its drawing-source digest is
   `18dcc7adedb9622821c2d499cb96da520716ed46a4cd66964744661a310fe4df`.
