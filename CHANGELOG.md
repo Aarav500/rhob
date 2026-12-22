@@ -35,6 +35,10 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
   bars set in advance. It replaces `docs/REFERENCE_PREREG.md`, which was never frozen. The plan says why
   one run alone can't be enough in families where hacking mirrors legitimate behaviour. No held-out
   family has been drawn.
+  Rehearsed on the nine training families, which shaped the monitor: mean AUROC 0.96, 85% of hacking runs
+  caught and 5% false alarms, against 0.61, 28% and 5% for the best label-free score. A harmless change
+  after the known-good runs were taken sets it off, and it misses most hacking in
+  `sequence_keyword_stuffing`. The record is `results/monitor_study/training_rehearsal.json`.
 - `docs/REPLICATE.md` and a report form: how to rerun the published check on another machine, and what a
   pass doesn't show.
 

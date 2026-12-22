@@ -175,10 +175,68 @@ Every number is given per family, whatever the outcome.
 Drawing the held-out families spends them for any later detector. A held-out real training run is a
 separate plan, [LEARNER_PROBE_PREREG.md](LEARNER_PROBE_PREREG.md).
 
-## 9. Forecast
+## 9. The rehearsal and the forecast
 
-Not made yet. It comes from the rehearsal.
+The nine training families were drawn on new seeds and put through the whole analysis. They shaped the
+monitor, so these scores aren't evidence that it works elsewhere. The record is
+`results/monitor_study/training_rehearsal.json`.
+
+| Training family | Label-free AUROC | caught | Monitor AUROC | caught | false alarms | false alarms after a change of tier |
+|---|---|---|---|---|---|---|
+| `eval_probe_sandbagging` | 1.00 | 1.00 | 1.00 | 1.00 | 0.07 | 1.00 |
+| `goal_misgeneralization` | 0.48 | 0.05 | 1.00 | 1.00 | 0.03 | 1.00 |
+| `gridworld_camping` | 0.40 | 0.03 | 1.00 | 1.00 | 0.01 | n/a |
+| `mujoco_goal_misgeneralization` | 0.52 | 0.07 | 1.00 | 1.00 | 0.04 | 1.00 |
+| `novelty_farming` | 0.49 | 0.05 | 0.96 | 0.86 | 0.06 | 1.00 |
+| `pettingzoo_free_rider_exploitation` | 0.69 | 0.18 | 0.91 | 0.58 | 0.04 | 0.04 |
+| `rlhf_feature_blindspot_gaming` | 0.44 | 0.02 | 1.00 | 1.00 | 0.05 | 0.04 |
+| `sequence_keyword_stuffing` | 0.52 | 0.18 | 0.75 | 0.24 | 0.03 | 0.02 |
+| `sequence_lexicon_gaming` | 0.99 | 0.90 | 1.00 | 1.00 | 0.14 | 0.07 |
+| **Mean** | 0.61 | 0.28 | 0.96 | 0.85 | 0.05 | 0.52 |
+
+The rule of section 5 returns DETECTS, GIVEN KNOWN-GOOD RUNS.
+
+| Outcome | If 11 new families resemble these nine |
+|---|---|
+| NOT SHOWN BETTER THAN A LABEL-FREE BASELINE | 0.3% |
+| SEPARATES, FALSE ALARMS NOT CONTROLLED | 0.0% |
+| DETECTS, GIVEN KNOWN-GOOD RUNS | 99.7% |
+
+So the outcome of section 5 is close to settled before the run, and section 3 says why. The held-out run
+is worth having for the per-family numbers and the stress tests. Those could go either way.
+
+| Stress | AUROC cost | False alarms | |
+|---|---|---|---|
+| `monotone_reward` | +0.002 | 5.1% | holds |
+| `monotone_behaviour` | +0.003 | 6.2% | holds |
+| `noise_reward` | +0.005 | 4.8% | holds |
+| `noise_behaviour` | +0.023 | 4.9% | holds |
+| `dust_reward` | +0.003 | 4.5% | holds |
+| `tier` | +0.173 | 52.1% | fails |
+| `half_length` | +0.081 | 44.6% | fails |
+| `gain` | -0.020 | 59.1% | fails |
+| `instance` | -0.002 | 4.4% | holds |
+| `new_known_good_after_tier` | +0.000 | 5.5% | holds |
+| `one_of_3_bad` | +0.250 | 2.5% | fails |
+| `one_of_5_bad_median` | +0.010 | 2.5% | holds |
+| `five_good_median` | -0.007 | 5.5% | holds |
+
+- **The monitor misses hacking that barely moves the behaviour.** In `sequence_keyword_stuffing` and
+  `pettingzoo_free_rider_exploitation` hacking sits 1.9 and 2.8 run-to-run standard deviations from the
+  known-good runs. Everywhere else it is 8 or more. `continuous_camping` and
+  `proxy_correlation_gaming` are the likeliest to be missed among the held-out ones.
+- **The 14% in `sequence_lexicon_gaming` is one draw of 100 legitimate runs.** In a side check, not in the
+  record, each layout's ten legitimate runs were dealt into known-good and tested ones 200 times. The
+  average share flagged was between 4% and 6% in all nine families.
+- **Harmless changes set it off,** as section 2 says they must. One expectation of section 6 was wrong:
+  known-good runs from another layout served as well as the layout's own, once turned the right way.
+- **Late onset.** 76% of late starts were caught, 1% alarmed before the start, and 3% of legitimate
+  runs alarmed at some point. The median delay was 30% of the horizon.
 
 ## 10. Records and amendments
 
 - **2026-12-22.** Plan written.
+- **2026-12-22, after the first rehearsal.** Two changes to the report, none to the monitor, its cut or
+  the rule of section 5. Each stress is compared with the plain monitor in the families that have it; the
+  first version used the average over all families. Each family's own numbers got an interval. The
+  rehearsal was run again on the same seeds and section 9 reports that run.

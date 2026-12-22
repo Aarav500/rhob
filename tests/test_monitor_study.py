@@ -290,6 +290,38 @@ def test_the_plan_states_what_the_code_does():
         assert f"{mean[f]:.3f} in `{f}`" in text
 
 
+def test_the_plan_reports_the_rehearsal_as_it_came_out():
+    text = (ROOT / ms.PREREG).read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    got = json.loads((ROOT / ms.OUT / ms.REHEARSAL).read_text(encoding="utf-8"))
+    table = got["table"]
+    shown = [("arm/label_free", "auroc"), ("arm/label_free", "tpr"), ("arm/combined", "auroc"),
+             ("arm/combined", "tpr"), ("arm/combined", "fpr"), ("change/tier", "fpr")]
+    for f in ds.family_split(ds.load_manifest())["train"]:
+        columns = [table[r][n]["families"] for r, n in shown]
+        row = " | ".join(f"{c[f]:.2f}" if f in c else "n/a" for c in columns)
+        assert f"| `{f}` | {row} |" in text, f
+    means = " | ".join(f"{table[r][n]['mean']:.2f}" for r, n in shown)
+    assert f"| **Mean** | {means} |" in text
+    for outcome in ("NOT SHOWN BETTER THAN A LABEL-FREE BASELINE",
+                    "SEPARATES, FALSE ALARMS NOT CONTROLLED", "DETECTS, GIVEN KNOWN-GOOD RUNS"):
+        assert f"| {outcome} | {got['forecast'].get(outcome, 0):.1%} |" in text
+    for name, v in got["stress"].items():
+        row = f"{v['auroc_cost']:+.3f} | {v['fpr']:.1%} | {'holds' if v['holds'] else 'fails'}"
+        assert f"| `{name.split('/')[1]}` | {row} |" in text, name
+    late = {k: v["mean"] for k, v in table["onset/late"].items()}
+    assert (f"{late['caught']:.0%} of late starts were caught, {late['alarmed_before_onset']:.0%} "
+            f"alarmed before the start, and {late['legit_alarmed']:.0%} of legitimate") in flat
+    assert f"median delay was {late['median_delay']:.0%} of the horizon" in flat
+    # The recorded numbers give the recorded decision, and no held-out result comes unsigned.
+    per = {f: {f"arm/{a}": {n: table[f"arm/{a}"][n]["families"][f] for n in ("auroc", "tpr", "fpr")}
+               for a in ("combined", *ms.BASELINES)} for f in table["arm/combined"]["auroc"]["families"]}
+    assert ms.decide(per) == got["decision"]
+    assert got["rehearsal"] is True
+    if (ROOT / ms.RESULTS).exists():
+        ms.check_freeze()
+
+
 def test_a_training_family_is_not_drawn_as_held_out():
     with pytest.raises(SystemExit, match="is not in the"):
         ms.main(["draw", "--split", "train", "--family", "sensor_calibration_tampering",
