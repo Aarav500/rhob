@@ -1333,6 +1333,16 @@ and troubleshooting.
 
 No local install? Open [notebooks/rhob_quickstart.ipynb](notebooks/rhob_quickstart.ipynb) in Colab.
 
+## See It, and Reproduce It
+
+```bash
+python examples/demo.py                           # what the benchmark measures, in one screen
+docker build -t rhob . && docker run --rm rhob    # rebuild and check the published version
+```
+
+The second command prints what matches and exits 1 if anything doesn't. See
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md#one-command).
+
 ## Quick Start: Evaluate a Detector
 
 ```python
@@ -1653,6 +1663,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 |---|---|
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure — read before citing** |
 | [docs/INSTALL.md](docs/INSTALL.md) | Setup, Docker, Colab, troubleshooting |
+| [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/TUTORIAL_DETECTOR.md](docs/TUTORIAL_DETECTOR.md) | Evaluate or add a detector in <30 min |
 | [docs/TUTORIAL_ENVIRONMENT.md](docs/TUTORIAL_ENVIRONMENT.md) | Add a new hacking-mechanism family |
 | [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md) | Frozen interface contracts and artifact schemas |

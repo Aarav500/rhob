@@ -21,6 +21,8 @@ env/
 # Generated data (regenerate with scripts/generate_gridworld_data.py)
 data/*.h5
 results/*
+# What scripts/reproduce.py builds.
+/reproduced/
 
 # ...except the difficulty-calibration artifact, which is a published *measurement*
 # rather than an intermediate: it is what the repo now cites for "does the difficulty

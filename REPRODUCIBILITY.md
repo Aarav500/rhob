@@ -82,6 +82,28 @@ This document explains how to reproduce every result RHOB publishes.
 > with the 21 files the merge job had just replaced. The grid has 122 cells, not 123:
 > `proxy_correlation_gaming` @ 0.60 is gone.
 
+## One command
+
+```bash
+git clone https://github.com/Aarav500/rhob.git && cd rhob
+docker build -t rhob . && docker run --rm rhob
+```
+
+This builds the pinned environment and runs `scripts/reproduce.py`, which takes a few minutes
+after the build. It recomputes every verdict from the raw values, rebuilds the ledger table,
+the board table and the 20-draw summary, rolls nine cells out again from their seeds (`python
+scripts/reproduce.py --full` does the whole 17-cell sample, in over an hour) and scores one
+family again with all 30 detectors. It exits 1 if anything differs from what is published.
+
+The SHA-256 of every output is in
+[`results/verification/expected_outputs.sha256`](results/verification/expected_outputs.sha256),
+taken from the committed data. The script also runs outside Docker. On other package versions
+the tables should still match to the byte, and a redrawn number may differ within tolerance.
+
+A pass shows that the published numbers come out of this code at these seeds. If you run it,
+please say what you ran it on, whether it passed or not: so far only the project's own machines
+and CI have.
+
 ## Checking the published version without regenerating it
 
 `python scripts/verify_benchmark.py check` takes under a minute and needs numpy, scipy and a

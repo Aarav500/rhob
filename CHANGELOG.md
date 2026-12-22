@@ -28,6 +28,22 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-21): one reproduction command, a demo, and a validation note per class
+
+- `docker build -t rhob . && docker run --rm rhob` rebuilds and checks the published version:
+  every verdict from the raw values, three tables byte for byte, nine cells rolled out again and
+  one family scored by all 30 detectors (`scripts/reproduce.py`). The expected SHA-256 digests
+  are in `results/verification/expected_outputs.sha256`.
+- The `Dockerfile` now builds the environment the published numbers were drawn in. Until today
+  it installed unpinned packages on Python 3.11, so an image never matched the record.
+- `examples/demo.py` shows one certified cell on a CPU with only the base install.
+- `docs/VALIDATION_NOTES.md`, generated from the ledger, says for each hacking class what was
+  admitted and where the evidence is thin. In 54 of the 59 admitted cells (18 of 20 families)
+  every onset label is the same episode, so those cells can't support a claim about how early a
+  detector is.
+- `.github/workflows/reproduce.yml` does all of it from a fresh clone. That isn't a replication
+  by somebody else.
+
 ### Added (2026-12-21): version 5 is pinned, with every rejection reason, and a verifier recomputes it
 
 - `admission/manifests/v5.json` and its table `v5.md`: 122 candidate cells in 33 families, 59
