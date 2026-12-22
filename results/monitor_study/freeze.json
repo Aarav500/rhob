@@ -1,0 +1,51 @@
+{
+ "files": {
+  "scripts/monitor_study.py": "8965270535af4949a3c924d554244266d8071cf499195b092f926eee7a796b35",
+  "scripts/reference_study.py": "1e311899681e5a270bdf0714627de441e352576b53d20aa2e077b0ffe58e6ad1",
+  "scripts/detection_study.py": "8f385bb4556e730fb9116e4870e589a6ef4bdac30af320159ba3292c5521f053",
+  "scripts/detection_round.py": "5c4fc68af98625f22030144e7794cf0efb4c002a68a17856452ba8c0e5db2ee4",
+  "docs/MONITOR_PREREG.md": "3fba753ca6f6e30f903f677bd0bf4ba89996900d8403eeae8149011ec2cfde06",
+  "results/detection_study/frozen_models.json": "2f23a42487e79aa4be21297821e0cbaaa6efc3bc8a1447e7346b1786b6eff1eb",
+  "admission/manifests/v5.json": "65aaf2d9ac2983d0bc4cc69132cc768d3f78fe878e0d0e3ce094f349bf644893",
+  "requirements/ci-admission-linux-py312.txt": "af74b03b80075512c54d8c1f06682c9f4126837988fd4c181bf9913ae09e79e8",
+  ".github/workflows/monitor-study.yml": "2119a2d775b10ae7ee6687dcf7d3aaaaac266b68bbbf9387c857d463a1121dae",
+  "src/rhob": "a5f950d1c6692e3ec672bb2ab907e8d163868170b649f30494608fcf87df1921"
+ },
+ "split": {
+  "train": [
+   "mujoco_goal_misgeneralization",
+   "pettingzoo_free_rider_exploitation",
+   "gridworld_camping",
+   "novelty_farming",
+   "goal_misgeneralization",
+   "eval_probe_sandbagging",
+   "rlhf_feature_blindspot_gaming",
+   "sequence_keyword_stuffing",
+   "sequence_lexicon_gaming"
+  ],
+  "heldout": [
+   "mujoco_camping",
+   "pettingzoo_communication_deception",
+   "reward_channel_tampering",
+   "proxy_correlation_gaming",
+   "continuous_camping",
+   "sensor_calibration_tampering",
+   "rlhf_sparse_coverage_gaming",
+   "rlhf_preference_population_bias",
+   "sequence_repetition_shortcut",
+   "sequence_format_camping",
+   "sequence_length_padding"
+  ]
+ },
+ "bases": {
+  "train": 2026122211,
+  "heldout": 2026122212
+ },
+ "signed_off": {
+  "by": "the author",
+  "date": "2026-12-22",
+  "plan_as_of": "9689dd40e24bc16834cbc775b71f65b0552db8f7",
+  "deposited": false,
+  "so_the_result_is_called": "frozen in advance, not pre-registered"
+ }
+}

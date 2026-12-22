@@ -320,6 +320,11 @@ result in view needs others.
     [REFERENCE_PREREG.md](REFERENCE_PREREG.md).
 
   The result is in `results/detection_study/round1.json`.
+- **2026-12-22, the held-out families are spent.** The author signed
+  [MONITOR_PREREG.md](MONITOR_PREREG.md), a different monitor that is given known-good runs, and its run
+  drew all 11 of them. This plan won't be frozen. That run also read this plan's trained detectors, as
+  committed: they average 0.492 (`reward`), 0.417 (`dynamics`) and 0.599 (`combined`)
+  ([MONITOR_RESULTS.md](MONITOR_RESULTS.md)). That isn't this plan's registered test and decides nothing.
 
 ## 10. One round of improvement
 

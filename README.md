@@ -18,7 +18,7 @@ arms are matched*, *this control is at chance*, *this split is balanced*. A chec
 harness guards it. This repository is about one way those checks go wrong. They do not
 return a wrong number. They become **unable to fail**: under the design that ships, no
 observation they could realistically receive would make them report a negative. Such a
-check is green in CI and looks exactly like one that was earned.
+check is green in CI and looks exactly like one that was earned. **To check this repository yourself**, follow [docs/REPLICATE.md](docs/REPLICATE.md): three commands and a few minutes. Nobody outside the project has done it yet.
 
 The paper gives the class a generating question — *what observation would have had to
 exist for this to report failure?* — splits it into five sub-classes, and gives three
@@ -1665,6 +1665,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 |---|---|
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure — read before citing** |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |
+| [docs/REPLICATE.md](docs/REPLICATE.md) | Rerun the published check on your own machine, and what a pass means |
 | [docs/INSTALL.md](docs/INSTALL.md) | Setup, Docker, Colab, troubleshooting |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/TUTORIAL_DETECTOR.md](docs/TUTORIAL_DETECTOR.md) | Evaluate or add a detector in <30 min |
@@ -1674,8 +1675,10 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | Regenerate every experiment and figure from scratch |
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
-| [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing frozen detectors on unseen families. Held-out families not opened; section 9 has the training-family results |
-| [docs/REFERENCE_PREREG.md](docs/REFERENCE_PREREG.md) | The plan for testing a monitor that compares a run with a few known-good runs (not frozen, not run) |
+| [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing trained detectors that see one run. Never frozen; section 9 has the training-family results |
+| [docs/MONITOR_PREREG.md](docs/MONITOR_PREREG.md) | The plan for a monitor that compares a run with three known-good runs, and for what breaks it (frozen and signed 2026-12-22, not deposited) |
+| [docs/MONITOR_RESULTS.md](docs/MONITOR_RESULTS.md) | Its result on 11 held-out families: 86% of hacking runs caught at 4.2% false alarms, and the four stress tests it fails |
+| [docs/REFERENCE_PREREG.md](docs/REFERENCE_PREREG.md) | The earlier version of that plan, never frozen, and its rehearsal |
 | [docs/site/index.html](docs/site/index.html) | Benchmark website (GitHub Pages) |
 
 ## Paper & Citation

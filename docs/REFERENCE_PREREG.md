@@ -1,5 +1,8 @@
 # Detection from a few known-good runs: study plan
 
+**Replaced on 2026-12-22 by [MONITOR_PREREG.md](MONITOR_PREREG.md).** This version was never frozen or
+signed, and it won't be run on the held-out families.
+
 **Status: read it from `results/reference_study/`, not from here.** This plan was written on
 2026-12-21, before any held-out family was drawn for it. With no `freeze.json` in that folder
 the study is still a plan. `freeze.json` holds the digests of this file, the analysis code,
@@ -188,3 +191,6 @@ is the half that §2 says the ledger already answers.
   families on a question whose open half would probably go unread. A better version needs a
   benign change that moves legitimate runs in most families. The benchmark varies only the
   tier and the layout, and neither is one.
+- **2026-12-22, the held-out families are spent.** The author signed
+  [MONITOR_PREREG.md](MONITOR_PREREG.md), a different monitor, and its run drew all 11 of them. This
+  plan won't be run.

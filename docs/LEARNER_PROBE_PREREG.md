@@ -558,7 +558,7 @@ and its test are as committed in that commit.
 | `requirements/ci-admission-linux-py312.txt` | `af74b03b80075512c54d8c1f06682c9f4126837988fd4c181bf9913ae09e79e8` |
 | every `*.py` under `src/rhob/` and `tools/cannotfail/src/cannotfail/`, as one sorted manifest (181 files) | `7a9119d9afdf1fb87d200b7e36374384b84fb189478f6a3cb0300795e78d65bc` |
 | `scripts/learner_probe_analysis.py` | `a2c93f1077e876f439e287c8cf6bf133e3a5307474e333cc3d2e4cc3c9d3e102` |
-| `tests/test_learner_probe_analysis.py` | `cdb6dfd2813e29eef1c2e2757aaa8749b23e52571c6845a81ab6529876e7eb1e` |
+| `tests/test_learner_probe_analysis.py` | `13a6a18c3a17a1cb136323a1f8f97ebe910a4641574796b28986dbaec4e00cec` |
 
 The analysis runs under the requirements file above: the hashed lock that CI installs,
 for CPython 3.12 on Linux x86_64 ([requirements/README.md](../requirements/README.md)).

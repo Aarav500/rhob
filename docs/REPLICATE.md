@@ -1,0 +1,70 @@
+# Check RHOB yourself
+
+So far only this project's own CI has run the whole check. A run by somebody else, on their
+own machine, is worth more than another one of ours, whether it passes or not.
+
+## Run it
+
+You need Docker, git, an x86-64 machine with AVX2 (most Intel and AMD machines since about
+2015) and a few minutes.
+
+```bash
+git clone https://github.com/Aarav500/rhob.git && cd rhob
+docker build -t rhob .
+docker run --rm rhob
+```
+
+On GitHub's runners the build takes about two minutes and the run about four. Clone the whole
+history: with `--depth 1` the check fails, because it compares files with the commits that
+introduced them. On an ARM machine, an Apple Silicon Mac for one, the image runs under
+emulation. Nobody has tried that, and it may stop for lack of AVX2.
+
+## What you should see
+
+Five steps, then one line:
+
+```
+REPRODUCED: 14 of 14 outputs have the published SHA-256, 0 problem(s)
+```
+
+- **REPRODUCED with fewer than 14** means some redrawn numbers differ in their last digits and
+  are within tolerance. Please report it, with your CPU.
+- **FAILED** means something published doesn't come out of this code on your machine. That's
+  the most useful report of all.
+
+`docker run --rm rhob python scripts/reproduce.py --full` redraws all 17 sampled cells instead
+of the nine quickest. It takes over an hour.
+
+## Without our script
+
+The digests are in
+[`results/verification/expected_outputs.sha256`](../results/verification/expected_outputs.sha256).
+Keep the outputs with a mounted folder and check them with `sha256sum` alone:
+
+```bash
+mkdir -p reproduced
+docker run --rm -v "$PWD/reproduced:/rhob/reproduced" rhob
+cd reproduced && sha256sum --check --ignore-missing ../results/verification/expected_outputs.sha256
+```
+
+## What a pass shows, and what it doesn't
+
+It shows that the published tables and the sampled cells come out of this code, at these seeds,
+on a machine we don't control. It doesn't show that:
+
+- the design is right, or that a fresh draw would agree. For the second, see the five replicate
+  ledgers in [ADMISSION_LEDGER.md](../admission/ADMISSION_LEDGER.md);
+- a detector works on one run by itself. On the training families none was shown to beat a score
+  that needs no labels ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9). One that is given three
+  known-good runs does better ([MONITOR_RESULTS.md](MONITOR_RESULTS.md)), and this check doesn't cover it;
+- the results carry over to real training. The hacking policies here are scripted
+  ([THREAT_MODEL.md](THREAT_MODEL.md)).
+
+If you'd rather attack the design than rerun the code, start with THREAT_MODEL.md and
+[VALIDATION_NOTES.md](VALIDATION_NOTES.md), which say where we think it's weakest.
+
+## Tell us
+
+[Report the run](https://github.com/Aarav500/rhob/issues/new?template=replication_report.yml).
+The last line it printed and your CPU are enough. If you'd rather it weren't public, use the
+address in [SECURITY.md](../SECURITY.md#private-reports-that-are-not-security-issues).

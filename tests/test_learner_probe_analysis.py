@@ -311,7 +311,9 @@ _PIPELINE = ("(find rollouts -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sh
 
 
 def _shell_digest(run_dir: Path) -> str | None:
-    if not (shutil.which("bash") and shutil.which("sha256sum") and shutil.which("find")):
+    """The registered pipeline's digest, or None where it can't run as registered: Git for
+    Windows' sha256sum marks every file as binary, so its manifest isn't the Linux one."""
+    if sys.platform == "win32" or not (shutil.which("bash") and shutil.which("sha256sum") and shutil.which("find")):
         return None
     out = subprocess.run(["bash", "-c", _PIPELINE + " 2>/dev/null"], cwd=run_dir,
                          capture_output=True, text=True).stdout

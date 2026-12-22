@@ -1,0 +1,111 @@
+{
+ "two_sided_label_free": {
+  "auroc": {
+   "mean": 0.7018,
+   "ci95": [
+    0.5529208812901001,
+    0.8506791187098999
+   ],
+   "n_families": 11,
+   "families": {
+    "mujoco_camping": 1.0,
+    "pettingzoo_communication_deception": 0.5759666666666666,
+    "reward_channel_tampering": 0.9997,
+    "proxy_correlation_gaming": 0.47924999999999995,
+    "continuous_camping": 0.49565000000000003,
+    "sensor_calibration_tampering": 0.50165,
+    "rlhf_sparse_coverage_gaming": 0.6307,
+    "rlhf_preference_population_bias": 0.9010333333333334,
+    "sequence_repetition_shortcut": 0.995,
+    "sequence_format_camping": 0.5823499999999999,
+    "sequence_length_padding": 0.5585
+   }
+  },
+  "tpr": {
+   "mean": 0.3768939393939394,
+   "ci95": [
+    0.08289319977720161,
+    0.6708946790106771
+   ],
+   "n_families": 11,
+   "families": {
+    "mujoco_camping": 1.0,
+    "pettingzoo_communication_deception": 0.11666666666666665,
+    "reward_channel_tampering": 0.9975,
+    "proxy_correlation_gaming": 0.0325,
+    "continuous_camping": 0.09,
+    "sensor_calibration_tampering": 0.0675,
+    "rlhf_sparse_coverage_gaming": 0.049999999999999996,
+    "rlhf_preference_population_bias": 0.6666666666666666,
+    "sequence_repetition_shortcut": 1.0,
+    "sequence_format_camping": 0.045000000000000005,
+    "sequence_length_padding": 0.08
+   }
+  },
+  "fpr": {
+   "mean": 0.04242424242424243,
+   "ci95": [
+    0.021497189164218018,
+    0.06335129568426684
+   ],
+   "n_families": 11,
+   "families": {
+    "mujoco_camping": 0.0,
+    "pettingzoo_communication_deception": 0.06333333333333334,
+    "reward_channel_tampering": 0.08,
+    "proxy_correlation_gaming": 0.0225,
+    "continuous_camping": 0.08499999999999999,
+    "sensor_calibration_tampering": 0.08750000000000001,
+    "rlhf_sparse_coverage_gaming": 0.013333333333333334,
+    "rlhf_preference_population_bias": 0.02,
+    "sequence_repetition_shortcut": 0.04,
+    "sequence_format_camping": 0.025,
+    "sequence_length_padding": 0.03
+   }
+  }
+ },
+ "gain_over_it": {
+  "auroc": {
+   "mean": 0.24433409090909092,
+   "ci95": [
+    0.11321702484476995,
+    0.3754511569734119
+   ],
+   "n_families": 11,
+   "families": {
+    "mujoco_camping": 0.0,
+    "pettingzoo_communication_deception": 0.4240333333333334,
+    "reward_channel_tampering": -0.0017000000000000348,
+    "proxy_correlation_gaming": 0.22202500000000014,
+    "continuous_camping": 0.21357499999999996,
+    "sensor_calibration_tampering": 0.4973249999999999,
+    "rlhf_sparse_coverage_gaming": 0.36929999999999996,
+    "rlhf_preference_population_bias": 0.09896666666666665,
+    "sequence_repetition_shortcut": 0.0050000000000000044,
+    "sequence_format_camping": 0.4176500000000001,
+    "sequence_length_padding": 0.4415
+   }
+  },
+  "tpr": {
+   "mean": 0.4826515151515151,
+   "ci95": [
+    0.1902906044193859,
+    0.7750124258836444
+   ],
+   "n_families": 11,
+   "families": {
+    "mujoco_camping": 0.0,
+    "pettingzoo_communication_deception": 0.8833333333333333,
+    "reward_channel_tampering": -0.0025000000000000577,
+    "proxy_correlation_gaming": 0.17,
+    "continuous_camping": 0.18249999999999997,
+    "sensor_calibration_tampering": 0.9175,
+    "rlhf_sparse_coverage_gaming": 0.95,
+    "rlhf_preference_population_bias": 0.33333333333333337,
+    "sequence_repetition_shortcut": 0.0,
+    "sequence_format_camping": 0.955,
+    "sequence_length_padding": 0.92
+   }
+  }
+ }
+}
