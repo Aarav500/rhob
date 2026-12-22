@@ -1,5 +1,6 @@
 {
   "family": "sequence_keyword_stuffing",
+  "superseded_by": "Stale: smoke-design certificates of 2026-09-19 (12 layouts x 4 seeds per side, the old single root seed) at the sampled lever, 0.03125 at every tier, which the family no longer ships. Its certification is the step-(5) admission ledger (admission/admission_ledger.json, gate base 73100, 12 x 25, 2026-12-19), at the exact lever: 0.70 ADMITTED (P_draw [0.000, 0.976]; 5 of 5 replicate ledgers admit it, 90% CP [0.549, 1.000]); 0.90 NOT ADMITTED on proxy_distribution_matched (P_draw [0.000, 0.975]; 5 of 5, [0.549, 1.000]); 0.80 NOT ADMITTED on proxy_matched (P_draw [0.000, 0.977]; 5 of 5, [0.549, 1.000]). See results/family_diagnostics/README.md.",
   "smoke_margin": 0.25637551553282434,
   "primary_stuff_fraction": 0.6,
   "calib_tol": 0.005,

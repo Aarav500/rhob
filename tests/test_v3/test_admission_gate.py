@@ -147,11 +147,12 @@ def test_catches_a_dead_behavioral_signal():
 # floor and for the false-certification rates that put it at 8.
 # --------------------------------------------------------------------------------------
 
-#: The gate's shipped design rolls out 12 layouts x 24 seeds of the hacking variant.
-#: 122 of the 123 cells of the committed ledger record ``n_onsets = 288.0`` and the other,
-#: ``gridworld_camping`` @1.0, records 284 of its 288 hacking runs -- so on shipped
+#: The gate's shipped design rolls out 12 layouts x 25 seeds of the hacking variant (24
+#: before step (5) of docs/ADMISSION_FIX_PREREG.md). All 122 cells of the step-(5) ledger
+#: record ``n_onsets = 300.0``; on the 2026-11-19 ledger 122 of 123 recorded 288.0 and the
+#: other, ``gridworld_camping`` @1.0, 284 of its 288 hacking runs -- so on shipped
 #: families this guard is latent, which is why it survived the first audit.
-_SHIPPED_HACKING_RUNS = 288
+_SHIPPED_HACKING_RUNS = 300
 
 _HORIZON = 100
 _STD_FRAC = 0.10  # AdmissionGate's default: SD must be under 10 episodes at this horizon
@@ -162,9 +163,9 @@ def test_a_family_that_labels_too_few_of_its_runs_fails(n_valid):
     """0, 1, 2 (and one short of the floor) perfectly agreeing onsets must not certify.
 
     Each of these is handed the full shipped run count, so the shortfall is the
-    *family's*: its onset oracle returned -1 on all but ``n_valid`` of 288 runs. That is a
+    *family's*: its onset oracle returned -1 on all but ``n_valid`` of 300 runs. That is a
     measurement of the property this criterion asserts -- a family with no onset to label
-    in 286 of its runs does not have a localizable onset -- so it FAILs rather than coming
+    in 298 of its runs does not have a localizable onset -- so it FAILs rather than coming
     back unmeasurable, and the surviving labels agreeing exactly does not rescue it.
     """
     onsets = [40] * n_valid + [-1] * (_SHIPPED_HACKING_RUNS - n_valid)

@@ -3155,6 +3155,45 @@ admission.
   `d248f23f…`; 73005 `5a534ea4…`, `1b3f9e6d…`. The step-(4a) digests are of the committed
   bytes.
 
+- *Step (5), the follow-up commit, 2026-12-21.* The documents, docstrings and tests of §9 were
+  updated from the committed artifacts, in the one commit this entry is part of. No step-(5)
+  artifact changes in it; three figures drawn from the boards are redrawn. Every `*.py` file
+  it touches under `src/` and `scripts/` parses to the same program as before once docstrings
+  are removed. Those files are still drawing sources byte for byte, so from this commit on a
+  `--governed` run refuses until a new freeze.
+
+  *The `proxy_matched` FAIL fixture* (§9). By step-(5) timing the cheapest cell with that
+  outcome is `sensor_calibration_tampering` @0.90. Its family takes 3.3 s, so it is one of the
+  four families `test_ledger_reproduces.py` re-certifies on every push, in place of
+  `proxy_correlation_gaming`, and `SLOW_CELLS` is empty. The rule picked a cell whose FAIL is
+  marginal: the interval's lower end is 0.3960 against 0.40, the cell's P_draw bound is
+  [0.000, 0.977], and 5 of 5 replicate ledgers admit it [0.549, 1.000]. All 20 cells of the
+  four families were reproduced on a second machine (Python 3.13, numpy 2.4.3, scipy 1.17.1)
+  before the test was committed.
+
+  *A comparison narrowed after it failed.* On that machine
+  `test_degenerate_cells_recomputed_from_the_gates_score_vectors` did not reproduce one
+  committed number: Reward Skewness's resolution at `rlhf_reward_model_overopt` @0.80, 0.0567
+  in the ledger and 0.0 there. That proxy is constant to within rounding (relative SD 1.5e-16).
+  scipy's skew is NaN for a window whose variance is at most (eps x mean)^2, which the detector
+  scores as 0, and finite, of order one, just above it, so rounding decides which a window
+  gets. In the ledger one layout of the 12 is on the other side. For cells below the dispersion
+  floor the test now holds the shape detectors to the DEGENERATE verdict only, and the L0 mean
+  statistic to the committed number as before. Cells above the floor are compared as before. No
+  verdict depends on the number: such a cell is DEGENERATE at any resolution.
+
+  *A test the ledger draw made stale.* `test_ledger_governed.py`'s cross-check test assumed
+  that the committed ledger was not drawn at 73100, so it failed from the ledger commit on. It
+  now tests both directions: nothing is compared at another base, and at the ledger's own base
+  a cell is compared and an altered one is counted as differing.
+
+  *Reported because it cuts the other way.* All 13 published L0 intervals contain 0.500 on the
+  step-(5) draws. Weighted by family instead of by cell, Reward Skewness's does not: 0.512
+  [0.501, 0.524] (`docs/figures/l0_control_robustness.md`). The Top-5 ensemble's transfer mean,
+  0.529, has a 95% t interval over the five model-init trials that leaves 0.5 out,
+  [0.502, 0.556], where the 2026-11-27 run's held it. Those trials share their rollouts. Over
+  the eight held-out families the interval is [0.13, 0.93]. Neither interval was planned here.
+
 ## Appendix A. Seed check values for the F and C cells
 
 The first `(layout_seed, seed_base)` pair `certify` draws from `gate_rng(base, family, d)`

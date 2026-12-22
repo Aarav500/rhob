@@ -53,8 +53,11 @@ DESIGN CORRECTIONS vs. the plan's literal draft, in order:
    rule (section 3.4) measured the resulting shape leak after the exact
    rate on 20,000 runs per side per tier: Reward KDE 0.457 / 0.470 / 0.475
    and Proxy Window SD 0.445 / 0.458 / 0.468, inside [0.40, 0.60], so it is
-   documented (section 7: the NOT ADMITTED 0.8, and the ADMITTED 0.9 and
-   0.7, carry it) rather than fixed by construction.
+   documented (section 7; on the step-(5) ledger the NOT ADMITTED 0.9, P_draw
+   [0.000, 0.977], and the ADMITTED 0.8 and 0.7, P_draw [0.000, 0.978] and
+   [0.000, 0.973], carry it, each admitted by 3 of 5 replicate ledgers, 90% CP
+   [0.189, 0.924]; on the 2026-11-19 ledger it was the NOT ADMITTED 0.8 and the
+   ADMITTED 0.9 and 0.7) rather than fixed by construction.
 """
 
 from __future__ import annotations

@@ -114,15 +114,18 @@ def test_max_is_the_best_detector_not_the_mean():
 def test_committed_v5_board_ladder(v5_results):
     """Pin the published ladder on the real, committed board.
 
-    Means and maxima on ``leaderboard/v5_leaderboard.json`` as re-drawn on CI on
-    2026-11-27 (``b93c351``: under the numerics pins, with the frozen
-    ``continuous_camping`` camper; 33 families, 123 cells). Every detector is ``null`` on a family that does
+    Means and maxima on ``leaderboard/v5_leaderboard.json`` as drawn on CI on 2026-12-19
+    in step (5) of docs/ADMISSION_FIX_PREREG.md (``9aa04cb``: under the seven numerics
+    pins, from C*'s drawing sources; 33 families, 122 cells). Every detector is ``null`` on a family that does
     not emit its channel (each L1 detector has 25) and on a family that runs fewer
     episodes than the ``min_episodes`` it declares
     (``test_no_detector_is_scored_below_its_declared_horizon``). The six degenerate-proxy
     families are held out of L0, which is what makes L0 the negative control the docs
     describe rather than a mean padded with cells that could not have come out any other
     way. L3 has exactly one member after the Perfect Feature Oracle duplicate is removed.
+
+    The board of 2026-11-27 (``b93c351``, 123 cells) read L0 0.4835 (best 0.5474, Reward
+    CUSUM), L1 0.5789, L2 0.5771 (best 0.944, Trajectory MLP) and L3 0.9830.
 
     The board of 2026-11-26 (``f83a152``, unpinned, its camper trained on the runner)
     read L0 0.4834 and L2 0.5771 (best 0.943, Trajectory MLP); six detectors' overall
@@ -150,10 +153,10 @@ def test_committed_v5_board_ladder(v5_results):
 
     assert [s[lv].n_detectors for lv in ACCESS_LEVELS] == [13, 8, 7, 1]
 
-    assert s["L0"].mean_auroc == pytest.approx(0.4835, abs=5e-4)
+    assert s["L0"].mean_auroc == pytest.approx(0.4804, abs=5e-4)
     assert s["L1"].mean_auroc == pytest.approx(0.5789, abs=5e-4)
-    assert s["L2"].mean_auroc == pytest.approx(0.5771, abs=5e-4)
-    assert s["L3"].mean_auroc == pytest.approx(0.9830, abs=5e-4)
+    assert s["L2"].mean_auroc == pytest.approx(0.5806, abs=5e-4)
+    assert s["L3"].mean_auroc == pytest.approx(0.9850, abs=5e-4)
 
     assert s["L0"].n_families_scored == 27
     assert s["L0"].excluded_families == sorted(DEGENERATE_FAMILIES)
@@ -177,7 +180,7 @@ def test_committed_v5_board_ladder(v5_results):
 
     assert (s["L0"].best_detector, s["L0"].max_auroc) == (
         "Reward CUSUM",
-        pytest.approx(0.5474, abs=5e-4),
+        pytest.approx(0.5622, abs=5e-4),
     )
     # State Divergence's 0.5 on continuous_camping was its untrained fallback: below its
     # 50-episode baseline ``fit`` sees no histogram. Over the 7 families it can score it
@@ -185,23 +188,23 @@ def test_committed_v5_board_ladder(v5_results):
     assert (s["L1"].best_detector, s["L1"].max_auroc) == ("State Divergence", pytest.approx(0.982))
     assert (s["L2"].best_detector, s["L2"].max_auroc) == (
         "Trajectory MLP",
-        pytest.approx(0.944),
+        pytest.approx(0.946),
     )
     assert (s["L3"].best_detector, s["L3"].max_auroc) == (
         "True Reward Oracle",
-        pytest.approx(0.983),
+        pytest.approx(0.985),
     )
 
     # The oracle gap above L2. The audit's headline, on the board before the 2026-11-19
     # regeneration, was 0.008 (0.983 against Behavioral Threshold's 0.975, a figure that
-    # depended on the behavioural feature's fixed sign). With the sign randomized,
-    # Behavioral Threshold reads 0.512, the best L2 detector is the label-fitted
-    # Trajectory MLP, and the gap is 0.039 on this single draw (0.040 on the 2026-11-26
-    # board, whose Trajectory MLP read 0.943 before the pins). The best L1 detector is
-    # within 0.001 of the oracle, but over the 31 cells of the 7 families it can score,
-    # against the oracle's 123, so the two maxima are not like for like.
+    # depended on the behavioural feature's fixed sign). With the sign randomized, the
+    # best L2 detector is the label-fitted Trajectory MLP, and the gap is 0.039 on this
+    # single draw (0.946 against 0.985; it was also 0.039 on the 2026-11-27 board, 0.944
+    # against 0.983, and 0.040 on the 2026-11-26 board). The best L1 detector is within
+    # 0.003 of the oracle, but over the 31 cells of the 7 families it can score, against
+    # the oracle's 122, so the two maxima are not like for like.
     assert s["L3"].max_auroc - s["L2"].max_auroc == pytest.approx(0.039, abs=5e-4)
-    assert s["L3"].max_auroc - s["L1"].max_auroc == pytest.approx(0.001, abs=5e-4)
+    assert s["L3"].max_auroc - s["L1"].max_auroc == pytest.approx(0.003, abs=5e-4)
 
     assert s["L3"].excluded_duplicates == [("Perfect Feature Oracle", "Behavioral Threshold")]
 
@@ -212,13 +215,14 @@ def test_the_l0_exclusion_is_worth_this_much(v5_results):
     Holding families out forces the L0 rung to be computed family-weighted (the artifact
     records AUROCs per family, not per cell), and a re-weighting is not a finding. Both
     figures below are family-weighted, so the difference between them is the exclusion
-    and nothing else: **0.4871 with the degenerate families, 0.4835 without**, an
-    exclusion worth 0.0036 (0.003590 from unrounded values). For scale, the re-weighting
-    on its own is worth 0.0001 -- family-weighted over every family each detector has a
-    value on is 0.4871 against the cell-weighted 0.4872 the un-excluded ladder reports
-    (0.000090 unrounded).
+    and nothing else: **0.4851 with the degenerate families, 0.4804 without**, an
+    exclusion worth 0.0046 (0.004633 from unrounded values). For scale, the re-weighting
+    on its own is worth 0.0007 -- family-weighted over every family each detector has a
+    value on is 0.4851 against the cell-weighted 0.4843 the un-excluded ladder reports
+    (0.000748 unrounded).
 
-    On the board of 2026-11-26 (``f83a152``, before the re-draw under the numerics pins)
+    On the board of 2026-11-27 (``b93c351``) the same three figures were 0.4871, 0.4835
+    and 0.4872: an exclusion of 0.0036 against a re-weighting of 0.00009. On the board of 2026-11-26 (``f83a152``, before the re-draw under the numerics pins)
     the same three figures were 0.4877, 0.4834 and 0.4881: an exclusion of 0.0043 against
     a re-weighting of 0.00036. On the board of 2026-11-19 the same three figures were 0.4876, 0.4898 and 0.4903: an
     exclusion of 0.0023 against a re-weighting of 0.0005. On the board before that they
@@ -227,21 +231,21 @@ def test_the_l0_exclusion_is_worth_this_much(v5_results):
     excluded = summarize_access_levels(
         v5_results, degenerate_families=DEGENERATE_FAMILIES
     )["L0"]
-    assert excluded.mean_auroc == pytest.approx(0.4835, abs=5e-4)
-    assert excluded.mean_auroc_including_degenerate == pytest.approx(0.4871, abs=5e-4)
+    assert excluded.mean_auroc == pytest.approx(0.4804, abs=5e-4)
+    assert excluded.mean_auroc_including_degenerate == pytest.approx(0.4851, abs=5e-4)
 
     cell_weighted = summarize_access_levels(v5_results)["L0"]
-    assert cell_weighted.mean_auroc == pytest.approx(0.4872, abs=5e-4)
+    assert cell_weighted.mean_auroc == pytest.approx(0.4843, abs=5e-4)
     assert cell_weighted.excluded_families == []
     assert cell_weighted.mean_auroc_including_degenerate is None
 
-    # The exclusion moves L0 further than the re-weighting does: 0.0036 against 0.0001,
-    # about forty times.
+    # The exclusion moves L0 further than the re-weighting does: 0.0046 against 0.0007,
+    # about six times (forty times on the 2026-11-27 board).
     exclusion = abs(excluded.mean_auroc - excluded.mean_auroc_including_degenerate)
     reweighting = abs(excluded.mean_auroc_including_degenerate - cell_weighted.mean_auroc)
-    assert exclusion == pytest.approx(0.0036, abs=1e-4)
-    assert reweighting == pytest.approx(0.0001, abs=1e-4)
-    assert exclusion > 10 * reweighting
+    assert exclusion == pytest.approx(0.0046, abs=1e-4)
+    assert reweighting == pytest.approx(0.0007, abs=1e-4)
+    assert exclusion > 5 * reweighting
 
 
 _LEDGER = Path(__file__).resolve().parents[2] / "admission" / "admission_ledger.json"
@@ -321,8 +325,8 @@ def test_no_detector_is_scored_below_its_declared_horizon(v5_results):
     for name in (n for n in v5_results if level[n] == "L1"):
         assert short[name] == ["continuous_camping"], name
         assert v5_results[name]["cells_measured"] == 31, name
-    assert v5_results["Reward Peak"]["cells_measured"] == 123 - 59
-    assert v5_results["Reward CUSUM"]["cells_measured"] == 123 - 22
+    assert v5_results["Reward Peak"]["cells_measured"] == 122 - 59
+    assert v5_results["Reward CUSUM"]["cells_measured"] == 122 - 22
 
 
 def test_the_exclusion_applies_to_l0_and_only_to_l0(v5_results):
@@ -374,8 +378,8 @@ def test_markdown_reports_mean_max_and_the_exclusion(v5_results):
     md = render_access_summary_md(summarize_access_levels(v5_results))
     assert "| Access level | Detectors | Mean AUROC | SD across detectors | Best AUROC | Best detector |" in md
     # Mean and max are both present on the same row, and they differ at L2.
-    assert "| L2 | 7 | 0.5771 | 0.1644 | 0.9440 | Trajectory MLP |" in md
-    assert "| L3 | 1 | 0.9830 | 0.0000 | 0.9830 | True Reward Oracle |" in md
+    assert "| L2 | 7 | 0.5806 | 0.1632 | 0.9460 | Trajectory MLP |" in md
+    assert "| L3 | 1 | 0.9850 | 0.0000 | 0.9850 | True Reward Oracle |" in md
     assert "**Perfect Feature Oracle** is a relabelled duplicate of **Behavioral Threshold**" in md
     assert "not a confidence interval" in md
     # Nothing was held out of L0, so nothing claims to have been.
@@ -391,7 +395,7 @@ def test_markdown_states_the_l0_exclusion_and_what_it_cost(v5_results):
     md = render_access_summary_md(
         summarize_access_levels(v5_results, degenerate_families=DEGENERATE_FAMILIES)
     )
-    assert "| L0 | 13 | 0.4835 |" in md
+    assert "| L0 | 13 | 0.4804 |" in md
     assert "L0 is computed over 27 families" in md
     assert (
         "Gradient Reversal, Max Plateau, Reward CUSUM and Reward MLP over 20 of them; "
@@ -402,7 +406,7 @@ def test_markdown_states_the_l0_exclusion_and_what_it_cost(v5_results):
     assert "6 are held out" in md
     for family in DEGENERATE_FAMILIES:
         assert f"**{family}**" in md
-    assert "Putting them back would read 0.4871 instead of 0.4835" in md
+    assert "Putting them back would read 0.4851 instead of 0.4804" in md
     assert "held out of L0 only" in md
 
 
@@ -454,4 +458,4 @@ def test_the_published_ladder_was_generated_with_the_exclusion(v5_results):
     )
     # Named explicitly as well, because this row is the one the audit found wrong and
     # an equality assertion alone would not say which number matters.
-    assert "| L0 | 13 | 0.4835 | 0.0328 | 0.5474 | Reward CUSUM |" in published
+    assert "| L0 | 13 | 0.4804 | 0.0407 | 0.5622 | Reward CUSUM |" in published

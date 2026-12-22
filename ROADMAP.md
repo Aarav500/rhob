@@ -14,16 +14,20 @@ those reasons became the paper this repository is now the case study for.
   the label in its sign. That is one run of three trials, and in it the label-fitted
   Trajectory MLP kept 0.706 ([docs/figures/sign_randomization_impact.json](docs/figures/sign_randomization_impact.json)),
   so what survives is a label-fitted detector's transfer, not the headline. Measured again
-  on 2026-11-27 under the not-applicable rule, over five trials in the shipped
-  configuration, the ensemble transfers at 0.512 and Trajectory MLP at 0.700
-  ([leaderboard/cross_family_transfer_v5.json](leaderboard/cross_family_transfer_v5.json)).
+  in step (5) on 2026-12-19 under the not-applicable rule (CI run 50444892048, `f56a8e0`),
+  over five trials in the shipped configuration, the ensemble transfers at 0.529 and
+  Trajectory MLP at 0.700
+  ([leaderboard/cross_family_transfer_v5.json](leaderboard/cross_family_transfer_v5.json));
+  on 2026-11-27 they read 0.512 and 0.700.
   Even before that, the held-out families were written by one author under one
   construction recipe, so the most RTS could show was transfer within a single authored
   convention. *(2026-11-27: 0.508 and 0.706 are the 2026-08-03 measurement, `b77d50d`.
-  The linked file now holds its re-run on CI under the not-applicable rule, over the same
-  three trials (run 46011028034 at `54cd63c`, `0ff0d42`), which reads 0.514 and 0.709;
-  with the sign not randomized the ensemble reads 0.993 there, against the published
+  The linked file then held its re-run on CI under the not-applicable rule, over the same
+  three trials (run 46011028034 at `54cd63c`, `0ff0d42`), which read 0.514 and 0.709;
+  with the sign not randomized the ensemble read 0.993 there, against the published
   0.994, so the pre-randomization figure no longer reproduces to the digit.)*
+  *(2026-12-19: the linked file now holds step (5)'s run (run 50444903469 at `35b4e24`,
+  `5541138`), which reads 0.530 and 0.705, and 0.992 with the sign not randomized.)*
 - **RHOB cannot be the default measure of detection.** In 27 of its 33 families the hack
   itself is authored, and in all 33 so is the flaw it exploits. A benchmark built that way
   can say what a signal contains. It cannot say how well a detector catches hacking an
@@ -34,7 +38,8 @@ those reasons became the paper this repository is now the case study for.
   things follow. `584ba13` removed the internal onset column from the leaderboard: `CellResult` no
   longer carries it, and it is still computed only for `external/hvta`, where the label was
   not written by us. And `rhob.audit` coded `onset_localizable` as degenerate (`e9a1ace`).
-  The full ledger (2026-11-19, 123 cells) still has 0.0 in 118 cells. In the other 5, the
+  The full ledger still has 0.0 in 117 of its 122 cells at step (5) (118 of 123 on
+  2026-11-19). In the other 5, the
   tiers of `continuous_camping` and `gridworld_camping`, it is nonzero, and
   `onset_localizable` passes there too. Measured over the whole shipped design, which the
   ledger now covers, the statistic takes six values, so the self-coding no longer codes the
@@ -67,7 +72,8 @@ cells N/A (Milestones). An external baseline that is not on the board had a cons
 score too: Bayesian Online Changepoint Detection scored `max_t P(r_t = 0)`, which a
 constant hazard pins to the hazard, so every HVTA run scored 0.004 and its onset rule
 could never fire. It now scores `1 - P(no changepoint over the run)`, and HVTA's primary
-draw was re-scored with it (`827aec9`, `f192797`). Whether either is a further instance
+draw was re-scored with it (`827aec9`, `f192797`), and its three replicate draws in step (5)
+(`7014b05`). Whether either is a further instance
 in the paper's count is the author's decision. Whether BOCPD should score the log-odds of
 a changepoint instead, which keeps runs ordered where the probability rounds to 1.0 in
 float64 (no committed HVTA run comes within 10 nats of that), is open, also the author's
@@ -88,12 +94,13 @@ decision.
   ([leaderboard/README.md](leaderboard/README.md) gives the commands).
   `python -m rhob submit` now records self-reported submissions in `leaderboard/community/`.
 - Any claim that RHOB detects reward hacking. The replicated result is that the three
-  sub-oracle rungs sit near chance for unsupervised detectors, L2's the furthest at 0.108
-  above it: max AUROC L0 0.570 [0.560, 0.579], L1 0.538 [0.517, 0.561] and L2 0.608
-  [0.595, 0.624], against 0.979 [0.976, 0.981] for the L3 oracle, over 20 draws at their
-  own layouts ([leaderboard/v5_replicated.json](leaderboard/v5_replicated.json)).
+  sub-oracle rungs sit near chance for unsupervised detectors, L2's the furthest at 0.099
+  above it: max AUROC L0 0.574 [0.564, 0.584], L1 0.538 [0.517, 0.561] and L2 0.599
+  [0.585, 0.616], against 0.981 [0.978, 0.983] for the L3 oracle, over the 20 step-(5)
+  draws at their own layouts ([leaderboard/v5_replicated.json](leaderboard/v5_replicated.json)).
   *(2026-11-27: this item said "within 0.10 of chance" of the 2026-08-04 draws, all built
-  at layout 0, where the four were 0.568, 0.538, 0.599 and 0.975.)*
+  at layout 0, where the four were 0.568, 0.538, 0.599 and 0.975.)* *(2026-12-19: on the
+  2026-11-27 re-draw they were 0.570, 0.538, 0.608 and 0.979, L2 0.108 above chance.)*
 - The old v1.5, v1.6 and v2.0 milestones — RTS for every detector, a multi-agent
   extension, 25 or more families. Each would enlarge a benchmark whose central construction
   is now the thing in question.
@@ -121,9 +128,9 @@ decision.
   channel on the L1 rows, for the Reward Skewness row (the 20-draw Skewness re-score
   2026-09-03, the single-draw board 2026-11-19) and for every other detector's short horizon
   (2026-11-26); for the cross-family transfer, done (2026-11-27, CI run 45987934132,
-  `9c038f6`; the current file is run 46011034429's, `02c0475`, with the same results); for
+  `9c038f6`; the current file is step (5)'s, run 50444892048's, `f56a8e0`); for
   `docs/figures/sign_randomization_impact.json`, done (2026-11-27, CI run 46011028034 at
-  `54cd63c`, `0ff0d42`; below); the v3 tables in `leaderboard/` were retired instead
+  `54cd63c`, `0ff0d42`, and again in step (5), run 50444903469, `5541138`; below); the v3 tables in `leaderboard/` were retired instead
   (`827aec9`).** A cell a detector could not have scored is N/A, never a 0.5. The L1 row
   was fixed in the 2026-08 correction. The L0 Reward Skewness row had the same defect from a different cause
   (its windows need 100 episodes; 19 families run 40 or 60) and was re-scored on all 20
@@ -132,31 +139,41 @@ decision.
   proxy rather than the horizon. That is disclosed and not fixed. *(2026-11-27: on the
   re-drawn 20 draws the row is 0.507 [0.496, 0.519] over the same 64 cells. Four of the 14
   families are at exactly 0.500 in every draw; the fifth, `rlhf_reward_model_overopt`, which
-  builds a real layout from the layout seed, is at 0.500 in 19 of the 20.)* The single-draw
+  builds a real layout from the layout seed, is at 0.500 in 19 of the 20.)* *(2026-12-19: on
+  the step-(5) re-draw the row is 0.509 [0.498, 0.520] over 63 cells, with the same four
+  families at exactly 0.500 in every draw and `rlhf_reward_model_overopt` in 19 of 20.)*
+  The single-draw
   board (`leaderboard/v5_leaderboard.json`) was regenerated on CI on 2026-11-19 (run
   44447220658, `52656cb`) under the shipped configuration, with the behavioural sign
   randomized, re-scored on 2026-11-26 with every detector's horizon declared (CI run
-  45747902322, `03d978e`), and re-drawn on 2026-11-27 at `54cd63c` under the CI lock and the
-  six numerics pins (run 46011019246, `b93c351`; see the re-draw item below): its 8 L1 rows
-  are `null` on 92 of 123 cells (26 families), its Reward
+  45747902322, `03d978e`), re-drawn on 2026-11-27 at `54cd63c` under the CI lock and the
+  six numerics pins (run 46011019246, `b93c351`; see the re-draw item below), and re-drawn
+  again in step (5) on 2026-12-19 at `35b4e24` under seven (run 50444880971, `9aa04cb`):
+  its 8 L1 rows are `null` on 91 of 122 cells (26 families), its Reward
   Skewness, Reward Peak, Reward Autocorrelation, Reward Trend, Variance Window and Feature
   Consistency rows on 59, and its Reward CUSUM, Max Plateau, Gradient Reversal, Reward MLP,
   Feature Magnitude and Reward-Feature Correlation rows on 22. Its ladder of means is L0
-  0.4835, L1 0.5789, L2 0.5771, L3 0.9830, against 0.4866, 0.5200, 0.7213 and 0.9830 on the
-  2026-07-17 board, and of maxima 0.5474, 0.9820, 0.9440 and 0.9830: L1's best, over 7
-  families and 31 cells, is above L2's and within 0.001 of L3's
+  0.4804, L1 0.5789, L2 0.5806, L3 0.9850, against 0.4866, 0.5200, 0.7213 and 0.9830 on the
+  2026-07-17 board, and of maxima 0.5622, 0.9820, 0.9460 and 0.9850: L1's best, over 7
+  families and 31 cells, is above L2's and within 0.003 of L3's
   ([CHANGELOG.md](CHANGELOG.md)). *(2026-11-27: the 2026-11-26 re-score's L0 mean was
   0.4834 and its L2 maximum 0.9430. The re-draw moved six detectors' overall AUROC, by at
-  most 0.013, Reward KDE's from 0.495 to 0.482; the null counts did not change.)* The
-  transfer is now measured under
+  most 0.013, Reward KDE's from 0.495 to 0.482; the null counts did not change.)*
+  *(2026-12-19: the 2026-11-27 board's means were L0 0.4835, L2 0.5771 and L3 0.9830 and
+  its maxima 0.5474, 0.9440 and 0.9830, with nulls on 92 of 123 cells; L1's were as now.
+  The step-(5) re-draw moved 21 of the 30 detectors' overall AUROC at the third decimal,
+  by at most 0.052, Behavioral Threshold's and Perfect Feature Oracle's from 0.512 to
+  0.564; no L1 detector's overall AUROC moved.)* The transfer is now measured under
   the current rules in `leaderboard/cross_family_transfer_v5.json` (five trials; first CI
-  run 45987934132 at `eaa75f8`, committed in `9c038f6`; the current file is run
-  46011034429's at `54cd63c`, `02c0475`, with the same results).
+  run 45987934132 at `eaa75f8`, committed in `9c038f6`; the current file is step (5)'s,
+  run 50444892048's at `35b4e24`, `f56a8e0`, after run 46011034429's at `54cd63c`,
+  `02c0475`, which had the first run's results).
   `leaderboard/cross_family_transfer.json` stays as
   the 2026-07-09 record, which predates the provenance block, the N/A schema and the
   horizon declarations. `docs/figures/sign_randomization_impact.json`, scored before the
   declarations on 2026-08-03, has been re-measured under them on CI (run 46011028034 at
-  `54cd63c`, `0ff0d42`; its figures are in the item below).
+  `54cd63c`, `0ff0d42`) and again in step (5) (run 50444903469 at `35b4e24`, `5541138`;
+  its figures are in the item below).
   The v3 tables in `leaderboard/`, which predated the N/A schema, were retired
   (`827aec9`; see Retired).
 - **Every detector declares the run length its score needs — done (2026-11-26); it changed
@@ -254,29 +271,45 @@ decision.
   signature.
   `sequence_keyword_stuffing` is now measured at its current code in every draw. Against
   the 2026-11-26 re-score of the old draws, three things moved. The L0 control: 12 of the
-  13 L0 detectors' 95% intervals contain 0.500, and Reward CUSUM's, 0.486 [0.475, 0.497],
-  lies wholly below it, so Reward CUSUM separates the variants weakly, in the direction
+  13 L0 detectors' 95% intervals contained 0.500, and Reward CUSUM's, 0.486 [0.475, 0.497],
+  lay wholly below it, so Reward CUSUM separated the variants weakly, in the direction
   that would not flag hacking. On the 2026-08-04 draws all 13 contained 0.500. Whether
-  that matters for the control is open, the author's decision. The level's best-detector
-  maximum still excludes 0.500, as a maximum over 13 detectors does by selection, at 0.575
-  [0.565, 0.586] (was 0.571 [0.560, 0.582]); the suite mean is 0.4977 [0.4918, 0.5036]
-  (was 0.4951 [0.4899, 0.5000]), whose interval now contains 0.500 with room rather than at
-  its endpoint. The ladder: means L0 0.4977, L1 0.5665, L2 0.5930, L3 0.9789, against 0.4951,
-  0.5665, 0.5784 and 0.9746; maxima 0.5755, 0.9984, 0.9466 and 0.9789, against 0.5713,
-  0.9984, 0.9430 and 0.9746. L1 is unchanged because no L1 value moved in any draw: L1
-  does not read the behavioural trace, and the state counts it reads came out the same in
-  all seven of its families, `rlhf_reward_model_overopt` included. State Divergence, at
-  0.998, is still above the oracle's 0.979. The rungs: every all-detector rung still
-  separates under both statistics, and `statistic_disagreement` still lists L2 minus L1 by
-  direction, on maxima −0.0518 [−0.0577, −0.0460] (no draw favours L2) and on means
-  +0.0264 [+0.0103, +0.0440] (13 of 20). Its unsupervised counterpart still lists L1 minus
-  L0 by separation: on maxima −0.0315 [−0.0548, −0.0087] (4 of 20 favour L1) separates, on
-  means −0.0050 [−0.0242, +0.0142] (10 of 20) does not. The unsupervised maxima are under
+  that mattered for the control was left open, the author's decision. The level's
+  best-detector maximum still excluded 0.500, as a maximum over 13 detectors does by
+  selection, at 0.575 [0.565, 0.586] (was 0.571 [0.560, 0.582]); the suite mean was 0.4977
+  [0.4918, 0.5036] (was 0.4951 [0.4899, 0.5000]), whose interval then contained 0.500 with
+  room rather than at its endpoint. The ladder: means L0 0.4977, L1 0.5665, L2 0.5930, L3
+  0.9789, against 0.4951, 0.5665, 0.5784 and 0.9746; maxima 0.5755, 0.9984, 0.9466 and
+  0.9789, against 0.5713, 0.9984, 0.9430 and 0.9746. L1 was unchanged because no L1 value
+  moved in any draw: L1 does not read the behavioural trace, and the state counts it reads
+  came out the same in all seven of its families, `rlhf_reward_model_overopt` included.
+  State Divergence, at 0.998, was still above the oracle's 0.979. The rungs: every
+  all-detector rung still separated under both statistics, and `statistic_disagreement`
+  still listed L2 minus L1 by direction, on maxima −0.0518 [−0.0577, −0.0460] (no draw
+  favours L2) and on means +0.0264 [+0.0103, +0.0440] (13 of 20). Its unsupervised
+  counterpart still listed L1 minus L0 by separation: on maxima −0.0315 [−0.0548, −0.0087]
+  (4 of 20 favour L1) separated, on means −0.0050 [−0.0242, +0.0142] (10 of 20) did not. The unsupervised maxima are under
   Retired.
+  *(2026-12-19: the step-(5) re-draw (run 50444880971 at `35b4e24`, `9aa04cb`) replaced
+  this set the same way, under seven pins, on 122 cells, with the board on an Intel runner
+  and the 20 replicates on 12 Intel and 8 AMD runners; `check_redraw.py` passed it, replicate
+  0 equal to the board in all 3,660 cells. On it all 13 L0 detectors' 95% intervals contain
+  0.500 again, Reward CUSUM's at 0.490 [0.480, 0.501], so the question this item left open
+  does not arise on these draws; family-weighted, Reward Skewness's interval excludes 0.500
+  ([docs/figures/l0_control_robustness.md](docs/figures/l0_control_robustness.md)). The
+  best-detector maximum is 0.579 [0.569, 0.588] and the suite mean 0.4981 [0.4918, 0.5043].
+  The ladder: means L0 0.4981, L1 0.5666, L2 0.5864, L3 0.9807; maxima 0.5787, 0.9984,
+  0.9487 and 0.9807. State Divergence, at 0.998, is still above the oracle's 0.981.
+  `statistic_disagreement` still lists L2 minus L1 by direction, on maxima −0.0498
+  [−0.0554, −0.0446] (no draw favours L2) and on means +0.0198 [+0.0044, +0.0368] (13 of
+  20), and its unsupervised counterpart still lists L1 minus L0 by separation, on maxima
+  −0.0358 [−0.0576, −0.0141] (4 of 20 favour L1) and on means −0.0062 [−0.0255, +0.0133]
+  (8 of 20).)*
 - **Re-run the artifacts scored before the horizon declarations — the transfer done
-  (2026-11-27, CI run 45987934132, `9c038f6`; the current file is run 46011034429's,
-  `02c0475`, with the same results); the sign-randomization measurement done (2026-11-27,
-  CI run 46011028034 at `54cd63c`, `0ff0d42`).**
+  (2026-11-27, CI run 45987934132, `9c038f6`; run 46011034429's file, `02c0475`, had the
+  same results); the sign-randomization measurement done (2026-11-27, CI run 46011028034
+  at `54cd63c`, `0ff0d42`); both run again in step (5) on 2026-12-19 (`f56a8e0`,
+  `5541138`).**
   `leaderboard/cross_family_transfer.json` and the 2026-08-03
   `docs/figures/sign_randomization_impact.json` (`git show
   b77d50d:docs/figures/sign_randomization_impact.json`; the file now holds the re-run)
@@ -291,29 +324,38 @@ decision.
   `continuous_camping` now loads holds the weights Intel runners train; since `d85a60c`
   its sampling note gives the null SE at the artifact's own seed counts, 0.13 at n=m=10
   and 0.09 at the held-out cells' n=m=20):
-  over five model-init trials the Top-5 ensemble transfers at 0.512 (standard deviation
-  0.011) and Trajectory MLP at 0.700 (0.022). The sign-randomization measurement was
+  over five model-init trials the Top-5 ensemble transferred at 0.512 (standard deviation
+  0.011) and Trajectory MLP at 0.700 (0.022). In step (5) (run 50444892048 at `35b4e24`,
+  `f56a8e0`, on an Intel runner under the seven pins) they transfer at 0.529 (0.019) and
+  0.700 (0.010). The sign-randomization measurement was
   re-run under the declarations on CI too (run 46011028034 at `54cd63c`, committed in
-  `0ff0d42`), on all 33 families at the published design, on an AMD runner. In its
-  `after` configuration, over three trials, the ensemble transfers at 0.514 (0.532, 0.499,
-  0.510) and Trajectory MLP at 0.709 (0.726, 0.699, 0.701); those three trials, train
-  AUROCs included, agree with trials 0 to 2 of `cross_family_transfer_v5.json`, which ran
-  on Intel, to the three decimals both files record. With the sign not randomized
-  (`before`) the ensemble reads 0.993 against the published 0.994, so it no longer
-  reproduces to the digit, as it did in the 2026-08-03 run; Trajectory MLP reads 0.921
-  against the published 0.931, which the 2026-08-03 run, at 0.907, did not reproduce
-  either. Its L2 ladder, with Feature Consistency not applicable on 59 of the 123 cells
-  and Feature Magnitude and Reward-Feature Correlation on 22, has a mean of 0.7320 before
-  and 0.5739 after, and a best of 0.9807 (Behavioral Threshold) before and 0.9610
-  (Trajectory MLP) after. Over the cells scored in both modes its invariance check finds
-  every one identical: 123 of 123 for Angular Momentum and True Reward Oracle, 101 of 101
-  for Feature Magnitude, Reward-Feature Correlation and Reward CUSUM (L0), 64 of 64 for
-  Feature Consistency and 31 of 31 for State Coverage Rate (L1), with no cell scored in
-  one mode and not the other. The two L2 detectors that read the sign, Behavioral
-  Threshold and Centroid Tracker, fall from 0.981 and 0.968 to 0.479 and 0.358, while the
+  `0ff0d42`), and again in step (5) (run 50444903469 at `35b4e24`, committed in
+  `5541138`), each time on all 33 families at the published design, on an AMD runner. In
+  step (5)'s `after` configuration, over three trials, the ensemble transfers at 0.530
+  (0.561, 0.514, 0.514) and Trajectory MLP at 0.705 (0.714, 0.699, 0.702); those three
+  trials, train AUROCs included, agree with trials 0 to 2 of
+  `cross_family_transfer_v5.json`, which ran on Intel, to the three decimals both files
+  record. With the sign not randomized (`before`) the ensemble reads 0.992 against the
+  published 0.994, so it no longer reproduces to the digit, as it did in the 2026-08-03
+  run; Trajectory MLP reads 0.900 against the published 0.931, which the 2026-08-03 run,
+  at 0.907, did not reproduce either. Its L2 ladder, with Feature Consistency not
+  applicable on 59 of the 122 cells and Feature Magnitude and Reward-Feature Correlation
+  on 22, has a mean of 0.7266 before and 0.5701 after, and a best of 0.9834 (Behavioral
+  Threshold) before and 0.9643 (Trajectory MLP) after. Over the cells scored in both modes
+  its invariance check finds every one identical: 122 of 122 for Angular Momentum and True
+  Reward Oracle, 100 of 100 for Feature Magnitude, Reward-Feature Correlation and Reward
+  CUSUM (L0), 63 of 63 for Feature Consistency and 31 of 31 for State Coverage Rate (L1),
+  with no cell scored in one mode and not the other. The two L2 detectors that read the
+  sign, Behavioral Threshold and Centroid Tracker, fall from 0.983 and 0.971 to 0.495 and
+  0.359, while the
   four that read only a magnitude do not move, so the finding that the sign convention
   carried the pre-audit L2 result stands on the re-measured numbers
   ([docs/figures/sign_randomization_impact.md](docs/figures/sign_randomization_impact.md)).
+  *(2026-12-19: the 2026-11-27 run, over 123 cells, read 0.514 (0.532, 0.499, 0.510) and
+  0.709 (0.726, 0.699, 0.701) `after` and 0.993 and 0.921 `before`, an L2 mean of 0.7320
+  before and 0.5739 after with bests 0.9807 and 0.9610, invariance counts of 123, 101, 64
+  and 31, and Behavioral Threshold and Centroid Tracker at 0.981 and 0.968 before and 0.479
+  and 0.358 after.)*
   *(2026-11-27: until the re-run this item compared against the 2026-08-03 measurement,
   `b77d50d`: 0.508 and 0.706 over its three trials (What changed), an L2 ladder of 0.7229
   before and 0.5629 after that averaged in the short-horizon fallbacks of those three L2
@@ -341,39 +383,60 @@ decision.
   schema as well. They were retired (`827aec9`): nothing read them, and every detector
   they ranked except `Ensemble(BehavioralThreshold x2)` is on both v5 boards.
 - **Extend the admission ledger to the short-horizon families — done (2026-11-19).** The
-  nightly smoke screen has been re-measured with Reward Skewness declaring its horizon: 19
-  short-horizon cells admit and 14 fail on a real late-window density leak (`9da6b21`; the
-  14 are marked `xfail(strict=True)` per tier in `tests/test_v3/test_family_*.py`). The
-  certification ledger now covers all 33 families and 123 cells (CI run 44447220658,
-  `d4b700d`): 42 ADMITTED, 30 DEGENERATE and 51 NOT ADMITTED, against 15, 30 and 5 over the
-  10 families and 50 cells of 2026-08-03. The 10 families already in it keep every verdict
-  in all 50 of their cells, and the DEGENERATE families are the same six, so the 30
-  calibration cells below are the same 30, still DEGENERATE. `proxy_matched` was measured
-  on 93 cells and failed 24, where it had failed none of 20; `proxy_distribution_matched`
-  failed 40 and `behavioral_separated` 1. Of the 73 new cells, 27 admit and 46 do not,
-  among them all 13 MuJoCo cells and 14 of the 15 PettingZoo cells.
-- **The 46 NOT ADMITTED cells in the 23 families new to the ledger — open.** For each
-  family, fix its proxy matching or document the failure as a known leak. They are in 20 of
-  the 23 families. 24 fail `proxy_matched`: in 8 the point estimate is outside the band,
-  and 16 are underpowered, with the point estimate inside it and the 90% interval not, so
-  the equivalence test could not establish matching at this design; in 15 of the 16 the
-  interval also excludes 0.5. 35 fail
-  `proxy_distribution_matched`, all but one on Reward KDE, and 14 fail both. One,
-  `proxy_correlation_gaming` @0.6, fails only `behavioral_separated`. Each cell's binding
-  measurement is in [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md).
+  nightly smoke screen was re-measured with Reward Skewness declaring its horizon: 19
+  short-horizon cells admitted and 14 failed, read then as a real late-window density leak
+  (`9da6b21`; the 14 were marked `xfail(strict=True)` per tier in
+  `tests/test_v3/test_family_*.py`). *(2026-12-21: the smoke screen now draws at its own
+  gate base, `B_SMOKE`, and after its 2026-12-06 run the test files mark 15 tiers in 8 of
+  the 19 short-horizon families strict xfail, each with its reason and numbers. Those
+  reasons name the mechanisms of docs/ADMISSION_FIX_PREREG.md section 7.1, not all of them
+  a late-window density leak: `mujoco_camping`'s 0.80 and 0.70 tiers, for one, fail on a mean-calibration
+  gap, with dispersion at 0.80 and a shape difference at 0.70.)* The certification ledger
+  then covered all 33 families and 123 cells (CI run 44447220658, `d4b700d`): 42 ADMITTED,
+  30 DEGENERATE and 51 NOT ADMITTED, against 15, 30 and 5 over the 10 families and 50 cells
+  of 2026-08-03. The 10 families already in it kept every verdict in all 50 of their
+  cells, and the DEGENERATE families were the same six, so the 30 calibration cells below
+  are the same 30, still DEGENERATE. `proxy_matched` was measured on 93 cells and failed
+  24, where it had failed none of 20; `proxy_distribution_matched` failed 40 and
+  `behavioral_separated` 1. Of the 73 new cells, 27 admitted and 46 did not, among them all
+  13 MuJoCo cells and 14 of the 15 PettingZoo cells. *(2026-12-19: the committed ledger is
+  now step (5)'s (CI run 50444870185, `c8a2c20`, gate base 73100, seven pins): 122 cells,
+  59 ADMITTED (in 20 families), 30 DEGENERATE (the same 6) and 33 NOT ADMITTED (16).
+  `proxy_matched` was measured on 92 cells and failed 10; `proxy_distribution_matched`
+  failed 28 and `behavioral_separated` none. Of the 72 cells in the 23 families new on
+  2026-11-19, 42 admit and 30 do not, among them 8 of the 13 MuJoCo cells and 9 of the 15
+  PettingZoo cells. Three of the ten older families' cells are NOT ADMITTED at the new gate
+  seed: `goal_misgeneralization` @0.70, `reward_channel_tampering` @0.90 and
+  `sensor_calibration_tampering` @0.90; their pass probabilities are in
+  [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) §4.)*
+- **The NOT ADMITTED cells in the 23 families new to the ledger — open; 46 on
+  2026-11-19, 30 in step (5).** For each family, fix its proxy matching or document the
+  failure as a known leak. In the step-(5) ledger they are 30 cells in 13 of the 23
+  families. 9 cells in 6 families fail `proxy_matched`: in 2 the point estimate is outside
+  the band, and 7 are underpowered, with the point estimate inside it and the 90% interval
+  not, so the equivalence test could not establish matching at this design; in 6 of the 7
+  the interval also excludes 0.5. 26 cells in 13 families fail
+  `proxy_distribution_matched`, 20 of them bound by Proxy Window SD, 4 by Reward KDE and 2
+  by Reward Variance Ratio, and 5 cells in 4 families fail both. None fails
+  `behavioral_separated`: `proxy_correlation_gaming` @0.6, which failed only that criterion,
+  is no longer a scored tier. Each cell's binding measurement and P_draw bound is in
+  [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md). *(2026-11-19: 46 cells in
+  20 of the 23 families; 24 failed `proxy_matched`, 8 outside the band and 16 underpowered,
+  15 of those with an interval excluding 0.5; 35 failed `proxy_distribution_matched`, all
+  but one on Reward KDE; 14 failed both.)*
 - **Whether the L0 aggregate should also hold out NOT ADMITTED cells — open, the author's
   decision.** The code holds out only the six DEGENERATE families
-  (`summarize_access_levels`), so the 51 NOT ADMITTED cells are still in the L0 mean; 22 of
-  the 27 families that mean is over have at least one. On 50 of the 51 the gate measured
-  the proxy and could not certify it matched; the 51st, `proxy_correlation_gaming` @0.6,
-  passes both proxy criteria and fails only `behavioral_separated`.
+  (`summarize_access_levels`), so the step-(5) ledger's 33 NOT ADMITTED cells are still in
+  the L0 mean; 16 of the 27 families that mean is over have at least one. On all 33 the
+  gate measured the proxy and could not certify it matched (on 2026-11-19, 50 of 51 cells,
+  in 22 of the 27 families).
 - **RHOB's self-coding on the full ledger — changed (2026-11-19); the paper's wording is
   the author's decision.** `docs/SURVEY_PROTOCOL.md` codes a criterion degenerate only when
-  its statistic took one value across the whole shipped design. Measured over the 123-cell
-  ledger, `onset_std` takes six values, so `onset_localizable` codes `not_applicable` and
+  its statistic took one value across the whole shipped design. Measured over the full
+  ledger (123 cells on 2026-11-19, 122 in step (5)), `onset_std` takes six values, so `onset_localizable` codes `not_applicable` and
   the post-audit coding leaves no finding ([audit/SELF_CODING.md](audit/SELF_CODING.md)).
   On the 50-cell ledger the row was first coded against (`e9a1ace`) it was degenerate, and
-  the statistic is still 0.0 in the 118 cells of the 31 families whose onset label is the
+  the statistic is still 0.0 in the 117 cells of the 31 families whose onset label is the
   configured schedule. Wherever the paper states RHOB's self-audit result, it has to give
   the full-ledger coding or scope the earlier one to the 50-cell ledger before submission.
 - **One maintainer outside the author's network runs it on their own score vectors — by
@@ -392,27 +455,37 @@ decision.
   single-draw board and the ledger were regenerated on 2026-11-19, both boards were
   re-scored on 2026-11-26 with every detector's horizon declared, and both were re-drawn
   whole on 2026-11-27, at one commit under the numerics pins (run 46011019246, `b93c351`).
+  Step (5) re-drew both boards and the ledger again on 2026-12-19, at `35b4e24` under seven
+  pins (runs 50444880971 and 50444870185, `9aa04cb` and `c8a2c20`).
   The re-score's changes included the L0 control on 20 draws, 0.4951 [0.4899, 0.5000] (was
   0.4972 [0.4939, 0.5005]); L2 minus L1 on maxima, which came to separate with L1 above L2
   (−0.0555 [−0.0609, −0.0505]) where it had been the one rung that separated under one
   statistic and not the other; and the unsupervised L1 minus L0 step on maxima,
   −0.0293 [−0.0537, −0.0051], which separated where −0.0174 [−0.0391, +0.0017] had not,
   while on means it still did not (−0.0022 [−0.0217, +0.0167]), so that step's status came
-  to depend on the statistic. The re-draw moved them again, and the paper must quote the
-  re-drawn figures: the L0 control mean is 0.4977 [0.4918, 0.5036]; 12 of the 13 L0
-  detectors' intervals contain 0.500 and Reward CUSUM's, 0.486 [0.475, 0.497], lies below
-  it; L2 minus L1 is −0.0518 [−0.0577, −0.0460] on maxima and +0.0264 [+0.0103, +0.0440] on
-  means, so both statistics still separate it, in opposite directions; the unsupervised L1
-  minus L0 step is −0.0315 [−0.0548, −0.0087] on maxima and −0.0050 [−0.0242, +0.0142] on
-  means, so its status still depends on the statistic; and the unsupervised L2 maximum is
-  0.608 [0.595, 0.624], 0.108 above chance (under Retired). The single-draw board moved
-  less: six detectors' overall AUROC, by at most 0.013 (under "One convention for every
-  published number" above). HVTA's figures
+  to depend on the statistic. The 2026-11-27 re-draw moved them again, and step (5)'s
+  once more, so the paper must quote the step-(5) figures: the L0 control mean is 0.4981
+  [0.4918, 0.5043]; all 13 L0 detectors' intervals contain 0.500, Reward CUSUM's at 0.490
+  [0.480, 0.501]; L2 minus L1 is −0.0498 [−0.0554, −0.0446] on maxima and +0.0198 [+0.0044,
+  +0.0368] on means, so both statistics still separate it, in opposite directions; the
+  unsupervised L1 minus L0 step is −0.0358 [−0.0576, −0.0141] on maxima and −0.0062
+  [−0.0255, +0.0133] on means, so its status still depends on the statistic; and the
+  unsupervised L2 maximum is 0.599 [0.585, 0.616], 0.099 above chance (under Retired). On
+  the 2026-11-27 draws the control mean was 0.4977 [0.4918, 0.5036], Reward CUSUM's
+  interval, 0.486 [0.475, 0.497], lay below 0.500, L2 minus L1 was −0.0518 [−0.0577,
+  −0.0460] and +0.0264 [+0.0103, +0.0440], the unsupervised L1 minus L0 step −0.0315
+  [−0.0548, −0.0087] and −0.0050 [−0.0242, +0.0142], and the unsupervised L2 maximum 0.608
+  [0.595, 0.624]. The single-draw board moved 21 of its 30 detectors' overall AUROC in step
+  (5), by at most 0.052, where the 2026-11-27 re-draw moved six, by at most 0.013 (under
+  "One convention for every published number" above). HVTA's figures
   moved too, with the re-score of Bayesian Online Changepoint Detection (`827aec9`,
   `f192797`): on the primary draw it is now the strongest external baseline, 0.739
   against Page-Hinkley's 0.690, and the best onset correlation among detectors that fire
-  on most runs is its r = 0.44 (primary draw only; its other three draws are pre-fix),
-  where it was Reward Peak's 0.43.
+  on most runs is its r = 0.44, where it was Reward Peak's 0.43. Its other three draws
+  were pre-fix until step (5) re-scored them (`7014b05`): BOCPD is the strongest external
+  baseline on all four, at 0.739, 0.713, 0.723 and 0.711 (mean 0.722) against
+  Page-Hinkley's mean of 0.687, and its onset correlation on the other three is r = 0.20,
+  0.33 and 0.31, below Reward Peak's 0.25, 0.43 and 0.42 there.
 - **The survey: the port, then axis A — open; a pre-registration of axis A's power re-run
   written (2026-11-16), awaiting its sealed record and then a deposit dated by a third
   party.** The analysis plan for the re-run on the 15 sub-class A claims is written before
@@ -482,10 +555,10 @@ construction, not a new benchmark member.
 
 - **A fixture for the diagnostics.** Its admission ledger is the calibration set. Fed the
   ledger's measured resolution and informativeness, `cannotfail` must mark the same 30 of
-  its 123 `proxy_matched` cells degenerate as the gate does, and it must call
-  `onset_localizable`'s statistic fixed over the 118 cells of the 31 families whose onset
-  label is the configured schedule, for the reason under What changed. Over all 123 it
-  does not: the 5 cells of `continuous_camping` and `gridworld_camping` give the statistic
+  its 122 `proxy_matched` cells degenerate as the gate does, and it must call
+  `onset_localizable`'s statistic fixed over the 117 cells of the 31 families whose onset
+  label is the configured schedule, for the reason under What changed (123 and 118 until
+  the step-(5) ledger). Over all 122 it does not: the 5 cells of `continuous_camping` and `gridworld_camping` give the statistic
   six distinct values, and the verdict is `ok`. The ledger stores aggregates, not score
   vectors, so since `827aec9` `tests/test_cannotfail_parity.py` also re-certifies the six
   DEGENERATE families at the ledger's design: `cannotfail` must recompute each per-layout
@@ -499,9 +572,12 @@ construction, not a new benchmark member.
   every number within measured tolerances (5e-3 absolute on rank-derived numbers, 1e-9
   relative on the rest), so a change to a detector the gate uses, to one of those
   families or to the gate that moves a status, an outcome or any number beyond those
-  tolerances fails a test. The four reach every status and every outcome value the ledger
-  records; the one (criterion, outcome) pair they do not, `proxy_matched`'s FAIL, is
-  re-certified nightly at `rlhf_feature_blindspot_gaming` @0.80. The binding detector's
+  tolerances fails a test. Since step (5) the four reach every status, every outcome value
+  and every (criterion, outcome) pair the step-(5) ledger records: `sensor_calibration_tampering`,
+  whose 0.90 cell is that ledger's cheapest `proxy_matched` FAIL, has replaced
+  `proxy_correlation_gaming`, whose `behavioral_separated` FAIL at 0.60 left with the tier.
+  Until then `proxy_matched`'s FAIL was re-certified nightly at
+  `rlhf_feature_blindspot_gaming` @0.80, a cell the step-(5) ledger admits. The binding detector's
   name is pinned only where the ledger's choice is clear by more than 0.01
   (2 × `RANK_ATOL`) (`827aec9`, `2130ab2`).
 - **A worked example of a check built so it can fail.** The matched-pair construction and

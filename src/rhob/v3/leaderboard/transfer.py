@@ -464,7 +464,13 @@ class TransferComparison:
         of magnitude beyond their spread) from the L0 row (0.478 -> 0.477, well inside
         it). Its 2026-11-27 re-measurement (``0ff0d42``) separates them the same way:
         0.931 -> 0.709 and 0.994 -> 0.514 against spreads of 0.012 and 0.014, and
-        0.478 -> 0.477 against 0.004. A row with no current figure (``rts is None``)
+        0.478 -> 0.477 against 0.004. Step (5)'s re-measurement (CI run 50444903469,
+        ``5541138``) still separates the two L2 rows, 0.931 -> 0.705 and 0.994 -> 0.530
+        against spreads of 0.006 and 0.022, but the L0 row now moves beyond its spread
+        too: 0.478 -> 0.488 against 0.002. Of that 0.010, the Reward MLP's float64 fit
+        accounts for none and everything else for all of it: on the same rollouts the
+        shipped float32 detector's three trials read 0.500, 0.486 and 0.477, the float64
+        fit's 0.487, 0.491 and 0.485, both a mean of 0.488. A row with no current figure (``rts is None``)
         supersedes nothing here.
         """
         delta = self.published_delta

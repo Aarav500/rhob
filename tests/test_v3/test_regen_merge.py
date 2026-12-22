@@ -404,7 +404,7 @@ def test_the_cli_merges_the_full_grid_and_labels_it_complete(full_grid, tmp_path
     assert merge_script.main([str(full_grid), "--out-dir", str(out)]) == 0
     payload = json.loads((out / "admission_ledger.json").read_text())
     # 122: proxy_correlation_gaming's 0.60 tier was dropped (docs/ADMISSION_FIX_PREREG.md
-    # section 4.1, class X); the committed 2026-11-19 ledger still has 123 until step (5).
+    # section 4.1, class X); the committed step-(5) ledger has 122 too (123 before).
     assert payload["summary"]["n_cells"] == len(ledger_script.ledger_grid()) == 122
     assert payload["provenance"]["scope"]["complete"] is True
     assert (out / "ADMISSION_LEDGER.md").exists()

@@ -145,7 +145,9 @@ class Verdict(str, Enum):
     #: instance -- ``onset_std`` is exactly 0.0 in all 50 ledger cells. (2026-11-19: on
     #: the full 123-cell ledger it varies in the five cells of ``continuous_camping`` and
     #: ``gridworld_camping``, six values in all, so that row no longer codes degenerate;
-    #: it is still 0.0 in the 118 cells of the other 31 families.)
+    #: it is still 0.0 in the 118 cells of the other 31 families. 2026-12-19: the
+    #: step-(5) ledger has 122 cells; the statistic is 0.0 in the 117 cells of the same
+    #: 31 families and varies in the same five, six values in all.)
     DEGENERATE = "degenerate"
 
     #: Test matches the claim, but nothing shows a negative verdict is reachable.

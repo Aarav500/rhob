@@ -50,13 +50,14 @@ unusually precise estimate.
 
 **A level's maximum is not a detector's score.** ``access_levels.<L>.max_auroc`` is the
 mean over draws of the *best* detector at that level, and taking a maximum over N noisy
-estimates biases it upward: on the re-draw of 2026-11-27 (``b93c351``) it lands at 0.575
-at L0 while no individual L0 detector's point estimate reaches 0.508 (Reward Skewness's,
-the highest, is 0.507). On the 2026-08-04 draws as re-scored 2026-11-26 for the 19
-detectors whose declared ``min_episodes`` rules out a family, it was 0.571, with none
-reaching 0.507. Reading it as "the best reward-only detector scores 0.575" inverts the
-rung's meaning, which is a negative control -- reward-only detectors are *supposed* to
-sit at chance on a proxy matched between the variants (see :data:`CONTROL_LEVEL` for
+estimates biases it upward: on the step-(5) re-draw of 2026-12-19 (``9aa04cb``) it lands
+at 0.579 at L0 while no individual L0 detector's point estimate reaches 0.510 (Reward
+Skewness's, the highest, is 0.509). On the re-draw of 2026-11-27 (``b93c351``) it was
+0.575, with none reaching 0.508, and on the 2026-08-04 draws as re-scored 2026-11-26 for
+the 19 detectors whose declared ``min_episodes`` rules out a family, it was 0.571, with
+none reaching 0.507. Reading it as "the best reward-only detector scores 0.579" inverts
+the rung's meaning, which is a negative control -- reward-only detectors are *supposed*
+to sit at chance on a proxy matched between the variants (see :data:`CONTROL_LEVEL` for
 where the admission ledger certifies that match and where it does not), and the control
 is carried detector by detector, not by the max.
 :meth:`ReplicatedLeaderboard.control_check` computes that per-detector statement from the
@@ -91,12 +92,15 @@ __all__ = [
 #: which each family is built to make indistinguishable between the hacking and
 #: legitimate variants -- so an L0 detector that beat chance would be evidence the *proxy
 #: matching* failed, not that reward-only detection works. The level is a construction
-#: check on the benchmark, and is reported as one. The admission ledger (all 33 families,
-#: 2026-11-19) admits 42 of its 123 cells, certifying the match on each, marks 30
-#: DEGENERATE, and measures 51 NOT ADMITTED (``proxy_matched`` failed on 24,
-#: ``proxy_distribution_matched`` on 40, ``behavioral_separated`` on 1; 50 of the 51
-#: fail a proxy criterion, and the 51st, ``proxy_correlation_gaming`` @ 0.60, passes both
-#: and fails only ``behavioral_separated``). The ladder this module reads holds the six
+#: check on the benchmark, and is reported as one. The admission ledger (step (5), all 33
+#: families, gate base 73100, 2026-12-19) admits 59 of its 122 cells, in 20 families,
+#: each with the match within the equivalence margin (not a showing that the proxy is
+#: leak-free), marks 30 cells in 6 families DEGENERATE, and measures 33 cells in 16
+#: families NOT ADMITTED (``proxy_matched`` failed on 10, ``proxy_distribution_matched``
+#: on 28, ``behavioral_separated`` on none; all 33 fail a proxy criterion). The 2026-11-19
+#: ledger admitted 42 of 123 and measured 51 NOT ADMITTED, the 51st,
+#: ``proxy_correlation_gaming`` @ 0.60, failing only ``behavioral_separated``; that tier
+#: has since been removed. The ladder this module reads holds the six
 #: DEGENERATE families out of L0; the NOT ADMITTED cells stay in it, and whether they
 #: should is an open question for the author (``ROADMAP.md``).
 CONTROL_LEVEL = "L0"
@@ -265,7 +269,7 @@ class LevelSeparation:
     n_paired: int
     #: Pairing removes between-draw variation shared by the two rungs. It does not
     #: equalise denominators -- L1 aggregates 31 cells over 7 families where L2/L3
-    #: aggregate at most 123 over 33 -- so a rung difference involving L1 is across
+    #: aggregate at most 122 over 33 -- so a rung difference involving L1 is across
     #: populations as well as across access levels.
     denominators_equal: bool = False
 
@@ -367,8 +371,9 @@ class ChanceControl:
 
         **This is not a verdict about which side of chance the suite mean sits on**, and a
         renderer must not present it as one. On the committed board (re-drawn
-        2026-11-27, ``b93c351``) it is ``False`` with room: the L0 suite-mean interval
-        [0.4918, 0.5036] contains 0.500 with its upper endpoint ~3.6e-3 above it. On the
+        2026-12-19 for step (5), ``9aa04cb``) it is ``False`` with room: the L0
+        suite-mean interval [0.4918, 0.5043] contains 0.500 with its upper endpoint
+        ~4.3e-3 above it ([0.4918, 0.5036], ~3.6e-3, on the re-draw of 2026-11-27). On the
         2026-08-04 draws as re-scored 2026-11-26 it was ``False`` by a hair: the interval
         [0.4899, 0.5000] contained 0.500 only because its upper endpoint, 0.50001, sat
         ~1.5e-5 above it -- see :attr:`mean_margin_from_reference`, and read that
@@ -398,9 +403,10 @@ class ChanceControl:
         the endpoint from 0.500 and reporting the remainder is the false-precision error
         itself, not a smaller version of it.
 
-        On the committed board (re-drawn 2026-11-27, ``b93c351``) the interval is
-        [0.4918, 0.5036] and the margin is again 0.0, with the upper endpoint ~3.6e-3
-        above 0.500; the seed replay has not been redone on it.
+        On the committed board (re-drawn 2026-12-19 for step (5), ``9aa04cb``) the
+        interval is [0.4918, 0.5043] and the margin is again 0.0, with the upper endpoint
+        ~4.3e-3 above 0.500; the seed replay has not been redone on it (nor on the
+        2026-11-27 re-draw, where it was [0.4918, 0.5036], ~3.6e-3 above).
         """
         if self.level_mean is None or not self.level_mean.has_bounds:
             return None
@@ -432,8 +438,9 @@ class ReplicatedLeaderboard:
     #: separate under both with opposite signs
     #: (``rungs_where_max_and_mean_disagree_on_direction``). Reporting one statistic
     #: alone there presents a statistic-dependent result as settled, so a renderer
-    #: showing a rung on this list must show both. On the board re-scored 2026-11-26, and
-    #: on the re-draw of 2026-11-27 (``b93c351``), it holds L2_minus_L1 through the second
+    #: showing a rung on this list must show both. On the board re-scored 2026-11-26, on
+    #: the re-draw of 2026-11-27 (``b93c351``), and on step (5)'s re-draw of 2026-12-19
+    #: (``9aa04cb``), it holds L2_minus_L1 through the second
     #: list: the max puts L1 above L2, the mean L2 above L1. An artifact written before
     #: the second list existed carries only the first, which compared separation and
     #: not direction.

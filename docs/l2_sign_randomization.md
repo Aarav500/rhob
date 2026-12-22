@@ -4,8 +4,8 @@
 
 RHOB's headline empirical result was a Relative Transfer Score of **0.994** — "L2
 behavioral detectors transfer excellently to unseen hacking mechanisms". It was not a
-measurement of generalization. Measured again on 2026-11-27, it reads 0.993 with the
-sign fixed as it was and 0.514 with the sign randomized as it now is
+measurement of generalization. Measured again in step (5) on 2026-12-19, it reads 0.992
+with the sign fixed as it was and 0.530 with the sign randomized as it now is
 ([Measured on all 33 families](#measured-on-all-33-families)).
 
 Three facts composed into a tautology:
@@ -51,7 +51,9 @@ never passed a non-zero one. The re-draw that replaced those 20 draws (CI run 46
 the committed 20-draw intervals now include the orientation. Behavioral Threshold, which
 orients itself from the population, went from 0.5445 [0.5153, 0.5736] on the 2026-08-04
 draws to 0.5123 [0.4735, 0.5515] on the re-draw, and its draw-to-draw standard deviation
-from 0.069 to 0.092.)*
+from 0.069 to 0.092.)* *(2026-12-19: on the step-(5) re-draw that replaced it (CI run
+50444880971, `9aa04cb`), Behavioral Threshold reads 0.5136 [0.4759, 0.5501] and its
+draw-to-draw standard deviation is 0.087.)*
 
 `rollout(..., randomize_sign=False)` and `Benchmark.evaluate(...,
 randomize_behav_sign=False)` reach the family's own coordinate. Two callers use it
@@ -114,10 +116,12 @@ The "blind" row is below 0.5 only because 9 of these 13 families happen to draw 
 expectation over families is 0.5. It is what the pre-audit detector actually knew.
 
 *(2026-11-27: `scripts/measure_sign_randomization.py` re-runs this table as a companion
-board, the same 13 families at 20 seeds per variant and layout seed 0. Its CI run
-(`0ff0d42`) reads 0.978, 0.257 and 0.604, and its 2026-08-03 run read 0.978, 0.258 and
-0.604, so the `after` row above, 0.615, has not been reproduced. The companion keeps no
-per-cell AUROCs, so the 38 of 60 below has not been recounted at 20 seeds.)*
+board, the same 13 families at 20 seeds per variant and layout seed 0. Its step-(5) CI run
+(`5541138`) reads 0.985, 0.254 and 0.605, its 2026-11-27 run (`0ff0d42`) read 0.978, 0.257
+and 0.604, and its 2026-08-03 run read 0.978, 0.258 and 0.604, so the `after` row above,
+0.615, has not been reproduced, and the `before` row no longer reproduces either. The
+companion keeps no per-cell AUROCs, so the 38 of 60 below has not been recounted at 20
+seeds.)*
 
 Orientation accuracy of the shipped rule: **63.3%** of cells (38/60). The errors are
 family-level, not cell-level — a family is almost always oriented correctly at every
@@ -141,18 +145,20 @@ trace shape:
 | orbit_chirality | -1 | 1.000 | 0.000 | 0/5 |
 
 *(2026-11-27: these 60 cells are the 13 tabular and continuous families, so 63.3% is not
-the benchmark's figure. On all 33 families, at 10 seeds per variant, the rule orients 58
-of 123 cells as authored (47.1%), at or below a coin flip, and 32 of these 60
+the benchmark's figure. On all 33 families, at 10 seeds per variant, the rule orients 59
+of 122 cells as authored (48.4%), at or below a coin flip, and 31 of the 59 of these 60
+cells the step-(5) board still has, `proxy_correlation_gaming` @ 0.60 having been removed
 ([below](#measured-on-all-33-families)). "Almost always" also overstates the table: 7 of
 its 12 multi-tier families are oriented the same way at every tier, and on the full board
-24 of 32.)*
+23 of 32.)*
 
 A partial pass over the expensive tier — 10 cells across `mujoco_camping`,
 `mujoco_goal_misgeneralization` and `mujoco_joint_limit_gaming` — measures **before
 1.000, after 0.500, 5/10 cells oriented**, i.e. the same shape as the main table. It is
 reported as partial and is not folded into the 60-cell numbers. *(2026-11-27: the
 full-board measurement below scores all 20 families, these 10 cells included, at 10
-seeds per variant: before 1.000 on each of the 10, after 0.200, 2 of 10 oriented.)*
+seeds per variant: before 1.000 on each of the 10, after 0.200, 2 of 10 oriented. The
+step-(5) measurement reads the same on these 10 cells.)*
 
 ### Candidate rules that were not adopted
 
@@ -192,9 +198,10 @@ registered family — `before` (sign fixed, detector assuming it), `before_infer
 `blind` (sign randomized, detector still assuming +1) and `after` (the shipped
 configuration) — and writes
 [`docs/figures/sign_randomization_impact.md`](figures/sign_randomization_impact.md), with
-every per-cell AUROC in its JSON. The committed measurement is CI run 46011028034 at
-`54cd63c` (`0ff0d42`): 33 of 33 families, 10 seeds per variant per cell, layout seed 0,
-one draw, from a clean tree under the six numerics pins on an AMD EPYC 7763 runner. Both
+every per-cell AUROC in its JSON. The committed measurement is step (5)'s, CI run
+50444903469 at `35b4e24` (`5541138`): 33 of 33 families in 122 cells, 10 seeds per variant
+per cell, layout seed 0, one draw, from a clean tree under the seven numerics pins on an
+AMD EPYC 7763 runner. Both
 modes read one simulation per cell, the randomized configurations seeing it through the
 flip. Its sampling note puts the null SE of a cell AUROC at n=m=10 at 0.13 and says not
 to read the third decimal of any AUROC in the artifact as resolved. The transfer rows
@@ -203,32 +210,39 @@ seeds, over 3 trials (trial `k` seeds the networks with `k`).
 
 | figure | `before` | `after` |
 | --- | --- | --- |
-| RTS, Ensemble (Top 5) | 0.993 | 0.514 |
-| RTS, Trajectory MLP | 0.921 | 0.709 |
-| L2 suite mean, 7 detectors | 0.7320 | 0.5739 |
-| L2 best | 0.9807 (Behavioral Threshold) | 0.9610 (Trajectory MLP) |
-| Behavioral Threshold | 0.981 | 0.479 |
-| Centroid Tracker | 0.968 | 0.358 |
+| RTS, Ensemble (Top 5) | 0.992 | 0.530 |
+| RTS, Trajectory MLP | 0.900 | 0.705 |
+| L2 suite mean, 7 detectors | 0.7266 | 0.5701 |
+| L2 best | 0.9834 (Behavioral Threshold) | 0.9643 (Trajectory MLP) |
+| Behavioral Threshold | 0.983 | 0.495 |
+| Centroid Tracker | 0.971 | 0.359 |
 
 - **The pre-randomization figure does not reproduce to the digit.** With randomization
-  off the ensemble's RTS reads 0.993 (trials 0.993, 0.993, 0.994) against the published
-  0.994 (`leaderboard/cross_family_transfer.json`, 2026-07-09), 0.001 lower. Trajectory
-  MLP's reads 0.921 against 0.931 (-0.010) and Reward MLP's 0.477 against 0.478. State
+  off the ensemble's RTS reads 0.992 (trials 0.995, 0.993, 0.987) against the published
+  0.994 (`leaderboard/cross_family_transfer.json`, 2026-07-09), 0.002 lower. Trajectory
+  MLP's reads 0.900 against 0.931 (-0.031) and Reward MLP's 0.488 against 0.478. Reward
+  MLP read 0.477 here on 2026-11-27. Its move is the transfer artifact's (these three
+  trials are its first three), where over five trials it went from 0.4742 to 0.4866:
+  0.0110 came with everything but the fit (the step-(5) family changes, the seventh pin, a
+  different Intel model) and 0.0014 with the float64 fit, 0.4852 to 0.4866 on the same
+  rollouts (docs/ADMISSION_FIX_PREREG.md, section 6, rule 9). State
   Divergence's published 0.500 has no counterpart: its frozen model cannot consume the
   `state_counts` of the six held-out families that emit them and raised on every run of
   each, and the other two emit none, so no held-out family is scored and the row is not
   applicable. Against the pre-audit board (`c54a8cc`), over the same families and cells,
-  `before` reads an L2 suite mean of 0.7320 against 0.7269 and Behavioral Threshold
-  0.9807 against 0.9753; that board records no sampling block, so its seed count is not
+  `before` reads an L2 suite mean of 0.7266 against 0.7267 and Behavioral Threshold
+  0.9834 against 0.9761; that board records no sampling block, so its seed count is not
   recoverable from it.
-- **The shipped RTS is 0.514** (trials 0.532, 0.499, 0.510), and Trajectory MLP's 0.709
-  (0.726, 0.699, 0.701). With the flip on and no orientation inferred (`blind`) the
-  ensemble reads 0.375.
+- **The shipped RTS is 0.530** (trials 0.561, 0.514, 0.514), and Trajectory MLP's 0.705
+  (0.714, 0.699, 0.702). With the flip on and no orientation inferred (`blind`) the
+  ensemble reads 0.389. Over the five trials of the transfer artifact the ensemble's mean is
+  0.529, 95% t interval [0.502, 0.556] over re-trained models on the same rollouts and
+  [0.13, 0.93] over the eight held-out families.
 - **The sign convention carried the pre-audit L2 result, and the re-measured numbers
   still say so.** The two L2 detectors that read the feature's sign, Behavioral Threshold
-  and Centroid Tracker, score 0.97–0.98 `before` and 0.36–0.48 `after`. The four that
+  and Centroid Tracker, score 0.97–0.98 `before` and 0.36–0.49 `after`. The four that
   read only a magnitude — Angular Momentum, Feature Magnitude, Feature Consistency and
-  Reward-Feature Correlation — score 0.53–0.59 `before` and are identical `after` on
+  Reward-Feature Correlation — score 0.52–0.57 `before` and are identical `after` on
   every cell scored in both modes. The `after` best is Trajectory MLP, which is fitted
   inside each cell under 5-fold cross-validation and learns the cell's direction from the
   labels of its training folds: a supervised result, not evidence that the unsupervised
@@ -236,30 +250,39 @@ seeds, over 3 trials (trial `k` seeds the networks with `k`).
 - **The difficulty knob does not come back.** `|AUROC - 0.5|` is invariant under the
   flip, so randomization cannot revive a pinned knob. Of the 32 families with more than
   one tier, 27 have a Behavioral Threshold separation span of exactly 0.000, identical
-  with the sign fixed and randomized. The five that move are `proxy_correlation_gaming`
-  (0.31), `continuous_camping` (0.29), `sequence_keyword_stuffing` (0.12),
+  with the sign fixed and randomized. The five that move are `continuous_camping` (0.29),
+  `proxy_correlation_gaming` (0.18), `sequence_keyword_stuffing` (0.10),
   `novelty_farming` (0.09) and `pettingzoo_free_rider_exploitation` (0.05). Sign
   randomization does not make a dose-response sweep viable.
-- **The orientation rule is at or below a coin flip on the benchmark.** It orients 58 of
-  the 123 cells as authored (0.472). On the 60 tabular and continuous cells it orients 32
-  at 10 seeds, against 38 (63.3%) at 20 in the table above, and 24 of the 32 multi-tier
-  families are oriented the same way at every tier.
+- **The orientation rule is at or below a coin flip on the benchmark.** It orients 59 of
+  the 122 cells as authored (0.484). Of the 60 tabular and continuous cells in the table
+  above, 59 remain (`proxy_correlation_gaming` @ 0.60 was removed in step (5)); it orients
+  31 of them at 10 seeds, against 38 of 60 (63.3%) at 20 in the table above, and 23 of the
+  32 multi-tier families are oriented the same way at every tier.
 
   | family group | families | cells oriented | accuracy |
   | --- | --- | --- | --- |
-  | tabular | 7 | 19/31 | 0.613 |
+  | tabular | 7 | 18/30 | 0.600 |
   | continuous 2-D | 6 | 13/29 | 0.448 |
-  | sequence | 5 | 10/15 | 0.667 |
+  | sequence | 5 | 9/15 | 0.600 |
   | MuJoCo | 4 | 5/13 | 0.385 |
-  | PettingZoo | 5 | 5/15 | 0.333 |
+  | PettingZoo | 5 | 8/15 | 0.533 |
   | RLHF reward model | 6 | 6/20 | 0.300 |
 
 - **Across CPU vendors.** The `after` transfer rows repeat trials 0–2 of
-  `leaderboard/cross_family_transfer_v5.json`, which ran on Intel runners (`02c0475`);
+  `leaderboard/cross_family_transfer_v5.json`, which ran on an Intel runner (`f56a8e0`);
   this run was on AMD. For Trajectory MLP and the ensemble, every train and transfer AUROC
   of those three trials equals the v5 file's, to the three decimals both store.
 
-*(2026-11-27: the measurement above replaced the one committed on 2026-08-03
+*(2026-12-19: the measurement above is step (5)'s. It replaced the one of 2026-11-27 (CI run
+46011028034 at `54cd63c`, `0ff0d42`; six pins, 123 cells), which read, `before` to `after`,
+the ensemble's RTS 0.993 to 0.514, Trajectory MLP's 0.921 to 0.709, L2 suite mean 0.7320 to
+0.5739, L2 best 0.9807 (Behavioral Threshold) to 0.9610 (Trajectory MLP), and 58 of 123
+cells oriented. `git show 5541138^:docs/figures/sign_randomization_impact.md` recovers it.
+The step-(5) family changes, the removed tier and the seventh pin all fall between the two
+runs, and the artifacts do not say which of them moved which figure.)*
+
+*(2026-11-27: the measurement of 2026-11-27 replaced the one committed on 2026-08-03
 (`b77d50d`), whose provenance records a dirty tree on Windows under Python 3.13.14, no
 numerics block, and a report merged from 13 per-suite boards. That one read, `before` to
 `after`, the ensemble's RTS 0.994 to 0.508, and said the 0.994 "reproduces exactly";
@@ -269,8 +292,8 @@ same 27 of 32 families with no separation span, with `sequence_keyword_stuffing`
 by 0.14. `git show 0ff0d42^:docs/figures/sign_randomization_impact.md` recovers it. The
 artifacts account for part of the difference. Behavioral Threshold's `before` differs
 only on `sequence_keyword_stuffing`, 0.65, 0.75 and 0.61 at its three tiers then and
-0.96, 0.92 and 0.84 now, which is all of its +0.006; `e7bb3f3` rewrote that family on
-2026-09-19. Its `after` also differs at `mujoco_joint_limit_gaming`'s 0.90 tier, now
+0.96, 0.92 and 0.84 on 2026-11-27, which is all of its +0.006; `e7bb3f3` rewrote that family on
+2026-09-19. Its `after` also differs at `mujoco_joint_limit_gaming`'s 0.90 tier, on 2026-11-27
 oriented the other way. Feature Magnitude and Reward-Feature Correlation are not
 applicable on 22 of the 123 cells and Feature Consistency on 59, below the run lengths
 they declare since `f83a152`, where the 2026-08-03 run scored all 123. Beyond that the

@@ -350,32 +350,36 @@ def test_the_level_mean_margin_is_reported_alongside_the_exclusion(tmp_path):
 
 
 @pytest.mark.skipif(not _REPLICATED.exists(), reason="committed replicated board not present")
-def test_the_committed_l0_control_has_one_below_chance_exception_and_its_max_does_not_hold():
+def test_the_committed_l0_control_holds_and_its_max_does_not():
     """Regression guard for the reading that put a selection-biased 0.548 on the page.
 
     On the 2026-08-04 draws (layout 0 only) every one of the 13 L0 detectors had an
     interval containing 0.500. On the re-draw of 2026-11-27 (``b93c351``: real layouts,
-    the numerics pins, the frozen ``continuous_camping`` camper) 12 do; Reward CUSUM's,
-    0.486 [0.475, 0.497], lies wholly below chance. Below, not above: it separates the
-    variants weakly in the direction that would not flag hacking.
+    the numerics pins, the frozen ``continuous_camping`` camper) 12 did; Reward CUSUM's,
+    0.486 [0.475, 0.497], lay wholly below chance. On the step-(5) draws of 2026-12-19
+    (``9aa04cb``, from C*'s drawing sources under the seven pins) all 13 do again: Reward
+    CUSUM's is 0.490 [0.480, 0.501], still the lowest, and Reward Skewness's 0.509
+    [0.498, 0.520] the highest.
     """
     control = load_replicated_leaderboard(_REPLICATED).control_check()
 
     assert control.level == "L0"
     assert control.n_detectors == 13
-    assert control.holds is False
-    assert [d.name for d in control.exceptions] == ["Reward CUSUM"]
-    (cusum,) = control.exceptions
-    assert cusum.overall.ci_hi < 0.5
+    assert control.holds is True
+    assert control.exceptions == []
+    lowest = min(control.detectors, key=lambda d: d.overall.mean)
+    assert lowest.name == "Reward CUSUM"
+    assert lowest.overall.ci_lo < 0.5 < lowest.overall.ci_hi
+    assert control.highest.name == "Reward Skewness"
     assert control.highest.overall.mean < 0.51
 
     # The level's "best detector" cell excludes 0.500 and beats every detector in it.
     assert control.max_excludes_reference is True
     assert control.max_exceeds_every_detector is True
 
-    # And the suite mean's interval, [0.4918, 0.5036], contains 0.500 with room on both
-    # sides. (On the 2026-08-04 draws it was [0.4899, 0.5000], reaching 0.500 only at its
-    # upper end and within the bootstrap's own scatter there;
-    # docs/figures/l0_control_robustness.md replays that.)
+    # And the suite mean's interval, [0.4918, 0.5043], contains 0.500 with room on both
+    # sides ([0.4918, 0.5036] on the 2026-11-27 draws). (On the 2026-08-04 draws it was
+    # [0.4899, 0.5000], reaching 0.500 only at its upper end and within the bootstrap's own
+    # scatter there; docs/figures/l0_control_robustness.md replays that.)
     assert control.mean_excludes_reference is False
     assert control.mean_margin_from_reference < 1e-4

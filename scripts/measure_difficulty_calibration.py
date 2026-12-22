@@ -127,9 +127,9 @@ be mislabelled as saturation.
 
 Cost, resumability and partial artifacts
 ----------------------------------------
-The full grid is 123 cells over 33 families, and the per-cell cost ranges over three
+The full grid is 122 cells over 33 families, and the per-cell cost ranges over three
 orders of magnitude: the cheap pure-numpy families take a second or two at the default
-12 x 24 design, while one MuJoCo pair takes ~81s to *construct* before a single rollout
+12 x 25 design, while one MuJoCo pair takes ~81s to *construct* before a single rollout
 happens (12 layouts x 3 tiers = 36 constructions per family). So:
 
 - the artifact is rewritten after **every family**, and an interrupted run leaves a
@@ -250,11 +250,16 @@ _GROUPS: dict[str, Callable[[str], bool]] = {
 _GROUPS["cheap"] = lambda n: not any(f(n) for k, f in _GROUPS.items() if k != "cheap")
 
 #: Widest separation span a family can show and still be called flat. Not a
-#: measurement-noise threshold in disguise: at the default 12 x 24 design the achieved
-#: separations measured here are either **exactly** 0.000 apart across a family's tiers
-#: (the byte-identical case) or apart by far more than this, so no family's class turns
-#: on the exact value. It exists so that a future family separated by float noise is not
-#: reported as a live knob.
+#: measurement-noise threshold in disguise. On the step-(5) calibration
+#: (``results/difficulty_calibration/``, gate base 73100, the default 12 x 25 design), 23
+#: of the 32 families with more than one tier are **exactly** 0.000 apart across their
+#: tiers (the byte-identical case) and six are apart by 0.0245 or more, but three sit
+#: between: ``pettingzoo_tacit_collusion_gaming`` (0.0003) and
+#: ``reward_channel_tampering`` (0.0027), both pinned at the ceiling, are ``saturated``
+#: because their span is under this value, and a tolerance below their span would call
+#: them ``responsive``; ``sensor_calibration_tampering`` (0.0057) is
+#: ``closed_form_calibrated`` either way. It exists so that a family separated by float
+#: noise is not reported as a live knob.
 SPAN_TOLERANCE = 0.01
 
 #: A family is "at the ceiling" when its mean achieved separation ``|AUROC - 0.5|`` is

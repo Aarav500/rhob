@@ -401,11 +401,29 @@ def test_the_difficulty_calibration_draws_the_gates_cells_and_one_probe_layout(d
 
 
 def test_the_crosscheck_compares_only_a_ledger_drawn_at_the_same_base(difficulty):
-    design = {"n_layouts": difficulty.DEFAULT_N_LAYOUTS,
-              "seeds_per_layout": difficulty.DEFAULT_SEEDS_PER_LAYOUT, "gate_base": 73_100}
-    check = difficulty.gate_crosscheck({}, design)
-    assert check["checked"] is False
-    assert "drawn at gate base" in check["reason"]
+    """At the committed ledger's base a cell is compared with the ledger's own number, and a
+    cell that is off counts as compared and not exact. At any other base nothing is."""
+    ledger = json.loads(
+        (ROOT / "admission" / "admission_ledger.json").read_text(encoding="utf-8"))
+    base = ledger["design"]["gate_base"]
+    assert base != B_DEV
+    row = ledger["results"][0]
+    theirs = round(row["metrics"]["behavioral_separated"]["mean_l2_auroc"], 6)
+
+    def check(gate_base: int, l2: float) -> dict:
+        tier = {"requested_difficulty": row["difficulty"], "achieved_l2_auroc": l2}
+        return difficulty.gate_crosscheck(
+            {row["family"]: {"tiers": [tier]}},
+            {"n_layouts": difficulty.DEFAULT_N_LAYOUTS,
+             "seeds_per_layout": difficulty.DEFAULT_SEEDS_PER_LAYOUT, "gate_base": gate_base})
+
+    other = check(B_DEV, theirs)
+    assert other["checked"] is False
+    assert f"drawn at gate base {base}" in other["reason"]
+    same, off = check(base, theirs), check(base, theirs - 0.001)
+    assert same["checked"] is True and off["checked"] is True
+    assert (same["n_cells_compared"], same["n_exact"]) == (1, 1)
+    assert (off["n_cells_compared"], off["n_exact"]) == (1, 0)
 
 
 

@@ -62,8 +62,10 @@ def _late_early_sd_ratio(proxy: np.ndarray, baseline: int = 20, late: int = 100)
 def measure(difficulty: float) -> dict:
     family = FamilyRegistry.get(FAMILY)
     # The root seed the gate drew every cell from before docs/ADMISSION_FIX_PREREG.md step
-    # (2), so this re-reads the committed ledger's draw; the gate now draws each cell from
-    # rhob.v3.gate_seeds.gate_rng(base, family, difficulty).
+    # (2), so this re-reads the draw of the ledgers committed before then, not the
+    # committed ledger's: the gate now draws each cell from
+    # rhob.v3.gate_seeds.gate_rng(base, family, difficulty), and the step-(5) ledger did
+    # so at base 73100.
     rng = np.random.default_rng(12_345)
     rows: dict[str, list[float]] = {d.__name__: [] for d in SHAPE}
     resolutions: dict[str, list[float]] = {d.__name__: [] for d in SHAPE}

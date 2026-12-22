@@ -603,6 +603,12 @@ Environment files at `73695ff`:
 
 The source check computed the same five digests from the raw files at `73695ff`.
 
+Note (2026-12-21). Section 9 of [ADMISSION_FIX_PREREG.md](ADMISSION_FIX_PREREG.md) names
+two items for this plan. §5.3 uses the gate's shape panel at its defaults, and must name
+the panel version before this plan is registered. The re-pin of §5.7, with the seventh
+numerics pin and a new manifest of the Python files under `src/rhob/`, is an item for this
+plan's own registration; it is not done in this round.
+
 ## 6. The decision rule
 
 Applied in order. The first that matches decides. The outcome that weakens RHOB is tested

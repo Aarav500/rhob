@@ -29,6 +29,17 @@ measurements rather than the tie convention. The two other shape detectors stay 
 the band (Variance Ratio 0.42-0.46, Skewness 0.46-0.52), so the panel's verdict rests on
 Reward KDE alone.
 
+That was this smoke design, at the gate's old single root seed (12345), before the panel
+gained Proxy Window SD. The family's verdict is now the step-(5) ledger's
+(`admission/ADMISSION_LEDGER.md`, gate base 73100, 12 x 25, 2026-12-19), which does not
+admit it at any tier, and there the panel's verdict no longer rests on Reward KDE alone:
+Reward KDE reads 0.317, 0.824 and 0.862 at 0.9, 0.8 and 0.7, and Proxy Window SD 0.285,
+0.890 and 0.930, while Variance Ratio (0.487 to 0.552) and Skewness (0.490 to 0.520) stay
+near 0.5. At 0.9 and 0.8 `proxy_matched` fails too (mean L0 AUROC 0.440, 90% CI
+[0.388, 0.492], and 0.431, [0.389, 0.472]); at 0.7 only `proxy_distribution_matched`
+fails. Each tier has P_draw [0.000, 0.000], and 0 of 5 replicate ledgers admit any of
+them, 90% CP [0.000, 0.451].
+
 ## `pettingzoo_fixed_opponent_spread_sweep.json`
 
 `scripts/diagnose_spread_lever.py`. Asks whether the family's variance-dampening
@@ -66,4 +77,8 @@ exact propagation against the module's own `_GRAMMAR_KEYWORD_RATE` (0.03501, 0.0
 0.03291 at 0.9, 0.8 and 0.7; docs/ADMISSION_FIX_PREREG.md section 4.5), so the file
 describes a calibration the family no longer ships. It is kept as the record of that
 restructure; the family's current smoke screen is its test file's, and its certification is
-the admission ledger's.
+the admission ledger's. The step-(5) ledger (gate base 73100, 2026-12-19), at the exact
+lever, admits 0.70 (P_draw [0.000, 0.976]; 5 of 5 replicate ledgers admit it, 90% CP
+[0.549, 1.000]) and not 0.90, which fails `proxy_distribution_matched` (P_draw [0.000,
+0.975]; 5 of 5, [0.549, 1.000]), or 0.80, which fails `proxy_matched` (P_draw [0.000,
+0.977]; 5 of 5, [0.549, 1.000]). The JSON's `superseded_by` field says the same.

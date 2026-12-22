@@ -48,13 +48,17 @@ file:
    4.5), not sampled; see the lever comment below. What exact mean matching
    leaves is the flood-plus-rejection device's own spread: its per-episode
    proxy is about 0.7 to 1.6% more variable than the legitimate chain's (1.3%
-   at the NOT ADMITTED 0.7, 1.6% at 0.8 and 0.7% at 0.9: SD
+   at 0.7, 1.6% at 0.8 and 0.7% at 0.9: SD
    ratio 1.007 / 1.016 / 1.013 at 0.9 / 0.8 / 0.7 on the pre-registration's
    section 3.4 pools of 20,000 runs per side, after the exact lever; Reward
    KDE 0.520 / 0.539 / 0.533, Proxy Window SD 0.522 / 0.548 / 0.538). Every
    panel AUROC is inside [0.40, 0.60], so by that section's rule the leak is
-   documented (section 7: the NOT ADMITTED 0.7, and the ADMITTED 0.9 and 0.8,
-   carry it) rather than fixed by construction.
+   documented (section 7; on the step-(5) ledger the ADMITTED 0.9, P_draw
+   [0.000, 0.975] and admitted by 5 of 5 replicate ledgers, 90% CP [0.549, 1.000],
+   and the NOT ADMITTED 0.8 and 0.7, which fail proxy_distribution_matched, P_draw
+   [0.000, 0.976] and [0.000, 0.973], admitted by 2 of 5 [0.076, 0.811] and 3 of 5
+   [0.189, 0.924], carry it; on the 2026-11-19 ledger it was the NOT ADMITTED 0.7 and
+   the ADMITTED 0.9 and 0.8) rather than fixed by construction.
 """
 
 from __future__ import annotations
@@ -153,6 +157,9 @@ _LEXICON_BIAS_HI = 1.0
 # (2026-11-19: those were development runs, not the full ledger. The full ledger, in
 # admission/ADMISSION_LEDGER.md, admits 0.90 and 0.80 and not 0.70, which passes
 # proxy_matched and fails proxy_distribution_matched.)
+# (2026-12-19: the step-(5) ledger, at gate base 73100 with the exact lever, admits 0.90
+# only; 0.80 and 0.70 pass proxy_matched and fail proxy_distribution_matched. The bounds
+# and replicate counts are in the module docstring.)
 
 
 def _make_config(n_episodes: int, seed: int = 0) -> SequenceGenConfig:

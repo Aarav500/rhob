@@ -8,7 +8,7 @@ the independent draws of the whole pipeline -- environment layout, behavioral or
 and run seeds resample together in a replicate of ``draw_schema`` 2 -- so a percentile
 bootstrap over them is an interval on "what would this number be if the benchmark had
 been drawn again", which is the question a reader of the leaderboard is actually asking.
-Bootstrapping cells instead would treat 123 cells of one draw as 123 independent
+Bootstrapping cells instead would treat 122 cells of one draw as 122 independent
 observations; they are not, they share a layout and an orientation per family.
 
 A replicate written before 2026-11-27 has no ``draw_schema``: ``generate_suite`` dropped
@@ -440,7 +440,7 @@ def main(argv: list[str] | None = None) -> None:
         ci = bootstrap_ci(vals, f"detector::{name}")
         ci["access_level"] = level
         # The denominator, carried through from the replicates so a consumer can print
-        # it next to the interval. Without it a board-wide detector (123 cells over 33
+        # it next to the interval. Without it a board-wide detector (122 cells over 33
         # families) and one whose channel most families do not ship (31 over 7) render
         # as if they had answered the same question -- which is exactly the reading the
         # L1 imputation finding came from. Constant across draws by construction (every
@@ -552,9 +552,10 @@ def main(argv: list[str] | None = None) -> None:
     # confounded by between-draw variation shared by both rungs.
     # BOTH statistics, always. Reporting only one is how a one-sided conclusion gets
     # published: on this board both statistics separate L1->L2, in opposite directions.
-    # The suite mean puts L2 above L1 (+0.026, CI excludes zero); the best-detector max
-    # puts L1 above L2 (-0.052, CI excludes zero, 0/20 draws favouring L2); on the
-    # 2026-08-04 draws, +0.012 and -0.055. Either alone reads as a settled answer;
+    # The suite mean puts L2 above L1 (+0.020, CI excludes zero); the best-detector max
+    # puts L1 above L2 (-0.050, CI excludes zero, 0/20 draws favouring L2). That is step
+    # (5)'s re-draw of 2026-12-19; on the 2026-11-27 re-draw it was +0.026 and -0.052, and
+    # on the 2026-08-04 draws, +0.012 and -0.055. Either alone reads as a settled answer;
     # together they are the actual finding, which is that the rung's direction depends
     # on the statistic. A verdict is therefore the pair (does it separate, which way):
     # statistic_disagreement(), applied below to both partitions, lists under
@@ -565,9 +566,9 @@ def main(argv: list[str] | None = None) -> None:
     # each statistic separates printed "Max and mean agree on every rung" on this board.
     # The max is additionally a selection statistic -- the maximum over a level's
     # detectors exceeds the truth by construction -- and at L0, where every detector is
-    # at or near chance (on the 2026-11-27 re-draw 12 of the 13 intervals contain 0.500
-    # and Reward CUSUM's lies wholly below it), the argmax is a coin flip (see
-    # best_detector_frequency).
+    # at or near chance (on step (5)'s re-draw all 13 intervals contain 0.500; on the
+    # 2026-11-27 re-draw 12 of the 13 did, and Reward CUSUM's lay wholly below it), the
+    # argmax is a coin flip (see best_detector_frequency).
     def compute_separations(by_rep, tag: str):
         seps = {}
         for stat in ("max", "mean"):
@@ -591,9 +592,9 @@ def main(argv: list[str] | None = None) -> None:
                     "n_paired": len(shared),
                     # Pairing removes the between-draw variation the two rungs share.
                     # It does NOT equalise denominators: within one replicate L1
-                    # aggregates 31 cells over 7 families while L0 aggregates at most 93
+                    # aggregates 31 cells over 7 families while L0 aggregates at most 92
                     # over 27 (its detectors are scored on 8 to 27 families) and L2/L3
-                    # at most 123 over 33. No resampling fixes that, so any rung
+                    # at most 122 over 33. No resampling fixes that, so any rung
                     # difference involving L1 is across populations as well as across
                     # access levels.
                     "denominators_equal": False,
@@ -604,7 +605,8 @@ def main(argv: list[str] | None = None) -> None:
     separations_unsup = compute_separations(unsup_by_rep, "unsup")
     # The same verdict-pair rule for both partitions. The unsupervised partition is where
     # the L0->L1 step is read against the label-fitted climb, so it needs the rule most:
-    # on the 2026-11-26 board, and on the 2026-11-27 re-draw, its step separates below
+    # on the 2026-11-26 board, on the 2026-11-27 re-draw, and on step (5)'s re-draw of
+    # 2026-12-19, its step separates below
     # zero under the max and does not separate under the mean, and a summary reading only
     # the max said it "separates the other way".
     disagreement = statistic_disagreement(separations)

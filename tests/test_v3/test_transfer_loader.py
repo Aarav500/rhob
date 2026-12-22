@@ -424,10 +424,11 @@ def test_the_current_transfer_artifact_is_the_shipped_published_design():
         assert row.pooled_fit_error is None
     # continuous_camping's 40-episode runs are below the 50-episode windows of Reward MLP,
     # State Divergence and the ensemble (4 cells), and four train families ship no
-    # state_counts (20 more cells for the L1 row).
+    # state_counts (19 more cells for the L1 row; 20 before step (5), when
+    # proxy_correlation_gaming still had its difficulty-0.6 cell).
     assert rows["Reward MLP"].train_cells_not_applicable == 4
     assert rows["Ensemble (Top 5)"].train_cells_not_applicable == 4
-    assert rows["State Divergence"].train_cells_not_applicable == 24
+    assert rows["State Divergence"].train_cells_not_applicable == 23
     assert rows["Trajectory MLP"].train_cells_not_applicable == 0
     assert rows["State Divergence"].avg_transfer_auroc is None
     raw = json.loads(_CURRENT.read_text(encoding="utf-8"))["results"]

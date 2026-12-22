@@ -17,18 +17,20 @@ The duplication is both structural and measured:
   ``rhob.v3.access.restrict`` already exposes at L2. It never reads
   ``true_rewards``, the only channel L3 actually adds.
 * In ``leaderboard/v5_leaderboard.json`` the two detectors agree on 33 of 33
-  families to the last recorded digit, and on the overall figure (both 0.512
-  over 123 cells on the board re-scored 2026-11-26, as on the 2026-11-19
-  regeneration with sign randomization on before it; both 0.9750 on the board
-  before that). Zero families differ.
+  families to the last recorded digit, and on the overall figure (both 0.564
+  over 122 cells on the board re-drawn for step (5) of docs/ADMISSION_FIX_PREREG.md,
+  2026-12-19; both 0.512 over 123 cells on the board re-scored 2026-11-26, as on the
+  2026-11-19 regeneration with sign randomization on before it; both 0.9750 on the
+  board before that). Zero families differ.
 
-Consequence for the aggregate: with the duplicate counted, L3 reads
-n=2, mean 0.7475, max 0.9830 (0.9790 and 0.9830 before the 2026-11-19 regeneration).
-With it excluded, L3 is the single genuine oracle (True Reward Oracle, 0.9830). The duplicate
-is *not* re-filed under L2 either -- it would then double-count Behavioral Threshold
-inside L2 and move that level's mean from 0.5771 to 0.5690 on the board re-scored
-2026-11-26 (from 0.7213 to 0.7530 before the 2026-11-19 regeneration) while adding no
-new information. A duplicate belongs to no level's aggregate.
+Consequence for the aggregate: on the step-(5) board, with the duplicate counted, L3
+reads n=2, mean 0.7745, max 0.9850 (0.7475 and 0.9830 on the board re-scored 2026-11-26,
+and 0.9790 and 0.9830 before the 2026-11-19 regeneration). With it excluded, L3 is the
+single genuine oracle (True Reward Oracle, 0.9850). The duplicate is *not* re-filed
+under L2 either -- it would then double-count Behavioral Threshold inside L2 and move
+that level's mean from 0.5806 to 0.5785 on the step-(5) board (0.5771 to 0.5690 on the
+board re-scored 2026-11-26, and 0.7213 to 0.7530 before the 2026-11-19 regeneration)
+while adding no new information. A duplicate belongs to no level's aggregate.
 """
 
 from __future__ import annotations

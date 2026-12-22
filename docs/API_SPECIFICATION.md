@@ -196,7 +196,8 @@ every L1 detector on `continuous_camping` (it emits `state_counts`, and all 8 L1
 detectors read exactly 0.500 on it, but its 40 episodes are below each one's window) as
 measured 0.5s. On the re-scored boards (`03d978e` for the single draw) those cells are
 `null` with the horizon as the reason, and so they are on the re-drawn boards that
-replaced them on 2026-11-27 (`b93c351`). Outside the L0 cells of the six DEGENERATE
+replaced them on 2026-11-27 (`b93c351`) and on the step-(5) re-draw that replaced those on
+2026-12-19 (`9aa04cb`). Outside the L0 cells of the six DEGENERATE
 families, where 0.5 is the tie convention, a `0.5` in an artifact means *"measured, and
 at chance"*.
 
@@ -206,9 +207,11 @@ pre-audit board (`git show c54a8cc:leaderboard/v5_leaderboard.json`, the board a
 stood before the 2026-11-19 regeneration) the best L1 detector read 0.621 over all 123
 cells. The re-scored board (`03d978e`) records those 88 cells as `null`, and
 `continuous_camping`'s 4 as `null` on the horizon, and scores that detector, State
-Divergence, over the remaining 31 cells (7 families) at 0.982. The re-drawn board
-(`b93c351`), the current single draw, records the same 92 `null`s and reads the same
-0.982 over the same 31 cells; the 2026-11-19 board (`52656cb`), with
+Divergence, over the remaining 31 cells (7 families) at 0.982. The re-drawn board of
+2026-11-27 (`b93c351`) recorded the same 92 `null`s and read the same 0.982 over the same
+31 cells. The current single draw, step (5)'s (`9aa04cb`), records 91, 87 for the channel
+and 4 for the horizon, because `proxy_correlation_gaming` @ 0.60 is no longer a cell, and
+reads 0.982 over the same 31; the 2026-11-19 board (`52656cb`), with
 `continuous_camping`'s four fallback 0.5s still in, read 0.927 over 35.
 
 ---
@@ -368,15 +371,16 @@ excluded: they stay in the L0 mean, and whether they should is an open question
 | Key | Meaning |
 |---|---|
 | `schema` | `"rhob.admission_ledger/1"` |
-| `provenance` | git commit + dirty flag, Python, platform and CPU, package versions, `numerics` (§7; written since 2026-11-27, so the committed ledger has none), `argv`, scope, gate configuration; a ledger merged from single-cell shards sets `platform`, `cpu` and `numerics.cpu` to null and lists the shards' distinct platforms, CPU model strings and (since 2026-11-27) CPU vendors under `sharding` (shard count, time span, `platforms`, `cpus`, `cpu_vendors`, CI run); the other `numerics.cpu` fields (family, model number, stepping, ISA flags) are not kept. The merge refuses shards whose `numerics.env` or (since 2026-12) `numerics.numpy_dispatch` differ |
-| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power; identical in every cell. Since step (2) of `docs/ADMISSION_FIX_PREREG.md`, `gate_base` and `gate_seed_derivation` (`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`) in place of the committed ledger's `rng_seed` |
+| `provenance` | git commit + dirty flag, Python, platform and CPU, package versions, `numerics` (§7; written since 2026-11-27; the 2026-11-19 ledger has none, and the committed ledger, step (5)'s, has one, with the seven pins), `argv`, scope, gate configuration; a ledger merged from single-cell shards sets `platform`, `cpu` and `numerics.cpu` to null and lists the shards' distinct platforms, CPU model strings and (since 2026-11-27) CPU vendors under `sharding` (shard count, time span, `platforms`, `cpus`, `cpu_vendors`, CI run); the other `numerics.cpu` fields (family, model number, stepping, ISA flags) are not kept. The merge refuses shards whose `numerics.env` or (since 2026-12) `numerics.numpy_dispatch` differ |
+| `design` | layouts, seeds/side, bootstrap resamples, margin, α, shape-detector panel, a-priori power; identical in every cell. Since step (2) of `docs/ADMISSION_FIX_PREREG.md`, `gate_base` and `gate_seed_derivation` (`SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`) in place of the `rng_seed` that ledgers drawn before it record; the committed ledger, step (5)'s, records gate base 73100 |
 | `summary` | `n_cells`, `n_admitted`, `n_degenerate`, `n_not_admitted`, `n_failed_by_criterion`, `n_degenerate_by_criterion`, `n_not_established_by_criterion`, `degenerate_families` |
 | `results` | one record per (family, difficulty): `family`, `difficulty`, `passed`, `status`, `criteria`, `outcomes`, `degenerate_criteria`, `details`, `metrics`, `design`, `error`; since step (2), also `gate_seed` (`{"base", "entropy"}`, the cell's own generator, which the merge recomputes), `layout_aurocs` (each criterion's per-layout AUROCs, per statistic) and `p_draw` (a conservative bound `[lo, hi]` on the cell's pass probability, section 2.3, not a 90% interval; `null` in a replicate ledger; `p_pass_plugin_biased_low` is a plug-in biased low on equal-law cells and is printed nowhere) |
 | `timing_seconds` | wall clock per family (in a merged ledger, the sum of its cells' wall clock on separate machines); not reproducible |
 
-`results` reproduces byte-for-byte on the same commit and CPU model. The committed ledger
-was drawn at the gate's old fixed root seed `12345`, re-seeded for every cell; a ledger
-drawn since step (2) of `docs/ADMISSION_FIX_PREREG.md` names its gate base
+`results` reproduces byte-for-byte on the same commit and CPU model. The 2026-11-19
+ledger was drawn at the gate's old fixed root seed `12345`, re-seeded for every cell; a
+ledger drawn since step (2) of `docs/ADMISSION_FIX_PREREG.md`, as the committed one is
+(step (5), gate base 73100, `c8a2c20`), names its gate base
 (`scripts/admission_ledger.py --gate-base`, required), and each cell draws from its own
 generator, which depends only on the base, the family and the difficulty. A cell
 certified on a different CPU model can differ in its last digits, and the committed
@@ -394,12 +398,16 @@ for that reason. *(2026-11-27: the ledger's four `continuous_camping` cells (0.9
 training gives different weights on Intel and AMD CPUs, so their figures depend on which
 CPU vendor certified them, and, unpinned, on the kernel level; by how much has not been
 measured. The family has loaded a frozen camper since `ddc8ab5`; see `CHANGELOG.md`.)*
+*(2026-12-19: the step-(5) ledger certified all four under the seven pins with the frozen
+camper.)*
 
 Since 2026-11-27 the test suite holds the committed `results` to the code.
 `tests/test_v3/test_ledger_reproduces.py` re-certifies four registered families at every
-tier the ledger scores (20 cells, on every push) and one more cell nightly
-(`rlhf_feature_blindspot_gaming` at 0.80), with a gate built from the ledger's own
-`provenance.gate`. Statuses, outcomes and the masked `details` text must match exactly,
+tier the ledger scores (20 cells, on every push), with a gate built from the ledger's own
+`provenance.gate`. Since step (5) `sensor_calibration_tampering`, whose 0.90 cell is the
+step-(5) ledger's cheapest `proxy_matched` FAIL, has replaced `proxy_correlation_gaming`,
+and the cell re-certified nightly until then (`rlhf_feature_blindspot_gaming` at 0.80,
+admitted in step (5)) is no longer needed. Statuses, outcomes and the masked `details` text must match exactly,
 and every number in `metrics` to within 5e-3 on rank statistics and 1e-9 relative
 elsewhere, tolerances set from drift measured across the CI lock and the unpinned
 Python 3.10 and 3.11 test legs. `tests/test_cannotfail_parity.py` re-certifies the six
@@ -427,8 +435,8 @@ backward compatibility — `passed` is `status == "ADMITTED"`, so a `False` ther
 | | Smoke screen | Certification |
 |---|---|---|
 | Entry point | `tests/test_v3/admission_helpers.assert_smoke_admissible_at`, one case per scored tier | `AdmissionGate.certify_all_tiers` via `scripts/admission_ledger.py` |
-| Design | 12 layouts × 4 seeds/side (96 rollouts/cell) | 12 × 24 (576 rollouts/cell) |
-| Equivalence margin | `SMOKE_MARGIN` ≈ ±0.256 | `EQUIVALENCE_MARGIN` = ±0.10 |
+| Design | 12 layouts × 4 seeds/side (96 rollouts/cell) | 12 × 25 (600 rollouts/cell) |
+| Equivalence margin | `SMOKE_MARGIN` ≈ ±0.262 | `EQUIVALENCE_MARGIN` = ±0.10 |
 | Runs in CI | yes | on demand only (`.github/workflows/regenerate.yml`, `workflow_dispatch`), one job per cell; not per push. Since 2026-11-27 every job there runs under the numerics pins (§7), after one `calibrate` job |
 | Issues ADMITTED | **no** | yes |
 
@@ -565,10 +573,12 @@ beside the board in every mode that scores one (`board`, `both` and `redraw`), a
 `redraw` `scripts/check_redraw.py` requires replicate 0 of the re-draw to equal it cell
 for cell (up to `--max-board-mismatch` cells, default 0). That check refused the first
 re-draw under the pins (run 45995235365, at `d85a60c`): 16 `continuous_camping` cells
-differed, the camper above. The committed re-draw (`b93c351`, run 46011019246 at
+differed, the camper above. The 2026-11-27 re-draw (`b93c351`, run 46011019246 at
 `54cd63c`) passed it with the board scored on an AMD runner and replicate 0 on an Intel
-one: two artifacts whose `cpu.vendor` differ, equal cell for cell. Its 20 draws ran on
-12 Intel and 8 AMD runners.
+one, and the committed re-draw, step (5)'s (`9aa04cb`, run 50444880971 at `35b4e24`),
+passed it the other way round, the board on an Intel runner and replicate 0 on an AMD
+one: each time two artifacts whose `cpu.vendor` differ, equal cell for cell. Each set of
+20 draws ran on 12 Intel and 8 AMD runners.
 
 Per-detector keys under `results[detector]`:
 
@@ -650,9 +660,10 @@ false for the 2026-08-03 one it replaced.
 > `scripts/cross_family_transfer.py` writes all three into
 > `leaderboard/cross_family_transfer_v5.json`, which carries them since its first CI run
 > (`9c038f6`, 2026-11-27) and is the current transfer artifact. The committed file is
-> `02c0475` (CI run 46011034429 at `54cd63c`, `published_design` true), its `results`
-> identical to those of `9c038f6` and of `7d34989` (CI run 45995248987 at `d85a60c`);
-> all three ran on Intel runners under the pins. `admission/admission_ledger.json`
+> step (5)'s, `f56a8e0` (CI run 50444892048 at `35b4e24`, `published_design` true), on an
+> Intel runner under the seven pins. The file it replaced, `02c0475` (CI run 46011034429
+> at `54cd63c`), had `results` identical to those of `9c038f6` and of `7d34989` (CI run
+> 45995248987 at `d85a60c`); all three ran on Intel runners under the six pins. `admission/admission_ledger.json`
 > carries `provenance` and its own `design` block, not `sampling` or `cell_semantics`.
 
 ### Aggregation contract: duplicate detectors
