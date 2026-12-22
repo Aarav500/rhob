@@ -36,6 +36,9 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
   are in `results/verification/expected_outputs.sha256`.
 - The `Dockerfile` now builds the environment the published numbers were drawn in. Until today
   it installed unpinned packages on Python 3.11, so an image never matched the record.
+  A redrawn number that disagrees with the ledger fails even when its digest matches. On
+  Python 3.10 the 20-draw table's standard deviations differ in the last digit, which passes
+  as within tolerance.
 - `examples/demo.py` shows one certified cell on a CPU with only the base install.
 - `docs/VALIDATION_NOTES.md`, generated from the ledger, says for each hacking class what was
   admitted and where the evidence is thin. In 54 of the 59 admitted cells (18 of 20 families)

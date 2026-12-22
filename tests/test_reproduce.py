@@ -42,6 +42,20 @@ def test_the_tables_come_back_byte_for_byte(tmp_path):
     assert rp.main(["--only", "tables", "--out", str(tmp_path)]) == 0
 
 
+@pytest.mark.parametrize("edit, code", [(1.0, 0), (1 + 1e-6, 1)])
+def test_a_changed_number_in_the_replicated_board_is_caught(tmp_path, monkeypatch, edit, code):
+    board, real = rp.read(rp.REPLICATED), rp.read
+    board["detectors"]["Bimodal Occupancy"]["sd"] *= edit
+    monkeypatch.setattr(rp, "read", lambda p: board if p == rp.REPLICATED else real(p))
+    assert rp.main(["--only", "tables", "--out", str(tmp_path)]) == code
+
+
+def test_a_matching_digest_does_not_hide_a_problem(tmp_path):
+    report = rp.Report(tmp_path)
+    report.output("v5_access_summary.md", rp.published()["v5_access_summary.md"], ["wrong"])
+    assert (report.failed, report.identical) == (1, 1)
+
+
 @pytest.mark.parametrize("problems, failed", [(None, 1), (["auroc is off by 0.1"], 1), ([], 0)])
 def test_an_output_that_differs_fails_unless_it_is_within_tolerance(tmp_path, problems, failed):
     report = rp.Report(tmp_path)

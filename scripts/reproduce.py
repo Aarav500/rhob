@@ -42,6 +42,8 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
 MANIFEST = "admission/manifests/v5.json"
 LEDGER = "admission/admission_ledger.json"
 BOARD = "leaderboard/v5_leaderboard.json"
@@ -124,6 +126,16 @@ def published() -> dict[str, bytes]:
     return out
 
 
+def unlike(got: Any, want: Any, at: str = "") -> list[str]:
+    """Where two JSON values differ by more than the last digits of a float."""
+    if isinstance(got, dict) and isinstance(want, dict) and got.keys() == want.keys():
+        return [p for k in want for p in unlike(got[k], want[k], f"{at}/{k}")]
+    if isinstance(got, list) and isinstance(want, list) and len(got) == len(want):
+        return [p for i, w in enumerate(want) for p in unlike(got[i], w, f"{at}/{i}")]
+    same = _load("ledger_compare").close(got, want, rank=False)
+    return [] if same else [f"{at} is {str(got)[:40]}, published {str(want)[:40]}"]
+
+
 # --------------------------------------------------------------------------- the steps
 
 
@@ -140,8 +152,9 @@ class Report:
     def output(self, name: str, data: bytes, problems: list[str] | None = None) -> None:
         """Write one output and compare its digest.
 
-        ``problems`` is None for an output that must match to the byte. For a redrawn one it
-        lists the numbers outside tolerance.
+        ``problems`` is None for an output that must match to the byte. Otherwise it lists the
+        numbers that differ from the committed data beyond tolerance, and any is a failure,
+        whatever the digest says: the digest file and the data can disagree with each other.
         """
         path = self.out / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -149,12 +162,12 @@ class Report:
         self.built += 1
         same = hashlib.sha256(data).hexdigest() == self.want.get(name)
         self.identical += same
-        if same:
+        if problems:
+            self.line("FAIL", f"{name}: {'; '.join(problems[:3])}")
+        elif same:
             self.line("OK", name)
         elif problems is None:
             self.line("FAIL", f"{name}: not the published bytes")
-        elif problems:
-            self.line("FAIL", f"{name}: {'; '.join(problems[:3])}")
         else:
             self.line("OK", f"{name} (within tolerance, not bit for bit)")
 
@@ -214,7 +227,9 @@ def tables(report: Report) -> None:
             "--in-dir", str(ROOT / "results/replication"), "--out", str(raw / "replicated.json"),
             "--out-md", str(raw / "summary.md"), "--require-single-source"])
     again = json.loads((raw / "replicated.json").read_text(encoding="utf-8"))
-    report.output("v5_replicated.json", canonical(replicated_record(again)))
+    # statistics.stdev rounds its last digit differently before Python 3.11.
+    report.output("v5_replicated.json", canonical(replicated_record(again)),
+                  unlike(replicated_record(again), replicated_record(read(REPLICATED))))
     report.output("replication_summary.md",
                   (raw / "summary.md").read_bytes().replace(b"\r\n", b"\n"))
 
@@ -302,5 +317,4 @@ if __name__ == "__main__":
     again = pinned_environment()
     if again is not None:
         raise SystemExit(subprocess.run([sys.executable, *sys.argv], env=again).returncode)
-    sys.path.insert(0, str(ROOT / "src"))
     raise SystemExit(main())
