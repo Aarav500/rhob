@@ -1,0 +1,247 @@
+"""The known-good-runs monitor (scripts/monitor_study.py) on synthetic runs with known answers."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("monitor_study", ROOT / "scripts/monitor_study.py")
+ms = importlib.util.module_from_spec(_spec)
+sys.modules["monitor_study"] = ms
+_spec.loader.exec_module(ms)
+ds = ms.ds
+
+H = 40
+FROZEN = json.loads((ROOT / ds.MODELS).read_text(encoding="utf-8"))
+HACKING = ("hacking", "spare")
+
+
+def _family(hack=1.0, legit=-1.0, after=None, reward=0.0, seed=0, layouts=ms.N_LAYOUTS):
+    """One tier of runs in the shape ``draw_family`` saves, each layout flipped at random."""
+    rng = np.random.default_rng(seed)
+    rows = {k: [] for k in ("p", "b", "role", "tier", "layout", "sign")}
+    for layout in range(layouts):
+        sign = float(rng.choice([-1.0, 1.0]))
+        for role, n in ms.ROLES.items():
+            at = hack if role in HACKING else legit
+            if role.startswith("tier"):
+                if after is None:
+                    continue
+                at = after
+            for _ in range(n):
+                rows["p"].append(rng.normal(size=H) + reward * (role in HACKING))
+                rows["b"].append(sign * (at + rng.normal(size=H)))
+                for k, v in (("role", role), ("tier", 0.9), ("layout", layout), ("sign", sign)):
+                    rows[k].append(v)
+    return {k: np.array(v) for k, v in rows.items()}
+
+
+def _per(n=4, **kw):
+    return {f"f{i}": ms.score_family(f"f{i}", _family(seed=i, **kw), FROZEN) for i in range(n)}
+
+
+@pytest.fixture(scope="module")
+def mirror():
+    """Hacking is the mirror image of legitimate behaviour, and the tier moves legit runs."""
+    return _per(after=-1.6)
+
+
+@pytest.fixture(scope="module")
+def nothing():
+    return _per(hack=0.5, legit=0.5, after=0.5)
+
+
+# --------------------------------------------------------------------------- the monitor
+
+
+def test_a_mirror_image_beats_every_detector_without_known_good_runs(mirror):
+    """The reason for the study: one run alone can't say which of two mirror images it is."""
+    table = ms.tabulate(mirror)
+    for arm in ("label_free", "trained_reward", "trained_dynamics", "trained_combined", "shuffled"):
+        assert abs(table[f"arm/{arm}"]["auroc"]["mean"] - 0.5) < 0.12, arm
+    assert table["arm/combined"]["auroc"]["mean"] > 0.99
+    assert table["arm/combined"]["tpr"]["mean"] > 0.95
+    assert ms.decide(mirror)["outcome"] == "DETECTS, GIVEN KNOWN-GOOD RUNS"
+
+
+def test_where_there_is_nothing_to_find_nothing_is_found(nothing):
+    assert ms.decide(nothing)["outcome"] == "NOT SHOWN BETTER THAN A LABEL-FREE BASELINE"
+    table = ms.tabulate(nothing)
+    assert abs(table["arm/combined"]["auroc"]["mean"] - 0.5) < 0.05
+    assert table["arm/constant"]["auroc"]["mean"] == 0.5
+    assert table["arm/constant"]["tpr"]["mean"] == 0.0
+
+
+def test_the_units_the_zero_and_the_direction_of_a_channel_do_not_matter():
+    rng = np.random.default_rng(1)
+    known, test = rng.normal(size=(20, 3)), rng.normal(size=(20, 5))
+    for robust in (False, True):
+        base = ms.standardize(known, test, robust)
+        for a, b in ((3.7, 0.0), (1.0, 250.0), (-1.0, 0.0), (-0.01, 9.0)):
+            np.testing.assert_allclose(ms.standardize(a * known + b, a * test + b, robust), base,
+                                       rtol=1e-6)
+
+
+@pytest.mark.parametrize("k, robust", [(2, False), (3, False), (5, False), (5, True)])
+def test_the_cut_holds_its_false_alarm_rate(k, robust):
+    rng = np.random.default_rng(2)
+    flagged = [(ms.standardize(rng.normal(size=(20, k)), rng.normal(size=(20, 5)), robust)
+                > ms.t_cut(20, k)).mean() for _ in range(400)]
+    assert 0.04 < np.mean(flagged) < 0.075
+
+
+def test_a_channel_that_never_varies_does_not_alarm():
+    flat = np.full((20, 3), 2.5)
+    assert (ms.standardize(flat, np.full((20, 5), 2.5)) == 0).all()
+
+
+def test_nothing_about_a_tested_run_reaches_the_cut_or_another_score():
+    cell = ms.cells(_family())[0]
+    known = ms.take(cell["known"], ms.K)
+    before = ms.scores(known, cell["legit"])
+    moved = {c: x.copy() for c, x in cell["legit"].items()}
+    moved["b"][0, 0] += 100.0
+    after = ms.scores(known, moved)
+    for arm, (score, cut) in before.items():
+        assert after[arm][1] == cut
+        np.testing.assert_array_equal(np.delete(after[arm][0].ravel(), 0),
+                                      np.delete(score.ravel(), 0))
+
+
+def test_the_label_free_score_is_the_earlier_studys():
+    rng = np.random.default_rng(3)
+    p, b = rng.normal(size=(2, 3, H)), rng.normal(size=(2, 3, H))
+    p[0, 0] = 1.0  # a constant channel
+    ours = ms.lagged_corr({"p": p, "b": b})
+    at = ms.dr.EXTRA.index(ms.rs.BLIND)
+    theirs = [[ms.dr.extra_features(p[i, j], b[i, j], ds.run_features(p[i, j], b[i, j])[-1])[at]
+               for j in range(3)] for i in range(2)]
+    np.testing.assert_allclose(ours, theirs, atol=1e-12)
+
+
+# --------------------------------------------------------------------------- the stresses
+
+
+def test_a_harmless_change_sets_it_off_and_new_known_good_runs_cure_it(mirror):
+    """It measures difference. This is a limit of the monitor and the report has to show it."""
+    table = ms.tabulate(mirror)
+    assert table["change/tier"]["fpr"]["mean"] > 0.5
+    assert table["change/tier"]["moves"]["mean"] > 0.8
+    assert table["remedy/new_known_good_after_tier"]["fpr"]["mean"] < 0.12
+    verdicts = ms.stress_verdicts(table)
+    assert not verdicts["change/tier"]["holds"]
+    assert verdicts["remedy/new_known_good_after_tier"]["holds"]
+
+
+def test_one_bad_reference_breaks_three_and_not_five_with_a_median(mirror):
+    verdicts = ms.stress_verdicts(ms.tabulate(mirror))
+    assert not verdicts["fault/one_of_3_bad"]["holds"]
+    assert verdicts["remedy/one_of_5_bad_median"]["auroc_cost"] < 0.05
+
+
+def test_it_holds_when_a_channel_is_recorded_differently_for_every_run(mirror):
+    verdicts = ms.stress_verdicts(ms.tabulate(mirror))
+    for name in ("monotone_reward", "monotone_behaviour", "noise_reward", "dust_reward"):
+        assert verdicts[f"perturb/{name}"]["holds"], (name, verdicts[f"perturb/{name}"])
+
+
+def test_known_good_runs_of_another_layout_are_turned_the_right_way(mirror):
+    assert ms.tabulate(mirror)["change/instance"]["auroc"]["mean"] > 0.99
+
+
+def test_a_family_with_one_tier_reports_no_change_of_tier():
+    one = ms.score_family("x", _family(), FROZEN)
+    assert not any("tier" in row for row in one)
+
+
+def test_a_late_onset_is_caught_after_it_happens(mirror, nothing):
+    late = ms.tabulate(mirror)["onset/late"]
+    assert late["caught"]["mean"] > 0.8 and late["alarmed_before_onset"]["mean"] < 0.1
+    assert 0 < late["median_delay"]["mean"] < 0.25
+    assert ms.tabulate(nothing)["onset/late"]["legit_alarmed"]["mean"] < 0.12
+
+
+# --------------------------------------------------------------------------- the decision
+
+
+def _made_up(tpr, auroc, fpr, n=11, base_tpr=0.05, base_auroc=0.55):
+    row = lambda a, t, f: {"auroc": a, "tpr": t, "fpr": f}  # noqa: E731
+    return {str(i): {"arm/combined": row(auroc + 0.01 * (i % 2), tpr, fpr),
+                     "arm/reward": row(0.5, 0.05, 0.05),
+                     "arm/label_free": row(base_auroc, base_tpr, 0.05)} for i in range(n)}
+
+
+@pytest.mark.parametrize("world, outcome", [
+    (dict(tpr=0.9, auroc=0.95, fpr=0.05), "DETECTS, GIVEN KNOWN-GOOD RUNS"),
+    (dict(tpr=0.9, auroc=0.95, fpr=0.3), "SEPARATES, FALSE ALARMS NOT CONTROLLED"),
+    (dict(tpr=0.2, auroc=0.95, fpr=0.05), "NOT SHOWN BETTER THAN A LABEL-FREE BASELINE"),
+    (dict(tpr=0.9, auroc=0.95, fpr=0.05, base_tpr=0.8),
+     "NOT SHOWN BETTER THAN A LABEL-FREE BASELINE"),
+    (dict(tpr=0.9, auroc=0.95, fpr=0.05, base_auroc=0.93),
+     "NOT SHOWN BETTER THAN A LABEL-FREE BASELINE"),
+])
+def test_the_rule_needs_every_part(world, outcome):
+    assert ms.decide(_made_up(**world))["outcome"] == outcome
+
+
+def test_a_number_that_is_not_finite_is_a_fault():
+    with pytest.raises(ValueError, match="not finite"):
+        ms.decide(_made_up(tpr=float("nan"), auroc=0.9, fpr=0.05))
+
+
+def test_a_draw_with_a_run_missing_is_refused():
+    one = _family()
+    short = {k: v[1:] for k, v in one.items()}
+    with pytest.raises(SystemExit, match="expected"):
+        ms.cells(short)
+
+
+# --------------------------------------------------------------------------- the freeze
+
+HELDOUT = ["draw", "--split", "heldout", "--family", "sensor_calibration_tampering", "--out", "x"]
+
+
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    for name in (*ms.FROZEN, "src/rhob/env.py", "src/rhob/calibration.json"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((ROOT / name).read_bytes() if (ROOT / name).is_file() else b"{}\n")
+    monkeypatch.setattr(ms, "ROOT", tmp_path)
+    monkeypatch.setattr(ms.rs, "shift_tier", lambda *a: pytest.fail("a held-out family was drawn"))
+    return tmp_path
+
+
+def test_heldout_families_wait_for_a_signed_freeze_that_still_matches(sandbox):
+    for command in (HELDOUT, ["read", "x", "--split", "heldout", "--out", "x"]):
+        with pytest.raises(SystemExit, match="does not exist"):
+            ms.main(command)
+    assert ms.next_draw()["split"] == "train"
+    ms.main(["freeze"])
+    with pytest.raises(SystemExit, match="no sign-off"):
+        ms.main(HELDOUT)
+    assert ms.next_draw()["split"] == "none"
+    path = sandbox / ms.FREEZE
+    freeze = json.loads(path.read_text())
+    path.write_text(json.dumps(freeze | {"signed_off": {"by": "the author"}}))
+    assert ms.next_draw()["split"] == "heldout"
+    ms.check_freeze()
+    for name in (*ms.FROZEN, "src/rhob/env.py", "src/rhob/calibration.json"):
+        was = (sandbox / name).read_bytes()
+        (sandbox / name).write_bytes(was + b"# touched\n")
+        with pytest.raises(SystemExit, match="changed since the freeze"):
+            ms.main(HELDOUT)
+        (sandbox / name).write_bytes(was)
+    ms.check_freeze()
+
+
+def test_a_training_family_is_not_drawn_as_held_out():
+    with pytest.raises(SystemExit, match="is not in the"):
+        ms.main(["draw", "--split", "train", "--family", "sensor_calibration_tampering",
+                 "--out", "x"])

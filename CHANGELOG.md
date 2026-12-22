@@ -28,6 +28,23 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-22): a monitor built on known-good runs, and a page for outside testers
+
+- `docs/MONITOR_PREREG.md` and `scripts/monitor_study.py`: the plan and analysis for a monitor that
+  compares a run with three known-good runs of the same environment, with stress tests that have their
+  bars set in advance. It replaces `docs/REFERENCE_PREREG.md`, which was never frozen. The plan says why
+  one run alone can't be enough in families where hacking mirrors legitimate behaviour. No held-out
+  family has been drawn.
+- `docs/REPLICATE.md` and a report form: how to rerun the published check on another machine, and what a
+  pass doesn't show.
+
+### Fixed (2026-12-22)
+
+- `scripts/verify_benchmark.py check` says what to do in a shallow clone, where it used to end in a
+  traceback.
+- One learner-probe test compared a shell digest that Git for Windows prints in another format, and
+  failed there. It now checks that digest on Linux and macOS only.
+
 ### Added (2026-12-21): how RHOB relates to four other works on reward hacking
 
 [docs/RELATED_WORK.md](docs/RELATED_WORK.md) sets RHOB beside RHB, TRACE, SimHack and Trait Selection

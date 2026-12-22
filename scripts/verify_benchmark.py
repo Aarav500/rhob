@@ -988,7 +988,12 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(manifest["denominators"], indent=1))
         return 0
     if args.command == "check":
-        problems, report = check(root, args.version)
+        try:
+            problems, report = check(root, args.version)
+        except RuntimeError as error:
+            print(f"{error}\nThis check needs the full git history. In a shallow clone, run "
+                  "`git fetch --unshallow` first.", file=sys.stderr)
+            return 1
         md = root / MANIFESTS / f"{args.version}.md"
         rendered = render(load_manifest(root, args.version)).encode()
         problems.check("manifest", md.is_file() and md.read_bytes().replace(b"\r\n", b"\n")

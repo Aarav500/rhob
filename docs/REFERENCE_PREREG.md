@@ -1,5 +1,8 @@
 # Detection from a few known-good runs: study plan
 
+**Replaced on 2026-12-22 by [MONITOR_PREREG.md](MONITOR_PREREG.md).** This version was never frozen or
+signed, and it won't be run on the held-out families.
+
 **Status: read it from `results/reference_study/`, not from here.** This plan was written on
 2026-12-21, before any held-out family was drawn for it. With no `freeze.json` in that folder
 the study is still a plan. `freeze.json` holds the digests of this file, the analysis code,

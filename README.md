@@ -11,6 +11,9 @@
 > acronym is kept for URL stability only.
 > **Do not expand RHOB as "Onset Benchmark" in citations.**
 
+**Want to check it?** Three commands and a few minutes: [docs/REPLICATE.md](docs/REPLICATE.md).
+Nobody outside the project has done it yet.
+
 ## What this is
 
 A benchmark's headline usually rests on a claim about its own construction: *the two
@@ -1665,6 +1668,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 |---|---|
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure — read before citing** |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |
+| [docs/REPLICATE.md](docs/REPLICATE.md) | Rerun the published check on your own machine, and what a pass means |
 | [docs/INSTALL.md](docs/INSTALL.md) | Setup, Docker, Colab, troubleshooting |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/TUTORIAL_DETECTOR.md](docs/TUTORIAL_DETECTOR.md) | Evaluate or add a detector in <30 min |
@@ -1675,7 +1679,8 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
 | [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing frozen detectors on unseen families. Held-out families not opened; section 9 has the training-family results |
-| [docs/REFERENCE_PREREG.md](docs/REFERENCE_PREREG.md) | The plan for testing a monitor that compares a run with a few known-good runs (not frozen, not run) |
+| [docs/MONITOR_PREREG.md](docs/MONITOR_PREREG.md) | The plan for a monitor that compares a run with three known-good runs, and for what breaks it (not frozen; held-out families not opened) |
+| [docs/REFERENCE_PREREG.md](docs/REFERENCE_PREREG.md) | The earlier version of that plan, never frozen, and its rehearsal |
 | [docs/site/index.html](docs/site/index.html) | Benchmark website (GitHub Pages) |
 
 ## Paper & Citation

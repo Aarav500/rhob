@@ -1,0 +1,64 @@
+name: Report a replication
+description: You ran the reproduction command on your own machine. Tell us what it printed, pass or fail.
+title: "replication: "
+labels: ["replication"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The steps are in [docs/REPLICATE.md](https://github.com/Aarav500/rhob/blob/main/docs/REPLICATE.md). A failure is as useful as a pass. Issues here are public.
+
+  - type: input
+    id: result
+    attributes:
+      label: The last line it printed
+      placeholder: "REPRODUCED: 14 of 14 outputs have the published SHA-256, 0 problem(s)"
+    validations:
+      required: true
+
+  - type: input
+    id: machine
+    attributes:
+      label: CPU and operating system
+      placeholder: AMD Ryzen 7 5800X, Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: What `git rev-parse HEAD` prints in the clone.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you ran it
+      options:
+        - Docker, the default nine cells
+        - Docker, with --full
+        - Outside Docker
+    validations:
+      required: false
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Anything it complained about
+      description: Paste the lines around it. Everything it printed is fine too.
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: independent
+    attributes:
+      label: Have you worked on RHOB, or with its author?
+      description: Either answer is welcome. We only count the run as independent if it's no.
+      options:
+        - "No"
+        - "Yes"
+    validations:
+      required: false
