@@ -48,6 +48,14 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
 
 No drawn value changes.
 
+### Added (2026-12-21): a plan for testing detection on unseen families
+
+`docs/DETECTION_PREREG.md` fixes a detection study before its held-out families are drawn: a
+hash-made split of the 20 families with an admitted cell, eight arms including label-blind,
+shuffled, constant and clock controls, an onset policy, thresholds from training families
+only, and what each outcome may be said to mean. `scripts/detection_study.py` is the analysis
+and refuses to draw a held-out family before the freeze is signed. No result yet.
+
 ### Fixed (2026-12-21): the access-level table no longer depends on the Python version
 
 `rhob.v3.leaderboard.access_summary` averaged with the built-in `sum`, which Python 3.12 made
