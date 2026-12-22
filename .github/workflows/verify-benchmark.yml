@@ -1,0 +1,137 @@
+name: verify-benchmark
+
+# Checks the pinned version of the certified benchmark (admission/manifests/) and rolls a
+# stratified sample of its cells out again. `check` recomputes every count from the ledgers'
+# per-layout values and checks every file's lineage, with numpy and scipy only. `rerun`
+# certifies each sampled cell again from its committed seed, on a fresh runner with the
+# ledger's own lock and numerics pins. `collect` fails if a cell is missing or differs, and
+# uploads the merged record. Nothing here writes to the repository.
+#
+# The sample is fixed by the ledger's digest (scripts/verify_benchmark.py,
+# stratified_sample), so nobody chooses which cells are checked.
+
+on:
+  push:
+    paths:
+      - "admission/**"
+      - "leaderboard/**"
+      - "results/replication/**"
+      - "results/difficulty_calibration/**"
+      - "results/admission_fix/replicates/**"
+      - "scripts/verify_benchmark.py"
+      - "scripts/ledger_compare.py"
+      - "tests/test_verify_benchmark.py"
+      - ".github/workflows/verify-benchmark.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "admission/**"
+      - "leaderboard/**"
+      - "results/replication/**"
+      - "results/difficulty_calibration/**"
+      - "results/admission_fix/replicates/**"
+      - "scripts/verify_benchmark.py"
+      - "scripts/ledger_compare.py"
+      - "tests/test_verify_benchmark.py"
+      - ".github/workflows/verify-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+
+# The ledger's seven numerics pins: see regenerate.yml, which draws under the same ones.
+env:
+  OPENBLAS_CORETYPE: Haswell
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_CBWR: COMPATIBLE
+  MKL_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  ATEN_CPU_CAPABILITY: avx2
+  NPY_ENABLE_CPU_FEATURES: X86_V3
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.sample.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the version pins files at the commits that introduced them
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install (numpy and scipy only, on purpose; pytest runs the tamper tests)
+        run: pip install numpy scipy pytest
+      - name: Recompute every count and check every file's lineage
+        run: python scripts/verify_benchmark.py check --json check_report.json
+      - name: The verifier catches what it should
+        env:
+          RHOB_REQUIRE_HISTORY: "1"
+        run: python -m pytest tests/test_verify_benchmark.py --noconftest
+      - name: The stratified sample
+        id: sample
+        run: |
+          python scripts/verify_benchmark.py sample
+          echo "matrix=$(python scripts/verify_benchmark.py sample --matrix)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: check-report
+          path: check_report.json
+
+  rerun:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the ledger's lock
+        run: |
+          pip install --require-hashes -r requirements/ci-admission-linux-py312.txt
+          pip install --no-deps -e .
+          pip check
+      # No calibration cache: a cell is recalibrated from its seed, not restored.
+      - name: Certify the cell again
+        env:
+          CELL: ${{ matrix.cell }}
+        run: python scripts/verify_benchmark.py rerun --cell "$CELL" --out rerun
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rerun-${{ matrix.cell }}
+          path: rerun/
+          if-no-files-found: error
+
+  collect:
+    needs: [check, rerun]
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rerun-*
+          path: reruns
+      - name: Every sampled cell came back, and matches the ledger
+        run: python scripts/verify_benchmark.py collect reruns --out v5_rerun.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: v5-rerun-record
+          path: v5_rerun.json

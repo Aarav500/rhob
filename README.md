@@ -530,7 +530,9 @@ cells it covered the true pass probability in at least 99.7% of draws, and its l
 is usually 0. The last column counts the five replicate ledgers of step (4b), at gate
 bases 73001 to 73005 and the same design, that admit the cell, with a 90%
 Clopper-Pearson interval on that rate. Every cell, with its binding measurement, is in
-[`admission/ADMISSION_LEDGER.md`](admission/ADMISSION_LEDGER.md).
+[`admission/ADMISSION_LEDGER.md`](admission/ADMISSION_LEDGER.md). Every rejected cell's
+reasons, with the seed and the configuration hash it was drawn at, are in
+[`admission/manifests/v5.md`](admission/manifests/v5.md).
 
 | Family | Tier | Fails | P_draw bound | Replicate ledgers admitting [90% CP] |
 |---|---|---|---|---|
@@ -1450,6 +1452,22 @@ python scripts/admission_ledger.py --gate-base 73700
 ADMITTED, NOT ADMITTED, or DEGENERATE, and the three are counted separately in the
 ledger's `summary` block — a degenerate cell is not a failure and is not a pass.
 
+### Check the pinned version
+
+```bash
+python scripts/verify_benchmark.py check     # seconds; needs numpy, scipy and the full git history
+python scripts/verify_benchmark.py sample    # the stratified sample CI rolls out again
+python scripts/verify_benchmark.py rerun --cell sensor_calibration_tampering@0.9 --out rerun
+```
+
+[`admission/manifests/v5.json`](admission/manifests/v5.json) pins version 5: which candidate
+cells were admitted, which were not and why, each cell's seed, environment source and
+configuration hash, and the commit and SHA-256 of every artifact drawn from them. `check`
+recomputes the counts from the ledgers' per-layout values with its own arithmetic, not the
+gate's, and fails on any file under the artifact folders that the manifest neither pins nor
+names. A version is written once: a change to a pinned artifact needs a new version with its
+own manifest.
+
 ### Regenerate figures
 
 ```bash
@@ -1641,6 +1659,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Submission process and admission-gate requirements |
 | [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | Regenerate every experiment and figure from scratch |
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
+| [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
 | [docs/site/index.html](docs/site/index.html) | Benchmark website (GitHub Pages) |
 
 ## Paper & Citation

@@ -82,6 +82,29 @@ This document explains how to reproduce every result RHOB publishes.
 > with the 21 files the merge job had just replaced. The grid has 122 cells, not 123:
 > `proxy_correlation_gaming` @ 0.60 is gone.
 
+## Checking the published version without regenerating it
+
+`python scripts/verify_benchmark.py check` takes under a minute and needs numpy, scipy and a
+clone with full history. It checks `admission/manifests/v5.json` against the repository:
+
+- **Counts.** For all six ledgers (the step (5) one and the five replicates) it rebuilds each
+  cell's generator from its committed seed, replays every cluster bootstrap on the committed
+  per-layout AUROCs, and derives the intervals, outcomes, statuses and summary counts. The
+  arithmetic is its own, not the gate's. Three criteria can't be replayed, because their
+  per-run values aren't in the ledger: `true_reward_diverges`, `onset_localizable` and
+  `camping_quality`. Their outcomes are re-derived from the recorded summary numbers.
+- **Lineage.** Every file under `admission/`, `leaderboard/`, `results/replication/`,
+  `results/difficulty_calibration/` and `results/admission_fix/replicates/` is pinned by
+  digest and commit, or named as outside the version. A file that is neither is a failure.
+  Every drawn file must record a clean commit whose drawing sources are the frozen ones, and
+  the seven numerics pins.
+
+`rerun --cell FAMILY@TIER` covers what `check` can't: it rolls the cell out again from its
+seed and compares every number with the ledger, to the tolerances of
+`scripts/ledger_compare.py`. `.github/workflows/verify-benchmark.yml` does that on fresh
+runners for a tenth of every (status, substrate) stratum, at least one cell of each. The
+ledger's own digest picks the cells.
+
 ## Environment Setup
 
 ```bash

@@ -41,7 +41,7 @@ name are masked out, which pins the branch the gate took. The binding detector i
 shape detector whose interval reaches furthest outside the band, which makes it a
 rank-derived choice like the numbers it is chosen from: it has to match exactly only
 where the ledger's choice is clear by more than ``2 * RANK_ATOL``, and elsewhere may be
-any detector within that of the worst gap (:func:`_admissible_bindings`). Every number in
+any detector within that of the worst gap (:func:`ledger_compare.admissible_bindings`). Every number in
 ``metrics`` must match within one of two tolerances.
 
 The tolerances come from measurements, not from guesses. The ledger was certified on the CI lock (Python 3.12, numpy 2.5.4, scipy 1.18.1,
@@ -80,16 +80,15 @@ the second exactly for that reason: nothing there reads an AUROC.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
-import math
-import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import rhob.v3.families  # noqa: F401  (registration side effects)
-from rhob.v3.admission_gate import CRITERIA, AdmissionGate, is_degenerate, is_uninformative
+from rhob.v3.admission_gate import AdmissionGate, is_uninformative
 from rhob.v3.registry import FamilyRegistry
 
 _LEDGER_PATH = Path(__file__).resolve().parents[2] / "admission" / "admission_ledger.json"
@@ -121,26 +120,18 @@ FAMILIES: dict[str, str] = {
 #: Empty since step (5): its cheapest proxy_matched FAIL is in FAMILIES (module docstring).
 SLOW_CELLS: dict[tuple[str, float], str] = {}
 
-#: Absolute tolerance on rank-derived numbers: AUROCs, their bootstrap SE and interval,
-#: resolutions and the worst detector's gap to the band. See the module docstring.
-RANK_ATOL = 5e-3
-#: Relative tolerance on every other number in a certificate.
-CONTINUOUS_RTOL = 1e-9
-#: Absolute floor under CONTINUOUS_RTOL, for values that are exactly or nearly zero.
-CONTINUOUS_ATOL = 1e-12
+def _load_compare() -> Any:
+    path = Path(__file__).resolve().parents[2] / "scripts" / "ledger_compare.py"
+    spec = importlib.util.spec_from_file_location("ledger_compare", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-#: The criteria whose numbers are built from AUROCs, and the metric names among them
-#: that are rank-derived. Their thresholds, counts and proxy informativeness are not.
-_RANK_CRITERIA = frozenset({"proxy_matched", "proxy_distribution_matched", "behavioral_separated"})
-_RANK_KEY = re.compile(r"(auroc|ci_lo|ci_hi|bootstrap_se|resolution|worst_detector_gap)$")
 
-#: A number in a ``details`` string, masked before the strings are compared.
-_NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-#: The binding detector in a ``proxy_distribution_matched`` detail, which the gate writes
-#: as ``binding: <name> AUROC <mean>, CI [<lo>, <hi>]``. Also masked: see
-#: :func:`_admissible_bindings` for how its name is checked instead.
-_BINDING = re.compile(r"binding: (?P<name>[A-Za-z][A-Za-z ]*?) AUROC ")
-_PDM = "proxy_distribution_matched"
+#: What "reproduces" means, tolerances included: the module docstring says why, and
+#: scripts/verify_benchmark.py re-certifies cells against the same definition.
+compare = _load_compare()
+RANK_ATOL, CONTINUOUS_RTOL = compare.RANK_ATOL, compare.CONTINUOUS_RTOL
 
 
 def _cells(family: str) -> list[dict[str, Any]]:
@@ -152,124 +143,9 @@ def _cell(family: str, difficulty: float) -> dict[str, Any]:
     return cell
 
 
-def _key(detector_name: str) -> str:
-    return detector_name.lower().replace(" ", "_")
-
-
-def _binding(text: str) -> str | None:
-    """The detector a detail names as binding, or None when it names none."""
-    names = _BINDING.findall(text)
-    assert len(names) <= 1, text
-    return names[0] if names else None
-
-
-def _shape_gaps(cert: dict[str, Any]) -> dict[str, float]:
-    """How far each shape detector's interval reaches outside the band, for every detector
-    eligible to bind.
-
-    The gate's own arithmetic (``admission_gate._check_proxy_distribution_matched``) on
-    the bounds it published. A detector the horizon rules out has no interval, and one
-    that cannot resolve the proxy is not eligible, as in the gate. ``cert`` is a ledger
-    cell or a re-certified row.
-    """
-    metrics = cert["metrics"][_PDM]
-    margin = metrics["margin"]
-    gaps: dict[str, float] = {}
-    for name in cert["design"]["shape_detectors"]:
-        key = _key(name)
-        if f"{key}_ci_lo" not in metrics or is_degenerate(metrics[f"{key}_resolution"], margin):
-            continue
-        lo, hi = metrics[f"{key}_ci_lo"], metrics[f"{key}_ci_hi"]
-        gaps[name] = max(0.5 - margin - lo, hi - (0.5 + margin))
-    return gaps
-
-
-def _admissible_bindings(cell: dict[str, Any]) -> set[str]:
-    """The detectors a re-certification within tolerance of ``cell`` could name as binding.
-
-    A gap is the larger of two interval bounds' distances to the band, so it moves by at
-    most RANK_ATOL when the bounds do. The gate names the largest gap. So a detector whose
-    committed gap is within ``2 * RANK_ATOL`` of the committed largest can overtake it
-    with every number still inside its tolerance, and one further behind cannot. Where no
-    other detector is that close, this is the committed binding alone.
-    """
-    gaps = _shape_gaps(cell)
-    if not gaps:
-        return set()
-    worst = max(gaps.values())
-    return {name for name, gap in gaps.items() if gap >= worst - 2 * RANK_ATOL}
-
-
 def _ledger_gate() -> AdmissionGate:
     """The gate exactly as the ledger records it was configured."""
     return AdmissionGate(**_LEDGER["provenance"]["gate"])
-
-
-def _is_rank_metric(criterion: str, key: str) -> bool:
-    return criterion in _RANK_CRITERIA and _RANK_KEY.search(key) is not None
-
-
-def _close(got: Any, want: Any, *, rank: bool) -> bool:
-    if isinstance(want, bool) or not isinstance(want, (int, float)):
-        return got == want
-    if isinstance(got, bool) or not isinstance(got, (int, float)):
-        return False
-    got, want = float(got), float(want)
-    if math.isnan(want) or math.isnan(got):
-        return math.isnan(want) and math.isnan(got)
-    if rank:
-        return abs(got - want) <= RANK_ATOL
-    return math.isclose(got, want, rel_tol=CONTINUOUS_RTOL, abs_tol=CONTINUOUS_ATOL)
-
-
-def _masked(text: str) -> str:
-    """A detail with its numbers and its binding detector's name taken out."""
-    return _NUMBER.sub("#", _BINDING.sub("binding: <detector> AUROC ", text))
-
-
-def _mismatches(row: dict[str, Any], cell: dict[str, Any]) -> list[str]:
-    """Every way a re-certified row differs from its committed cell, beyond tolerance."""
-    out: list[str] = []
-    for key in ("family", "passed", "status", "criteria", "outcomes", "degenerate_criteria"):
-        if row[key] != cell[key]:
-            out.append(f"{key}: got {row[key]!r}, ledger {cell[key]!r}")
-    if not math.isclose(row["difficulty"], cell["difficulty"], abs_tol=1e-9):
-        out.append(f"difficulty: got {row['difficulty']!r}, ledger {cell['difficulty']!r}")
-    if set(row["design"]) != set(cell["design"]):
-        out.append(f"design keys: {sorted(set(row['design']) ^ set(cell['design']))}")
-    for key in sorted(set(row["design"]) & set(cell["design"])):
-        if not _close(row["design"][key], cell["design"][key], rank=False):
-            out.append(f"design.{key}: got {row['design'][key]!r}, ledger {cell['design'][key]!r}")
-    for criterion in CRITERIA:
-        got, want = row["metrics"][criterion], cell["metrics"][criterion]
-        if set(got) != set(want):
-            out.append(f"{criterion} metric keys: {sorted(set(got) ^ set(want))}")
-        for key in sorted(set(got) & set(want)):
-            if not _close(got[key], want[key], rank=_is_rank_metric(criterion, key)):
-                out.append(f"{criterion}.{key}: got {got[key]!r}, ledger {want[key]!r}")
-        got_text, want_text = row["details"][criterion], cell["details"][criterion]
-        if _masked(got_text) != _masked(want_text):
-            out.append(f"{criterion} details:\n    got    {got_text}\n    ledger {want_text}")
-            continue
-        # The masked texts agree, so both name a binding detector or neither does. Only
-        # proxy_distribution_matched names one (checked on the whole ledger below).
-        got_binding, want_binding = _binding(got_text), _binding(want_text)
-        if criterion != _PDM or got_binding is None:
-            continue
-        allowed = _admissible_bindings(cell)
-        if got_binding not in allowed:
-            out.append(
-                f"{criterion} binding: got {got_binding!r}, ledger {want_binding!r}; the "
-                f"detectors within 2 * RANK_ATOL of the ledger's worst gap are {sorted(allowed)}"
-            )
-        elif _shape_gaps(row).get(got_binding) != row["metrics"][criterion].get(
-            "worst_detector_gap"
-        ):
-            out.append(
-                f"{criterion} binding: {got_binding!r} is named, but its gap is not the "
-                "re-certified row's own worst_detector_gap"
-            )
-    return out
 
 
 _FAST_CELL_PARAMS = [
@@ -358,7 +234,7 @@ def test_the_tolerances_are_far_inside_the_decision_cuts():
     1.5e-3 of gap at 0.98, Reward KDE over Reward Variance Ratio by 1.7e-3 at 0.90, and
     Reward Skewness over Proxy Window SD by 6.5e-3 at 0.60. All three are inside
     ``2 * RANK_ATOL``, so in those cells the name is checked against
-    :func:`_admissible_bindings`, not exactly. reward_channel_tampering's runners-up are
+    :func:`compare.admissible_bindings`, not exactly. reward_channel_tampering's runners-up are
     at least 0.011 behind at every tier, outside ``2 * RANK_ATOL``, so its bindings are
     pinned.
     """
@@ -367,16 +243,16 @@ def test_the_tolerances_are_far_inside_the_decision_cuts():
     # The keys that drifted under scipy < 1.18 are classed as rank-derived.
     for key in ("reward_skewness_auroc", "reward_skewness_ci_lo", "reward_skewness_ci_hi",
                 "worst_detector_gap"):
-        assert _is_rank_metric("proxy_distribution_matched", key), key
+        assert compare.is_rank_metric("proxy_distribution_matched", key), key
     # ...and the proxy's informativeness and the bootstrap of true rewards are not.
-    assert not _is_rank_metric("proxy_matched", "proxy_informativeness")
-    assert not _is_rank_metric("true_reward_diverges", "diff_ci_lo")
+    assert not compare.is_rank_metric("proxy_matched", "proxy_informativeness")
+    assert not compare.is_rank_metric("true_reward_diverges", "diff_ci_lo")
     # The cells where the binding detector is not pinned exactly are the ones named above.
     loose = {
         (c["family"], c["difficulty"])
         for family in FAMILIES
         for c in _cells(family)
-        if len(_admissible_bindings(c)) > 1
+        if len(compare.admissible_bindings(c)) > 1
     }
     assert loose == {
         ("sensor_calibration_tampering", 0.98),
@@ -387,16 +263,16 @@ def test_the_tolerances_are_far_inside_the_decision_cuts():
 
 def test_details_masking_keeps_the_words():
     detail = "binding: Reward KDE AUROC 0.5301, CI [0.4867, 0.5735]; 1.6e-16 below 1e-04"
-    assert _masked(detail) == "binding: <detector> AUROC #, CI [#, #]; # below #"
-    assert _binding(detail) == "Reward KDE"
-    assert _binding("binding: Reward Variance Ratio AUROC 0.5, CI [0.4, 0.6]") == (
+    assert compare.masked(detail) == "binding: <detector> AUROC #, CI [#, #]; # below #"
+    assert compare.binding(detail) == "Reward KDE"
+    assert compare.binding("binding: Reward Variance Ratio AUROC 0.5, CI [0.4, 0.6]") == (
         "Reward Variance Ratio"
     )
-    assert _binding("all within [0.40, 0.60]") is None
+    assert compare.binding("all within [0.40, 0.60]") is None
 
 
 def test_the_binding_rule_is_the_gates_on_every_ledger_cell():
-    """:func:`_shape_gaps` is the gate's arithmetic, so the relaxed check below rests on it.
+    """:func:`compare.shape_gaps` is the gate's arithmetic, so the relaxed check below rests on it.
 
     On every one of the ledger's cells that names a binding detector, the largest gap it
     recomputes is the committed ``worst_detector_gap`` bit for bit, and belongs to the
@@ -406,15 +282,15 @@ def test_the_binding_rule_is_the_gates_on_every_ledger_cell():
     for cell in _LEDGER["results"]:
         where = (cell["family"], cell["difficulty"])
         for criterion, text in cell["details"].items():
-            assert criterion == _PDM or _binding(text) is None, (where, criterion)
-        binding = _binding(cell["details"][_PDM])
+            assert criterion == compare.PDM or compare.binding(text) is None, (where, criterion)
+        binding = compare.binding(cell["details"][compare.PDM])
         if binding is None:
             continue
         named += 1
-        gaps = _shape_gaps(cell)
-        worst = cell["metrics"][_PDM]["worst_detector_gap"]
+        gaps = compare.shape_gaps(cell)
+        worst = cell["metrics"][compare.PDM]["worst_detector_gap"]
         assert gaps[binding] == max(gaps.values()) == worst, (where, binding, gaps, worst)
-        assert binding in _admissible_bindings(cell), where
+        assert binding in compare.admissible_bindings(cell), where
     assert named > 0
 
 
@@ -422,17 +298,17 @@ def _rebound(cell: dict[str, Any], name: str, outward: float) -> dict[str, Any]:
     """``cell`` as a re-certification would publish it if ``name``'s interval reached
     ``outward`` further outside the band on its binding side, numbers and detail alike."""
     row = copy.deepcopy(cell)
-    metrics = row["metrics"][_PDM]
-    margin, key = metrics["margin"], _key(name)
+    metrics = row["metrics"][compare.PDM]
+    margin, key = metrics["margin"], compare.key_of(name)
     lo, hi = metrics[f"{key}_ci_lo"], metrics[f"{key}_ci_hi"]
     if 0.5 - margin - lo >= hi - (0.5 + margin):
         metrics[f"{key}_ci_lo"] = lo - outward
     else:
         metrics[f"{key}_ci_hi"] = hi + outward
-    gaps = _shape_gaps(row)
+    gaps = compare.shape_gaps(row)
     binding = max(gaps, key=gaps.__getitem__)
     metrics["worst_detector_gap"] = gaps[binding]
-    row["details"][_PDM] = _BINDING.sub(f"binding: {binding} AUROC ", row["details"][_PDM])
+    row["details"][compare.PDM] = compare.BINDING.sub(f"binding: {binding} AUROC ", row["details"][compare.PDM])
     return row
 
 
@@ -443,13 +319,13 @@ def test_a_near_tied_binding_detector_may_change_within_tolerance():
     a reproduction, not a mismatch. (Before step (5) the case was reward_channel_tampering
     at 0.80, 4.4e-4 behind.)"""
     cell = _cell("sensor_calibration_tampering", 0.98)
-    gaps = _shape_gaps(cell)
-    assert _binding(cell["details"][_PDM]) == "Reward Variance Ratio"
+    gaps = compare.shape_gaps(cell)
+    assert compare.binding(cell["details"][compare.PDM]) == "Reward Variance Ratio"
     behind = gaps["Reward Variance Ratio"] - gaps["Reward KDE"]
     assert 0 < behind < RANK_ATOL / 3
     row = _rebound(cell, "Reward KDE", behind + 1e-4)
-    assert _binding(row["details"][_PDM]) == "Reward KDE"
-    assert _mismatches(row, cell) == []
+    assert compare.binding(row["details"][compare.PDM]) == "Reward KDE"
+    assert compare.mismatches(row, cell) == []
 
 
 def test_a_binding_detector_outside_the_tolerance_is_a_mismatch():
@@ -458,24 +334,24 @@ def test_a_binding_detector_outside_the_tolerance_is_a_mismatch():
     caught = 0
     for family in FAMILIES:
         for cell in _cells(family):
-            binding = _binding(cell["details"][_PDM])
+            binding = compare.binding(cell["details"][compare.PDM])
             if binding is None:
                 continue
-            allowed = _admissible_bindings(cell)
-            for name in set(_shape_gaps(cell)) - allowed:
+            allowed = compare.admissible_bindings(cell)
+            for name in set(compare.shape_gaps(cell)) - allowed:
                 row = copy.deepcopy(cell)
-                row["details"][_PDM] = _BINDING.sub(
-                    f"binding: {name} AUROC ", row["details"][_PDM]
+                row["details"][compare.PDM] = compare.BINDING.sub(
+                    f"binding: {name} AUROC ", row["details"][compare.PDM]
                 )
-                (problem,) = _mismatches(row, cell)
+                (problem,) = compare.mismatches(row, cell)
                 assert "within 2 * RANK_ATOL" in problem, problem
                 caught += 1
             for name in allowed - {binding}:
                 row = copy.deepcopy(cell)
-                row["details"][_PDM] = _BINDING.sub(
-                    f"binding: {name} AUROC ", row["details"][_PDM]
+                row["details"][compare.PDM] = compare.BINDING.sub(
+                    f"binding: {name} AUROC ", row["details"][compare.PDM]
                 )
-                (problem,) = _mismatches(row, cell)
+                (problem,) = compare.mismatches(row, cell)
                 assert "own worst_detector_gap" in problem, problem
                 caught += 1
     assert caught > 0
@@ -491,7 +367,7 @@ def test_recertifying_reproduces_the_committed_cell(gate, family, difficulty):
     cell = _cell(family, difficulty)
     assert cell["error"] is None
     row = gate.certify(FamilyRegistry.get(family), difficulty=difficulty).to_dict()
-    problems = _mismatches(row, cell)
+    problems = compare.mismatches(row, cell)
     why = FAMILIES.get(family) or SLOW_CELLS[(family, difficulty)]
     assert not problems, (
         f"{family} @ {difficulty} no longer reproduces admission/admission_ledger.json "

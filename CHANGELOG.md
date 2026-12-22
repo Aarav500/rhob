@@ -28,6 +28,33 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-21): version 5 is pinned, with every rejection reason, and a verifier recomputes it
+
+- `admission/manifests/v5.json` and its table `v5.md`: 122 candidate cells in 33 families, 59
+  admitted, 33 not admitted and 30 not measurable, each rejection with the statistic, interval
+  and distance past the band that caused it. "Not admitted" is split into two findings the
+  ledger's FAIL merges: the estimate is outside the band, or it is inside and the interval
+  isn't. Each cell carries its seed entropy, layout seeds, environment source digest and
+  configuration hash. The tier removed before the draw, `proxy_correlation_gaming` @ 0.60, is
+  listed so the denominator doesn't lose it.
+- `scripts/verify_benchmark.py check` recomputes every count from the ledgers' per-layout
+  values without the gate's code, and fails on any artifact of unrecorded origin.
+  `tests/test_verify_benchmark.py` alters one thing at a time and requires the right check to
+  fail. `rerun` rolls a cell out again.
+- `.github/workflows/verify-benchmark.yml` runs the check and re-certifies a stratified sample
+  whenever an artifact changes.
+- `scripts/ledger_compare.py` holds the definition of "reproduces the ledger" that
+  `test_ledger_reproduces.py` used to hold, unchanged, so the test and the verifier share it.
+
+No drawn value changes.
+
+### Fixed (2026-12-21): the access-level table no longer depends on the Python version
+
+`rhob.v3.leaderboard.access_summary` averaged with the built-in `sum`, which Python 3.12 made
+compensated. Reward CUSUM's mean over its 20 families is exactly 0.56215, so the table printed
+0.5622 from Python 3.12 and 0.5621 before it, and the byte-for-byte test failed on 3.10 and
+3.11. The means now use `math.fsum`. The published table is unchanged.
+
 ### Changed (2026-12-19): every artifact re-drawn once at one frozen commit's drawing sources (step (5)); the docs and tests follow it
 
 Step (5) of docs/ADMISSION_FIX_PREREG.md. The drawing sources were frozen at `1636aa9`, every
