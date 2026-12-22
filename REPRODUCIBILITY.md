@@ -105,6 +105,12 @@ seed and compares every number with the ledger, to the tolerances of
 runners for a tenth of every (status, substrate) stratum, at least one cell of each. The
 ledger's own digest picks the cells.
 
+On 2026-12-21, CI run 50945752771 did it at `6dfb497`. All 17 sampled cells kept their status,
+and all 819 numbers compared were bit for bit the ledger's, on five CPU models from two makers
+([`results/verification/v5_rerun.json`](results/verification/v5_rerun.json)). That shows the
+published cells come out of this code at these seeds. It isn't a replication by somebody else,
+and it says nothing about a fresh draw, which is what the replicate ledgers are for.
+
 ## Environment Setup
 
 ```bash
