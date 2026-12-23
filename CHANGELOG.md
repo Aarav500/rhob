@@ -28,6 +28,17 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-23): benchmark v5 is released as the tag `benchmark-v5`
+
+Until now the newest tag was `v1.3`, from July, so there was no fixed point to cite or to rerun.
+`benchmark-v5` is named after the pinned benchmark version, [admission/manifests/v5.json](admission/manifests/v5.json),
+because that's what the published numbers belong to. The manifest and the drawing sources don't change.
+[docs/REPLICATE.md](docs/REPLICATE.md) now clones the tag.
+
+The package version isn't raised. `pyproject.toml` and `src/` are among the sources v5 was drawn from, so changing
+either would need a new benchmark version. For the same reason one known mismatch stays until v6: the installed
+package says 1.8.0 and `rhob.__version__` says 0.1.0.
+
 ### Added (2026-12-23): one policy for onset, delay and lead time
 
 [docs/ONSET_POLICY.md](docs/ONSET_POLICY.md) puts in one place how hacking is dated and how delay is counted. A

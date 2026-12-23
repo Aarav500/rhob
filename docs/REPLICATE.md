@@ -9,14 +9,15 @@ You need Docker, git, an x86-64 machine with AVX2 (most Intel and AMD machines s
 2015) and a few minutes.
 
 ```bash
-git clone https://github.com/Aarav500/rhob.git && cd rhob
+git clone --branch benchmark-v5 https://github.com/Aarav500/rhob.git && cd rhob
 docker build -t rhob .
 docker run --rm rhob
 ```
 
-On GitHub's runners the build takes about two minutes and the run about four. Clone the whole
-history: with `--depth 1` the check fails, because it compares files with the commits that
-introduced them. On an ARM machine, an Apple Silicon Mac for one, the image runs under
+On GitHub's runners the build takes about two minutes and the run about four. `benchmark-v5` is the
+released version, and git will say the clone is in a "detached HEAD" state, which is fine. Clone the
+whole history: with `--depth 1` the check fails, because it compares files with the commits that
+introduced them. A downloaded ZIP has no history and fails too. On an ARM machine, an Apple Silicon Mac for one, the image runs under
 emulation. Nobody has tried that, and it may stop for lack of AVX2.
 
 ## What you should see
