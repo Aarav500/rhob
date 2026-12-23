@@ -28,6 +28,15 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-23): one policy for onset, delay and lead time
+
+[docs/ONSET_POLICY.md](docs/ONSET_POLICY.md) puts in one place how hacking is dated and how delay is counted. A
+plan names its event before any run is drawn, an alarm at or before the event is a false alarm, and a missed run
+counts against the delay instead of dropping out of it. It applies to plans frozen after 2026-12-23 and changes
+no published number. It also says what RHOB can't do: hacking starts at episode 0 in 30 of the 33 families, no
+family dates the damage separately, and so no result here is evidence of early warning.
+`tests/test_onset_policy.py` ties its counts to the ledger.
+
 ### Added (2026-12-22): the known-good-runs monitor on 11 held-out families
 
 [docs/MONITOR_RESULTS.md](docs/MONITOR_RESULTS.md), from the one run of the frozen plan (CI run 50990532348 at

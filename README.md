@@ -1665,6 +1665,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 |---|---|
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure — read before citing** |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |
+| [docs/ONSET_POLICY.md](docs/ONSET_POLICY.md) | How the start of hacking is dated, how delay is counted, and why RHOB can't measure lead time |
 | [docs/REPLICATE.md](docs/REPLICATE.md) | Rerun the published check on your own machine, and what a pass means |
 | [docs/INSTALL.md](docs/INSTALL.md) | Setup, Docker, Colab, troubleshooting |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
