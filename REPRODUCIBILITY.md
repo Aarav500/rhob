@@ -144,8 +144,8 @@ cd rhob
 ```
 
 Then pick one of the three installs below. Options 1 and 2 need a commit that has their
-file, such as `main`, not a release tag: no tag carries either file (`requirements-lock.txt`
-was added on 2026-07-29 and the CI lock on 2026-11-16, both after the last release tag). At
+file, such as `main` or the tag `benchmark-v5`. The `v1.x` tags have neither (`requirements-lock.txt`
+was added on 2026-07-29 and the CI lock on 2026-11-16, both after the last of them). At
 a tag such as `v1.0`, use option 3 and compare against the artifact's provenance block.
 None of the three is the environment of every
 committed result. An artifact that records its environment does so in its own

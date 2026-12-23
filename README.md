@@ -180,8 +180,8 @@ The 2026-12-05 version passed in Docker on 88 of 89 (the two QEMU tasks on a der
 Diagnostics That Find Them.** Aarav Shah. Preprint, CC-BY-4.0.
 **DOI: [10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218)**
 
-The Zenodo record's own metadata gives a different title and abstract (*Detecting Reward
-Hacking Without an Oracle: An Access-Level Benchmark and Its Failures*). The PDF at that
+The abstract on the Zenodo page is still an earlier one, and its counts aren't the current
+ledger's. For those, see [admission/manifests/v5.md](admission/manifests/v5.md). The PDF at that
 DOI is the paper named here; cite it by this title.
 
 > ## 🔴 CORRECTION — 2026-08-12
@@ -1474,7 +1474,7 @@ python scripts/verify_benchmark.py sample    # the stratified sample CI rolls ou
 python scripts/verify_benchmark.py rerun --cell sensor_calibration_tampering@0.9 --out rerun
 ```
 
-[`admission/manifests/v5.json`](admission/manifests/v5.json) pins version 5: which candidate
+[`admission/manifests/v5.json`](admission/manifests/v5.json) pins version 5, released as the tag `benchmark-v5`: which candidate
 cells were admitted, which were not and why, each cell's seed, environment source and
 configuration hash, and the commit and SHA-256 of every artifact drawn from them. `check`
 recomputes the counts from the ledgers' per-layout values with its own arithmetic, not the
