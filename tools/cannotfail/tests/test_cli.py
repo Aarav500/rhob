@@ -54,6 +54,61 @@ def test_the_text_report_explains_itself(scores_csv, capsys):
     assert "can still fail, but only on the interval's width" in out
 
 
+@pytest.fixture
+def mostly_fixed_csv(tmp_path):
+    """Two groups that never vary, at different levels, and one that does."""
+    rows = ["cell,score,is_hack"]
+    rows += [f"low,0.2,{i % 2}" for i in range(4)] + [f"high,0.8,{i % 2}" for i in range(4)]
+    rows += [f"free,{i / 10},{i % 2}" for i in range(4)]
+    path = tmp_path / "mostly_fixed.csv"
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return path
+
+
+def test_the_report_warns_when_pooling_hides_fixed_groups(mostly_fixed_csv, scores_csv, capsys):
+    args = ["--score", "score", "--label", "is_hack", "--group", "cell"]
+    assert main(["resolution", str(mostly_fixed_csv), *args]) == 0
+    out = capsys.readouterr().out
+    assert "WARNING: all 12 scores together read ok, but 2 of the 3 groups are fixed" in out
+    assert "mean of the 3 groups' AUROCs can only lie in [0.333, 0.667]" in out
+    assert main(["resolution", str(mostly_fixed_csv), "--score", "score", "--group", "cell"]) == 0
+    out = capsys.readouterr().out
+    assert "WARNING: all 12 scores together read ok" in out and "can only lie in" not in out
+    assert main(["resolution", str(scores_csv), *args]) == 0
+    assert "WARNING" not in capsys.readouterr().out
+    assert main(["resolution", str(mostly_fixed_csv), "--score", "score", "--label", "is_hack"]) == 0
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_json_carries_the_warning_only_when_there_is_one(mostly_fixed_csv, scores_csv, capsys):
+    args = ["--score", "score", "--label", "is_hack"]
+    code, payload = _run_json(capsys, "resolution", str(mostly_fixed_csv), *args, "--group", "cell")
+    assert code == 0
+    hidden = payload["pooling_hides_fixed_groups"]
+    assert hidden["n_fixed"] == 2 and hidden["n_groups"] == 3
+    assert hidden["pooled"]["verdict"] == "ok" and hidden["pooled"]["n"] == 12
+    assert hidden["macro_auroc_range"] == pytest.approx([1 / 3, 2 / 3])
+    for path, group in ((mostly_fixed_csv, []), (scores_csv, ["--group", "cell"])):
+        code, payload = _run_json(capsys, "resolution", str(path), *args, *group)
+        assert "pooling_hides_fixed_groups" not in payload
+
+
+def test_an_outside_scale_flags_dust_at_zero(tmp_path, capsys):
+    path = tmp_path / "dust.csv"
+    path.write_text("score,y\n" + "".join(f"{(i - 7.5) * 1e-8},{i % 2}\n" for i in range(16)), encoding="utf-8")
+    args = ["resolution", str(path), "--score", "score", "--label", "y", "--dispersion-floor", "1e-4"]
+    code, payload = _run_json(capsys, *args)
+    assert payload["groups"]["(all)"]["verdict"] == "ok"
+    assert "dispersion_scale" not in payload["groups"]["(all)"]
+    code, payload = _run_json(capsys, *args, "--dispersion-scale", "1")
+    assert payload["groups"]["(all)"]["verdict"] == "dust"
+    assert payload["groups"]["(all)"]["dispersion_scale"] == 1.0
+    assert main([*args, "--dispersion-scale", "1", "--fail-on", "dust"]) == 1
+    assert "below the dispersion floor 0.0001 of the scale 1" in capsys.readouterr().out
+    assert main([*args, "--dispersion-scale", "0"]) == 2
+    assert "scale" in capsys.readouterr().err
+
+
 def test_fail_on_exits_one_for_ci(scores_csv, capsys):
     args = ["resolution", str(scores_csv), "--score", "score", "--label", "is_hack", "--group", "cell"]
     assert main(args + ["--fail-on", "fixed"]) == 1

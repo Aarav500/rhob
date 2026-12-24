@@ -32,6 +32,8 @@ from cannotfail.power import (
 from cannotfail.readers import FORMATS, InputError, read_columns
 from cannotfail.resolution import (
     EQUIVALENCE_MARGIN,
+    macro_auroc_range,
+    pooling_hides_fixed_groups,
     resolution,
     resolution_by_group,
     summarize,
@@ -132,7 +134,8 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
     cols = read_columns(args.file, wanted, fmt=args.format, delimiter=args.delimiter, score=args.score)
     scores = _parse_scores(cols[args.score])
     labels = _parse_labels(cols[args.label], args.positive) if args.label else None
-    kw = dict(margin=args.margin, dispersion_floor=args.dispersion_floor)
+    kw = dict(margin=args.margin, dispersion_floor=args.dispersion_floor,
+              dispersion_scale=args.dispersion_scale)
 
     parts_of: dict[Hashable, dict[str, str]] = {}
     if len(group_by) == 1:
@@ -145,6 +148,8 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
     else:
         results = {"(all)": resolution(scores, labels, **kw)}
     summary = summarize(results)
+    pooled = resolution(scores, labels, **kw) if group_by else None
+    hidden = pooled is not None and pooling_hides_fixed_groups(pooled, results)
 
     if args.json:
         payload = {"file": args.file, "margin": args.margin}
@@ -159,6 +164,13 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
             "n_single_valued": summary.n_single_valued,
             "by_verdict": summary.by_verdict,
         }
+        if hidden:  # only then, so every other report prints as it did before
+            payload["pooling_hides_fixed_groups"] = {
+                "n_fixed": summary.by_verdict["fixed"],
+                "n_groups": summary.n_groups,
+                "macro_auroc_range": macro_auroc_range(results),
+                "pooled": pooled.as_dict(),
+            }
         _dump(payload)
     else:
         title = GROUP_JOIN.join(group_by) if len(group_by) > 1 else "group"
@@ -180,6 +192,8 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
             print(line)
         print()
         _footer(results, summary, labels is not None, args)
+        if hidden:
+            _warn_pooled(pooled, results, summary)
 
     if args.fail_on:
         hit = [v for v in args.fail_on if summary.by_verdict.get(v, 0)]
@@ -187,6 +201,20 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
             print(f"cannotfail: failing on {', '.join(hit)}", file=sys.stderr)
             return 1
     return 0
+
+
+def _warn_pooled(pooled, results, summary) -> None:
+    k, n = summary.by_verdict["fixed"], summary.n_groups
+    print(
+        f"WARNING: all {pooled.n} scores together read ok, but {k} of the {n} groups are fixed. What "
+        "varies there is the level from one group to the next, so a statistic over the pooled scores "
+        "can move while most groups cannot."
+    )
+    rng = macro_auroc_range(results)
+    if rng is not None:
+        n_auroc = sum(1 for r in results.values() if r.auroc_range is not None)
+        which = f"the {n} groups' AUROCs" if n_auroc == n else f"the AUROCs of the {n_auroc} groups that have one"
+        print(f"The mean of {which} can only lie in [{rng[0]:.3f}, {rng[1]:.3f}].")
 
 
 def _footer(results, summary, labelled: bool, args: argparse.Namespace) -> None:
@@ -221,7 +249,8 @@ def _footer(results, summary, labelled: bool, args: argparse.Namespace) -> None:
         )
     floor_dust = by.get("dust", 0) - tol_dust
     if floor_dust:
-        print(f"{floor_dust} of {n} {groups} spread below the dispersion floor {args.dispersion_floor:g}.")
+        of = "" if args.dispersion_scale is None else f" of the scale {args.dispersion_scale:g}"
+        print(f"{floor_dust} of {n} {groups} spread below the dispersion floor {args.dispersion_floor:g}{of}.")
     nonfinite = sum(r.n_nonfinite for r in results.values())
     if nonfinite:
         print(
@@ -322,6 +351,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="equivalence margin the 'pinned' verdict is read against")
     r.add_argument("--dispersion-floor", type=float, default=None,
                    help="also call a group 'dust' when SD/mean(|x|) is below this")
+    r.add_argument("--dispersion-scale", type=float, default=None,
+                   help="divide the SD by this and not by mean(|x|), so the floor also sees noise "
+                   "around zero; give the size that counts as real, such as the reward range")
     r.add_argument("--delimiter", default=None, help="field delimiter (default: tab for .tsv, else comma)")
     r.add_argument("--fail-on", nargs="+", choices=["fixed", "pinned", "dust"],
                    help="exit 1 if any group gets one of these verdicts (for CI)")

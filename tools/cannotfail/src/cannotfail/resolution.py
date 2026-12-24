@@ -34,6 +34,7 @@ once and counts.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass, field
 
@@ -46,7 +47,9 @@ __all__ = [
     "Resolution",
     "ResolutionSummary",
     "dispersion",
+    "macro_auroc_range",
     "n_distinct",
+    "pooling_hides_fixed_groups",
     "resolution",
     "resolution_by_group",
     "summarize",
@@ -79,8 +82,13 @@ def n_distinct(values: Iterable[float]) -> int:
     return int(np.unique(arr[np.isfinite(arr)]).size)
 
 
-def dispersion(values: Iterable[float]) -> float:
-    """``SD / mean(|x|)`` over the finite values: a scale-free spread.
+def _check_scale(scale: float | None) -> None:
+    if scale is not None and not (math.isfinite(scale) and scale > 0.0):
+        raise ValueError(f"the dispersion scale must be positive and finite, got {scale}")
+
+
+def dispersion(values: Iterable[float], *, scale: float | None = None) -> float:
+    """``SD / mean(|x|)`` over the finite values: a scale-free spread. With ``scale``, ``SD / scale``.
 
     RHOB's gate uses this on proxy-reward streams to catch ``constant + tiny noise``,
     which differs everywhere and means nothing. On arbitrary score vectors it cannot tell
@@ -90,18 +98,30 @@ def dispersion(values: Iterable[float]) -> float:
     reads about 1.25 however small it is (``sqrt(pi/2)`` for normal noise), and noise
     ``k`` of its own SDs from zero reads about ``1/k`` once ``k`` is well above 1, so a
     floor of 1e-4 misses dust
-    anywhere nearer zero than 1e4 SDs. ``nan`` with fewer than two finite values;
-    ``0.0`` for an all-zero vector.
+    anywhere nearer zero than 1e4 SDs.
+
+    No other scale-free formula repairs that. If a measure gives ``x`` and ``a * x`` the
+    same reading for every ``a > 0``, then shrinking ``x`` towards a constant 0 never
+    changes its reading, so it can't tell dust at zero from a real signal without jumping
+    at zero, as this one does. The size that counts as real has to come from outside the
+    scores. That is ``scale``: the reward range, say, or the smallest difference that
+    matters. ``SD / scale`` also doesn't move when a constant is added to every score, so
+    it has neither failure above.
+
+    ``nan`` with fewer than two finite values; ``0.0`` for an all-zero vector.
     """
+    _check_scale(scale)
     arr = _floats(values)
     arr = arr[np.isfinite(arr)]
     if arr.size < 2:
         return float("nan")
     with np.errstate(over="ignore", invalid="ignore"):  # near 1e308 the sums overflow
-        scale = float(np.abs(arr).mean())
-        if scale <= 0.0:
+        if scale is not None:
+            return float(arr.std(ddof=0)) / scale
+        size = float(np.abs(arr).mean())
+        if size <= 0.0:
             return 0.0
-        return float(arr.std(ddof=0)) / scale
+        return float(arr.std(ddof=0)) / size
 
 
 def tied_pair_count(
@@ -208,6 +228,8 @@ class Resolution:
         dispersion: See :func:`dispersion`.
         margin: The equivalence margin ``pinned`` is read against.
         dispersion_floor: If set, a vector whose dispersion is below it is ``dust``.
+        dispersion_scale: The outside scale ``dispersion`` was divided by, or ``None`` when
+            it was the scores' own mean size.
     """
 
     n: int
@@ -220,6 +242,7 @@ class Resolution:
     dispersion: float
     margin: float = EQUIVALENCE_MARGIN
     dispersion_floor: float | None = None
+    dispersion_scale: float | None = None
 
     @property
     def single_valued(self) -> bool:
@@ -298,6 +321,8 @@ class Resolution:
             return None if x is None or x != x else x
 
         rng, trng = self.auroc_range, self.tolerance_auroc_range
+        # Only when one was given, so the output without it is what it was before.
+        scale = {} if self.dispersion_scale is None else {"dispersion_scale": self.dispersion_scale}
         return {
             "n": self.n,
             "n_distinct": self.n_distinct,
@@ -309,6 +334,7 @@ class Resolution:
             "auroc_range": list(rng) if rng is not None else None,
             "tolerance_auroc_range": list(trng) if trng is not None else None,
             "dispersion": num(self.dispersion),
+            **scale,
             "verdict": self.verdict,
             "why": self.why,
         }
@@ -342,21 +368,24 @@ def resolution(
     rel_tol: float = REL_TOL,
     abs_tol: float = ABS_TOL,
     dispersion_floor: float | None = None,
+    dispersion_scale: float | None = None,
 ) -> Resolution:
     """D1 for one score vector.
 
     Without labels this reports only what needs none: the distinct-value count and the
     dispersion. With 0/1 labels it also reports both resolutions and the AUROC ranges they
-    allow. ``rel_tol`` and ``abs_tol`` affect only the tolerance resolution.
+    allow. ``rel_tol`` and ``abs_tol`` affect only the tolerance resolution, and
+    ``dispersion_scale`` only the dispersion (see :func:`dispersion`).
     """
     s = np.asarray(scores, dtype=float).ravel()
     common = dict(
         n=int(s.size),
         n_distinct=n_distinct(s),
         n_nonfinite=int(s.size - np.isfinite(s).sum()),
-        dispersion=dispersion(s),
+        dispersion=dispersion(s, scale=dispersion_scale),
         margin=margin,
         dispersion_floor=dispersion_floor,
+        dispersion_scale=dispersion_scale,
     )
     if labels is None:
         return Resolution(n_pos=None, n_neg=None, exact_resolution=None, tolerance_resolution=None, **common)
@@ -404,6 +433,40 @@ def resolution_by_group(
     return out
 
 
+def _items(results: dict[Hashable, Resolution] | Iterable[Resolution]) -> list[Resolution]:
+    return list(results.values()) if isinstance(results, dict) else list(results)
+
+
+def macro_auroc_range(
+    results: dict[Hashable, Resolution] | Iterable[Resolution],
+) -> tuple[float, float] | None:
+    """Where the mean of the groups' AUROCs must lie: the mean of their ranges.
+
+    A pooled AUROC also compares scores from different groups, so its range says nothing
+    about this one. Groups with no AUROC (no labels, or a class with no finite score) are
+    left out; ``None`` when that is all of them.
+    """
+    ranges = [r.auroc_range for r in _items(results)]
+    known = [rng for rng in ranges if rng is not None]
+    if not known:
+        return None
+    return (sum(lo for lo, _ in known) / len(known), sum(hi for _, hi in known) / len(known))
+
+
+def pooling_hides_fixed_groups(
+    pooled: Resolution, results: dict[Hashable, Resolution] | Iterable[Resolution]
+) -> bool:
+    """Whether the pooled scores read ``ok`` while more than half of the groups are ``fixed``.
+
+    Scores that never vary inside a group still vary across groups when each group sits at
+    its own level, and pooling them then passes D1. A claim about the groups needs D1 at the
+    level of the groups.
+    """
+    items = _items(results)
+    n_fixed = sum(1 for r in items if r.verdict == "fixed")
+    return pooled.verdict == "ok" and 2 * n_fixed > len(items)
+
+
 @dataclass(frozen=True)
 class ResolutionSummary:
     """Counts over groups, in the form the paper's survey reports them."""
@@ -420,7 +483,7 @@ class ResolutionSummary:
 def summarize(results: dict[Hashable, Resolution] | Iterable[Resolution]) -> ResolutionSummary:
     """Totals over groups. ``n_single_valued`` (at most one distinct value) is the paper's
     class-B statistic."""
-    items = list(results.values()) if isinstance(results, dict) else list(results)
+    items = _items(results)
     verdicts: dict[str, int] = {}
     for r in items:
         verdicts[r.verdict] = verdicts.get(r.verdict, 0) + 1

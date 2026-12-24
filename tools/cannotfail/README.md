@@ -93,7 +93,7 @@ finite scores; blank or non-finite scores are left out and counted in the footer
 |---|---|
 | `fixed` | A standard AUROC over these scores is 0.5 whatever happens: at most one distinct value, no unequal pair across the classes, or a class with no finite score. |
 | `pinned` | A standard AUROC cannot get further from 0.5 than the margin (`--margin`, default 0.10). Its estimate can never leave an equivalence band of that width; a test that also needs its interval inside the band can still fail on the interval's width. |
-| `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. The floor can't see noise at or near zero: centred on zero it reads about 1.25 however small it is, and `k` of its own SDs from zero it reads about `1/k` once `k` is well above 1. |
+| `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. The floor can't see noise at or near zero: centred on zero it reads about 1.25 however small it is, and `k` of its own SDs from zero it reads about `1/k` once `k` is well above 1. Pass `--dispersion-scale` with the size that counts as real, such as the reward range, and the floor is read against that instead. |
 | `ok` | D1 found no reason the check cannot fail. That is not evidence it is sound. |
 
 **The tie tolerance, and `dust`.** Rounding error in a scorer's own arithmetic can make
@@ -105,6 +105,14 @@ Whether those differences are real is a question about your scorer: at 12,345 th
 tolerance is 1.2e-5, which is far above float64 rounding, so summed log-probabilities that
 differ by 5e-6 come back `dust` here even when they separate the classes perfectly. Both
 resolutions are in `--json`.
+
+**When pooling hides fixed groups.** Scores that never change inside a group still differ
+from group to group if each group sits at its own level. Put them together and D1 reads
+`ok`, though the statistic can't move in most groups. With `--group`, the report ends in a
+`WARNING` when all the scores together read `ok` and more than half of the groups are
+`fixed`. Given labels, it also says where the mean of the groups' AUROCs can lie. With
+`--json` the same facts are under `"pooling_hides_fixed_groups"`, a key that's there only
+when the warning is.
 
 **What to do about a flagged cell.**
 
@@ -333,6 +341,8 @@ r.verdict, r.why, r.auroc_range, r.exact_resolution, r.tolerance_resolution
 
 by_cell = cf.resolution_by_group(scores, cells, labels)
 cf.summarize(by_cell).n_single_valued      # the paper's class-B count
+cf.pooling_hides_fixed_groups(r, by_cell)  # pooled reads ok, most groups fixed
+cf.macro_auroc_range(by_cell)              # where the mean of the cells' AUROCs can lie
 
 cf.equivalence_power(n_per_side=24, n_layouts=12).power
 cf.difference_power(n_pos=5, n_neg=5, true_auroc=0.7)
