@@ -314,15 +314,22 @@ For citation purposes this means:
   existed. ADMITTED means within the margin, not leak-free. Every NOT ADMITTED cell fails
   a proxy criterion: `proxy_correlation_gaming` @ 0.60, which in the 2026-11-19 ledger
   passed both and failed only `behavioral_separated`, is no longer a scored tier.
+- **The gate doesn't test the order of the rewards.** Its five statistics give the same
+  score whatever order the episodes come in, inside the blocks they read. A made-up pair with
+  the same rewards in a different order is ADMITTED, and Reward Trend separates it almost
+  perfectly. It also certifies the mean over layouts, so a small leak that points up in some
+  layouts and down in others can pass. No admitted cell is shown to have either problem
+  ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md), section 4).
 - **Degenerate cells are excluded from the L0-at-chance negative control.** On a
   constant proxy, L0 detectors sit at chance for a reason that has nothing to do with
   matching; counting those cells would inflate the control with results that could not
   have come out otherwise.
 - **NOT ADMITTED cells are not excluded.** The 33 cells the ledger measured and did not
   admit stay in the L0 mean; on all 33 the gate measured the proxy and could not certify
-  it matched. Only the six DEGENERATE families are held out. Whether the NOT
-  ADMITTED cells should stay in is an open question for the author
-  ([ROADMAP.md](../ROADMAP.md)).
+  it matched. Only the six DEGENERATE families are held out. The author
+  decided on 2026-12-24 that the NOT ADMITTED cells stay in, since dropping them would choose
+  the control's cells on what it measures. The mean on ADMITTED cells alone is given beside it
+  ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md), section 5).
 - **Those families are still valid hacking families.** They separate at L2 and their
   true rewards diverge: `behavioral_separated` and `true_reward_diverges` pass on all
   30 cells. What is unavailable is the certification, not the mechanism.

@@ -28,6 +28,38 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Decided (2026-12-24): the L0 mean, the learner probe, and who coded the survey
+
+- **The L0 mean keeps the NOT ADMITTED cells.** It was an open question for the author. The mean on ADMITTED cells
+  alone is now given beside it: 0.498 [0.492, 0.504] over 92 cells against 0.497 [0.490, 0.503] over 59
+  ([docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5). No published number changes. The docstrings of
+  `scripts/admission_ledger.py` and of two files under `src/rhob/v3/leaderboard/` still call it open. They are among
+  the sources v5 was drawn from, so they wait for v6.
+- **The learner probe is dropped.** It was never registered and never run
+  ([docs/LEARNER_PROBE_PREREG.md](docs/LEARNER_PROBE_PREREG.md)). The objection it was meant to test still stands.
+- **A correction to the axis-A plan, before it is registered.** It said the author coded the 15 claims. An AI agent
+  found and coded them, and the author then checked its coding
+  ([docs/SURVEY_AXIS_A_PREREG.md](docs/SURVEY_AXIS_A_PREREG.md)).
+
+### Added (2026-12-24): what changed between the two ledgers, and a gap in the gate
+
+[docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) is written by `scripts/ledger_followup.py` from committed files. It
+was worked out after the results were known, and no verdict, threshold or published number changes.
+
+- **Every cell's verdict in both ledgers.** 24 cells became ADMITTED and 7 stopped being ADMITTED between 2026-11-19
+  and 2026-12-19. The page says why no single change can be credited to the fix.
+- **The detector levels on the same 31 cells.** Counting every detector, all six steps keep their direction. The L1 to
+  L2 step in the mean is +0.079 there, where the board has +0.020.
+- **How often the matching tests all pass together.** On cells close to matched it's one to two points more often than
+  the design assumed when it treated the tests as independent.
+- **A gap in the gate.** None of its five statistics depends on the order of the episodes, so a made-up pair with the same rewards
+  in a different order is ADMITTED. No published cell is shown to have the problem. A sixth test would change the
+  design, so it waits for the next benchmark version. `tests/test_v3/test_gate_hard_cases.py` holds the case as a
+  strict expected failure, next to three hard cases the gate does refuse.
+
+`cannotfail` also warns now when a pooled result looks fine but most of its groups can't vary, and takes a scale for
+its near-constant check ([its changelog](tools/cannotfail/CHANGELOG.md)).
+
 ### Added (2026-12-23): benchmark v5 is released as the tag `benchmark-v5`
 
 Until now the newest tag was `v1.3`, from July, so there was no fixed point to cite or to rerun.

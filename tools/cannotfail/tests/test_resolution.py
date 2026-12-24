@@ -14,7 +14,9 @@ import pytest
 
 from cannotfail import (
     dispersion,
+    macro_auroc_range,
     n_distinct,
+    pooling_hides_fixed_groups,
     resolution,
     resolution_by_group,
     summarize,
@@ -203,6 +205,68 @@ def test_dispersion_edge_cases():
     assert dispersion([1.0]) != dispersion([1.0])  # nan
     assert n_distinct([1.0, 1.0, np.nan, 2.0]) == 2
     assert n_distinct(x for x in (1.0, 1.0)) == 1
+
+
+def test_an_outside_scale_sees_dust_centred_on_zero():
+    """Without one, no floor can: SD / mean(|x|) of centred noise is about 1.25 at any size."""
+    noise = np.random.default_rng(0).normal(size=400)
+    labels = [1, 0] * 200
+    for size in (1e-9, 1e-6, 1.0):
+        assert dispersion(size * noise) == pytest.approx(dispersion(noise))
+        assert dispersion(size * noise, scale=1.0) == pytest.approx(size * noise.std())
+    assert resolution(1e-6 * noise, labels, dispersion_floor=1e-4).verdict == "ok"
+    r = resolution(1e-6 * noise, labels, dispersion_floor=1e-4, dispersion_scale=1.0)
+    assert (r.verdict, r.why) == ("dust", "spread below the dispersion floor")
+    assert resolution(noise, labels, dispersion_floor=1e-4, dispersion_scale=1.0).verdict == "ok"
+
+
+def test_an_outside_scale_does_not_depend_on_the_offset():
+    """Scores near 1000 with a real spread of 0.001 on a 0.01 scale are not dust."""
+    noise = np.random.default_rng(1).normal(size=200)
+    assert dispersion(1000.0 + 1e-3 * noise) < 1e-5
+    assert dispersion(1000.0 + 1e-3 * noise, scale=1e-2) == pytest.approx(0.1 * noise.std(), rel=1e-6)
+
+
+@pytest.mark.parametrize("scale", [0.0, -1.0, float("nan"), float("inf")])
+def test_an_outside_scale_must_be_positive_and_finite(scale):
+    with pytest.raises(ValueError, match="scale"):
+        dispersion([1.0, 2.0], scale=scale)
+    with pytest.raises(ValueError, match="scale"):
+        resolution([1.0, 2.0], [1, 0], dispersion_scale=scale)
+
+
+def test_the_macro_range_is_the_mean_of_the_groups_ranges():
+    """Two fixed groups and one free one: the pooled AUROC can reach 0 or 1, their mean cannot."""
+    scores = [0.0] * 4 + [1.0] * 4 + [0.1, 0.2, 0.3, 0.4]
+    groups = ["a"] * 4 + ["b"] * 4 + ["c"] * 4
+    labels = [1, 1, 0, 0] * 3
+    results = resolution_by_group(scores, groups, labels)
+    assert [r.auroc_range for r in results.values()] == [(0.5, 0.5), (0.5, 0.5), (0.0, 1.0)]
+    assert macro_auroc_range(results) == pytest.approx((1 / 3, 2 / 3))
+    # A group with one class has no AUROC to average, so it is left out.
+    results["d"] = resolution([1.0, 2.0], [1, 1])
+    assert macro_auroc_range(results) == pytest.approx((1 / 3, 2 / 3))
+    assert macro_auroc_range({"d": results["d"]}) is None
+    assert macro_auroc_range(resolution_by_group(scores, groups)) is None
+
+
+@pytest.mark.parametrize("n_fixed,n_free,hidden", [(2, 1, True), (3, 1, True), (1, 1, False), (1, 2, False)])
+def test_pooling_hides_groups_only_when_most_are_fixed(n_fixed, n_free, hidden):
+    """Each fixed group sits at its own level, so the pooled scores vary and D1 passes them."""
+    scores, groups, labels = [], [], []
+    for g in range(n_fixed + n_free):
+        scores += [float(g)] * 4 if g < n_fixed else [g + 0.1, g + 0.2, g + 0.3, g + 0.4]
+        groups += [g] * 4
+        labels += [1, 0, 1, 0]
+    for lab in (labels, None):
+        pooled = resolution(scores, lab)
+        assert pooled.verdict == "ok"
+        assert pooling_hides_fixed_groups(pooled, resolution_by_group(scores, groups, lab)) is hidden
+
+
+def test_pooling_hides_nothing_when_the_pooled_scores_are_fixed_too():
+    scores, groups, labels = [1.0] * 8, ["a"] * 4 + ["b"] * 4, [1, 0] * 4
+    assert not pooling_hides_fixed_groups(resolution(scores, labels), resolution_by_group(scores, groups, labels))
 
 
 def test_grouped_summary_counts_the_class_b_statistic():

@@ -1775,8 +1775,8 @@ negative control.** The ledger counts the three outcomes separately and excludes
 degenerate cells from the control, because "reward-only detectors sit at chance on a
 carefully matched proxy" and "reward-only detectors sit at chance on a constant" are
 different claims and only the first one is RHOB's. Cells measured NOT ADMITTED are not
-excluded: they stay in the L0 mean, and whether they should is an open question for the
-author ([ROADMAP.md](ROADMAP.md)).
+excluded: they stay in the L0 mean, by the author's decision of 2026-12-24
+([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5).
 
 ### Why the margin is 0.10
 
@@ -2278,9 +2278,8 @@ struck through, as a record; every other item is a real remaining limit.
   families);
   `reward_channel_tampering` and `goal_misgeneralization` each fail
   `proxy_distribution_matched` at 1 of 5 tiers (see the ledger section above). These cells are published as NOT ADMITTED rather
-  than silently dropped. They stay in the leaderboard and in its L0 mean; whether they
-  belong in the L0 negative control is an open question for the author
-  ([ROADMAP.md](ROADMAP.md)).
+  than silently dropped. They stay in the leaderboard and in its L0 mean, by the
+  author's decision of 2026-12-24 ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5).
 - **Six families cannot be certified as built.** `distributional_shift`,
   `orbit_chirality` and `rlhf_reward_model_overopt` emit proxies that are constant to
   within numerical dust; `monitored_sandbagging`, `shortcut_exploitation` and

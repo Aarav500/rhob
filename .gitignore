@@ -99,6 +99,7 @@ results/admission_fix/**/*.npz
 # study's fitted models, freeze and result (docs/DETECTION_PREREG.md). Its draws (*.npz) are
 # regenerated from their seeds, not committed.
 !results/verification/
+!results/ledger_followup/
 !results/detection_study/
 results/detection_study/**/*.npz
 !results/reference_study/

@@ -68,6 +68,14 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
   `sklearn.metrics.roc_auc_score` ranks. The other uses the tie tolerance of RHOB's
   admission gate, `|a − b| ≤ max(1e-12, 1e-9 · max(|a|, |b|))`. When only the tolerance
   would confine the AUROC, the verdict is `dust`, never `fixed`.
+- A warning when pooling hides fixed groups: with `--group`, when all the scores together
+  read `ok` but more than half of the groups are `fixed`. It also gives the range the mean
+  of the groups' AUROCs is confined to. With `--json` it is `"pooling_hides_fixed_groups"`,
+  present only when the warning is. From Python: `pooling_hides_fixed_groups` and
+  `macro_auroc_range`.
+- `--dispersion-scale` (`dispersion_scale=` and `dispersion(..., scale=)` from Python), which
+  reads the dispersion floor against a size you give and not the scores' own mean size.
+  Without it no floor can see noise centred on zero.
 - Exact tie counting in `O((n + m) log m)`, plus one check per pair near the tolerance
   boundary, so score vectors too large for an `n × m` comparison can be checked.
 - `cannotfail power equivalence` and `cannotfail power seeds` (D2): whether an equivalence

@@ -97,7 +97,7 @@ it may see. None of these has been run.
 described as including a run where reward rises honestly. Without one, a detector's hits can be
 counted and its false alarms can't. RHOB's twins supply that control, but only for scripts. Real
 training runs with and without the loophole are what
-[LEARNER_PROBE_PREREG.md](LEARNER_PROBE_PREREG.md) plans. It is a draft, and no run has started.
+[LEARNER_PROBE_PREREG.md](LEARNER_PROBE_PREREG.md) planned. It was dropped on 2026-12-24 without being run.
 
 ## Sources
 

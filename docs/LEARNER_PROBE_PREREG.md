@@ -1,5 +1,12 @@
 # The no-learner objection, on someone else's learner: pre-registration
 
+**Dropped by the author on 2026-12-24. It was never registered and never run**, and no reward data
+from the environment was looked at. The plan's own arithmetic (§1.3) expects the two arms' rewards
+to differ, so its likeliest result was known before paying about $660 for it. Dropping it settles
+nothing in RHOB's favour: whether hacking found by an optimizer is invisible to its proxy stays
+untested here. The rest of this file is the plan as it stood, kept so that it can be read or picked
+up again.
+
 **Status (2026-12-05): draft, not registered. No run of this probe has started, and no
 reward data from any run of the environment has been looked at.** The draft is tracked in
 git. It was first committed at `7b0091b`. A first revision (`a18df8b`) applied its
