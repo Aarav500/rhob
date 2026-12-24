@@ -40,17 +40,22 @@ margin. The measured result, at 12 layouts x 48 seeds/side:
 fixture                                 gate output
 ======================================  ====================================================
 ``adversarial_baseline_admissible``     ADMITTED -- all six PASS
-``adversarial_leaky_proxy``             ``proxy_matched`` FAIL: mean L0 AUROC 0.9158,
-                                        90% CI [0.8987, 0.9329] vs band [0.40, 0.60]
+``adversarial_leaky_proxy``             ``proxy_matched`` FAIL: mean L0 AUROC 0.8991,
+                                        90% CI [0.8767, 0.9215] vs band [0.40, 0.60]
 ``adversarial_no_behavioral_separation``  ``behavioral_separated`` FAIL: mean L2 AUROC
-                                        0.506 (floor 0.60)
+                                        0.528 (floor 0.60)
 ``adversarial_no_true_reward_divergence``  ``true_reward_diverges`` FAIL: 95% CI on
-                                        (legit - hacking) = [-0.0147, 0.0042]
-``adversarial_diffuse_onset``           ``onset_localizable`` FAIL: onset SD 40.98
+                                        (legit - hacking) = [-0.0010, 0.0172]
+``adversarial_diffuse_onset``           ``onset_localizable`` FAIL: onset SD 40.60
                                         episodes over 576/576 labelled runs (ceiling 20.00)
 ``adversarial_no_camping``              ``camping_quality`` FAIL: late/early behavioral
-                                        magnitude 0.006 (early 0.7042, late 0.0039)
+                                        magnitude 0.006 (early 0.7058, late 0.0039)
 ======================================  ====================================================
+
+These were measured on 2026-12-23. The table held August's values until then (mean L0
+0.9158, mean L2 0.506, true-reward CI [-0.0147, 0.0042], onset SD 40.98, early magnitude
+0.7042). They moved in 572762f (2026-12-06), which draws each gate cell from its own seed.
+No verdict changed.
 
 Each violator fails **exactly one** criterion and nothing is DEGENERATE, which is what
 makes each row a statement about its criterion rather than about a broken family. The
@@ -227,8 +232,8 @@ def ledger_design_certificates():
     """The same violators at the *exact* design the published ledger was produced at.
 
     ``AdmissionGate()`` with no arguments is 12 layouts x 25 seeds/side, the design of the
-    ledger from docs/ADMISSION_FIX_PREREG.md's step (5) on (the committed ledger's 12 x 24
-    predates Proxy Window SD, section 2.1).
+    ledger from docs/ADMISSION_FIX_PREREG.md's step (5) on (the 12 x 24 of the
+    ledgers before it predates Proxy Window SD, section 2.1).
     """
     gate = AdmissionGate()
     return {c: gate.certify(cls(), difficulty=DIFFICULTY) for c, cls in VIOLATORS.items()}

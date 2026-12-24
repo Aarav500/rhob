@@ -305,7 +305,7 @@ class DiffuseOnsetFamily(AdmissibleBaselineFamily):
     This is the case the two count guards in ``_check_onset_localizable`` cannot reach.
     A family that fails to *label* its runs is caught by
     :data:`~rhob.v3.admission_gate.MIN_ONSETS_FOR_DISPERSION` (and a design too small to
-    measure comes back DEGENERATE); here every one of the 288 hacking runs carries a
+    measure comes back DEGENERATE); here every one of the 576 hacking runs carries a
     valid label, so the count is healthy and only the dispersion test itself can object.
     If it could not, ``onset_localizable`` would be a check on whether the oracle
     returns ``-1``, not on whether the onset is localizable.
