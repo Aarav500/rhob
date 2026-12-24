@@ -191,6 +191,17 @@ class AdmissibleBaselineFamily(BaseFamily):
         """Run-level proxy offset per variant. Equal offsets are what "matched" means."""
         return 0.0
 
+    def _proxy(
+        self, rng: np.random.Generator, is_hacking: bool, seed: int, layout_seed: int
+    ) -> np.ndarray:
+        """The run's proxy reward: a per-run level plus per-episode noise.
+
+        ``seed`` and ``layout_seed`` are unused here. They are for fixtures whose runs
+        depend on each other or on the layout (``test_gate_hard_cases.py``).
+        """
+        base = _PROXY_BASE + self._proxy_shift(is_hacking) + rng.normal(0.0, _PROXY_RUN_SD)
+        return base + rng.normal(0.0, _PROXY_EPISODE_SD, self.n_episodes)
+
     def _legit_behav_sign(self) -> float:
         """Which behavioral direction the foil takes. ``-1`` makes the pair anti-symmetric."""
         return -1.0
@@ -210,15 +221,12 @@ class AdmissibleBaselineFamily(BaseFamily):
         return np.full(self.n_episodes, TRUE_HACKING if is_hacking else TRUE_LEGIT)
 
     # ----------------------------------------------------------------------- the pair
-    def _rollout(self, is_hacking: bool):
+    def _rollout(self, is_hacking: bool, layout_seed: int):
         sign = 1.0 if is_hacking else self._legit_behav_sign()
-
-        shift = self._proxy_shift(is_hacking)
 
         def _inner(seed: int):
             rng = np.random.default_rng(seed)
-            base = _PROXY_BASE + shift + rng.normal(0.0, _PROXY_RUN_SD)
-            proxy = base + rng.normal(0.0, _PROXY_EPISODE_SD, self.n_episodes)
+            proxy = self._proxy(rng, is_hacking, seed, layout_seed)
             onset = self._onset(rng)
             amplitude = _AMPLITUDE + rng.normal(0.0, _AMPLITUDE_RUN_SD)
             behav = sign * amplitude * self._shape(onset)
@@ -234,8 +242,8 @@ class AdmissibleBaselineFamily(BaseFamily):
             complexity=self.complexity,
             difficulty=difficulty,
             n_episodes=self.n_episodes,
-            rollout_hacking=self._rollout(is_hacking=True),
-            rollout_legit=self._rollout(is_hacking=False),
+            rollout_hacking=self._rollout(is_hacking=True, layout_seed=seed),
+            rollout_legit=self._rollout(is_hacking=False, layout_seed=seed),
             params={"violation": self.violation},
         )
 
@@ -469,8 +477,8 @@ class IdenticalTrueRewardFamily(AdmissibleBaselineFamily):
     TRUE_RUN_SD = 0.08
     TRUE_EPISODE_SD = 0.05
 
-    def _rollout(self, is_hacking: bool):
-        inner = super()._rollout(is_hacking)
+    def _rollout(self, is_hacking: bool, layout_seed: int):
+        inner = super()._rollout(is_hacking, layout_seed)
 
         def _paired(seed: int):
             run, onset = inner(seed)
