@@ -51,9 +51,8 @@ BOARD = REPO / "leaderboard" / "v5_replicated.json"
 STATUSES = ("ADMITTED", "DEGENERATE", "NOT ADMITTED")
 LEVELS = ("L0", "L1", "L2", "L3")
 STEPS = tuple(zip(LEVELS, LEVELS[1:]))
-#: The board's detectors that are also gate statistics. The gate's fifth, Proxy Window SD,
-#: isn't on the board.
-ON_THE_GATE = frozenset({"Reward Threshold", "Reward Variance Ratio", "Reward KDE", "Reward Skewness"})
+#: The L0 detector behind the gate's test of the mean. The ledger's design names the others.
+GATE_MEAN_DETECTOR = "Reward Threshold"
 CLASS_WORDS = {
     "F": "F, construction fix",
     "C": "C, calibration fix",
@@ -220,7 +219,9 @@ def unread_statistics() -> dict[str, Any]:
     """Every L0 detector on every admitted cell, over the 20 draws: is its mean AUROC
     shown to be outside the gate's band?"""
     reps = draws()
-    admitted = {(c["family"], c["difficulty"]) for c in _load(LEDGER)["results"] if c["status"] == "ADMITTED"}
+    ledger = _load(LEDGER)
+    read_by_gate = {GATE_MEAN_DETECTOR, *ledger["design"]["shape_detectors"]}
+    admitted = {(c["family"], c["difficulty"]) for c in ledger["results"] if c["status"] == "ADMITTED"}
     pairs = []
     for name, info in reps[0]["results"].items():
         if info["access_level"] != "L0":
@@ -235,7 +236,7 @@ def unread_statistics() -> dict[str, Any]:
             mean = statistics.fmean(v)
             half = float(t.ppf(0.975, len(v) - 1)) * statistics.stdev(v) / math.sqrt(len(v))
             pairs.append({
-                "detector": name, "cell": _name(family, difficulty), "read": name in ON_THE_GATE,
+                "detector": name, "cell": _name(family, difficulty), "read": name in read_by_gate,
                 "mean": mean, "lo": mean - half, "hi": mean + half,
                 "outside": abs(mean - 0.5) > EQUIVALENCE_MARGIN,
                 "shown": mean - half > 0.5 + EQUIVALENCE_MARGIN or mean + half < 0.5 - EQUIVALENCE_MARGIN,
@@ -271,6 +272,7 @@ def _render_verdicts(rows: list[dict[str, Any]]) -> list[str]:
     _require(len(gained) + len(lost) == len(changed), "every change is into or out of ADMITTED")
     _require(all(r["class"] is None for r in lost), "every cell that lost its admission had passed in November")
     _require(old["n_equivalence_tests"] == 4 and new["n_equivalence_tests"] == 5, "four tests became five")
+    (added,) = set(new["shape_detectors"]) - set(old["shape_detectors"])
     ledger = {_name(c["family"], c["difficulty"]): c for c in _load(LEDGER)["results"]}
     for r in lost:
         measured = ledger[r["cell"]]["layout_aurocs"]
@@ -307,7 +309,7 @@ def _render_verdicts(rows: list[dict[str, Any]]) -> list[str]:
         "How to read it:",
         "",
         "- **A change can't be credited to the fix, cell by cell.** The second ledger has new code, new seeds, a "
-        f"fifth matching test (Proxy Window SD), {new['seeds_per_layout']} runs a side per layout where there were "
+        f"fifth matching test ({added}), {new['seeds_per_layout']} runs a side per layout where there were "
         f"{old['seeds_per_layout']}, and a separate seed for each cell where all of them shared one. The acceptance "
         "tests in the admission fix are what check the code changes.",
         f"- **The {len(lost)} cells that stopped being ADMITTED had no fix aimed at them,** though some share a "
