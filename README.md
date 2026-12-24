@@ -1676,6 +1676,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | Regenerate every experiment and figure from scratch |
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
+| [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) | Every cell's verdict before and after the December re-draw, the detector levels on the same cells, and a leak the gate can't see |
 | [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing trained detectors that see one run. Never frozen; section 9 has the training-family results |
 | [docs/MONITOR_PREREG.md](docs/MONITOR_PREREG.md) | The plan for a monitor that compares a run with three known-good runs, and for what breaks it (frozen and signed 2026-12-22, not deposited) |
 | [docs/MONITOR_RESULTS.md](docs/MONITOR_RESULTS.md) | Its result on 11 held-out families: 86% of hacking runs caught at 4.2% false alarms, and the four stress tests it fails |

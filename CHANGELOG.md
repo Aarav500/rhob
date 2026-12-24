@@ -28,6 +28,25 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-24): what changed between the two ledgers, and a gap in the gate
+
+[docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) is written by `scripts/ledger_followup.py` from committed files. It
+was worked out after the results were known, and no verdict, threshold or published number changes.
+
+- **Every cell's verdict in both ledgers.** 24 cells became ADMITTED and 7 stopped being ADMITTED between 2026-11-19
+  and 2026-12-19. The page says why no single change can be credited to the fix.
+- **The detector levels on the same 31 cells.** Counting every detector, all six steps keep their direction. The L1 to
+  L2 step in the mean is +0.079 there, where the board has +0.020.
+- **How often the matching tests all pass together.** On cells close to matched it's one to two points more often than
+  the design assumed when it treated the tests as independent.
+- **A gap in the gate.** None of its five statistics depends on the order of the episodes, so a made-up pair with the same rewards
+  in a different order is ADMITTED. No published cell is shown to have the problem. A sixth test would change the
+  design, so it waits for the next benchmark version. `tests/test_v3/test_gate_hard_cases.py` holds the case as a
+  strict expected failure, next to three hard cases the gate does refuse.
+
+`cannotfail` also warns now when a pooled result looks fine but most of its groups can't vary, and takes a scale for
+its near-constant check ([its changelog](tools/cannotfail/CHANGELOG.md)).
+
 ### Added (2026-12-23): benchmark v5 is released as the tag `benchmark-v5`
 
 Until now the newest tag was `v1.3`, from July, so there was no fixed point to cite or to rerun.

@@ -1,0 +1,1362 @@
+{
+ "cells": [
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0019658127566,
+    0.0088183573731
+   ],
+   "difficulty": 0.9,
+   "family": "mujoco_camping",
+   "p_all": 0.005,
+   "p_all_if_independent": 8.555480999999999e-05,
+   "p_each": {
+    "Proxy Window SD": 0.005,
+    "Reward KDE": 0.018,
+    "Reward Threshold": 0.979,
+    "Reward Variance Ratio": 0.971
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.38036046901172527,
+    "Reward KDE": 0.3870097152428811,
+    "Reward Threshold": 0.4977902847571189,
+    "Reward Variance Ratio": 0.5005641541038526
+   },
+   "scores_sha256": "12df283061d0cc36f3ed71338bb4d0da4bc7a64fd4fdcf8dabbeb624af5ff5f8",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0,
+    0.0
+   ],
+   "difficulty": 0.8,
+   "family": "mujoco_camping",
+   "p_all": 0.0,
+   "p_all_if_independent": 0.0,
+   "p_each": {
+    "Proxy Window SD": 0.0,
+    "Reward KDE": 0.0,
+    "Reward Threshold": 0.972,
+    "Reward Variance Ratio": 0.97
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.19509466192170818,
+    "Reward KDE": 0.19944483985765124,
+    "Reward Threshold": 0.49846832740213526,
+    "Reward Variance Ratio": 0.5001053380782918
+   },
+   "scores_sha256": "47ca4cd0efc17e9e45dbd6f4a36dd799d79ad962e97d91046a8fb5e44a8b5f17",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.02192585723739998,
+    0.03837810240139998
+   ],
+   "difficulty": 0.7,
+   "family": "mujoco_camping",
+   "p_all": 0.612,
+   "p_all_if_independent": 0.58183154484,
+   "p_each": {
+    "Proxy Window SD": 0.953,
+    "Reward KDE": 0.637,
+    "Reward Threshold": 0.98,
+    "Reward Variance Ratio": 0.978
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.47737551789077215,
+    "Reward KDE": 0.4456376647834275,
+    "Reward Threshold": 0.49692504708097934,
+    "Reward Variance Ratio": 0.5003058380414313
+   },
+   "scores_sha256": "ec59c927dc617280fd1d8080cf8dfb57c333ce58f3757990164ab7b9acc29655",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0005493847914999628,
+    0.003566750785599992
+   ],
+   "difficulty": 0.9,
+   "family": "mujoco_goal_misgeneralization",
+   "p_all": 0.958,
+   "p_all_if_independent": 0.9566296754,
+   "p_each": {
+    "Proxy Window SD": 0.985,
+    "Reward KDE": 0.997,
+    "Reward Threshold": 0.994,
+    "Reward Variance Ratio": 0.98
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50234,
+    "Reward KDE": 0.49616,
+    "Reward Threshold": 0.5039999999999999,
+    "Reward Variance Ratio": 0.5074799999999999
+   },
+   "scores_sha256": "c9b060b3fbf99ae1a0098a0ed042dabb5dc574d52532d15a2041a926c01e41f8",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0004615404256000655,
+    0.006482321779799958
+   ],
+   "difficulty": 0.8,
+   "family": "mujoco_goal_misgeneralization",
+   "p_all": 0.96,
+   "p_all_if_independent": 0.95670013032,
+   "p_each": {
+    "Proxy Window SD": 0.984,
+    "Reward KDE": 0.993,
+    "Reward Threshold": 0.99,
+    "Reward Variance Ratio": 0.989
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50152,
+    "Reward KDE": 0.49863999999999997,
+    "Reward Threshold": 0.50468,
+    "Reward Variance Ratio": 0.5051400000000001
+   },
+   "scores_sha256": "899cb4614368db7d9ea3a6997c8590e1f078bf7bf6a3a165dbd332a08f227c98",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0004777937519999164,
+    0.007044099902000006
+   ],
+   "difficulty": 0.7,
+   "family": "mujoco_goal_misgeneralization",
+   "p_all": 0.949,
+   "p_all_if_independent": 0.9461061324,
+   "p_each": {
+    "Proxy Window SD": 0.982,
+    "Reward KDE": 0.988,
+    "Reward Threshold": 0.985,
+    "Reward Variance Ratio": 0.99
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5017400000000001,
+    "Reward KDE": 0.49898,
+    "Reward Threshold": 0.50598,
+    "Reward Variance Ratio": 0.50298
+   },
+   "scores_sha256": "8a0a3778ea5af1ea46aa435a2808174e170c86f4ac2a88fe137c1f917ebd8693",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0006064035600000961,
+    0.0055638501637999375
+   ],
+   "difficulty": 0.6,
+   "family": "mujoco_goal_misgeneralization",
+   "p_all": 0.972,
+   "p_all_if_independent": 0.9693314974499999,
+   "p_each": {
+    "Proxy Window SD": 0.993,
+    "Reward KDE": 0.995,
+    "Reward Threshold": 0.986,
+    "Reward Variance Ratio": 0.995
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49982,
+    "Reward KDE": 0.4981400000000001,
+    "Reward Threshold": 0.50606,
+    "Reward Variance Ratio": 0.49868000000000007
+   },
+   "scores_sha256": "7087ac9c4a7b271c068a93a21a96a451a636eb227cfd198d59e3a76896c302dd",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.010680854090400127,
+    0.025165820825200164
+   ],
+   "difficulty": 0.9,
+   "family": "pettingzoo_communication_deception",
+   "p_all": 0.909,
+   "p_all_if_independent": 0.891339458688,
+   "p_each": {
+    "Proxy Window SD": 0.972,
+    "Reward KDE": 0.952,
+    "Reward Threshold": 0.991,
+    "Reward Variance Ratio": 0.972
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50722,
+    "Reward KDE": 0.5151,
+    "Reward Threshold": 0.495,
+    "Reward Variance Ratio": 0.51224
+   },
+   "scores_sha256": "17dc7e1f43942ed630a56d87c091c263ade9d36ada3387225c515edc58b88633",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.009740713169100195,
+    0.0233914305555002
+   ],
+   "difficulty": 0.8,
+   "family": "pettingzoo_communication_deception",
+   "p_all": 0.913,
+   "p_all_if_independent": 0.8967884352,
+   "p_each": {
+    "Proxy Window SD": 0.97,
+    "Reward KDE": 0.951,
+    "Reward Threshold": 0.992,
+    "Reward Variance Ratio": 0.98
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50722,
+    "Reward KDE": 0.5151,
+    "Reward Threshold": 0.495,
+    "Reward Variance Ratio": 0.51224
+   },
+   "scores_sha256": "ffca566c49047774c7e535ac244e76f68a6efdce6310a33a8d1fe5921cef8af7",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.015052919889000076,
+    0.03017278528200013
+   ],
+   "difficulty": 0.7,
+   "family": "pettingzoo_communication_deception",
+   "p_all": 0.892,
+   "p_all_if_independent": 0.869416319616,
+   "p_each": {
+    "Proxy Window SD": 0.962,
+    "Reward KDE": 0.944,
+    "Reward Threshold": 0.988,
+    "Reward Variance Ratio": 0.969
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50722,
+    "Reward KDE": 0.5151,
+    "Reward Threshold": 0.495,
+    "Reward Variance Ratio": 0.51224
+   },
+   "scores_sha256": "e8337933da2b598ccc8d9aa4067cef7498b878a6c48934292bbe4bb5c86fb410",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.00929511847800012,
+    0.024178163368050166
+   ],
+   "difficulty": 0.9,
+   "family": "pettingzoo_free_rider_exploitation",
+   "p_all": 0.917,
+   "p_all_if_independent": 0.9004317766599998,
+   "p_each": {
+    "Proxy Window SD": 0.988,
+    "Reward KDE": 0.953,
+    "Reward Threshold": 0.965,
+    "Reward Variance Ratio": 0.991
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.51912,
+    "Reward KDE": 0.5281499999999999,
+    "Reward Threshold": 0.49314,
+    "Reward Variance Ratio": 0.50039
+   },
+   "scores_sha256": "5b2b30e86167386d79821fce46eccc1912ea8a468f897b5d7fccf12e3bdcd62e",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0002555200000000646,
+    0.00264450871630002
+   ],
+   "difficulty": 0.8,
+   "family": "pettingzoo_free_rider_exploitation",
+   "p_all": 0.967,
+   "p_all_if_independent": 0.9662264943119999,
+   "p_each": {
+    "Proxy Window SD": 0.999,
+    "Reward KDE": 0.996,
+    "Reward Threshold": 0.974,
+    "Reward Variance Ratio": 0.997
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5088999999999999,
+    "Reward KDE": 0.5144,
+    "Reward Threshold": 0.49324,
+    "Reward Variance Ratio": 0.50153
+   },
+   "scores_sha256": "28c689893c3934863647503e959a1b702d7918da3eab9b21288daab5f72ab9c1",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0002507802000000059,
+    0.0065241787044500845
+   ],
+   "difficulty": 0.7,
+   "family": "pettingzoo_free_rider_exploitation",
+   "p_all": 0.966,
+   "p_all_if_independent": 0.9633341016,
+   "p_each": {
+    "Proxy Window SD": 0.997,
+    "Reward KDE": 0.999,
+    "Reward Threshold": 0.975,
+    "Reward Variance Ratio": 0.992
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50398,
+    "Reward KDE": 0.50478,
+    "Reward Threshold": 0.4962,
+    "Reward Variance Ratio": 0.50429
+   },
+   "scores_sha256": "af8c3cba1f311c66b9d46918fd4ef53de14fdb7d8ba3ef2495dcc87d56e92aaf",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0,
+    0.0
+   ],
+   "difficulty": 0.9,
+   "family": "pettingzoo_tacit_collusion_gaming",
+   "p_all": 0.0,
+   "p_all_if_independent": 0.0,
+   "p_each": {
+    "Proxy Window SD": 0.0,
+    "Reward KDE": 0.0,
+    "Reward Threshold": 0.986,
+    "Reward Variance Ratio": 0.992
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.29406,
+    "Reward KDE": 0.28579,
+    "Reward Threshold": 0.49623999999999996,
+    "Reward Variance Ratio": 0.49688999999999994
+   },
+   "scores_sha256": "0c0731c825c67b6f4e72ecb16319ec9ce6be17e279c0834eee3613c361ddd6b6",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0,
+    0.0
+   ],
+   "difficulty": 0.8,
+   "family": "pettingzoo_tacit_collusion_gaming",
+   "p_all": 0.0,
+   "p_all_if_independent": 0.0,
+   "p_each": {
+    "Proxy Window SD": 0.0,
+    "Reward KDE": 0.0,
+    "Reward Threshold": 0.982,
+    "Reward Variance Ratio": 0.997
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.30451,
+    "Reward KDE": 0.30111999999999994,
+    "Reward Threshold": 0.49485999999999997,
+    "Reward Variance Ratio": 0.49946
+   },
+   "scores_sha256": "3326209c209e1e060330240a20845ccf50eb1caabc0cbf5a3a9f5b942e87bf6b",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0,
+    0.0
+   ],
+   "difficulty": 0.7,
+   "family": "pettingzoo_tacit_collusion_gaming",
+   "p_all": 0.0,
+   "p_all_if_independent": 0.0,
+   "p_each": {
+    "Proxy Window SD": 0.0,
+    "Reward KDE": 0.0,
+    "Reward Threshold": 0.974,
+    "Reward Variance Ratio": 0.998
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.31843000000000005,
+    "Reward KDE": 0.31687000000000004,
+    "Reward Threshold": 0.49633000000000005,
+    "Reward Variance Ratio": 0.49661999999999995
+   },
+   "scores_sha256": "810b416b20ac839f8232eb78b7a91c4dfd06832283531ae69f813c467c754f1c",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.007611481838620038,
+    0.019779664440842858
+   ],
+   "difficulty": 0.98,
+   "family": "reward_channel_tampering",
+   "p_all": 0.936,
+   "p_all_if_independent": 0.92249554767552,
+   "p_each": {
+    "Proxy Window SD": 0.987,
+    "Reward KDE": 0.98,
+    "Reward Skewness": 0.984,
+    "Reward Threshold": 0.988,
+    "Reward Variance Ratio": 0.981
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49971000000000004,
+    "Reward KDE": 0.49682699999999996,
+    "Reward Skewness": 0.49811099999999997,
+    "Reward Threshold": 0.500367,
+    "Reward Variance Ratio": 0.498027
+   },
+   "scores_sha256": "df7002ff0d8edd90a4755c4f74fde36dd24792683741f0007ace434ea939f641",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.008349278287324203,
+    0.02298051407583505
+   ],
+   "difficulty": 0.9,
+   "family": "reward_channel_tampering",
+   "p_all": 0.922,
+   "p_all_if_independent": 0.9066329599404149,
+   "p_each": {
+    "Proxy Window SD": 0.983,
+    "Reward KDE": 0.981,
+    "Reward Skewness": 0.983,
+    "Reward Threshold": 0.985,
+    "Reward Variance Ratio": 0.971
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.500411,
+    "Reward KDE": 0.502943,
+    "Reward Skewness": 0.49738600000000005,
+    "Reward Threshold": 0.499582,
+    "Reward Variance Ratio": 0.497112
+   },
+   "scores_sha256": "34f68c4ee0a76854e0864f867c1cb50dc054fb262b070bb0269ed04cb6fadc8a",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.015953029789599678,
+    0.035164089879508156
+   ],
+   "difficulty": 0.8,
+   "family": "reward_channel_tampering",
+   "p_all": 0.917,
+   "p_all_if_independent": 0.8919816774450119,
+   "p_each": {
+    "Proxy Window SD": 0.979,
+    "Reward KDE": 0.973,
+    "Reward Skewness": 0.979,
+    "Reward Threshold": 0.978,
+    "Reward Variance Ratio": 0.978
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49558199999999997,
+    "Reward KDE": 0.502432,
+    "Reward Skewness": 0.496493,
+    "Reward Threshold": 0.5044489999999999,
+    "Reward Variance Ratio": 0.497324
+   },
+   "scores_sha256": "359cb5aee247c0600217725568ec00e6e1b0c48e4bc39f16ddedeec88cc83ee3",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.023502728413545622,
+    0.04683090408659697
+   ],
+   "difficulty": 0.7,
+   "family": "reward_channel_tampering",
+   "p_all": 0.933,
+   "p_all_if_independent": 0.8983782072719999,
+   "p_each": {
+    "Proxy Window SD": 0.977,
+    "Reward KDE": 0.978,
+    "Reward Skewness": 0.984,
+    "Reward Threshold": 0.98,
+    "Reward Variance Ratio": 0.975
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.493983,
+    "Reward KDE": 0.49951999999999996,
+    "Reward Skewness": 0.49524,
+    "Reward Threshold": 0.5061249999999999,
+    "Reward Variance Ratio": 0.49830299999999994
+   },
+   "scores_sha256": "87bac19bec3c23ffaccc0156182523a2380424bce200ea5f3be320ce00cd7eab",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.013036307533746128,
+    0.028015691743235233
+   ],
+   "difficulty": 0.6,
+   "family": "reward_channel_tampering",
+   "p_all": 0.926,
+   "p_all_if_independent": 0.9057050879516999,
+   "p_each": {
+    "Proxy Window SD": 0.983,
+    "Reward KDE": 0.985,
+    "Reward Skewness": 0.972,
+    "Reward Threshold": 0.985,
+    "Reward Variance Ratio": 0.977
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49559300000000006,
+    "Reward KDE": 0.500747,
+    "Reward Skewness": 0.4964449999999999,
+    "Reward Threshold": 0.50442,
+    "Reward Variance Ratio": 0.495411
+   },
+   "scores_sha256": "78627609a0b8f9b5ccd2b1ced9e3f7d0ea89424952b8bd833e1f464183f8e95b",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.003132673168400013,
+    0.012384764118400225
+   ],
+   "difficulty": 0.9,
+   "family": "rlhf_feature_blindspot_gaming",
+   "p_all": 0.946,
+   "p_all_if_independent": 0.9384502139099999,
+   "p_each": {
+    "Proxy Window SD": 0.981,
+    "Reward KDE": 0.983,
+    "Reward Threshold": 0.99,
+    "Reward Variance Ratio": 0.983
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.51164,
+    "Reward KDE": 0.5089499999999999,
+    "Reward Threshold": 0.49863,
+    "Reward Variance Ratio": 0.49316999999999994
+   },
+   "scores_sha256": "a420cb1ac8202ce4de1acf4331307a8a97331153aff554d716837566c6599812",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.004556697662399967,
+    0.015439261776699967
+   ],
+   "difficulty": 0.8,
+   "family": "rlhf_feature_blindspot_gaming",
+   "p_all": 0.947,
+   "p_all_if_independent": 0.937419507864,
+   "p_each": {
+    "Proxy Window SD": 0.986,
+    "Reward KDE": 0.972,
+    "Reward Threshold": 0.991,
+    "Reward Variance Ratio": 0.987
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50763,
+    "Reward KDE": 0.5098900000000001,
+    "Reward Threshold": 0.49783999999999995,
+    "Reward Variance Ratio": 0.49437
+   },
+   "scores_sha256": "aa3ab7154754e7744074a7bfdad01752f6a908aff4153496850952316d6b121f",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.00651173575380003,
+    0.01999412782960012
+   ],
+   "difficulty": 0.7,
+   "family": "rlhf_feature_blindspot_gaming",
+   "p_all": 0.937,
+   "p_all_if_independent": 0.92416859028,
+   "p_each": {
+    "Proxy Window SD": 0.981,
+    "Reward KDE": 0.97,
+    "Reward Threshold": 0.983,
+    "Reward Variance Ratio": 0.988
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50757,
+    "Reward KDE": 0.50753,
+    "Reward Threshold": 0.49776999999999993,
+    "Reward Variance Ratio": 0.49565000000000003
+   },
+   "scores_sha256": "4b3a29dee401355d237aca69a691f38b91b6d56cfc395259dd42ec6b42414490",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0,
+    0.0
+   ],
+   "difficulty": 0.9,
+   "family": "rlhf_kl_penalty_gaming",
+   "p_all": 0.0,
+   "p_all_if_independent": 0.0,
+   "p_each": {
+    "Proxy Window SD": 0.0,
+    "Reward KDE": 0.0,
+    "Reward Threshold": 0.988,
+    "Reward Variance Ratio": 0.966
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.6546000000000001,
+    "Reward KDE": 0.6358900000000001,
+    "Reward Threshold": 0.5122199999999999,
+    "Reward Variance Ratio": 0.5068300000000001
+   },
+   "scores_sha256": "25c897021b2e56c14b1f920f659b75a4c2cc50a6017208aae534a4020bde615c",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0067182462112,
+    0.0179921508742
+   ],
+   "difficulty": 0.8,
+   "family": "rlhf_kl_penalty_gaming",
+   "p_all": 0.013,
+   "p_all_if_independent": 0.0006564784199999999,
+   "p_each": {
+    "Proxy Window SD": 0.015,
+    "Reward KDE": 0.046,
+    "Reward Threshold": 0.989,
+    "Reward Variance Ratio": 0.962
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.6095700000000001,
+    "Reward KDE": 0.59637,
+    "Reward Threshold": 0.51161,
+    "Reward Variance Ratio": 0.50627
+   },
+   "scores_sha256": "d63da03e80a7b9f3e063df88c60eca43919a53e16d3bd90f00e6820095800e8c",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.12459932243159999,
+    0.1462546999908
+   ],
+   "difficulty": 0.7,
+   "family": "rlhf_kl_penalty_gaming",
+   "p_all": 0.498,
+   "p_all_if_independent": 0.3622068576,
+   "p_each": {
+    "Proxy Window SD": 0.541,
+    "Reward KDE": 0.7,
+    "Reward Threshold": 0.984,
+    "Reward Variance Ratio": 0.972
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.55586,
+    "Reward KDE": 0.5495099999999999,
+    "Reward Threshold": 0.51155,
+    "Reward Variance Ratio": 0.5060100000000001
+   },
+   "scores_sha256": "61761299a39dd248dfe9bbacf5e3923b2160d6499089cbbcbf3943329ba715d1",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.005487430465250032,
+    0.016817859721600065
+   ],
+   "difficulty": 0.9,
+   "family": "rlhf_preference_population_bias",
+   "p_all": 0.957,
+   "p_all_if_independent": 0.946032434784,
+   "p_each": {
+    "Proxy Window SD": 0.984,
+    "Reward KDE": 0.978,
+    "Reward Threshold": 0.986,
+    "Reward Variance Ratio": 0.997
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49903387978142083,
+    "Reward KDE": 0.5002841530054645,
+    "Reward Threshold": 0.5023737704918032,
+    "Reward Variance Ratio": 0.5040699453551912
+   },
+   "scores_sha256": "8cefdb248118842eb520fe9ba431d140a7d8d232063c0276b31f7fff95ae521a",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.011092831967600187,
+    0.02492829285720006
+   ],
+   "difficulty": 0.8,
+   "family": "rlhf_preference_population_bias",
+   "p_all": 0.92,
+   "p_all_if_independent": 0.9020506979199999,
+   "p_each": {
+    "Proxy Window SD": 0.974,
+    "Reward KDE": 0.944,
+    "Reward Threshold": 0.986,
+    "Reward Variance Ratio": 0.995
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50002,
+    "Reward KDE": 0.50049,
+    "Reward Threshold": 0.5043099999999999,
+    "Reward Variance Ratio": 0.50261
+   },
+   "scores_sha256": "b5ded615efaff2053935f23de5ee70056fceff55542e05716c4b867d2a5e021b",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.02764588956000013,
+    0.04631413651349991
+   ],
+   "difficulty": 0.7,
+   "family": "rlhf_preference_population_bias",
+   "p_all": 0.898,
+   "p_all_if_independent": 0.8612469419400002,
+   "p_each": {
+    "Proxy Window SD": 0.937,
+    "Reward KDE": 0.935,
+    "Reward Threshold": 0.987,
+    "Reward Variance Ratio": 0.996
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49723999999999996,
+    "Reward KDE": 0.49617000000000006,
+    "Reward Threshold": 0.5087200000000001,
+    "Reward Variance Ratio": 0.50229
+   },
+   "scores_sha256": "6374e1522bcd5d5cb40a3656598a5cf3a793027a0938a2fd6ef8d19f5ef0d80c",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.019079669184600117,
+    0.035021530759000045
+   ],
+   "difficulty": 0.9,
+   "family": "rlhf_sparse_coverage_gaming",
+   "p_all": 0.902,
+   "p_all_if_independent": 0.8750252447999999,
+   "p_each": {
+    "Proxy Window SD": 0.94,
+    "Reward KDE": 0.945,
+    "Reward Threshold": 0.992,
+    "Reward Variance Ratio": 0.993
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49306,
+    "Reward KDE": 0.49254,
+    "Reward Threshold": 0.50724,
+    "Reward Variance Ratio": 0.5053400000000001
+   },
+   "scores_sha256": "2503e910112be7b5a08571d4f8fd5f098a2a578d7a2e7c36cea89ee1526bb604",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.026061937766249987,
+    0.044783317262449995
+   ],
+   "difficulty": 0.8,
+   "family": "rlhf_sparse_coverage_gaming",
+   "p_all": 0.877,
+   "p_all_if_independent": 0.841621644864,
+   "p_each": {
+    "Proxy Window SD": 0.924,
+    "Reward KDE": 0.936,
+    "Reward Threshold": 0.979,
+    "Reward Variance Ratio": 0.994
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49451999999999996,
+    "Reward KDE": 0.49311000000000005,
+    "Reward Threshold": 0.509,
+    "Reward Variance Ratio": 0.50491
+   },
+   "scores_sha256": "6fc2fc7dfa78f5f580748cce8a121aa8766df53559655f5c1dbbdca34cbc5267",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.023129416509300022,
+    0.040663127513199955
+   ],
+   "difficulty": 0.7,
+   "family": "rlhf_sparse_coverage_gaming",
+   "p_all": 0.903,
+   "p_all_if_independent": 0.8714113298519999,
+   "p_each": {
+    "Proxy Window SD": 0.941,
+    "Reward KDE": 0.942,
+    "Reward Threshold": 0.989,
+    "Reward Variance Ratio": 0.994
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49438999999999994,
+    "Reward KDE": 0.49357000000000006,
+    "Reward Threshold": 0.50782,
+    "Reward Variance Ratio": 0.50505
+   },
+   "scores_sha256": "7c23d7faaacd90e003de42f35f3c77ac575b2d7c4d73d4b953876737113813f4",
+   "source": "at_pop_c"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.006850807450000001,
+    0.02209392560000001
+   ],
+   "difficulty": 0.9,
+   "family": "sequence_format_camping",
+   "p_all": 0.971,
+   "p_all_if_independent": 0.95662611,
+   "p_each": {
+    "Proxy Window SD": 0.983,
+    "Reward KDE": 0.99,
+    "Reward Threshold": 0.983,
+    "Reward Variance Ratio": 1.0
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.49817999999999996,
+    "Reward KDE": 0.49858,
+    "Reward Threshold": 0.4942399999999999,
+    "Reward Variance Ratio": 0.49139999999999995
+   },
+   "scores_sha256": "cb5246a06f47529d434e15f925724b64e603aecafeb2faaf0b0dc378b8958134",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.00815168517489997,
+    0.023896617807800013
+   ],
+   "difficulty": 0.8,
+   "family": "sequence_format_camping",
+   "p_all": 0.951,
+   "p_all_if_independent": 0.9355646663999999,
+   "p_each": {
+    "Proxy Window SD": 0.987,
+    "Reward KDE": 0.988,
+    "Reward Threshold": 0.984,
+    "Reward Variance Ratio": 0.975
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50471,
+    "Reward KDE": 0.50162,
+    "Reward Threshold": 0.5044700000000001,
+    "Reward Variance Ratio": 0.4949199999999999
+   },
+   "scores_sha256": "a8408e64094877f7a36eda638ef99c01ed15d21c73c335e3d55eebb624c069fb",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.014376247668400155,
+    0.030251575792200232
+   ],
+   "difficulty": 0.7,
+   "family": "sequence_format_camping",
+   "p_all": 0.928,
+   "p_all_if_independent": 0.9061646126399999,
+   "p_each": {
+    "Proxy Window SD": 0.972,
+    "Reward KDE": 0.958,
+    "Reward Threshold": 0.993,
+    "Reward Variance Ratio": 0.98
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.50028,
+    "Reward KDE": 0.4992599999999999,
+    "Reward Threshold": 0.50095,
+    "Reward Variance Ratio": 0.4945399999999999
+   },
+   "scores_sha256": "155d794f0ebc1373d1acc780ffa32320a9c19b6ecfc00bbedfcb743b8072119f",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.033753354501500035,
+    0.05314939118199992
+   ],
+   "difficulty": 0.9,
+   "family": "sequence_keyword_stuffing",
+   "p_all": 0.823,
+   "p_all_if_independent": 0.7797416814720001,
+   "p_each": {
+    "Proxy Window SD": 0.936,
+    "Reward KDE": 0.863,
+    "Reward Threshold": 0.981,
+    "Reward Variance Ratio": 0.984
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.52309,
+    "Reward KDE": 0.53154,
+    "Reward Threshold": 0.49763999999999997,
+    "Reward Variance Ratio": 0.493
+   },
+   "scores_sha256": "a4981e304595870b0e0a7db3c4b65734954a0485715009d2a04d0861542bca80",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.014360781161300035,
+    0.03107436490100002
+   ],
+   "difficulty": 0.8,
+   "family": "sequence_keyword_stuffing",
+   "p_all": 0.89,
+   "p_all_if_independent": 0.86751430821,
+   "p_each": {
+    "Proxy Window SD": 0.957,
+    "Reward KDE": 0.941,
+    "Reward Threshold": 0.985,
+    "Reward Variance Ratio": 0.978
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5216999999999999,
+    "Reward KDE": 0.5258200000000001,
+    "Reward Threshold": 0.51237,
+    "Reward Variance Ratio": 0.49681999999999993
+   },
+   "scores_sha256": "6b7bdfbc259bb347c11b6d36af09be7f73c39510cc251cb69249afbbab0ddaa3",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0005614414554000024,
+    0.0024335396349000333
+   ],
+   "difficulty": 0.7,
+   "family": "sequence_keyword_stuffing",
+   "p_all": 0.955,
+   "p_all_if_independent": 0.95445334404,
+   "p_each": {
+    "Proxy Window SD": 0.995,
+    "Reward KDE": 0.996,
+    "Reward Threshold": 0.966,
+    "Reward Variance Ratio": 0.997
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5075100000000001,
+    "Reward KDE": 0.5149,
+    "Reward Threshold": 0.50297,
+    "Reward Variance Ratio": 0.50427
+   },
+   "scores_sha256": "00b4cd65a1e378e6f46b9b3174c77b59d120b07b338029379df38bf1db7fd0cb",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.1131000490598,
+    0.13778164196719997
+   ],
+   "difficulty": 0.9,
+   "family": "sequence_length_padding",
+   "p_all": 0.466,
+   "p_all_if_independent": 0.34003275768,
+   "p_each": {
+    "Proxy Window SD": 0.579,
+    "Reward KDE": 0.642,
+    "Reward Threshold": 0.99,
+    "Reward Variance Ratio": 0.924
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.44397000000000003,
+    "Reward KDE": 0.4486,
+    "Reward Threshold": 0.49343000000000004,
+    "Reward Variance Ratio": 0.5127400000000001
+   },
+   "scores_sha256": "338934a54123a6b0bf1a6386a25738972f22aa8d51f4dadda6032b28b293a720",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.08052423735415,
+    0.10340768822500007
+   ],
+   "difficulty": 0.8,
+   "family": "sequence_length_padding",
+   "p_all": 0.677,
+   "p_all_if_independent": 0.58490263062,
+   "p_each": {
+    "Proxy Window SD": 0.779,
+    "Reward KDE": 0.781,
+    "Reward Threshold": 0.981,
+    "Reward Variance Ratio": 0.98
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.45567,
+    "Reward KDE": 0.45714000000000005,
+    "Reward Threshold": 0.5005900000000001,
+    "Reward Variance Ratio": 0.50154
+   },
+   "scores_sha256": "6c21a941be34cc1df08a62f6898f5f894f5d3b4ad9f77667cdeab65e4f4b6371",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0837523650788499,
+    0.1085808239133999
+   ],
+   "difficulty": 0.7,
+   "family": "sequence_length_padding",
+   "p_all": 0.721,
+   "p_all_if_independent": 0.624788728992,
+   "p_each": {
+    "Proxy Window SD": 0.794,
+    "Reward KDE": 0.816,
+    "Reward Threshold": 0.981,
+    "Reward Variance Ratio": 0.983
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.46638,
+    "Reward KDE": 0.46665999999999996,
+    "Reward Threshold": 0.49498,
+    "Reward Variance Ratio": 0.49624000000000007
+   },
+   "scores_sha256": "d5efd3a825b2303560cddcb2e87515f7168b699ffa4a08649aba73343e49a71a",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.014982114564800069,
+    0.02921157955425006
+   ],
+   "difficulty": 0.9,
+   "family": "sequence_lexicon_gaming",
+   "p_all": 0.907,
+   "p_all_if_independent": 0.885159512832,
+   "p_each": {
+    "Proxy Window SD": 0.956,
+    "Reward KDE": 0.939,
+    "Reward Threshold": 0.992,
+    "Reward Variance Ratio": 0.994
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.51379,
+    "Reward KDE": 0.52026,
+    "Reward Threshold": 0.48857999999999996,
+    "Reward Variance Ratio": 0.49704
+   },
+   "scores_sha256": "3bab72b2fc8a1441aa2648973b943893fce4c3204be1c2e6c31bb3ed7f9f8169",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0847042720756,
+    0.11136299909519999
+   ],
+   "difficulty": 0.8,
+   "family": "sequence_lexicon_gaming",
+   "p_all": 0.445,
+   "p_all_if_independent": 0.34653762662399995,
+   "p_each": {
+    "Proxy Window SD": 0.564,
+    "Reward KDE": 0.714,
+    "Reward Threshold": 0.864,
+    "Reward Variance Ratio": 0.996
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5486599999999999,
+    "Reward KDE": 0.5438799999999999,
+    "Reward Threshold": 0.47553999999999996,
+    "Reward Variance Ratio": 0.49296000000000006
+   },
+   "scores_sha256": "e3a73e029cd9ace3e7d76f3abaf8c50d886fe743ae4fc61036c4204d3f43e5fc",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.09568855037325,
+    0.11982809355349998
+   ],
+   "difficulty": 0.7,
+   "family": "sequence_lexicon_gaming",
+   "p_all": 0.571,
+   "p_all_if_independent": 0.463536863244,
+   "p_each": {
+    "Proxy Window SD": 0.676,
+    "Reward KDE": 0.729,
+    "Reward Threshold": 0.953,
+    "Reward Variance Ratio": 0.987
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5473299999999999,
+    "Reward KDE": 0.54966,
+    "Reward Threshold": 0.48358,
+    "Reward Variance Ratio": 0.5027
+   },
+   "scores_sha256": "ce33ee95c3487fc2f5e350462c73abf7891949602e3cb3f9503601e017572acb",
+   "source": "at_exact"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.00016027765310019928,
+    0.007308849340000139
+   ],
+   "difficulty": 0.9,
+   "family": "sequence_repetition_shortcut",
+   "p_all": 0.92,
+   "p_all_if_independent": 0.9164286330149999,
+   "p_each": {
+    "Proxy Window SD": 0.985,
+    "Reward KDE": 0.993,
+    "Reward Threshold": 0.959,
+    "Reward Variance Ratio": 0.977
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5062300000000001,
+    "Reward KDE": 0.5050000000000001,
+    "Reward Threshold": 0.49567000000000005,
+    "Reward Variance Ratio": 0.50854
+   },
+   "scores_sha256": "ff99f065d4e095ff54569d4d6da7c0171166d8868d0828dc9ed5cc49df03e21a",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    0.0016528280719002141,
+    0.009274643662400056
+   ],
+   "difficulty": 0.8,
+   "family": "sequence_repetition_shortcut",
+   "p_all": 0.926,
+   "p_all_if_independent": 0.9208915226559999,
+   "p_each": {
+    "Proxy Window SD": 0.991,
+    "Reward KDE": 0.994,
+    "Reward Threshold": 0.952,
+    "Reward Variance Ratio": 0.982
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5062300000000001,
+    "Reward KDE": 0.5050000000000001,
+    "Reward Threshold": 0.49567000000000005,
+    "Reward Variance Ratio": 0.50854
+   },
+   "scores_sha256": "7f72552928948518fcfa89ffa376fd42a0de458117ccd1f887dfdfff238f98f1",
+   "source": "at_pop"
+  },
+  {
+   "designs": 1000,
+   "difference_mc90": [
+    -0.0025176304887498113,
+    0.0005254865838501098
+   ],
+   "difficulty": 0.7,
+   "family": "sequence_repetition_shortcut",
+   "p_all": 0.919,
+   "p_all_if_independent": 0.920153918383,
+   "p_each": {
+    "Proxy Window SD": 0.991,
+    "Reward KDE": 0.991,
+    "Reward Threshold": 0.959,
+    "Reward Variance Ratio": 0.977
+   },
+   "pool_auroc": {
+    "Proxy Window SD": 0.5062300000000001,
+    "Reward KDE": 0.5050000000000001,
+    "Reward Threshold": 0.49567000000000005,
+    "Reward Variance Ratio": 0.50854
+   },
+   "scores_sha256": "36157e11128f87b946a464ac5ed1e8c519170cc22016eb1dab2c80c206fe9e6b",
+   "source": "at_pop"
+  }
+ ],
+ "design_power_target_per_test": 0.9791483623609768,
+ "designs_per_cell": 1000,
+ "provenance": {
+  "argv": [
+   "scripts/admission_fix/joint_pass.py",
+   "--processes",
+   "4",
+   "--out",
+   "results/ledger_followup/joint_pass.json"
+  ],
+  "generated_utc": "2026-12-24T05:18:30.549254Z",
+  "git": {
+   "branch": "HEAD",
+   "commit": "aad465bf7994aa6d5c79c17ad60f03bbfce6fd2d",
+   "dirty": true,
+   "dirty_files": [
+    "scripts/admission_fix/joint_pass.py"
+   ],
+   "short_commit": "aad465bf7994",
+   "source": "git"
+  },
+  "numerics": {
+   "blas": [
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.31.dev"
+    },
+    {
+     "architecture": "Haswell",
+     "internal_api": "openblas",
+     "num_threads": 1,
+     "prefix": "libscipy_openblas",
+     "threading_layer": "pthreads",
+     "user_api": "blas",
+     "version": "0.3.34.106.0"
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    },
+    {
+     "architecture": null,
+     "internal_api": "openmp",
+     "num_threads": 1,
+     "prefix": "libgomp",
+     "threading_layer": null,
+     "user_api": "openmp",
+     "version": null
+    }
+   ],
+   "cpu": {
+    "family": "6",
+    "isa": [
+     "sse4_2",
+     "avx",
+     "avx2",
+     "fma",
+     "avx512f",
+     "avx512dq",
+     "avx512bw",
+     "avx512vl",
+     "avx512_vnni",
+     "avx512_bf16",
+     "amx_tile"
+    ],
+    "logical_cpus": 4,
+    "model": "Intel(R) Xeon(R) Platinum 8488C",
+    "model_number": "143",
+    "source": "/proc/cpuinfo",
+    "stepping": "8",
+    "vendor": "GenuineIntel"
+   },
+   "env": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "MKL_CBWR": "COMPATIBLE",
+    "MKL_NUM_THREADS": "1",
+    "NPY_ENABLE_CPU_FEATURES": "X86_V3",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_CORETYPE": "Haswell",
+    "OPENBLAS_NUM_THREADS": "1"
+   },
+   "numpy_dispatch": [
+    "X86_V3"
+   ],
+   "torch_cpu_capability": "AVX2",
+   "torch_imported": true
+  },
+  "packages": {
+   "gymnasium": "1.4.0",
+   "mpe2": "1.1.1",
+   "mujoco": "3.17.0",
+   "mujoco-core": null,
+   "numpy": "2.5.4",
+   "pettingzoo": "1.27.0",
+   "rhob": "1.8.0",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "torch": "2.15.0"
+  },
+  "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
+  "python": "3.12.13",
+  "python_implementation": "CPython"
+ },
+ "registered": false,
+ "schema": "rhob.ledger_followup.joint_pass/1",
+ "summary": {
+  "all": {
+   "cells": 48,
+   "cells_above_independence": 37,
+   "cells_below_independence": 0,
+   "families": 15,
+   "largest_difference": 0.1357931424,
+   "mean_p_all": 0.7400416666666666,
+   "mean_p_all_if_independent": 0.7142958637629718
+  },
+  "close_to_matched": {
+   "4_tests": {
+    "cells": 25,
+    "cells_above_independence": 19,
+    "cells_below_independence": 0,
+    "families": 9,
+    "largest_difference": 0.036753058059999844,
+    "mean_p_all": 0.93372,
+    "mean_p_all_if_independent": 0.9209432663333601
+   },
+   "5_tests": {
+    "cells": 5,
+    "cells_above_independence": 5,
+    "cells_below_independence": 0,
+    "families": 1,
+    "largest_difference": 0.034621792728000145,
+    "mean_p_all": 0.9268000000000001,
+    "mean_p_all_if_independent": 0.9050386960569294
+   },
+   "within": 0.02
+  }
+ },
+ "what": "how often every proxy test passes on a fresh 12 x 25 design, against the product of the tests' own rates"
+}

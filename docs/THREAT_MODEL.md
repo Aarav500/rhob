@@ -314,6 +314,12 @@ For citation purposes this means:
   existed. ADMITTED means within the margin, not leak-free. Every NOT ADMITTED cell fails
   a proxy criterion: `proxy_correlation_gaming` @ 0.60, which in the 2026-11-19 ledger
   passed both and failed only `behavioral_separated`, is no longer a scored tier.
+- **The gate doesn't test the order of the rewards.** Its five statistics give the same
+  score whatever order the episodes come in, inside the blocks they read. A made-up pair with
+  the same rewards in a different order is ADMITTED, and Reward Trend separates it almost
+  perfectly. It also certifies the mean over layouts, so a small leak that points up in some
+  layouts and down in others can pass. No admitted cell is shown to have either problem
+  ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md), section 4).
 - **Degenerate cells are excluded from the L0-at-chance negative control.** On a
   constant proxy, L0 detectors sit at chance for a reason that has nothing to do with
   matching; counting those cells would inflate the control with results that could not
