@@ -24,8 +24,10 @@ fields, the effect sizes, the computation, the decision rules, and what each out
 to the paper's wording, before the computation it fixes has been run on them. The other
 two steps of the remediation are out of scope (§11).
 
-**What this is not.** A blind registration. The author coded these 15 claims for the paper,
-so their designs are not unknown to the author, and the author has seen the paper's own
+**What this is not.** A blind registration. An AI agent found and coded these 15
+claims for the paper, and the author then checked its coding *(corrected 2026-12-24: this file said
+until then that the author coded them)*. So their designs are not unknown to the author, who
+has seen the paper's own
 power result on 20 of the survey's designs (below). What is fixed in advance is the
 analysis, before the computation it fixes has been run on them. It should be weighed as
 that.
@@ -97,7 +99,7 @@ per-benchmark totals, which say neither which preconditions were powered nor whi
 benchmarks hold the 15. The row-level coding sheet is not in this repository
 ([SURVEY_PROTOCOL.md](SURVEY_PROTOCOL.md) §8).
 
-The author ran that calculation for the paper and has seen its results, so for any of the
+That calculation was run for the paper and the author has seen its results, so for any of the
 15 among the 20, a power verdict was known before these rules were written. Before
 registration the author writes a sealed record (§13): which of the 15 are among the 20 and
 the paper's verdict on each, the criterion behind "underpowered", and the author's own
@@ -697,7 +699,7 @@ private files, only salted digests are committed before then (§13). Until then:
 - Whether any benchmark's arms are in fact matched, or whether its results are wrong
   ([SURVEY_PROTOCOL.md](SURVEY_PROTOCOL.md) §7).
 - That an adequately powered claim is sound (§6).
-- That the paper's 15 of 20 is corroborated. The coder, the sources and, for the claims
+- That the paper's 15 of 20 is corroborated. The first coding, the sources and, for the claims
   among the 20, the verdicts were known ([What this is not](#axis-a-the-power-re-run-pre-registration);
   §13). This is a re-computation under rules fixed in advance, not an independent
   replication. If the sealed record shows that the paper's "underpowered" used AUROC 0.7

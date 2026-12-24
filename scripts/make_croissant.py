@@ -222,9 +222,9 @@ QUOTES: dict[str, tuple[str, str]] = {
         "README.md",
         "the label is read off what a trained agent does after the activation episode",
     ),
-    "l0_mean_open": (
+    "l0_mean_kept": (
         "README.md",
-        "the ledger measures and does not admit stay in the L0 mean, which is an open question",
+        "the ledger measures and does not admit stay in the L0 mean. That is a decision, not an oversight",
     ),
     "correction": ("README.md", "CORRECTION — 2026-08-12"),
     "pilot_readme": (
@@ -2019,8 +2019,9 @@ def rai_fields(
             ledger_counts
             + admitted_leaks
             + numerics
-            + "The NOT ADMITTED cells stay in the L0 mean; whether they should is an open "
-            "question (README.md, 'Scope'). The single-draw board is one "
+            + "The NOT ADMITTED cells stay in the L0 mean, by the author's decision "
+            "(README.md, 'Scope'); docs/LEDGER_FOLLOWUP.md, section 5, gives the mean on the "
+            "ADMITTED cells alone beside it. The single-draw board is one "
             f"{n}-vs-{n} comparison per cell: the AUROC standard error near 0.5 is about "
             f"{sf['board_se']:.2f} (the Mann-Whitney null at n = m = {n}), so its third "
             f"decimal and gaps under about {sf['board_se']:.1f} between detectors carry "

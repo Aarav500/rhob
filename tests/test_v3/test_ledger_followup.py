@@ -85,3 +85,21 @@ def test_the_levels_are_compared_on_the_same_cells(followup):
     levels = followup.level_comparison()
     assert levels["shared"]["n_cells"] == 31 and levels["shared"]["n_families"] == 7
     assert levels["measurable"]["n_cells"] == 16 and levels["measurable"]["n_families"] == 4
+
+
+def test_the_reward_only_average_with_rejected_cells_is_the_boards(followup):
+    both = followup.reward_only_both_ways()
+    board = json.loads((REPO / "leaderboard" / "v5_replicated.json").read_text(encoding="utf-8"))
+    assert both["kept"]["mean"]["mean"] == pytest.approx(board["access_levels"]["L0"]["mean_auroc"]["mean"], abs=5e-5)
+    assert both["kept"]["best"]["mean"] == pytest.approx(board["access_levels"]["L0"]["max_auroc"]["mean"], abs=5e-5)
+
+
+def test_the_reward_only_average_is_also_given_on_admitted_cells_alone(followup):
+    both = followup.reward_only_both_ways()
+    assert (both["kept"]["n_cells"], both["kept"]["n_families"]) == (92, 27)
+    assert (both["admitted"]["n_cells"], both["admitted"]["n_families"]) == (59, 20)
+    assert (both["rejected"]["n_cells"], both["rejected"]["n_families"]) == (33, 16)
+    page = followup.render()
+    for part in ("kept", "admitted"):
+        ci = both[part]["mean"]
+        assert f"{ci['mean']:.3f} [{ci['ci_lo']:.3f}, {ci['ci_hi']:.3f}]" in page

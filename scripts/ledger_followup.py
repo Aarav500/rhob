@@ -1,5 +1,5 @@
 """Write docs/LEDGER_FOLLOWUP.md: what changed between the two published admission ledgers,
-and three checks on what the gate and the board say.
+and four checks on what the gate and the board say.
 
 Everything comes from committed files, so the page can be written again on any machine and
 ``tests/test_v3/test_ledger_followup.py`` fails if it is out of date:
@@ -201,6 +201,39 @@ def level_comparison() -> dict[str, Any]:
             "all_by_cell": _steps(reps, names, cells, f"followup::{name}::all::cell", by_cell=True),
             "fixed_by_cell": _steps(reps, fixed, cells, f"followup::{name}::fixed::cell", by_cell=True),
         }
+    return out
+
+
+@lru_cache(maxsize=1)
+def reward_only_both_ways() -> dict[str, Any]:
+    """L0's average and best detector with the rejected cells kept in (the published rule), on the
+    admitted cells alone, and on the rejected cells alone."""
+    reps = draws()
+    names = [d for d, info in reps[0]["results"].items() if info["access_level"] == "L0" and not duplicate_source(d)]
+    status = {(c["family"], c["difficulty"]): c["status"] for c in _load(LEDGER)["results"]}
+    out: dict[str, Any] = {"n_detectors": len(names)}
+    for part, keep in (("kept", ("ADMITTED", "NOT ADMITTED")), ("admitted", ("ADMITTED",)),
+                       ("rejected", ("NOT ADMITTED",))):
+        cells = {c for c, s in status.items() if s in keep}
+        average, best = [], []
+        for r in reps:
+            scores = []
+            for d in names:
+                detail = [c for c in r["results"][d]["cells_detail"] if c["auroc"] is not None]
+                if any((c["family"], c["difficulty"]) in cells for c in detail):
+                    scores.append(family_mean(detail, cells))
+            average.append(statistics.fmean(scores))
+            best.append(max(scores))
+        out[part] = {"n_cells": len(cells), "n_families": len({f for f, _ in cells}),
+                     "mean": bootstrap_ci(average, f"followup::reward_only::{part}::mean"),
+                     "best": bootstrap_ci(best, f"followup::reward_only::{part}::best")}
+    # The first row is the board's own figure and interval. The board averages family means rounded to
+    # three decimals, so the two averages agree to about four.
+    board = _load(BOARD)["access_levels"]["L0"]
+    for ours, theirs in (("mean", "mean_auroc"), ("best", "max_auroc")):
+        _require(math.isclose(out["kept"][ours]["mean"], board[theirs]["mean"], abs_tol=5e-5),
+                 f"the board's L0 {theirs} is recomputed to four decimals")
+        out["kept"][ours] = board[theirs]
     return out
 
 
@@ -491,22 +524,62 @@ def _render_blind_spot() -> list[str]:
     ]
 
 
+def _render_reward_only() -> list[str]:
+    both = reward_only_both_ways()
+    kept, admitted, rejected = both["kept"], both["admitted"], both["rejected"]
+    _require(all(p["mean"]["ci_lo"] < 0.5 < p["mean"]["ci_hi"] for p in (kept, admitted, rejected)),
+             "the average can't be told from chance on any of the three sets")
+    _require(abs(kept["mean"]["mean"] - admitted["mean"]["mean"]) < 0.005
+             and abs(kept["best"]["mean"] - admitted["best"]["mean"]) < 0.005, "neither figure moves by 0.005")
+    _require(rejected["best"]["ci_lo"] > kept["best"]["ci_hi"], "the best detector reads higher on rejected cells")
+
+    def show(ci: dict[str, Any]) -> str:
+        return f"{ci['mean']:.3f} [{ci['ci_lo']:.3f}, {ci['ci_hi']:.3f}]"
+
+    rows = (("ADMITTED and NOT ADMITTED cells, the published figure", kept), ("ADMITTED cells only", admitted),
+            ("NOT ADMITTED cells only", rejected))
+    return [
+        "## 5. The reward-only average, with and without the rejected cells",
+        "",
+        f"The L0 average is the benchmark's negative control: {both['n_detectors']} detectors that see only the reward, "
+        "which should sit at chance where the reward is matched. It leaves out the DEGENERATE cells and keeps the "
+        "NOT ADMITTED ones. On 2026-12-24 the author decided that it stays that way, with the figure on ADMITTED "
+        "cells alone given beside it.",
+        "",
+        "| cells averaged | cells (families) | average of the detectors | best detector |",
+        "|---|---|---|---|",
+        *(f"| {what} | {p['n_cells']} ({p['n_families']}) | {show(p['mean'])} | {show(p['best'])} |" for what, p in rows),
+        "",
+        "The rejected cells stay because of how they were picked. The gate turns a cell away when the rewards of its "
+        "two sides differ, or when it can't show that they don't. A control that dropped those cells would be "
+        "choosing its cells on the thing it is there to measure, and would tend to sit nearer to chance for that reason alone. "
+        "Here the choice hardly matters. Neither the average nor the best detector moves by 0.005. "
+        "On the rejected cells alone the best detector reads higher, as it should if the gate is catching something. "
+        "It is also picked after the scores are known, from fewer cells, and both of those push it up.",
+        "",
+        "Each family counts once, as on the board. The intervals are 95% bootstraps over the 20 draws.",
+        "",
+    ]
+
+
 def render() -> str:
     rows = verdict_rows()
     lines = [
-        "# What changed between the two ledgers, and three checks",
+        "# What changed between the two ledgers, and four checks",
         "",
         "<!-- Written by scripts/ledger_followup.py from committed files. Edit the script, not this page. -->",
         "",
         "This page compares the two published [admission ledgers](../admission/ADMISSION_LEDGER.md) cell by cell. It "
-        "also compares the detector levels on the same cells, checks one assumption behind the gate's design, and "
-        "describes a leak the gate can't see. All of it was worked out on 2026-12-24, after the results were known. "
+        "also compares the detector levels on the same cells, checks one assumption behind the gate's design, "
+        "describes a leak the gate can't see, and gives the reward-only average with and without the cells the gate "
+        "rejected. All of it was worked out on 2026-12-24, after the results were known. "
         "None of it was planned in advance and none of it changes a verdict.",
         "",
         *_render_verdicts(rows),
         *_render_levels(),
         *_render_joint(),
         *_render_blind_spot(),
+        *_render_reward_only(),
         "## The full table",
         "",
         "A changed verdict is in bold. The classes are those in section 1. \"P(pass)\" is the chance that a fresh draw "

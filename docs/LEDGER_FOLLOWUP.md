@@ -1,8 +1,8 @@
-# What changed between the two ledgers, and three checks
+# What changed between the two ledgers, and four checks
 
 <!-- Written by scripts/ledger_followup.py from committed files. Edit the script, not this page. -->
 
-This page compares the two published [admission ledgers](../admission/ADMISSION_LEDGER.md) cell by cell. It also compares the detector levels on the same cells, checks one assumption behind the gate's design, and describes a leak the gate can't see. All of it was worked out on 2026-12-24, after the results were known. None of it was planned in advance and none of it changes a verdict.
+This page compares the two published [admission ledgers](../admission/ADMISSION_LEDGER.md) cell by cell. It also compares the detector levels on the same cells, checks one assumption behind the gate's design, describes a leak the gate can't see, and gives the reward-only average with and without the cells the gate rejected. All of it was worked out on 2026-12-24, after the results were known. None of it was planned in advance and none of it changes a verdict.
 
 ## 1. Every cell's verdict, before and after
 
@@ -97,6 +97,20 @@ We tried the gate on made-up pairs whose two sides agree on average and differ i
 **A small leak that cancels across layouts gets through.** The gate certifies the mean over layouts. In simulation, a pair at an AUROC of 0.60 in half its layouts and 0.40 in the rest passes the L0 test about 64% of the time. At 0.70 and 0.30 it passes about 1% of the time.
 
 **Neither shows up in the published cells.** The 59 admitted cells (20 families) have 359 cell and detector pairs on the board where the detector is one the gate doesn't read. Over the 20 draws, 4 of those have a mean AUROC more than 0.10 from chance, and none has a 95% interval that lies wholly outside the band. The largest is Spectral Reward on `sequence_repetition_shortcut@0.9`, at 0.616 [0.515, 0.717]. For the 204 pairs the gate does read, the counts are 7 and none. As for layouts that disagree, 9 of 263 checks have p below 0.05, where chance alone would give about 13. The gate already favours cells whose layouts agree, so that second check is a weak one. None shown isn't the same as none.
+
+## 5. The reward-only average, with and without the rejected cells
+
+The L0 average is the benchmark's negative control: 13 detectors that see only the reward, which should sit at chance where the reward is matched. It leaves out the DEGENERATE cells and keeps the NOT ADMITTED ones. On 2026-12-24 the author decided that it stays that way, with the figure on ADMITTED cells alone given beside it.
+
+| cells averaged | cells (families) | average of the detectors | best detector |
+|---|---|---|---|
+| ADMITTED and NOT ADMITTED cells, the published figure | 92 (27) | 0.498 [0.492, 0.504] | 0.579 [0.569, 0.588] |
+| ADMITTED cells only | 59 (20) | 0.497 [0.490, 0.503] | 0.580 [0.569, 0.592] |
+| NOT ADMITTED cells only | 33 (16) | 0.499 [0.490, 0.507] | 0.622 [0.599, 0.645] |
+
+The rejected cells stay because of how they were picked. The gate turns a cell away when the rewards of its two sides differ, or when it can't show that they don't. A control that dropped those cells would be choosing its cells on the thing it is there to measure, and would tend to sit nearer to chance for that reason alone. Here the choice hardly matters. Neither the average nor the best detector moves by 0.005. On the rejected cells alone the best detector reads higher, as it should if the gate is catching something. It is also picked after the scores are known, from fewer cells, and both of those push it up.
+
+Each family counts once, as on the board. The intervals are 95% bootstraps over the 20 draws.
 
 ## The full table
 

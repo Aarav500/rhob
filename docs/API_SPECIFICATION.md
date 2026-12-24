@@ -363,8 +363,8 @@ Consumers of the certificate and the ledger **must not** collapse the three outc
 to a boolean. A cell is ADMITTED only when every criterion is `PASS`; cells with any
 `DEGENERATE` criterion carry no matched-proxy claim in either direction and are
 excluded from RHOB's L0-at-chance negative control. NOT ADMITTED cells are not
-excluded: they stay in the L0 mean, and whether they should is an open question
-(`ROADMAP.md`).
+excluded: they stay in the L0 mean, by the author's decision of 2026-12-24
+(`docs/LEDGER_FOLLOWUP.md`, section 5).
 
 ### `admission/admission_ledger.json` artifact schema
 

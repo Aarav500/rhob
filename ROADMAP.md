@@ -424,8 +424,12 @@ decision.
   20 of the 23 families; 24 failed `proxy_matched`, 8 outside the band and 16 underpowered,
   15 of those with an interval excluding 0.5; 35 failed `proxy_distribution_matched`, all
   but one on Reward KDE; 14 failed both.)*
-- **Whether the L0 aggregate should also hold out NOT ADMITTED cells — open, the author's
-  decision.** The code holds out only the six DEGENERATE families
+- **Whether the L0 aggregate should also hold out NOT ADMITTED cells — decided
+  (2026-12-24): no.** The author keeps them in, with the mean on ADMITTED cells alone given
+  beside it: 0.498 [0.492, 0.504] over 92 cells against 0.497 [0.490, 0.503] over 59
+  ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5). The gate rejects a cell
+  because its reward differs, so dropping those cells would select on what L0 measures.
+  The code holds out only the six DEGENERATE families
   (`summarize_access_levels`), so the step-(5) ledger's 33 NOT ADMITTED cells are still in
   the L0 mean; 16 of the 27 families that mean is over have at least one. On all 33 the
   gate measured the proxy and could not certify it matched (on 2026-11-19, 50 of 51 cells,
@@ -524,7 +528,12 @@ decision.
   An earlier version passed on 89 of 89
   ([`external/hvtb/verify_all_results.json`](external/hvtb/verify_all_results.json),
   `8e2ca7e`). It records wall-clock time, not a step index.
-- **After 2026-12-15: test the no-learner objection on someone else's learner.** Wong,
+- **Test the no-learner objection on someone else's learner — dropped (2026-12-24), not
+  run.** The author decided not to spend about $660 on it. The plan
+  ([docs/LEARNER_PROBE_PREREG.md](docs/LEARNER_PROBE_PREREG.md)) itself expects the proxy to
+  separate the two arms, because they are paid by different reward functions. So **the
+  objection stands**: nothing in this repository shows that hacking found by an optimizer is invisible
+  to its proxy. What was planned: Wong,
   Engels and Nanda's RL reward-hacking environment is open source, with a run that has a
   loophole and a baseline that does not. The question is whether hacking that an optimizer
   found is invisible to the proxy, as RHOB's construction assumes. The outcomes are fixed
@@ -548,8 +557,8 @@ Learned families as certified benchmark members, a multi-agent hacking class as 
 contribution, or new learned-agent trace collection for RHOB's own families before the
 paper's submission. Each was designed and argued against; the arguments are in the paper's
 limitations section. The ledger extension above reran the scripted families through the
-gate and was not that. The learner probe above is scheduled after 2026-12-15, and it is a test of the
-construction, not a new benchmark member.
+gate and was not that. The learner probe above was dropped on 2026-12-24. It would have tested the
+construction and added no benchmark member.
 
 ## What RHOB itself is for now
 

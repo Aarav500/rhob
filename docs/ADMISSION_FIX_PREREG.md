@@ -1826,10 +1826,13 @@ a second or third attempt under §8's failure rule, each of which repeats steps 
 ## 11. Author decisions
 
 Items 2 to 4 had to be settled before step (0). The author settled them on 2026-12-05; each is
-quoted as decided, with what it changed in this document. Items 1, 5 and 6 stay open.
+quoted as decided, with what it changed in this document. Items 5 and 6 stay open.
+Item 1 was decided on 2026-12-24, after the round's results were known.
 
-1. **Whether NOT ADMITTED cells stay in the L0 mean.** Open, reserved to the author. Nothing here
-   decides it. Onset coding, BOCPD's log-odds and the transfer `--n-trials` default are also
+1. **Whether NOT ADMITTED cells stay in the L0 mean.** Decided 2026-12-24, with the step (5)
+   figures in view: they stay, and the mean on ADMITTED cells alone is given beside it
+   ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md), section 5). §6 item 8's rule, provisional until
+   then, is the rule. Onset coding, BOCPD's log-odds and the transfer `--n-trials` default are
    untouched.
 2. **12 x 25 or 12 x 24** (§2.1). Decided 2026-12-05: "12 x 25" (the gate's own sizing rule with
    five tests). Consequence: the ledger, the replicate ledgers and the smoke design's derivation
@@ -3195,6 +3198,14 @@ admission.
   0.529, has a 95% t interval over the five model-init trials that leaves 0.5 out,
   [0.502, 0.556], where the 2026-11-27 run's held it. Those trials share their rollouts. Over
   the eight held-out families the interval is [0.13, 0.93]. Neither interval was planned here.
+
+- *The L0 mean, 2026-12-24.* The author decided §11 item 1: NOT ADMITTED cells stay in the L0
+  mean, and the mean on ADMITTED cells alone is given beside it. Every figure of step (5) had
+  been seen. The decision keeps the rule §6 item 8 had in force, so no published number, verdict
+  or artifact changes. Over the 20 draws the mean is 0.498 [0.492, 0.504] on the 92 cells and
+  0.497 [0.490, 0.503] on the 59 ADMITTED ones ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md),
+  section 5). The second figure was not planned here. §11's text for the item, "Open, reserved to
+  the author. Nothing here decides it.", was replaced in the same commit.
 
 ## Appendix A. Seed check values for the F and C cells
 

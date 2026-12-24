@@ -326,9 +326,10 @@ For citation purposes this means:
   have come out otherwise.
 - **NOT ADMITTED cells are not excluded.** The 33 cells the ledger measured and did not
   admit stay in the L0 mean; on all 33 the gate measured the proxy and could not certify
-  it matched. Only the six DEGENERATE families are held out. Whether the NOT
-  ADMITTED cells should stay in is an open question for the author
-  ([ROADMAP.md](../ROADMAP.md)).
+  it matched. Only the six DEGENERATE families are held out. The author
+  decided on 2026-12-24 that the NOT ADMITTED cells stay in, since dropping them would choose
+  the control's cells on what it measures. The mean on ADMITTED cells alone is given beside it
+  ([LEDGER_FOLLOWUP.md](LEDGER_FOLLOWUP.md), section 5).
 - **Those families are still valid hacking families.** They separate at L2 and their
   true rewards diverge: `behavioral_separated` and `true_reward_diverges` pass on all
   30 cells. What is unavailable is the certification, not the mechanism.

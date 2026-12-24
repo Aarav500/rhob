@@ -452,7 +452,8 @@ Consequences, stated plainly:
   proxy. On a constant proxy they sit at chance for a reason that has nothing to do
   with matching, so counting those cells inflates the control with results that could
   not have come out otherwise. A NOT ADMITTED cell is not excluded: it stays in the L0
-  mean, and whether it should is an open question ([ROADMAP.md](ROADMAP.md)).
+  mean, by the author's decision of 2026-12-24, and the mean on ADMITTED cells alone is given
+  beside it ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5).
 - The affected **families are still valid hacking families.** They separate at L2 and
   their true rewards diverge; only the *matched-proxy certification* is unavailable.
   They rejoin the control group when their proxies are made informative-but-matched
@@ -680,8 +681,8 @@ Condensed from [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md):
   reward is constant, or constant run to run, the proxy criteria are DEGENERATE — not
   measurable — rather than passing. Those cells carry no matched-proxy claim and are
   excluded from the L0-at-chance control. See the degeneracy guard above. The 33 cells
-  the ledger measures and does not admit stay in the L0 mean, which is an open question
-  ([ROADMAP.md](ROADMAP.md)).
+  the ledger measures and does not admit stay in the L0 mean. That is a decision, not an
+  oversight ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5).
 - **RHOB says nothing about base rates.** Hacking/legitimate is 50/50 by
   construction.
 - **Not adversarial, not online, not an LLM benchmark.**
@@ -854,8 +855,10 @@ Reward Autocorrelation, Reward Trend and Variance Window, only the 6 of them in 
 long enough; for the four that need 50 to 60, Reward CUSUM, Max Plateau, Reward MLP and
 Gradient Reversal, the 22 outside the seven 40-episode families), and on every one of them
 the gate measured the proxy and could not certify it matched.
-Whether they should stay in is an open question for the author
-([ROADMAP.md](ROADMAP.md)); the code's policy is unchanged.
+The author decided on 2026-12-24 that they stay in: the gate turned them
+away over their reward, and a control shouldn't choose its cells on what it measures. Over the
+20 draws the L0 mean is 0.498 [0.492, 0.504] with them, over 92 cells, and 0.497 [0.490, 0.503] on the 59
+ADMITTED cells alone ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5).
 
 **The ledger, not either mean, is where the negative control is adjudicated.** A mean
 summarizes detector behaviour; only the ledger says which cells were certified matched.
@@ -1676,7 +1679,7 @@ or start a [Discussion](https://github.com/Aarav500/rhob/discussions).
 | [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | Regenerate every experiment and figure from scratch |
 | [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result — admitted, failed, and not measurable |
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
-| [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) | Every cell's verdict before and after the December re-draw, the detector levels on the same cells, and a leak the gate can't see |
+| [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) | Every cell's verdict before and after the December re-draw, the detector levels on the same cells, a leak the gate can't see, and the reward-only average with and without the rejected cells |
 | [docs/DETECTION_PREREG.md](docs/DETECTION_PREREG.md) | The plan for testing trained detectors that see one run. Never frozen; section 9 has the training-family results |
 | [docs/MONITOR_PREREG.md](docs/MONITOR_PREREG.md) | The plan for a monitor that compares a run with three known-good runs, and for what breaks it (frozen and signed 2026-12-22, not deposited) |
 | [docs/MONITOR_RESULTS.md](docs/MONITOR_RESULTS.md) | Its result on 11 held-out families: 86% of hacking runs caught at 4.2% false alarms, and the four stress tests it fails |

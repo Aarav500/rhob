@@ -28,6 +28,19 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Decided (2026-12-24): the L0 mean, the learner probe, and who coded the survey
+
+- **The L0 mean keeps the NOT ADMITTED cells.** It was an open question for the author. The mean on ADMITTED cells
+  alone is now given beside it: 0.498 [0.492, 0.504] over 92 cells against 0.497 [0.490, 0.503] over 59
+  ([docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 5). No published number changes. The docstrings of
+  `scripts/admission_ledger.py` and of two files under `src/rhob/v3/leaderboard/` still call it open. They are among
+  the sources v5 was drawn from, so they wait for v6.
+- **The learner probe is dropped.** It was never registered and never run
+  ([docs/LEARNER_PROBE_PREREG.md](docs/LEARNER_PROBE_PREREG.md)). The objection it was meant to test still stands.
+- **A correction to the axis-A plan, before it is registered.** It said the author coded the 15 claims. An AI agent
+  found and coded them, and the author then checked its coding
+  ([docs/SURVEY_AXIS_A_PREREG.md](docs/SURVEY_AXIS_A_PREREG.md)).
+
 ### Added (2026-12-24): what changed between the two ledgers, and a gap in the gate
 
 [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) is written by `scripts/ledger_followup.py` from committed files. It
