@@ -2,8 +2,9 @@
 
 A rank statistic cannot move further than its ties allow. In a standard AUROC every
 cross-class pair of equal scores contributes exactly 0.5, whatever the data are, so when a
-fraction ``1 - r`` of the pairs is tied the AUROC is confined to ``0.5 +/- r/2``. That is an
-identity, not a bound with slack. Its cheapest form is a count of distinct values: a score
+fraction ``1 - r`` of the pairs is tied the AUROC is confined to ``0.5 +/- r/2``. That
+always holds, and for some patterns of ties in small samples the real range is narrower still.
+Its cheapest form is a count of distinct values: a score
 vector with one distinct value gives an AUROC of exactly 0.5, and any check built on that
 AUROC returns the same verdict on every dataset the design can produce.
 

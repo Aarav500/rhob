@@ -166,7 +166,7 @@ package's recent runs</a>.</p>
 standard AUROC, the one <code class="path">sklearn.metrics.roc_auc_score</code> computes, every
 cross-class pair of equal scores contributes exactly 0.5, whatever the data. So if a
 fraction 1&nbsp;&minus;&nbsp;<var>r</var> of those pairs are equal, the AUROC is confined to
-0.5&nbsp;&plusmn;&nbsp;<var>r</var>/2. That is an identity, not an estimate. The
+0.5&nbsp;&plusmn;&nbsp;<var>r</var>/2. That is a limit, not an estimate. The
 <code>resolution</code> column above is that <var>r</var>.</p>
 <p><strong>D2, power: at the design you ship, could the precondition have failed?</strong>
 For an equivalence precondition certified by an equivalence test (TOST),
@@ -232,8 +232,8 @@ inside with a 90% interval that reaches past the band, which is a failure to cer
 design. In 7 of those 8, in 5 families, the interval excludes 0.5, so the proxy is off chance
 there, by less than 0.10.</p>
 
-<p>The paper counts seven instances of the class in RHOB, three of them introduced by the
-fix to an earlier one. Two more were found in the released artifact after the paper
+<p>The paper counts seven instances of the class in RHOB, two of them in checks written to
+repair an earlier one. Two more were found in the released artifact after the paper
 (<a href="https://github.com/Aarav500/rhob/commit/b796f9c">b796f9c</a>, 2026-09-02).
 Reward Skewness returned a constant 0.5 below its 100-episode horizon, on the 19 families
 that run 40 or 60 episodes, which padded the L0 negative control. And

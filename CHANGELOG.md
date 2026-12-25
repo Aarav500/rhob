@@ -28,6 +28,27 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added and corrected (2026-12-25): a blind check of the survey, levels on the same cells, and a one-command tool check
+
+- **A blind check of the survey's labels** is in the axis-A plan before the plan is registered
+  ([docs/SURVEY_AXIS_A_PREREG.md](docs/SURVEY_AXIS_A_PREREG.md), section 9.1). A person who hasn't seen our labels
+  reads 31 of the 77 claims with [this codebook](audit/blind_check_codebook.md). The statistic, how disagreements
+  are settled and what each result does to the paper are fixed in advance. `scripts/survey_blind_check.py` draws and
+  scores it. Nobody has done it yet.
+- **Correction: how the board averages.** The page of 2026-12-24 compared the board with the 31 shared cells and said
+  each family counts once, "as on the board". The board does that at L0 only. At L1 to L3 it counts each cell once.
+  [Section 2](docs/LEDGER_FOLLOWUP.md) now gives both weightings, the level scores themselves, the range when one
+  family is left out, and a figure. One step depends on the choice: without the label-trained detectors, L1's best
+  falls below L0's best on the shared cells when families count once, and isn't shown to when cells do.
+- **Correction: D1's range is a limit, not an identity.** See
+  [cannotfail's changelog](tools/cannotfail/CHANGELOG.md). No verdict changes.
+- **Correction: two of the seven cases came from repairs, not three.** The README, the roadmap and the site said
+  three. The two are the equivalence test and the guard against tied scores. The third was that guard's first
+  version, which isn't one of the seven.
+- **`python scripts/try_cannotfail.py`** installs the released checking tool from a clean clone and compares 18
+  answers with the record, nine of them cases where the test doesn't apply
+  ([docs/REPLICATE.md](docs/REPLICATE.md)).
+
 ### Decided (2026-12-24): the L0 mean, the learner probe, and who coded the survey
 
 - **The L0 mean keeps the NOT ADMITTED cells.** It was an open question for the author. The mean on ADMITTED cells

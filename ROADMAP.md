@@ -59,8 +59,8 @@ have failed. The benchmark is the evidence. The paper is the claim.
 What it is for: making the failure class findable in other people's benchmarks. The
 contribution is the class — checks that cannot return a negative verdict under the design
 that ships — and the diagnostics that find it. RHOB is the case study, and the main evidence
-that the diagnostics find real defects. The paper counts seven instances in it, three of
-them introduced by the fix to an earlier one. Two more were found in the released artifact
+that the diagnostics find real defects. The paper counts seven instances in it, two of
+them in checks written to repair an earlier one. Two more were found in the released artifact
 after the paper (`584ba13`): Reward Skewness returned a constant 0.5 below its 100-episode
 horizon, on 19 families, which padded the L0 negative control, and `true_reward_diverges`
 reported FAIL on arms tied by arithmetic, with no tie guard; it now returns DEGENERATE.

@@ -86,7 +86,9 @@ That output is from
 The idea behind it: in a standard AUROC — the one `sklearn.metrics.roc_auc_score`
 computes — every cross-class pair of equal scores contributes exactly 0.5, whatever the
 data. So if a fraction `1 − r` of the pairs are equal, the AUROC is confined to
-`0.5 ± r/2`. That is an identity, not an estimate. `resolution` is that `r`, over the
+`0.5 ± r/2`. That is a limit, not an estimate, and in small samples some patterns of ties
+leave even less room: with 3 scores a side and 4 of the 9 pairs unequal, the AUROC is always
+0.5, where the limit says 0.278 to 0.722. `resolution` is that `r`, over the
 finite scores; blank or non-finite scores are left out and counted in the footer.
 
 | Verdict | Meaning |
@@ -351,7 +353,8 @@ cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can rejec
 
 ## What it cannot tell you
 
-- **That a check is sound.** `ok` means D1 found no reason the check cannot fail.
+- **That a check is sound.** `ok` means D1 found no reason the check cannot fail. The range it
+  prints is an outer limit, so with a handful of items a side a check can be stuck and still read `ok`.
 - **Noise from a small spread.** `dust` is a flag for you to judge, not a finding.
 - **Real equivalence power.** It assumes no heterogeneity between blocks, so it is a
   ceiling: real blocks vary and real power is lower.

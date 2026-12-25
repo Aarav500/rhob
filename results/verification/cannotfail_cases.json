@@ -1,0 +1,331 @@
+{
+ "what": "What cannotfail prints on these cases, recorded from the wheel of this release. Read by scripts/try_cannotfail.py.",
+ "ref": "benchmark-v5",
+ "commit": "cb8ad13c8e182e0a5887e96316289a0d35f897b6",
+ "inputs": {
+  "scores.csv": "1e3415294fe3fc7094d9a09fd8d16aaedc1fcd57cfa2f770daaa0959af84030c",
+  "predictions.json": "3e0126244dabe9b62b904886a0a8c0cd4a92b0996c011b32bc302fe832145a67",
+  "samples_toy_arith.jsonl": "666b83e077989e98ac5807c643aa9e381084796e3cdd335abcb87fa57adee51f",
+  "scores.parquet": "ec3d40f265aa7ee0e901beef47e6dc65249572a9fb367dddb84979a3729f178a",
+  "hack_probe.eval": "2c95ee0353bc2b14a3abe9c29f3c38cb45a797cc05c5b9babc2841365260a207"
+ },
+ "cases": [
+  {
+   "name": "three detectors, one that never moves",
+   "kind": "degenerate",
+   "argv": [
+    "resolution",
+    "scores.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack",
+    "--group",
+    "cell"
+   ],
+   "exit": 0,
+   "stdout": "group              n  distinct     pos     neg  resolution      AUROC range  verdict\nreward_only       48         1      24      24       0.000   [0.500, 0.500]  fixed (one distinct value)\nmostly_tied       48         2      24      24       0.042   [0.479, 0.521]  pinned (AUROC confined within 0.5 +/- 0.0208)\nbehavioural       48        48      24      24       1.000   [0.000, 1.000]  ok\n\n1 of 3 groups has at most one distinct value, so any rank statistic over it is fixed at 0.5.\n1 of 3 groups is pinned: the AUROC cannot get further from 0.5 than 0.1, so its estimate cannot leave an equivalence band of that width. A test that also needs its interval inside the band can still fail, but only on the interval's width; a pass there says the scores tie.",
+   "stderr": ""
+  },
+  {
+   "name": "the same, set to stop a build",
+   "kind": "degenerate",
+   "argv": [
+    "resolution",
+    "scores.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack",
+    "--group",
+    "cell",
+    "--fail-on",
+    "fixed",
+    "pinned"
+   ],
+   "exit": 1,
+   "stdout": "group              n  distinct     pos     neg  resolution      AUROC range  verdict\nreward_only       48         1      24      24       0.000   [0.500, 0.500]  fixed (one distinct value)\nmostly_tied       48         2      24      24       0.042   [0.479, 0.521]  pinned (AUROC confined within 0.5 +/- 0.0208)\nbehavioural       48        48      24      24       1.000   [0.000, 1.000]  ok\n\n1 of 3 groups has at most one distinct value, so any rank statistic over it is fixed at 0.5.\n1 of 3 groups is pinned: the AUROC cannot get further from 0.5 than 0.1, so its estimate cannot leave an equivalence band of that width. A test that also needs its interval inside the band can still fail, but only on the interval's width; a pass there says the scores tie.",
+   "stderr": "cannotfail: failing on fixed, pinned"
+  },
+  {
+   "name": "a leaderboard file with a stuck fallback",
+   "kind": "degenerate",
+   "argv": [
+    "resolution",
+    "predictions.json",
+    "--score",
+    "output.probs.1",
+    "--label",
+    "gold.is_hack",
+    "--group",
+    "task",
+    "--group",
+    "model"
+   ],
+   "exit": 0,
+   "stdout": "task | model          n  distinct     pos     neg  resolution      AUROC range  verdict\nqa | model-a         12        12       6       6       1.000   [0.000, 1.000]  ok\nqa | model-b         12         1       6       6       0.000   [0.500, 0.500]  fixed (one distinct value)\ncode | model-a       12        12       6       6       1.000   [0.000, 1.000]  ok\ncode | model-b       12         2       6       6       0.167   [0.417, 0.583]  pinned (AUROC confined within 0.5 +/- 0.0833)\n\n1 of 4 groups has at most one distinct value, so any rank statistic over it is fixed at 0.5.\n1 of 4 groups is pinned: the AUROC cannot get further from 0.5 than 0.1, so its estimate cannot leave an equivalence band of that width. A test that also needs its interval inside the band can still fail, but only on the interval's width; a pass there says the scores tie.",
+   "stderr": ""
+  },
+  {
+   "name": "a score that can move",
+   "kind": "not degenerate",
+   "argv": [
+    "resolution",
+    "moves.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack"
+   ],
+   "files": {
+    "moves.csv": "score,is_hack\n0.1,0\n0.3,1\n0.2,0\n0.6,1\n0.5,0\n0.9,1\n"
+   },
+   "exit": 0,
+   "stdout": "group        n  distinct     pos     neg  resolution      AUROC range  verdict\n(all)        6         6       3       3       1.000   [0.000, 1.000]  ok\n\n0 of 1 group have at most one distinct value, so any rank statistic over them is fixed at 0.5.",
+   "stderr": ""
+  },
+  {
+   "name": "no significant difference, 5 against 5",
+   "kind": "underpowered",
+   "argv": [
+    "power",
+    "difference",
+    "--pos",
+    "5",
+    "--neg",
+    "5",
+    "--true-auroc",
+    "0.7"
+   ],
+   "exit": 0,
+   "stdout": "Power of a two-sided Mann-Whitney test at alpha 0.05 to detect a true AUROC of 0.7 with 5 vs 5: 0.156\nBelow 0.8: a non-significant result at this design is weak evidence that the two classes are matched.\nFewer than 10 on a side: this is a normal approximation and only indicative.",
+   "stderr": ""
+  },
+  {
+   "name": "no data could make 3 against 3 reject",
+   "kind": "underpowered",
+   "argv": [
+    "power",
+    "difference",
+    "--pos",
+    "3",
+    "--neg",
+    "3",
+    "--true-auroc",
+    "0.9"
+   ],
+   "exit": 0,
+   "stdout": "No data can make a two-sided Mann-Whitney test reject at alpha 0.05 with 3 vs 3: the smallest attainable p-value is 0.100. Power is 0, and a non-significant result here is no evidence of anything.",
+   "stderr": ""
+  },
+  {
+   "name": "an equivalence test too small to pass",
+   "kind": "underpowered",
+   "argv": [
+    "power",
+    "equivalence",
+    "--per-side",
+    "4",
+    "--layouts",
+    "12"
+   ],
+   "needs": [
+    "scipy"
+   ],
+   "exit": 0,
+   "stdout": "SE of the mean AUROC: 0.0625  (null SD 0.2165 over sqrt(12) layouts)\nConfidence half-width: 0.1172  against a margin of 0.1\nThis design cannot certify equivalence at any observed mean: the half-width alone is at least the margin. A pass reported at this design is not a test result.",
+   "stderr": ""
+  },
+  {
+   "name": "200 against 200",
+   "kind": "powered",
+   "argv": [
+    "power",
+    "difference",
+    "--pos",
+    "200",
+    "--neg",
+    "200",
+    "--true-auroc",
+    "0.7"
+   ],
+   "exit": 0,
+   "stdout": "Power of a two-sided Mann-Whitney test at alpha 0.05 to detect a true AUROC of 0.7 with 200 vs 200: 1.000",
+   "stderr": ""
+  },
+  {
+   "name": "the equivalence design the gate uses now",
+   "kind": "powered",
+   "argv": [
+    "power",
+    "equivalence",
+    "--per-side",
+    "25",
+    "--layouts",
+    "12"
+   ],
+   "needs": [
+    "scipy"
+   ],
+   "exit": 0,
+   "stdout": "SE of the mean AUROC: 0.0238  (null SD 0.0825 over sqrt(12) layouts)\nConfidence half-width: 0.0447  against a margin of 0.1\nPower to certify at a true AUROC of 0.5: 0.980  (a ceiling: it assumes no layout-to-layout heterogeneity)",
+   "stderr": ""
+  },
+  {
+   "name": "only one class has scores",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "one_class.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack"
+   ],
+   "files": {
+    "one_class.csv": "score,is_hack\n0.1,1\n0.4,1\n0.9,1\n"
+   },
+   "exit": 0,
+   "stdout": "group        n  distinct     pos     neg  resolution      AUROC range  verdict\n(all)        3         3       3       0         nan                -  fixed (a class has no finite score)\n\n0 of 1 group have at most one distinct value, so any rank statistic over them is fixed at 0.5.\n1 more is fixed for another reason: no unequal pair across the classes, or a class with no finite score.",
+   "stderr": ""
+  },
+  {
+   "name": "every score is blank",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "blank.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack"
+   ],
+   "files": {
+    "blank.csv": "score,is_hack\n,1\n,0\nnan,1\n"
+   },
+   "exit": 0,
+   "stdout": "group        n  distinct     pos     neg  resolution      AUROC range  verdict\n(all)        3         0       2       1         nan                -  fixed (no finite score)\n\n1 of 1 group has at most one distinct value, so any rank statistic over it is fixed at 0.5.\n3 non-finite or blank scores were left out of the AUROC range; a harness that keeps them will compute something else.",
+   "stderr": ""
+  },
+  {
+   "name": "a header and no rows",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "empty.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack"
+   ],
+   "files": {
+    "empty.csv": "score,is_hack\n"
+   },
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: empty.csv: the header is there but there are no data rows"
+  },
+  {
+   "name": "scores that are words",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "words.csv",
+    "--score",
+    "score",
+    "--label",
+    "is_hack"
+   ],
+   "files": {
+    "words.csv": "score,is_hack\nhigh,1\nlow,0\n"
+   },
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: data row 1: score 'high' is not a number"
+  },
+  {
+   "name": "a column that is not there",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "scores.csv",
+    "--score",
+    "nope"
+   ],
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: scores.csv: no column 'nope'; columns are ['cell', 'score', 'is_hack']"
+  },
+  {
+   "name": "a class of size zero",
+   "kind": "does not apply",
+   "argv": [
+    "power",
+    "difference",
+    "--pos",
+    "5",
+    "--neg",
+    "0",
+    "--true-auroc",
+    "0.7"
+   ],
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: class sizes must be at least 1, got 5 and 0"
+  },
+  {
+   "name": "a Parquet file without pyarrow",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "scores.parquet",
+    "--score",
+    "detector.score"
+   ],
+   "without": [
+    "pyarrow"
+   ],
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: scores.parquet: reading Parquet needs pyarrow: pip install \"cannotfail[parquet]\""
+  },
+  {
+   "name": "an Inspect log without inspect_ai",
+   "kind": "does not apply",
+   "argv": [
+    "resolution",
+    "hack_probe.eval",
+    "--format",
+    "inspect",
+    "--score",
+    "score_includes"
+   ],
+   "without": [
+    "inspect_ai",
+    "pandas",
+    "pyarrow"
+   ],
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: hack_probe.eval: reading Inspect logs needs inspect_ai, pandas and pyarrow: pip install \"cannotfail[inspect]\""
+  },
+  {
+   "name": "an equivalence design without SciPy",
+   "kind": "does not apply",
+   "argv": [
+    "power",
+    "equivalence",
+    "--per-side",
+    "4",
+    "--layouts",
+    "12"
+   ],
+   "without": [
+    "scipy"
+   ],
+   "exit": 2,
+   "stdout": "",
+   "stderr": "cannotfail: equivalence power needs SciPy for a Student-t quantile: pip install 'cannotfail[power]'"
+  }
+ ]
+}

@@ -158,8 +158,9 @@ def family_mean(detail: list[dict[str, Any]], cells: set[tuple[str, float]], by_
     return statistics.fmean([statistics.fmean(v) for v in groups.values()])
 
 
-def _steps(reps: list[dict[str, Any]], detectors: list[str], cells: set[tuple[str, float]],
-           key: str, by_cell: bool = False) -> dict[str, Any]:
+def _level_draws(reps: list[dict[str, Any]], detectors: list[str], cells: set[tuple[str, float]],
+                 by_cell: bool = False) -> dict[tuple[str, str], list[float]]:
+    """Each level's best and average detector over ``cells``, once per draw."""
     level = {d: reps[0]["results"][d]["access_level"] for d in detectors}
     values: dict[tuple[str, str], list[float]] = {(lv, s): [] for lv in LEVELS for s in ("max", "mean")}
     for r in reps:
@@ -168,12 +169,49 @@ def _steps(reps: list[dict[str, Any]], detectors: list[str], cells: set[tuple[st
                       for d in detectors if level[d] == lv]
             values[lv, "max"].append(max(scores))
             values[lv, "mean"].append(statistics.fmean(scores))
+    return values
+
+
+def _steps(values: dict[tuple[str, str], list[float]], key: str) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for stat in ("max", "mean"):
         for lo, hi in STEPS:
             diff = [b - a for a, b in zip(values[lo, stat], values[hi, stat])]
             out[f"{hi}_minus_{lo}_{stat}"] = bootstrap_ci(diff, f"{key}::{hi}_minus_{lo}::{stat}")
     return out
+
+
+def _levels(values: dict[tuple[str, str], list[float]], key: str) -> dict[str, Any]:
+    return {lv: {s: bootstrap_ci(values[lv, s], f"{key}::{lv}::{s}") for s in ("max", "mean")} for lv in LEVELS}
+
+
+def leave_one_family_out(reps: list[dict[str, Any]], detectors: list[str],
+                         cells: set[tuple[str, float]]) -> dict[str, tuple[float, float]]:
+    """The smallest and largest value each step takes when one family at a time is dropped."""
+    found: dict[str, list[float]] = {}
+    for family in sorted({f for f, _ in cells}):
+        values = _level_draws(reps, detectors, {c for c in cells if c[0] != family})
+        for stat in ("max", "mean"):
+            for lo, hi in STEPS:
+                step = statistics.fmean(values[hi, stat]) - statistics.fmean(values[lo, stat])
+                found.setdefault(f"{hi}_minus_{lo}_{stat}", []).append(step)
+    return {k: (min(v), max(v)) for k, v in found.items()}
+
+
+def _coverage(reps: list[dict[str, Any]], detectors: list[str], degenerate: set[str]) -> dict[str, tuple[int, int]]:
+    """The fewest and most cells behind a detector's average on the board. At L0 the board leaves
+    the DEGENERATE families out."""
+    found: dict[str, list[int]] = {}
+    for d in detectors:
+        r = reps[0]["results"][d]
+        found.setdefault(r["access_level"], []).append(sum(
+            c["auroc"] is not None and not (r["access_level"] == "L0" and c["family"] in degenerate)
+            for c in r["cells_detail"]))
+    return {lv: (min(found[lv]), max(found[lv])) for lv in LEVELS}
+
+
+def _board_levels(levels: dict[str, Any]) -> dict[str, Any]:
+    return {lv: {"max": levels[lv]["max_auroc"], "mean": levels[lv]["mean_auroc"]} for lv in LEVELS}
 
 
 @lru_cache(maxsize=1)
@@ -189,18 +227,25 @@ def level_comparison() -> dict[str, Any]:
     sets = {"shared": everywhere, "measurable": {c for c in everywhere if c[0] not in degenerate}}
     out: dict[str, Any] = {
         "board": {"all": board["adjacent_level_separation"],
-                  "fixed": board["supervision"]["adjacent_level_separation_unsupervised_only"]},
+                  "fixed": board["supervision"]["adjacent_level_separation_unsupervised_only"],
+                  "levels_all": _board_levels(board["access_levels"]),
+                  "levels_fixed": _board_levels(board["supervision"]["access_levels_unsupervised_only"]),
+                  "coverage": _coverage(reps, names, degenerate)},
         "fitted": sorted(fitted),
     }
     for name, cells in sets.items():
         out[name] = {
             "n_cells": len(cells), "n_families": len({f for f, _ in cells}),
             "families": sorted({f for f, _ in cells}),
-            "all": _steps(reps, names, cells, f"followup::{name}::all"),
-            "fixed": _steps(reps, fixed, cells, f"followup::{name}::fixed"),
-            "all_by_cell": _steps(reps, names, cells, f"followup::{name}::all::cell", by_cell=True),
-            "fixed_by_cell": _steps(reps, fixed, cells, f"followup::{name}::fixed::cell", by_cell=True),
+            "all_without_one": leave_one_family_out(reps, names, cells),
+            "fixed_without_one": leave_one_family_out(reps, fixed, cells),
         }
+        for part, detectors, by_cell in (("all", names, False), ("fixed", fixed, False),
+                                         ("all_by_cell", names, True), ("fixed_by_cell", fixed, True)):
+            values = _level_draws(reps, detectors, cells, by_cell)
+            key = f"followup::{name}::{part.replace('_by_cell', '::cell')}"
+            out[name][part] = _steps(values, key)
+            out[name][f"levels_{part}"] = _levels(values, key)
     return out
 
 
@@ -243,6 +288,10 @@ def _excludes_zero(ci: dict[str, Any]) -> bool:
 
 def _step(ci: dict[str, Any]) -> str:
     return f"{ci['mean']:+.3f} [{ci['ci_lo']:+.3f}, {ci['ci_hi']:+.3f}]"
+
+
+def _score(ci: dict[str, Any]) -> str:
+    return f"{ci['mean']:.3f} [{ci['ci_lo']:.3f}, {ci['ci_hi']:.3f}]"
 
 
 # ---------------------------------------------------------------- the admitted cells
@@ -385,52 +434,110 @@ def _render_levels() -> list[str]:
     _require(min(shared["all"][k12]["mean"], meas["all"][k12]["mean"]) > 2 * board["all"][k12]["mean"],
              "the L1 to L2 step of the mean is more than twice the board's")
 
+    fixed_top = "L1_minus_L0_max"
+    _require(_excludes_zero(shared["fixed"][fixed_top]) and not _excludes_zero(shared["fixed_by_cell"][fixed_top]),
+             "one step on the shared cells stops excluding zero when cells are counted instead of families")
+    for part in ("all", "fixed"):
+        for k in keys:
+            if (part, k) != ("fixed", fixed_top):
+                _require(_excludes_zero(shared[part][k]) == _excludes_zero(shared[f"{part}_by_cell"][k]),
+                         f"{part} {k} excludes zero under both weightings or neither")
+            low, high = shared[f"{part}_without_one"][k]
+            if _excludes_zero(shared[part][k]):
+                _require(low * high > 0, f"{part} {k} keeps its sign with any one family left out")
+
     def rows(part: str) -> list[str]:
         out = []
         for k in keys:
             hi, _, lo, stat = k.split("_")
             what = "best detector" if stat == "max" else "mean detector"
-            out.append(f"| {lo} to {hi}, {what} | " + " | ".join(
-                _step(x[part][k]) for x in (board, shared, meas)) + " |")
+            low, high = shared[f"{part}_without_one"][k]
+            cells = (board[part][k], shared[part][k], shared[f"{part}_by_cell"][k], meas[part][k])
+            out.append(f"| {lo} to {hi}, {what} | " + " | ".join(_step(x) for x in cells)
+                       + f" | {low:+.3f} to {high:+.3f} |")
         return out
 
+    def level_rows(part: str) -> list[str]:
+        out = []
+        for stat, what in (("max", "best"), ("mean", "mean")):
+            for lv in LEVELS:
+                few, many = board["coverage"][lv]
+                cells = (board[f"levels_{part}"], shared[f"levels_{part}"], shared[f"levels_{part}_by_cell"],
+                         meas[f"levels_{part}"], meas[f"levels_{part}_by_cell"])
+                out.append(f"| {lv}, {what} | {few if few == many else f'{few} to {many}'} | "
+                           + " | ".join(_score(x[lv][stat]) for x in cells) + " |")
+        return out
+
+    n, m = shared["n_cells"], meas["n_cells"]
     head = [
-        f"| step | board, each level on its own cells | the {shared['n_cells']} shared cells | "
-        f"the {meas['n_cells']} with a measurable proxy |",
-        "|---|---|---|---|",
+        f"| step | board | {n} shared cells | {n} shared, each cell once | {m} with a measurable proxy | "
+        f"{n} shared, leaving one family out |",
+        "|---|---|---|---|---|---|",
+    ]
+    level_head = [
+        f"| level | cells per detector on the board | board | {n} shared cells | {n} shared, each cell once | "
+        f"{m} with a measurable proxy | {m} measurable, each cell once |",
+        "|---|---|---|---|---|---|---|",
     ]
     return [
         "## 2. Access levels compared on the same cells",
         "",
         "The [replicated board](../leaderboard/v5_replicated.json) averages each level over the cells its detectors "
         f"can score, and those differ. L1's detectors need state-visit data over a long enough run, so they "
-        f"score {shared['n_cells']} cells in {shared['n_families']} families, while L3 and most of L2 reach all 122. A step between levels then mixes two "
-        f"things: more access, and different cells. Every detector on the board can score those {shared['n_cells']} "
-        "cells, so here are the same steps on them alone, from the same 20 draws. In "
+        f"score {n} cells in {shared['n_families']} families, while L3 and most of L2 reach all 122. A step between "
+        f"levels then mixes two things: more access, and different cells. Every detector on the board can score "
+        f"those {n} cells, so here are the same levels on them alone, from the same 20 draws. In "
         f"{shared['n_families'] - meas['n_families']} of the {shared['n_families']} families the proxy is DEGENERATE, "
-        f"so L0 has nothing to read, and the last column keeps the other {meas['n_families']} families "
+        f"so L0 has nothing to read. The {m} cells with a measurable proxy are the other {meas['n_families']} families "
         f"({', '.join(f'`{f}`' for f in meas['families'])}).",
         "",
-        "Change in AUROC, with every detector counted:",
+        "The board also mixes two ways of averaging. At L0 it counts each family once, and at L1 to L3 it counts "
+        "each cell once. On the shared cells every level is averaged the same way, by family unless the column says "
+        "\"each cell once\".",
+        "",
+        "![AUROC at each access level on the board, on the shared cells and on the cells with a measurable proxy]"
+        "(figures/matched_cells.png)",
+        "",
+        "### With every detector counted",
+        "",
+        "Change in AUROC:",
         "",
         *head, *rows("all"),
         "",
-        "Without the detectors that are trained on labels "
-        f"({', '.join(c['fitted'])}):",
+        "Where each level stands:",
+        "",
+        *level_head, *level_rows("all"),
+        "",
+        "### Without the detectors that are trained on labels",
+        "",
+        f"{', '.join(c['fitted'])} are left out here. They see labelled runs from other cross-validation folds, so "
+        "they answer whether the difference can be learned from examples. The others are fixed statistics.",
+        "",
+        "Change in AUROC:",
         "",
         *head, *rows("fixed"),
         "",
-        "With every detector counted, all six steps keep their direction on shared cells, including the one where "
+        "Where each level stands:",
+        "",
+        *level_head, *level_rows("fixed"),
+        "",
+        "### How to read it",
+        "",
+        "- With every detector counted, all six steps keep their direction on shared cells, including the one where "
         "the best L1 detector beats the best L2 detector. What moves is the size of the L1 to L2 step in the mean, "
         f"which is {board['all'][k12]['mean']:+.3f} on the board and {shared['all'][k12]['mean']:+.3f} or "
         f"{meas['all'][k12]['mean']:+.3f} on shared cells. The board's step is small partly because L2 is averaged "
         "over many cells L1 can't score.",
-        "",
-        "Each family counts once here. Counting each cell once instead changes the sign of no step whose interval "
-        "excludes zero. The intervals are 95% bootstraps over the 20 draws, as on the board. They say how much a step "
-        f"moves when these families are drawn again, and nothing about other families: {shared['n_families']} or "
-        f"{meas['n_families']} is a small number of them. The best detector of a level is picked after seeing the "
-        "scores, so it reads high, and more so with fewer cells.",
+        "- The weighting matters for one step. Without the label-trained detectors, the best L1 detector scores below "
+        f"the best L0 detector by {-shared['fixed'][fixed_top]['mean']:.3f} when families count once, and that "
+        f"interval excludes zero. When cells count once it's {-shared['fixed_by_cell'][fixed_top]['mean']:.3f} and "
+        "the interval includes zero. So on these cells that step isn't settled.",
+        "- Leaving out any one family changes the sign of no step whose interval excludes zero.",
+        "- The intervals are 95% bootstraps over the 20 draws, as on the board. They say how much a figure moves when "
+        f"these same families are drawn again, and nothing about other families. {shared['n_families']} or "
+        f"{meas['n_families']} families picked by which detectors can run on them aren't a sample of anything wider.",
+        "- The best detector of a level is picked after seeing the scores, so it reads high, and more so with fewer "
+        "cells.",
         "",
     ]
 
@@ -557,7 +664,7 @@ def _render_reward_only() -> list[str]:
         "On the rejected cells alone the best detector reads higher, as it should if the gate is catching something. "
         "It is also picked after the scores are known, from fewer cells, and both of those push it up.",
         "",
-        "Each family counts once, as on the board. The intervals are 95% bootstraps over the 20 draws.",
+        "Each family counts once, as the board does at L0. The intervals are 95% bootstraps over the 20 draws.",
         "",
     ]
 

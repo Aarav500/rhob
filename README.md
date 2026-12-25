@@ -58,8 +58,8 @@ email the address in [SECURITY.md](SECURITY.md#private-reports-that-are-not-secu
 
 **RHOB is the case study, not the subject.** It is 33 reward-hacking environment families
 over 122 cells with 30 detectors scored on them, audited exhaustively and replicated over
-20 draws. The paper counts seven instances of the class in RHOB, three of them introduced
-by the fix to an earlier one. Two more were found in the released artifact after the paper
+20 draws. The paper counts seven instances of the class in RHOB, two of them in checks
+written to repair an earlier one. Two more were found in the released artifact after the paper
 (`584ba13`). Reward Skewness returned a constant 0.5 below its 100-episode horizon, on the
 19 families that run 40 or 60 episodes, so the L0 negative control published 24 of 33
 family means at exactly 0.500, the other five from near-constant proxies. Eight other L0 detectors,

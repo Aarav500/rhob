@@ -298,3 +298,19 @@ def test_large_vectors_run_without_the_n_by_m_matrix(rel_tol, abs_tol):
         assert time.perf_counter() - start < 10.0
         assert 0 <= tied <= n * n
     assert tied_pair_count(np.zeros(n), np.zeros(n), rel_tol=rel_tol, abs_tol=abs_tol) == n * n
+
+
+def test_the_range_is_an_outer_limit_that_some_tie_patterns_never_reach():
+    # Every way to score 3 against 3 with 4 of the 9 pairs unequal gives an AUROC of 0.5.
+    from itertools import combinations_with_replacement as sides
+
+    seen = set()
+    for pos in sides(range(6), 3):
+        for neg in sides(range(6), 3):
+            r = resolution([*pos, *neg], [1, 1, 1, 0, 0, 0])
+            auroc = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg) / 9
+            low, high = r.auroc_range
+            assert low - 1e-12 <= auroc <= high + 1e-12
+            if abs(r.exact_resolution - 4 / 9) < 1e-12:
+                seen.add(round(auroc, 12))
+    assert seen == {0.5}

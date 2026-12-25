@@ -16,6 +16,13 @@ D3 is not included: it needs knowledge of a harness that a score file does not c
 Before this release the package was installable only with `git+https` from the RHOB
 repository, where it has lived in `tools/cannotfail` since 2026-10-31.
 
+### Corrected
+
+- The README and the docstring called `0.5 ± r/2` an identity with no slack. It's an outer limit. With 3 scores
+  a side and 4 of the 9 pairs unequal the AUROC can only be 0.5, where the limit allows 0.278 to 0.722. The
+  AUROC never leaves the printed range, so `fixed` and `pinned` stand. A stuck check can read `ok` when there
+  are very few items a side.
+
 ### Added
 
 - `cannotfail resolution` (D1), NumPy only. It reads a CSV, a TSV, a `.json` list of
