@@ -276,24 +276,28 @@ states what the construction can and cannot support. Read it before citing any R
 number.</p>
 
 <h2 id="elsewhere">Does it occur elsewhere?</h2>
-<p>The paper splits the class into five sub-classes. For two of them, a pre-registered
-survey of published benchmarks (paper &sect;5 and App.&nbsp;F) split the answer.</p>
+<p>The paper splits the class into five sub-classes. For two of them, a survey of
+published benchmarks (paper &sect;5 and App.&nbsp;F) split the answer. Its protocol was committed
+before any outside score was read, but no third party dated it.</p>
 <ul>
   <li><strong>Sub-class B</strong>, a score vector with a single distinct value, which D1
   reports as <code>fixed</code>, <strong>did not generalise</strong> and is withdrawn as a
   prevalence claim: pooled 0.54%, CI [0.00%, 1.32%].</li>
   <li><strong>Sub-class A</strong>, an equivalence asserted from a non-significant difference
-  test, the case <code>power difference</code> is for, <strong>did</strong>: 15 of the 77
-  enumerated preconditions, in 4 of 15 benchmarks. The other 62 rest on no test at
+  test, the case <code>power difference</code> is for, <strong>did</strong>, as coded: 15 of the
+  77 enumerated preconditions, in 4 of 15 benchmarks. The other 62 rest on no test at
   all.</li>
 </ul>
+<p class="caveat"><strong>No independent person has coded these.</strong> An AI agent labelled all
+77, and the author then checked its labels with them in view. A blind check is fixed in advance and
+hasn't been done. If its count is lower, that becomes the figure.</p>
 <p class="caveat">The precondition counts inherit a bias of the enumeration: its search
-patterns select against equivalence-test vocabulary. The pre-registered remediation for that
+patterns select against equivalence-test vocabulary. The planned remediation for that
 is an open item in <a href="https://github.com/Aarav500/rhob/blob/main/ROADMAP.md">ROADMAP.md</a>.
 The surveyed benchmarks are a convenience sample, so none of these figures is a rate in the
 field. This page names none of them. The paper's Appendix F gives per-benchmark totals.
 The row-level coding will be published only after each group has seen its own rows, and as
-of 2026-11-15 none has been contacted yet.</p>
+of 2026-12-25 none has been contacted yet.</p>
 
 <h2 id="tell-us">Tell us you ran it</h2>
 <p>As of 2026-11-15, every run of these diagnostics is the author's own: on RHOB, and in the
@@ -329,7 +333,7 @@ private reports are handled</a>).</p>
 </ul>
 
 <footer>
-  <p>Updated 2026-12-21. Every figure on this page is quoted from <code class="path">README.md</code>,
+  <p>Updated 2026-12-25. Every figure on this page is quoted from <code class="path">README.md</code>,
   <code class="path">ROADMAP.md</code>, <code class="path">tools/cannotfail/README.md</code> or
   <code class="path">admission/admission_ledger.json</code> in the repository, or from its git
   history; where they and this page disagree, they are authoritative.</p>

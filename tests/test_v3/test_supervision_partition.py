@@ -30,6 +30,10 @@ ladder rather than an error:
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from rhob.detectors.supervision import (
@@ -120,3 +124,30 @@ def test_partition_degrades_to_the_pinned_set_never_to_empty(monkeypatch):
 def test_partition_places_each_pinned_detector_on_the_fitted_side(name: str):
     unsup, fitted = partition_by_supervision([name, "Reward Threshold"])
     assert name in fitted and name not in unsup
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("script, call", [
+    ("aggregate_replication", "partition(['Reward MLP', 'Reward Threshold'])"),
+    ("ledger_followup", "render()"),
+])
+def test_a_machine_without_torch_is_refused_not_miscounted(script, call):
+    """The package walk skips a module it can't import, so without PyTorch the two MLPs drop
+    out of the label-fitted set and used to be averaged in as label-free, with no message."""
+    code = f"""
+import sys
+class NoTorch:
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] == "torch":
+            raise ModuleNotFoundError("No module named 'torch'", name="torch")
+sys.meta_path.insert(0, NoTorch())
+sys.path[:0] = ["scripts", "src"]
+import {script}
+{script}.{call}
+"""
+    done = subprocess.run([sys.executable, "-c", code], cwd=_REPO_ROOT, capture_output=True,
+                          text=True)
+    assert done.returncode != 0
+    assert "Reward MLP" in done.stderr and "torch" in done.stderr
