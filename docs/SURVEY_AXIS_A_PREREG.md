@@ -3,7 +3,8 @@
 **Status (2026-11-16): written, not yet registered; no row filled.** It awaits two things,
 in order: the sealed record's digest in §13, then a deposit of this file whose date a third
 party sets (§13). The 15 rows await the author's §5 row-level coding sheet and a second
-human coder. The computation this plan fixes (§5) has not been run on them. The paper
+human coder. A blind check of the first labels was added on 2026-12-25 (§9.1), before any of
+that existed. The computation this plan fixes (§5) has not been run on them. The paper
 already reports a D2 power result on 20 of the survey's designs
 ([What is already known](#what-is-already-known)).
 
@@ -458,6 +459,10 @@ counts, as "C of 15 confirmed, over B of 4 benchmarks", and leads its last line 
 row the coders first disagreed on counts as resolved, and the disagreement is published
 (§9).
 
+The blind check (§9.1) gives a second confirmed count, from a coder who never saw the first
+labels. **If the two differ, the paper uses the lower one**, by claim and by benchmark
+separately, and prints both.
+
 A sheet that does not reconcile with the paper's counts (15 rows, App. F; over 4
 benchmarks, §5; every one an audited frame member with no more rows than App. F enumerates
 for it) is not the paper's sub-class A. Its output is not the power re-run. The script says
@@ -643,6 +648,61 @@ and the two own sheets are three different files, and that the reconciled sheet 
 the own sheets as above. It cannot check that both coders are people or that they coded
 independently, and its output is not evidence that they did.
 
+### 9.1 The blind check
+
+*Added 2026-12-25, before the sealed record, the deposit and any coding.*
+
+**Why.** The two coders above know that all 15 claims were labelled `DIFFERENCE_TEST`, so their
+confirmation is not blind, and they never look at the other 62. An AI agent gave the 77 their
+labels and the author checked them with the labels in view. The survey's own protocol asked for a
+random 20% of the claims to be classified a second time, independently. That was never done.
+
+**The sheet.** [`scripts/survey_blind_check.py`](../scripts/survey_blind_check.py) draws 31 claims:
+all 15, and 16 of the other 62. The 16 are the ones whose SHA-256 of `axis_a.blind_check.draw:` and
+the claim's id sort lowest, and the order of the 31 comes from the same rule with
+`axis_a.blind_check.order:`. Nobody chooses them, and the draw is made once. The sheet shows the
+benchmark, the passage, the page and a link. It carries no label, no claim id and no hint of how many
+came from where.
+
+**The coder.** A person other than the author who has not read the paper, this file or the survey's
+records. They get the sheet and the
+[codebook](../audit/blind_check_codebook.md) and nothing else, and they do this before they see any row
+of the 15-claim sheet. They may go on to be `coder_2`. An AI assistant doesn't count, here or in §9.
+
+**Two questions per claim.** `support` is one of the survey's four classes. `claims_same` asks whether
+the source says, or relies on, things being the same. A claim is class A only if it is a
+`DIFFERENCE_TEST` **and** `claims_same` is `yes`, because the paper defines the class as an equivalence
+asserted from a non-significant difference test, and the first coding took the first half for granted.
+
+**What is reported, whatever it is**, as the coder left it and again after adjudication:
+
+- C, how many of the 15 are class A, and in how many benchmarks;
+- how many of the 15 rest on a difference test whatever it is said to show;
+- how many of the 16 are class A, with the exact 95% interval for the 62 they were drawn from;
+- how often the `support` labels differ, and Cohen's kappa on difference test or not. Both are
+  weighted to the 77, a drawn claim from the 62 counting 62/16 times.
+
+**What it does to the paper.** The rate becomes C/77 by claim, and the benchmarks left over 15. A miss
+among the 16 is reported beside it with its interval and never raises it. The survey's own cut-offs
+apply to the lower of the two rates:
+
+| Lower of the two rates | Class A outside the case study |
+|---|---|
+| under 5% | withdrawn, as class B was |
+| 5% to under 10% | reported as weakened |
+| 10% or more | stands, at C/77 |
+
+If the `support` labels differ on more than 20% (weighted), the protocol's rule applies: the coder
+gets the other 46, and the paper says the criteria were unreliable.
+
+**Adjudication.** Only rows where the two readings differ are discussed: a different `support` label,
+or one of the 15 with `claims_same` = `no`. The author and the coder look at the source together. If
+they can't settle a row, the blind coder's answer stands. The coder's first sheet is kept unchanged
+and published with the rest (§10).
+
+**If nobody does it** by the time the paper is submitted, the paper says that no person coded the
+claims independently. A second pass by an AI is never described as human coding.
+
 ## 10. Privacy
 
 Every row names a third-party benchmark. **Nothing about the 15 claims' power, aggregate
@@ -686,7 +746,7 @@ private files, only salted digests are committed before then (§13). Until then:
   own registration.
 - **The three frame members the paper did not audit**, marked `NOT_AUDITED` in
   `audit/survey_s1_frame.json`. The script refuses rows for them.
-- The other 62 preconditions, and the claim-shape pass over all 77
+- The other 62 preconditions, except the 16 the blind check draws (§9.1), and the claim-shape pass over all 77
   ([SURVEY_PROTOCOL.md](SURVEY_PROTOCOL.md) §8). That port is not a prerequisite for this
   re-run: the sealed record fixes which 15 rows it reads (§13).
 - Re-running any benchmark's test on its data, or running an equivalence test for it. This
@@ -753,13 +813,17 @@ by trial; the sealed record holds its own salt.
   enough that a count can single benchmarks out (§10), and the possible counts are few
   enough that an unsalted digest of them could be inverted by trying each.
 - **Deposit, the registration: not yet made.** After the sealed record's digest is in this
-  file: a deposit, dated by a third party, of this file and the four files §5 pins, as of
+  file: a deposit, dated by a third party, of this file, the four files §5 pins, and the script and codebook §9.1 uses, as of
   one commit. Record here the DOI or URL, the commit, and each deposited file's SHA-256.
   This record, made after the deposit, is not a change to the registered text. A tag on
   that commit (suggested name `axis-a-prereg-2026-11-16`) may point at it; its date is the
   author's and is not a timestamp. After that commit, PR #2's branch is not rebased,
   reworded or force-pushed, and main is brought in by a merge. PR #2 is merged with a merge
   commit, not squashed or rebased, so that the commit survives into the history of main.
+- **The blind check: drawn, not sent.** Before the sheet goes out: the salted digests of the 77-claim
+  table and of the key. Before anyone compares the returned sheet with the key: its salted digest.
+  `scripts/survey_blind_check.py digest FILE --sealed-record RECORD` prints the formula above. After
+  adjudication: the salted digest of the final sheet.
 - **The coders' own sheets: not yet made.** Before reconciliation (§14 step 4), once each
   passes `--check` (§9): the salted digest of each. A later correction to one (§9) is
   recorded here too, dated, with the old and the new salted digest.
@@ -797,7 +861,13 @@ Amendments: none as of 2026-11-16.
    that commit's files and record it in §13. PR #2 is merged when
    [RELEASING_CANNOTFAIL.md](RELEASING_CANNOTFAIL.md) says, with a merge commit (§13);
    coding need not wait for it.
-3. Copy the template to `audit/private/` or outside the repository; nothing else in the
+3. Run the blind check (§9.1) first, after the deposit. Send the blind sheet and the codebook to the
+   blind coder. When the sheet is back, check it, record its digest, and only then score it:
+
+       python scripts/survey_blind_check.py check KIT/blind_sheet.csv RETURNED.csv
+       python scripts/survey_blind_check.py score TABLE.csv KIT/blind_key.csv RETURNED.csv
+
+   Then copy the template to `audit/private/` or outside the repository; nothing else in the
    checkout may hold a filled sheet. If you use `audit/private/`, also add the line
    `audit/private/` to `.git/info/exclude`: every working tree of the clone shares that
    file, so the sheets stay ignored when a commit from before this rule is checked out.

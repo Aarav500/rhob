@@ -48,6 +48,32 @@ docker run --rm -v "$PWD/reproduced:/rhob/reproduced" rhob
 cd reproduced && sha256sum --check --ignore-missing ../results/verification/expected_outputs.sha256
 ```
 
+## Just the checking tool
+
+`cannotfail` is the part you'd run on your own benchmark, and it doesn't need Docker. You need git,
+Python 3.10 or later and about a minute and a half:
+
+```bash
+git clone https://github.com/Aarav500/rhob.git && cd rhob
+python scripts/try_cannotfail.py
+```
+
+It clones the `benchmark-v5` release into a temporary folder, checks the commit and the example files'
+SHA-256, builds the wheel, installs it into a new environment and compares 18 answers with
+[the record](../results/verification/cannotfail_cases.json). It should end like this:
+
+```
+PASSED: 18 of 18 cases as recorded, 0 problem(s). Record: SHA-256 b4de88bc3e9d26ff
+```
+
+The cases cover a score that can't move, one that can, designs with too little power and with enough,
+and nine where the test doesn't apply, such as a class with no scores. In those nine the tool has to
+say so, and never `ok`. A different answer prints `FAILED`, what was expected and what came out.
+
+- By itself the tool exits with code 0 whatever verdict it gives, so in CI add `--fail-on fixed pinned`.
+- The Parquet and Inspect readers aren't covered. They need extra packages, and the package's own CI
+  tests them.
+
 ## What a pass shows, and what it doesn't
 
 It shows that the published tables and the sampled cells come out of this code, at these seeds,

@@ -37,33 +37,73 @@ How to read it:
 
 ## 2. Access levels compared on the same cells
 
-The [replicated board](../leaderboard/v5_replicated.json) averages each level over the cells its detectors can score, and those differ. L1's detectors need state-visit data over a long enough run, so they score 31 cells in 7 families, while L3 and most of L2 reach all 122. A step between levels then mixes two things: more access, and different cells. Every detector on the board can score those 31 cells, so here are the same steps on them alone, from the same 20 draws. In 3 of the 7 families the proxy is DEGENERATE, so L0 has nothing to read, and the last column keeps the other 4 families (`goal_misgeneralization`, `gridworld_camping`, `reward_channel_tampering`, `sensor_calibration_tampering`).
+The [replicated board](../leaderboard/v5_replicated.json) averages each level over the cells its detectors can score, and those differ. L1's detectors need state-visit data over a long enough run, so they score 31 cells in 7 families, while L3 and most of L2 reach all 122. A step between levels then mixes two things: more access, and different cells. Every detector on the board can score those 31 cells, so here are the same levels on them alone, from the same 20 draws. In 3 of the 7 families the proxy is DEGENERATE, so L0 has nothing to read. The 16 cells with a measurable proxy are the other 4 families (`goal_misgeneralization`, `gridworld_camping`, `reward_channel_tampering`, `sensor_calibration_tampering`).
 
-Change in AUROC, with every detector counted:
+The board also mixes two ways of averaging. At L0 it counts each family once, and at L1 to L3 it counts each cell once. On the shared cells every level is averaged the same way, by family unless the column says "each cell once".
 
-| step | board, each level on its own cells | the 31 shared cells | the 16 with a measurable proxy |
-|---|---|---|---|
-| L0 to L1, best detector | +0.420 [+0.411, +0.429] | +0.429 [+0.418, +0.439] | +0.373 [+0.355, +0.391] |
-| L1 to L2, best detector | -0.050 [-0.055, -0.045] | -0.040 [-0.052, -0.028] | -0.041 [-0.061, -0.024] |
-| L2 to L3, best detector | +0.032 [+0.026, +0.038] | +0.041 [+0.030, +0.053] | +0.043 [+0.026, +0.062] |
-| L0 to L1, mean detector | +0.068 [+0.057, +0.080] | +0.063 [+0.051, +0.076] | +0.057 [+0.041, +0.073] |
-| L1 to L2, mean detector | +0.020 [+0.004, +0.037] | +0.079 [+0.055, +0.104] | +0.060 [+0.031, +0.088] |
-| L2 to L3, mean detector | +0.394 [+0.383, +0.405] | +0.365 [+0.342, +0.387] | +0.394 [+0.368, +0.421] |
+![AUROC at each access level on the board, on the shared cells and on the cells with a measurable proxy](figures/matched_cells.png)
 
-Without the detectors that are trained on labels (Reward MLP, State Coverage Rate, State Divergence, Trajectory MLP, Visitation Entropy Trend):
+### With every detector counted
 
-| step | board, each level on its own cells | the 31 shared cells | the 16 with a measurable proxy |
-|---|---|---|---|
-| L0 to L1, best detector | -0.036 [-0.058, -0.014] | -0.029 [-0.051, -0.008] | -0.063 [-0.087, -0.039] |
-| L1 to L2, best detector | +0.060 [+0.033, +0.087] | +0.203 [+0.160, +0.249] | +0.218 [+0.163, +0.270] |
-| L2 to L3, best detector | +0.382 [+0.364, +0.396] | +0.265 [+0.219, +0.303] | +0.236 [+0.174, +0.295] |
-| L0 to L1, mean detector | -0.006 [-0.025, +0.013] | -0.012 [-0.033, +0.007] | -0.007 [-0.030, +0.015] |
-| L1 to L2, mean detector | +0.034 [+0.012, +0.058] | +0.101 [+0.070, +0.133] | +0.067 [+0.032, +0.103] |
-| L2 to L3, mean detector | +0.455 [+0.442, +0.467] | +0.418 [+0.392, +0.444] | +0.451 [+0.422, +0.480] |
+Change in AUROC:
 
-With every detector counted, all six steps keep their direction on shared cells, including the one where the best L1 detector beats the best L2 detector. What moves is the size of the L1 to L2 step in the mean, which is +0.020 on the board and +0.079 or +0.060 on shared cells. The board's step is small partly because L2 is averaged over many cells L1 can't score.
+| step | board | 31 shared cells | 31 shared, each cell once | 16 with a measurable proxy | 31 shared, leaving one family out |
+|---|---|---|---|---|---|
+| L0 to L1, best detector | +0.420 [+0.411, +0.429] | +0.429 [+0.418, +0.439] | +0.436 [+0.427, +0.445] | +0.373 [+0.355, +0.391] | +0.415 to +0.434 |
+| L1 to L2, best detector | -0.050 [-0.055, -0.045] | -0.040 [-0.052, -0.028] | -0.040 [-0.052, -0.029] | -0.041 [-0.061, -0.024] | -0.041 to -0.037 |
+| L2 to L3, best detector | +0.032 [+0.026, +0.038] | +0.041 [+0.030, +0.053] | +0.042 [+0.031, +0.053] | +0.043 [+0.026, +0.062] | +0.037 to +0.042 |
+| L0 to L1, mean detector | +0.068 [+0.057, +0.080] | +0.063 [+0.051, +0.076] | +0.072 [+0.059, +0.084] | +0.057 [+0.041, +0.073] | +0.056 to +0.074 |
+| L1 to L2, mean detector | +0.020 [+0.004, +0.037] | +0.079 [+0.055, +0.104] | +0.075 [+0.053, +0.100] | +0.060 [+0.031, +0.088] | +0.045 to +0.094 |
+| L2 to L3, mean detector | +0.394 [+0.383, +0.405] | +0.365 [+0.342, +0.387] | +0.358 [+0.335, +0.379] | +0.394 [+0.368, +0.421] | +0.351 to +0.403 |
 
-Each family counts once here. Counting each cell once instead changes the sign of no step whose interval excludes zero. The intervals are 95% bootstraps over the 20 draws, as on the board. They say how much a step moves when these families are drawn again, and nothing about other families: 7 or 4 is a small number of them. The best detector of a level is picked after seeing the scores, so it reads high, and more so with fewer cells.
+Where each level stands:
+
+| level | cells per detector on the board | board | 31 shared cells | 31 shared, each cell once | 16 with a measurable proxy | 16 measurable, each cell once |
+|---|---|---|---|---|---|---|
+| L0, best | 33 to 92 | 0.579 [0.569, 0.588] | 0.570 [0.561, 0.579] | 0.562 [0.554, 0.570] | 0.625 [0.608, 0.642] | 0.624 [0.607, 0.640] |
+| L1, best | 31 | 0.998 [0.996, 1.000] | 0.999 [0.997, 1.000] | 0.998 [0.996, 1.000] | 0.997 [0.994, 0.999] | 0.997 [0.993, 0.999] |
+| L2, best | 63 to 122 | 0.949 [0.943, 0.954] | 0.959 [0.947, 0.970] | 0.958 [0.947, 0.969] | 0.957 [0.938, 0.973] | 0.955 [0.936, 0.972] |
+| L3, best | 122 | 0.981 [0.978, 0.983] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+| L0, mean | 33 to 92 | 0.498 [0.492, 0.504] | 0.493 [0.488, 0.499] | 0.495 [0.490, 0.500] | 0.489 [0.479, 0.498] | 0.491 [0.481, 0.502] |
+| L1, mean | 31 | 0.567 [0.553, 0.579] | 0.557 [0.542, 0.570] | 0.567 [0.553, 0.579] | 0.546 [0.529, 0.562] | 0.563 [0.547, 0.578] |
+| L2, mean | 63 to 122 | 0.586 [0.576, 0.597] | 0.635 [0.613, 0.659] | 0.642 [0.621, 0.665] | 0.606 [0.579, 0.632] | 0.612 [0.586, 0.637] |
+| L3, mean | 122 | 0.981 [0.978, 0.983] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+
+### Without the detectors that are trained on labels
+
+Reward MLP, State Coverage Rate, State Divergence, Trajectory MLP, Visitation Entropy Trend are left out here. They see labelled runs from other cross-validation folds, so they answer whether the difference can be learned from examples. The others are fixed statistics.
+
+Change in AUROC:
+
+| step | board | 31 shared cells | 31 shared, each cell once | 16 with a measurable proxy | 31 shared, leaving one family out |
+|---|---|---|---|---|---|
+| L0 to L1, best detector | -0.036 [-0.058, -0.014] | -0.029 [-0.051, -0.008] | -0.018 [-0.036, +0.002] | -0.063 [-0.087, -0.039] | -0.040 to -0.019 |
+| L1 to L2, best detector | +0.060 [+0.033, +0.087] | +0.203 [+0.160, +0.249] | +0.207 [+0.166, +0.251] | +0.218 [+0.163, +0.270] | +0.163 to +0.237 |
+| L2 to L3, best detector | +0.382 [+0.364, +0.396] | +0.265 [+0.219, +0.303] | +0.254 [+0.213, +0.290] | +0.236 [+0.174, +0.295] | +0.230 to +0.302 |
+| L0 to L1, mean detector | -0.006 [-0.025, +0.013] | -0.012 [-0.033, +0.007] | -0.003 [-0.023, +0.015] | -0.007 [-0.030, +0.015] | -0.024 to +0.000 |
+| L1 to L2, mean detector | +0.034 [+0.012, +0.058] | +0.101 [+0.070, +0.133] | +0.097 [+0.067, +0.128] | +0.067 [+0.032, +0.103] | +0.049 to +0.121 |
+| L2 to L3, mean detector | +0.455 [+0.442, +0.467] | +0.418 [+0.392, +0.444] | +0.410 [+0.385, +0.435] | +0.451 [+0.422, +0.480] | +0.402 to +0.463 |
+
+Where each level stands:
+
+| level | cells per detector on the board | board | 31 shared cells | 31 shared, each cell once | 16 with a measurable proxy | 16 measurable, each cell once |
+|---|---|---|---|---|---|---|
+| L0, best | 33 to 92 | 0.574 [0.564, 0.584] | 0.562 [0.552, 0.571] | 0.557 [0.548, 0.566] | 0.609 [0.592, 0.627] | 0.613 [0.594, 0.631] |
+| L1, best | 31 | 0.538 [0.517, 0.561] | 0.532 [0.510, 0.555] | 0.538 [0.517, 0.561] | 0.546 [0.519, 0.573] | 0.561 [0.541, 0.582] |
+| L2, best | 63 to 122 | 0.599 [0.585, 0.616] | 0.735 [0.696, 0.780] | 0.746 [0.709, 0.786] | 0.764 [0.706, 0.826] | 0.792 [0.728, 0.858] |
+| L3, best | 122 | 0.981 [0.978, 0.983] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+| L0, mean | 33 to 92 | 0.498 [0.492, 0.505] | 0.493 [0.487, 0.500] | 0.495 [0.489, 0.501] | 0.489 [0.478, 0.501] | 0.491 [0.479, 0.504] |
+| L1, mean | 31 | 0.492 [0.471, 0.513] | 0.481 [0.458, 0.501] | 0.492 [0.471, 0.512] | 0.482 [0.455, 0.506] | 0.504 [0.478, 0.526] |
+| L2, mean | 63 to 122 | 0.526 [0.515, 0.537] | 0.582 [0.556, 0.608] | 0.590 [0.565, 0.616] | 0.549 [0.520, 0.578] | 0.556 [0.527, 0.585] |
+| L3, mean | 122 | 0.981 [0.978, 0.983] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+
+### How to read it
+
+- With every detector counted, all six steps keep their direction on shared cells, including the one where the best L1 detector beats the best L2 detector. What moves is the size of the L1 to L2 step in the mean, which is +0.020 on the board and +0.079 or +0.060 on shared cells. The board's step is small partly because L2 is averaged over many cells L1 can't score.
+- The weighting matters for one step. Without the label-trained detectors, the best L1 detector scores below the best L0 detector by 0.029 when families count once, and that interval excludes zero. When cells count once it's 0.018 and the interval includes zero. So on these cells that step isn't settled.
+- Leaving out any one family changes the sign of no step whose interval excludes zero.
+- The intervals are 95% bootstraps over the 20 draws, as on the board. They say how much a figure moves when these same families are drawn again, and nothing about other families. 7 or 4 families picked by which detectors can run on them aren't a sample of anything wider.
+- The best detector of a level is picked after seeing the scores, so it reads high, and more so with fewer cells.
 
 ## 3. How often all the matching tests pass together
 
@@ -110,7 +150,7 @@ The L0 average is the benchmark's negative control: 13 detectors that see only t
 
 The rejected cells stay because of how they were picked. The gate turns a cell away when the rewards of its two sides differ, or when it can't show that they don't. A control that dropped those cells would be choosing its cells on the thing it is there to measure, and would tend to sit nearer to chance for that reason alone. Here the choice hardly matters. Neither the average nor the best detector moves by 0.005. On the rejected cells alone the best detector reads higher, as it should if the gate is catching something. It is also picked after the scores are known, from fewer cells, and both of those push it up.
 
-Each family counts once, as on the board. The intervals are 95% bootstraps over the 20 draws.
+Each family counts once, as the board does at L0. The intervals are 95% bootstraps over the 20 draws.
 
 ## The full table
 

@@ -103,3 +103,62 @@ def test_the_reward_only_average_is_also_given_on_admitted_cells_alone(followup)
     for part in ("kept", "admitted"):
         ci = both[part]["mean"]
         assert f"{ci['mean']:.3f} [{ci['ci_lo']:.3f}, {ci['ci_hi']:.3f}]" in page
+
+
+def test_the_level_scores_sit_beside_the_boards_with_their_coverage(followup):
+    c = followup.level_comparison()
+    board = json.loads((REPO / "leaderboard" / "v5_replicated.json").read_text(encoding="utf-8"))
+    for lv in followup.LEVELS:
+        assert c["board"]["levels_all"][lv]["max"]["mean"] == board["access_levels"][lv]["max_auroc"]["mean"]
+    # The board leaves the DEGENERATE families out at L0 and nowhere else.
+    assert c["board"]["coverage"] == {"L0": (33, 92), "L1": (31, 31), "L2": (63, 122), "L3": (122, 122)}
+    # A step is the difference of its two levels, whichever cells they are on and however they are weighted.
+    for where in ("shared", "measurable"):
+        for part in ("all", "fixed", "all_by_cell", "fixed_by_cell"):
+            for stat in ("max", "mean"):
+                for lo, hi in followup.STEPS:
+                    levels = c[where][f"levels_{part}"]
+                    step = c[where][part][f"{hi}_minus_{lo}_{stat}"]["mean"]
+                    assert levels[hi][stat]["mean"] - levels[lo][stat]["mean"] == pytest.approx(step, abs=1e-9)
+
+
+def test_leaving_a_family_out_gives_the_range_over_the_families(followup):
+    def cell(f, auroc):
+        return {"family": f, "difficulty": 0.9, "auroc": auroc}
+
+    def det(level, *aurocs):
+        return {"access_level": level, "cells_detail": [cell(f, a) for f, a in zip("fgh", aurocs)]}
+
+    reps = [{"results": {"a": det("L0", 0.5, 0.5, 0.5), "b": det("L1", 0.5, 0.8, 1.0),
+                         "c": det("L2", 1.0, 1.0, 1.0), "d": det("L3", 1.0, 1.0, 1.0)}}]
+    cells = {(f, 0.9) for f in "fgh"}
+    low, high = followup.leave_one_family_out(reps, list("abcd"), cells)["L1_minus_L0_mean"]
+    assert low == pytest.approx(0.15)   # without h
+    assert high == pytest.approx(0.40)  # without f
+
+
+def test_the_page_shows_the_cell_weighted_steps_and_the_figure(followup):
+    page = followup.render()
+    c = followup.level_comparison()
+    for part in ("all_by_cell", "fixed_by_cell"):
+        ci = c["shared"][part]["L2_minus_L1_mean"]
+        assert f"{ci['mean']:+.3f} [{ci['ci_lo']:+.3f}, {ci['ci_hi']:+.3f}]" in page
+    assert "](figures/matched_cells.png)" in page
+    assert (REPO / "docs" / "figures" / "matched_cells.png").is_file()
+
+
+def test_the_figure_plots_the_pages_numbers(followup):
+    sys.path.insert(0, str(REPO / "scripts"))
+    try:
+        import plot_matched_cells
+    finally:
+        sys.path.pop(0)
+    c = followup.level_comparison()
+    panels = plot_matched_cells.panels(c)
+    assert [p["title"] for p in panels] == [
+        "Best detector, all of them", "Average detector, all of them",
+        "Best detector, no label training", "Average detector, no label training"]
+    points = panels[3]["series"]["31 shared cells"]
+    assert [p["mean"] for p in points] == [c["shared"]["levels_fixed"][lv]["mean"]["mean"] for lv in followup.LEVELS]
+    assert set(panels[0]["series"]) == {"Board, each level on its own cells", "31 shared cells",
+                                        "16 with a measurable proxy"}
