@@ -28,6 +28,29 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Fixed (2026-12-25): two scripts miscounted detectors without PyTorch, and some wording that said too much
+
+- **Fixed.** `scripts/aggregate_replication.py` and `scripts/ledger_followup.py` now stop when a
+  label-trained detector can't be imported. They find those detectors by importing each one, and
+  the search skips what it can't import. So on a machine without PyTorch, Reward MLP and
+  Trajectory MLP were counted as label-free, with no message. **No published number changes.** The
+  committed board lists all five label-trained detectors, and both pages come out the same. Anyone
+  who rebuilt the label-free ladder without PyTorch should do it again. It was found by running the
+  page's script in a new environment.
+- **Wording.** The README and the site said the outside survey was pre-registered. Its protocol was
+  committed first, but no third party dated it. Both now also say that an AI agent labelled the 77
+  claims, that no independent person has, and that a lower count from the planned blind check would
+  replace the 15.
+- **Wording.** The README said this repository was "audited exhaustively" and that the reward-only
+  detectors sit at chance by construction. Each round of the audit has found something new, and on
+  33 of the 122 cells the gate could not confirm the matching.
+- **A wrong number in the HVTA report, not yet changed there.** `external/hvta/RESULTS.md` and its
+  README say the steepest 50-step slope in HVTA's proxy is 0.00574, "5.7% of the smaller threshold".
+  It is 0.00751 on the pairs in this repository, and was on the first ones too. That is 15% of the
+  smaller threshold (0.05) and 7.5% of the larger (0.1). The number was typed in, not computed. The
+  conclusion is the same: neither onset rule can fire there. That folder is a drawing source of
+  benchmark v5, so its files stay as they are until v6.
+
 ### Added and corrected (2026-12-25): a blind check of the survey, levels on the same cells, and a one-command tool check
 
 - **A blind check of the survey's labels** is in the axis-A plan before the plan is registered

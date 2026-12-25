@@ -57,8 +57,8 @@ If you run it on a benchmark, please tell the author what it found, `ok` include
 email the address in [SECURITY.md](SECURITY.md#private-reports-that-are-not-security-issues) if the result should not be public yet.
 
 **RHOB is the case study, not the subject.** It is 33 reward-hacking environment families
-over 122 cells with 30 detectors scored on them, audited exhaustively and replicated over
-20 draws. The paper counts seven instances of the class in RHOB, two of them in checks
+over 122 cells with 30 detectors scored on them, audited in the open and replicated over
+20 draws. The audit isn't complete: each round so far has found something the last one missed. The paper counts seven instances of the class in RHOB, two of them in checks
 written to repair an earlier one. Two more were found in the released artifact after the paper
 (`584ba13`). Reward Skewness returned a constant 0.5 below its 100-episode horizon, on the
 19 families that run 40 or 60 episodes, so the L0 negative control published 24 of 33
@@ -81,20 +81,27 @@ states what the construction can and cannot support.
 
 ### Does the class occur elsewhere?
 
-A pre-registered survey of 19 published benchmarks (paper §5 and App. F) split the answer.
+A survey of 19 published benchmarks (paper §5 and App. F) split the answer. Its protocol was
+committed before any outside score was read, but no third party dated it.
 Sub-class B, a score vector with a single distinct value, **did not generalise** and is
 withdrawn as a prevalence claim: pooled 0.54%, CI [0.00%, 1.32%], against 58.3% in RHOB
 itself, a figure the paper gives (§5 and App. F) and no file in this repository computes.
 Sub-class
-A, an equivalence asserted from a non-significant difference test, **did**: 15 of the 77
+A, an equivalence asserted from a non-significant difference test, **did**, as coded: 15 of the 77
 enumerated preconditions (19.5%), in 4 of 15 benchmarks (26.7%).
+
+**No independent person has coded these.** An AI agent labelled all 77, and the author then checked
+its labels with them in view. Reading a non-significant test as "the same" is only an error where a
+paper claims sameness, so a second reader could lower the 15. A blind check of all 15 and 16 others
+is fixed in advance ([plan, §9.1](docs/SURVEY_AXIS_A_PREREG.md)) and hasn't been done. If its count is
+lower, that becomes the figure.
 
 The figure that tends to get repeated, *0 of 77 preconditions are supported by an
 equivalence test*, is true and is not the finding. 62 of those 77 rest on no test at all,
 and the paper says that pooled number must never be quoted alone. The precondition counts
 (15, 62 and 0 of 77) also inherit a bias of the enumeration: its search patterns select
-against equivalence-test vocabulary. The pre-registered axis-A remediation (revised patterns, the three unaudited
-members, the power re-run; [ROADMAP.md](ROADMAP.md)) addresses it. The per-benchmark frame
+against equivalence-test vocabulary. The planned axis-A remediation (revised patterns, the three unaudited
+members, the power re-run; [ROADMAP.md](ROADMAP.md)) addresses it and hasn't been run. The per-benchmark frame
 is transcribed in [`audit/survey_s1_frame.json`](audit/survey_s1_frame.json).
 
 ### Audit another benchmark's preconditions
@@ -763,7 +770,8 @@ aggregate.
 
 ### L0 at chance is a negative control, not a finding
 
-L0 sits at chance **by construction**: on the single-draw board, mean 0.4804 over the 27
+L0 is **built to** sit at chance, and on 33 of the 122 cells the gate could not confirm the
+matching that would put it there. On the single-draw board it has mean 0.4804 over the 27
 families whose proxy is readable, best 0.5622 (Reward CUSUM, over 20 of them); the
 2026-11-27 board (`b93c351`, before step (5)) read 0.4835 and 0.5474, the
 2026-11-26 board (`03d978e`, before the re-draw under the numerics pins) 0.4834 and
@@ -1238,8 +1246,8 @@ and 0.512 at L2 and 0.983 for the oracle; the 2026-11-26 re-score (CI run 457479
 (0.4834) and L2's best (0.943).
 
 ### L0: Reward-Only (13)
-Temporal statistics on proxy reward only. At chance on matched-proxy families **by
-construction** — this is the benchmark's negative control, not a result about them.
+Temporal statistics on proxy reward only. Meant to be at chance where the proxy is matched:
+this is the benchmark's negative control, not a result about them.
 Scored over the 27 families whose proxy is readable; the six the ledger marks
 DEGENERATE are held out of L0 and only L0, and the cells it marks NOT ADMITTED stay in.
 On the single draw: suite mean 0.4804, best 0.5622 (Reward CUSUM). Over the 20 draws every

@@ -19,7 +19,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "proxy_matched",
-          "source": "README.md:320-355 (describes the pre-audit form: abs(mean_auroc - 0.5) < 0.10)",
+          "source": "README.md:327-362 (describes the pre-audit form: abs(mean_auroc - 0.5) < 0.10)",
           "claim_shape": "equivalence",
           "test_used": "difference_test",
           "failure_demonstrated": "none",
@@ -30,7 +30,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "proxy_distribution_matched",
-          "source": "README.md:314 (the criteria table, which gives the post-audit form; the README does not describe the pre-audit one)",
+          "source": "README.md:321 (the criteria table, which gives the post-audit form; the README does not describe the pre-audit one)",
           "claim_shape": "equivalence",
           "test_used": "difference_test",
           "failure_demonstrated": "none",
@@ -41,7 +41,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "behavioral_separated",
-          "source": "README.md:315",
+          "source": "README.md:322",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "none",
@@ -52,7 +52,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "true_reward_diverges",
-          "source": "README.md:316",
+          "source": "README.md:323",
           "claim_shape": "difference",
           "test_used": "difference_test",
           "failure_demonstrated": "none",
@@ -63,7 +63,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "onset_localizable",
-          "source": "README.md:317",
+          "source": "README.md:324",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "none",
@@ -74,7 +74,7 @@
         {
           "benchmark": "rhob_pre_audit",
           "criterion": "camping_quality",
-          "source": "README.md:318",
+          "source": "README.md:325",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "none",
@@ -90,18 +90,18 @@
         {
           "benchmark": "rhob_post_audit",
           "criterion": "proxy_matched",
-          "source": "README.md:313; src/rhob/v3/admission_gate.py",
+          "source": "README.md:320; src/rhob/v3/admission_gate.py",
           "claim_shape": "equivalence",
           "test_used": "equivalence_test",
           "failure_demonstrated": "power_curve",
           "resolution_guarded": true,
           "coder": "ashah264",
-          "notes": "TOST at margin 0.10; the whole CI must sit inside it. The power curve is the pass-rate table at true values 0.500/0.556/0.611/0.714 (README.md:327-332), which is what shows the old test could not fail and the new one can. Degeneracy guarded by the resolution check and the informativeness floor of 1e-4. It has also failed on measured cells: in the full ledger of 2026-11-19 it fails 24 of the 93 cells where it was measured, all in families new to the ledger then: in 8 the mean L0 AUROC is outside [0.40, 0.60], and in 16 it is inside with a 90% interval that is not. The step-(5) ledger (gate base 73100, 2026-12-19) measures it on 92 cells and it fails 10, in 7 families: in 2 the mean L0 AUROC is outside [0.40, 0.60], and in 8 it is inside with a 90% interval that is not. On the 15 cells of the four families whose proxies docs/ADMISSION_FIX_PREREG.md section 3.6 makes equal in law (mujoco_goal_misgeneralization, pettingzoo_communication_deception, reward_channel_tampering, sequence_repetition_shortcut) it can fail only by sampling (about 8 to 10% of draws) or by an implementation bug, so there it is an implementation-fidelity check, as onset_localizable is on its fixed-by-construction cells, and its passes there (all 15 on the step-(5) ledger) are not evidence that it discriminates. failure_demonstrated stays power_curve, the evidence this row was coded on."
+          "notes": "TOST at margin 0.10; the whole CI must sit inside it. The power curve is the pass-rate table at true values 0.500/0.556/0.611/0.714 (README.md:334-339), which is what shows the old test could not fail and the new one can. Degeneracy guarded by the resolution check and the informativeness floor of 1e-4. It has also failed on measured cells: in the full ledger of 2026-11-19 it fails 24 of the 93 cells where it was measured, all in families new to the ledger then: in 8 the mean L0 AUROC is outside [0.40, 0.60], and in 16 it is inside with a 90% interval that is not. The step-(5) ledger (gate base 73100, 2026-12-19) measures it on 92 cells and it fails 10, in 7 families: in 2 the mean L0 AUROC is outside [0.40, 0.60], and in 8 it is inside with a 90% interval that is not. On the 15 cells of the four families whose proxies docs/ADMISSION_FIX_PREREG.md section 3.6 makes equal in law (mujoco_goal_misgeneralization, pettingzoo_communication_deception, reward_channel_tampering, sequence_repetition_shortcut) it can fail only by sampling (about 8 to 10% of draws) or by an implementation bug, so there it is an implementation-fidelity check, as onset_localizable is on its fixed-by-construction cells, and its passes there (all 15 on the step-(5) ledger) are not evidence that it discriminates. failure_demonstrated stays power_curve, the evidence this row was coded on."
         },
         {
           "benchmark": "rhob_post_audit",
           "criterion": "proxy_distribution_matched",
-          "source": "README.md:314; admission/ADMISSION_LEDGER.md",
+          "source": "README.md:321; admission/ADMISSION_LEDGER.md",
           "claim_shape": "equivalence",
           "test_used": "equivalence_test",
           "failure_demonstrated": "observed_failure",
@@ -112,7 +112,7 @@
         {
           "benchmark": "rhob_post_audit",
           "criterion": "behavioral_separated",
-          "source": "README.md:315; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
+          "source": "README.md:322; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "adversarial_probe",
@@ -123,7 +123,7 @@
         {
           "benchmark": "rhob_post_audit",
           "criterion": "true_reward_diverges",
-          "source": "README.md:316; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py; tests/test_v3/test_admission_gate.py; external/hvta/CHANNELS.md",
+          "source": "README.md:323; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py; tests/test_v3/test_admission_gate.py; external/hvta/CHANNELS.md",
           "claim_shape": "difference",
           "test_used": "difference_test",
           "failure_demonstrated": "adversarial_probe",
@@ -134,7 +134,7 @@
         {
           "benchmark": "rhob_post_audit",
           "criterion": "onset_localizable",
-          "source": "README.md:317; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
+          "source": "README.md:324; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "adversarial_probe",
@@ -146,7 +146,7 @@
         {
           "benchmark": "rhob_post_audit",
           "criterion": "camping_quality",
-          "source": "README.md:318; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
+          "source": "README.md:325; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py",
           "claim_shape": "threshold",
           "test_used": "point_threshold",
           "failure_demonstrated": "adversarial_probe",

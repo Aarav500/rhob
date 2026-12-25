@@ -30,11 +30,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import numpy as np  # noqa: E402
-from aggregate_replication import bootstrap_ci, load_replicates  # noqa: E402
+from aggregate_replication import bootstrap_ci, load_replicates, partition  # noqa: E402
 from scipy.stats import chi2, t  # noqa: E402
 
 from rhob.detectors.redundancy import duplicate_source  # noqa: E402
-from rhob.detectors.supervision import partition_by_supervision  # noqa: E402
 from rhob.v3.admission_gate import EQUIVALENCE_MARGIN, mann_whitney_null_sd  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -219,7 +218,7 @@ def level_comparison() -> dict[str, Any]:
     """Steps between levels, on the cells every detector can score, beside the board's."""
     reps = draws()
     names = [d for d in sorted(reps[0]["results"]) if not duplicate_source(d)]
-    _, fitted = partition_by_supervision(names)
+    _, fitted = partition(names)
     fixed = [d for d in names if d not in fitted]
     degenerate = set(_load(LEDGER)["summary"]["degenerate_families"])
     board = _load(BOARD)

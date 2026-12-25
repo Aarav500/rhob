@@ -70,7 +70,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from rhob.detectors.supervision import partition_by_supervision  # noqa: E402
+from rhob.detectors.supervision import (  # noqa: E402
+    KNOWN_LABEL_FITTED,
+    label_fitted_detector_names,
+    partition_by_supervision,
+)
 from rhob.v3.leaderboard.access_summary import (  # noqa: E402
     ACCESS_LEVELS,
     degenerate_families_from_ledger,
@@ -141,6 +145,20 @@ def bootstrap_ci(values: list[float], key: str) -> dict:
         "min": float(arr.min()),
         "max": float(arr.max()),
     }
+
+
+def partition(names: list[str]) -> tuple[list[str], list[str]]:
+    """``partition_by_supervision``, refused where it would miscount.
+
+    It finds the label-fitted detectors by importing every detector module and skips one that
+    won't import. Without PyTorch both MLPs drop out of that set and are averaged in with the
+    label-free detectors, which moves the unsupervised ladder with no message.
+    """
+    lost = sorted((KNOWN_LABEL_FITTED & set(names)) - label_fitted_detector_names())
+    if lost:
+        raise SystemExit(f"{', '.join(lost)}: trained on labels, but not importable here, so they "
+                         "would be counted as label-free. Install torch (CPU is enough) and rerun.")
+    return partition_by_supervision(names)
 
 
 def load_replicates(in_dir: Path) -> list[dict]:
@@ -509,7 +527,7 @@ def main(argv: list[str] | None = None) -> None:
     # maximum reports whichever question produced the larger number. On this board that
     # is decisive: the entire published L0->L1 step is one label-fitted detector, and
     # the step reverses sign without it. See rhob.detectors.supervision.
-    _unsup, _fitted = partition_by_supervision(sorted({n for r in reps for n in r["results"]}))
+    _unsup, _fitted = partition(sorted({n for r in reps for n in r["results"]}))
     FITTED = frozenset(_fitted)
     ladder_by_rep, best_counts = build_ladder()
     unsup_by_rep, unsup_counts = build_ladder(FITTED)
