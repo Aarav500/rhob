@@ -18,6 +18,7 @@ from __future__ import annotations
 
 __version__ = "0.1.0"
 
+from cannotfail.joint import joint_power_bounds
 from cannotfail.power import (
     EquivalencePower,
     difference_power,
@@ -47,6 +48,7 @@ __all__ = [
     "difference_power",
     "dispersion",
     "equivalence_power",
+    "joint_power_bounds",
     "macro_auroc_range",
     "mann_whitney_null_sd",
     "min_two_sided_p",

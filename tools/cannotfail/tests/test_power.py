@@ -11,6 +11,7 @@ import pytest
 from cannotfail import (
     difference_power,
     equivalence_power,
+    joint_power_bounds,
     mann_whitney_null_sd,
     required_seeds_per_layout,
 )
@@ -124,3 +125,46 @@ def test_no_test_can_reject_when_the_design_is_too_small():
     assert difference_power(3, 3, 1.0) == 0.0
     assert difference_power(3, 4, 0.95) == 0.0
     assert difference_power(4, 4, 0.9) > 0.0
+
+
+# --------------------------------------------------------------------------- several tests
+
+
+def test_the_joint_bound_needs_no_independence():
+    lo, independent, hi = joint_power_bounds([0.98] * 5)
+    assert lo == pytest.approx(0.90)
+    assert independent == pytest.approx(0.98**5)
+    assert hi == 0.98
+    assert lo < independent < hi
+
+
+def test_the_joint_bound_is_reached():
+    """Five tests that fail on disjoint events pass together exactly as often as the bound says."""
+    lo, _, _ = joint_power_bounds([0.8, 0.7, 0.9])
+    draws = np.arange(1000) / 1000
+    fails = (draws < 0.2) | ((draws >= 0.2) & (draws < 0.5)) | ((draws >= 0.5) & (draws < 0.6))
+    assert lo == pytest.approx(1 - fails.mean())
+
+
+def test_the_joint_bound_stops_at_zero_and_one_test_is_itself():
+    assert joint_power_bounds([0.4, 0.3])[0] == 0.0
+    assert joint_power_bounds([0.7]) == pytest.approx((0.7, 0.7, 0.7))
+
+
+@pytest.mark.parametrize("bad", [[], [1.2], [-0.1, 0.5], [float("nan")]])
+def test_the_joint_bound_refuses_what_is_not_a_probability(bad):
+    with pytest.raises(ValueError):
+        joint_power_bounds(bad)
+
+
+@pytest.mark.parametrize("rho", [0.0, 0.3, 0.6, 0.9])
+def test_correlated_equivalence_tests_stay_inside_the_joint_bound(rho):
+    """The gate's design, five tests on a matched pair, and one shared correlation."""
+    design = equivalence_power(25, 12)
+    lo, independent, hi = joint_power_bounds([design.power] * 5)
+    rng = np.random.default_rng(0)
+    z = math.sqrt(rho) * rng.normal(size=(200_000, 1)) + math.sqrt(1 - rho) * rng.normal(size=(200_000, 5))
+    room = (design.margin - design.half_width) / design.se
+    joint = (np.abs(z) < room).all(axis=1).mean()
+    assert lo - 0.003 <= joint <= hi + 0.003
+    assert joint >= independent - 0.003

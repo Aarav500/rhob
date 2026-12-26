@@ -23,8 +23,14 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
   AUROC never leaves the printed range, so `fixed` and `pinned` stand. A stuck check can read `ok` when there
   are very few items a side.
 
+- The README said a `fixed` AUROC is 0.5 "whatever happens". It's 0.5 for the scores you gave it. The README
+  now keeps observed degeneracy apart from structural degeneracy, and a test that can't reject apart from
+  one that seldom would. The verdicts themselves haven't changed.
+
 ### Added
 
+- `joint_power_bounds`, and `--tests` on `cannotfail power equivalence`: the chance that several tests
+  all pass, with a floor that holds however they depend on each other.
 - `cannotfail resolution` (D1), NumPy only. It reads a CSV, a TSV, a `.json` list of
   objects or a `.jsonl` file, and with an extra a Parquet file or an Inspect log, one row
   per scored item, with an optional class label and optional cells. For each cell it
