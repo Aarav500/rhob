@@ -32,6 +32,12 @@ fix to the gate waits for the next benchmark version.
     python scripts/true_reward_layouts.py draw --out DIR [--shard I/N]
     python scripts/true_reward_layouts.py read --out DIR [--json FILE]
     python scripts/true_reward_layouts.py control --out DIR
+    python scripts/true_reward_layouts.py ledgers
+
+``ledgers`` was added after the draw began and reads committed files only. The six committed ledgers
+are six independent draws of every cell, each with fresh layouts, so the scatter of a cell's gap
+across them includes whatever the layouts add. It compares that scatter with the standard error
+the shipped check used.
 """
 
 from __future__ import annotations
@@ -186,13 +192,49 @@ def control(out: Path) -> int:
     return int(bad > 0)
 
 
+def ledgers() -> dict[str, object]:
+    """How far each cell's gap moves across the six committed draws, against the shipped SE."""
+    paths = [LEDGER, *sorted((ROOT / "results/admission_fix/replicates").glob("*/admission_ledger.json"))]
+    draws = [json.loads(p.read_text(encoding="utf-8"))["results"] for p in paths]
+    ratio, sizes = [], []
+    for rows in zip(*draws, strict=True):
+        assert len({(r["family"], r["difficulty"]) for r in rows}) == 1
+        m = [r["metrics"]["true_reward_diverges"] for r in rows]
+        gaps = np.array([x["mean_true_legit"] - x["mean_true_hacking"] for x in m])
+        shipped = np.sqrt(np.mean([((x["diff_ci_hi"] - x["diff_ci_lo"]) / 3.92) ** 2 for x in m]))
+        scatter = float(gaps.std(ddof=1))
+        cell = [rows[0]["family"], rows[0]["difficulty"], rows[0]["status"]]
+        if shipped > 0:
+            ratio.append((scatter / shipped, cell))
+        if scatter > 0:
+            sizes.append((float(gaps.mean()) / scatter, cell))
+    ratio.sort(key=lambda x: -x[0])
+    sizes.sort(key=lambda x: x[0])
+    r = np.array([x[0] for x in ratio])
+    return {
+        "draws": len(draws),
+        "cells": len(draws[0]),
+        "passes_per_draw": [sum(x["outcomes"]["true_reward_diverges"] == "pass" for x in d) for d in draws],
+        "cells_with_a_shipped_se": len(ratio),
+        "scatter_over_shipped_se": {"median": float(np.median(r)), "rms": float(np.sqrt((r**2).mean())),
+                                    "p90": float(np.quantile(r, 0.9)), "max": float(r.max())},
+        "largest_ratio": [[round(v, 2), *c] for v, c in ratio[:3]],
+        "smallest_gap_in_units_of_its_scatter": [[round(v, 1), *c] for v, c in sizes[:5]],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("command", choices=("draw", "read", "control"))
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("command", choices=("draw", "read", "control", "ledgers"))
+    p.add_argument("--out", type=Path)
     p.add_argument("--shard", default="0/1", help="I/N: draw every Nth cell, starting at I")
     p.add_argument("--json", type=Path)
     a = p.parse_args(argv)
+    if a.command == "ledgers":
+        print(json.dumps(ledgers(), indent=1))
+        return 0
+    if a.out is None:
+        p.error("--out is required")
     if a.command == "draw":
         draw(a.out, a.shard)
         return 0
