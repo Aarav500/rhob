@@ -208,27 +208,28 @@ def test_post_audit_rhob_has_no_finding_left_on_the_full_ledger():
 
 
 def test_self_coding_sources_still_point_at_their_criteria():
-    """A row whose source is a README line must name its criterion on that line.
+    """A row whose source is a line of the benchmark card must name its criterion there.
 
     The README gained 87 lines above its criteria table on 2026-10-31 and every source in
-    this file silently went stale. A calibration whose citations do not resolve cannot be
+    this file silently went stale. The table moved to the card on 2026-12-26. A calibration
+    whose citations do not resolve cannot be
     checked by anyone, which is the property the coding exists to have.
     """
     import json
     import re
 
-    readme = (SELF_CODING.parents[1] / "README.md").read_text(encoding="utf-8").splitlines()
+    card = (SELF_CODING.parents[1] / "docs/BENCHMARK_CARD.md").read_text(encoding="utf-8").splitlines()
     data = json.loads(SELF_CODING.read_text(encoding="utf-8"))
     checked = 0
     for snapshot in data["snapshots"].values():
         for row in snapshot["rows"]:
-            m = re.match(r"README\.md:(\d+)(?:-(\d+))?", row["source"])
+            m = re.match(r"docs/BENCHMARK_CARD\.md:(\d+)(?:-(\d+))?", row["source"])
             if not m:
                 continue
             lo = int(m.group(1))
             hi = int(m.group(2) or lo)
-            span = "\n".join(readme[lo - 1:hi])
-            assert row["criterion"] in span, (row["criterion"], row["source"], readme[lo - 1][:80])
+            span = "\n".join(card[lo - 1:hi])
+            assert row["criterion"] in span, (row["criterion"], row["source"], card[lo - 1][:80])
             checked += 1
     assert checked == 12
 

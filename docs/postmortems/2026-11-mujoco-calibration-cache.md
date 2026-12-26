@@ -137,7 +137,7 @@ differs from the lock, and runs the fast suite and the MuJoCo screens on them. T
 - **The shape of the paper's class, not an instance of it.** A validity check that could not
   return "stale" for the change that mattered has that shape. But a cache key is
   infrastructure, not a check guarding a claim about a benchmark's construction, so it does
-  not add to the paper's count: seven instances in RHOB, plus two the README records since.
+  not add to the paper's count: seven instances in RHOB, plus two found since ([corrections](../CORRECTIONS.md)).
 - **Not known to have moved a published number.** Every committed artifact written before
   2026-08-18, when `045b87f` added the disk cache, could not have read it. Two later sets
   could have, and neither records a simulator version: the 2026-09-03 Reward Skewness
