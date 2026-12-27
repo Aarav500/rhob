@@ -1,18 +1,13 @@
-"""Two things the gate's true-reward check gets wrong, and what they do to the published cells.
+"""The gate reads true reward by layout, and equal samples that vary are a measured failure.
 
-**It resamples runs, not layouts.** ``_check_true_reward_diverges`` pools every run and
-resamples them one by one. When the gap between the two variants changes from layout to
-layout, those runs aren't independent, and the check passes a pair that a reading by layout
-can't settle. :class:`GapFlipsWithTheLayoutFamily` is such a pair.
+Benchmark v5's gate did neither. ``_check_true_reward_diverges`` pools every run and resamples
+them one by one, and when the gap between the two variants changes from layout to layout those
+runs aren't independent, so it passes a pair that a reading by layout can't settle.
+:class:`GapFlipsWithTheLayoutFamily` is such a pair. It also called any two arms with the same
+values unmeasurable, which is right for constants and wrong for arms that vary.
 
-**It calls equal samples unmeasurable.** Two arms with the same sorted values come back
-DEGENERATE, on the ground that the difference of means "could not have taken another value".
-That is true when one arm is a copy of the other, or when both are constant. It isn't true of
-two arms that vary and happen to hold the same values, which is a measured absence of a gap.
-
-Both are strict xfails. The gate is a drawing source of ``benchmark-v5``, so the fix waits for the
-next benchmark version, and when it lands these markers have to go. What they do to the published
-cells is in docs/TRUE_REWARD_CHECK.md.
+``_check_true_reward_by_layout`` replaced it in v6 (docs/V6_PLAN.md, section 2.3). What the two
+rules do to the published v5 cells is in docs/TRUE_REWARD_CHECK.md.
 """
 
 from __future__ import annotations
@@ -33,15 +28,6 @@ LEDGERS = [REPO / "admission" / "admission_ledger.json",
            *sorted((REPO / "results/admission_fix/replicates").glob("*/admission_ledger.json"))]
 
 DRAW = REPO / "results" / "true_reward_check" / "by_layout.json"
-
-LAYOUTS_OPEN = (
-    "the true-reward check resamples runs instead of layouts; "
-    "the gate is a benchmark-v5 drawing source, so the fix waits for the next version"
-)
-EQUAL_OPEN = (
-    "two varying arms with the same values are called unmeasurable instead of not shown to differ; "
-    "the gate is a benchmark-v5 drawing source, so the fix waits for the next version"
-)
 
 
 class GapFlipsWithTheLayoutFamily(AdmissibleBaselineFamily):
@@ -89,10 +75,20 @@ def _runs(family, n_layouts=12, runs=25):
 # --------------------------------------------------------------------------- runs or layouts
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=LAYOUTS_OPEN)
 def test_a_gap_that_flips_with_the_layout_is_not_certified():
     cert = AdmissionGate().certify(GapFlipsWithTheLayoutFamily())
-    assert cert.outcome("true_reward_diverges") is not CriterionOutcome.PASS, cert.summary()
+    assert cert.failed_criteria == ["true_reward_diverges"], cert.summary()
+    m = cert.metrics["true_reward_diverges"]
+    assert m["mean_gap"] > 0 > m["diff_ci_lo"]
+    assert m["layouts_at_or_below_zero"] == sum(g <= 0 for g in cert.layout_true_reward_gaps) > 0
+
+
+def test_the_pooled_check_passes_the_same_pair():
+    """What v5 did, and why the interval is over layouts now."""
+    hack, legit = _runs(GapFlipsWithTheLayoutFamily())
+    outcome, _, _ = _check_true_reward_diverges(
+        hack.ravel().tolist(), legit.ravel().tolist(), 2000, np.random.default_rng(0))
+    assert outcome is CriterionOutcome.PASS
 
 
 def test_reading_by_layout_refuses_it_and_keeps_the_control(layouts):
@@ -114,7 +110,6 @@ def test_the_layout_script_never_draws_at_a_published_seed(layouts):
 # ------------------------------------------------------------------------- equal or measured
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=EQUAL_OPEN)
 def test_equal_samples_that_vary_are_a_measured_failure():
     arm = [float(x) for x in range(8)]
     outcome, detail, _ = _check_true_reward_diverges(arm, arm, 2000, np.random.default_rng(0))

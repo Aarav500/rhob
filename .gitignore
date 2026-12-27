@@ -106,6 +106,8 @@ results/detection_study/**/*.npz
 results/reference_study/**/*.npz
 !results/monitor_study/
 results/monitor_study/**/*.npz
+!results/v6/
+results/v6/**/*.npz
 
 # Survey rows that name other groups' benchmarks: the axis-A sheet, the coders' own sheets,
 # the sealed record, the script's saved output, and anything like them. They stay out of

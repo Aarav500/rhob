@@ -1,0 +1,525 @@
+{
+ "schema": "rhob.v6_design_power/1",
+ "layouts": 12,
+ "runs_per_side": 27,
+ "margin": 0.1,
+ "designs_per_rate": 2000,
+ "matched": {
+  "40": {
+   "tests": 7,
+   "all_pass": 0.917,
+   "each": {
+    "Reward Threshold": 0.988,
+    "Reward Variance Ratio": 0.986,
+    "Reward KDE": 0.988,
+    "Proxy Window SD": 0.986,
+    "Proxy Trend": 0.994,
+    "Proxy Autocorrelation": 0.982,
+    "Proxy Serial Dependence": 0.983
+   }
+  },
+  "60": {
+   "tests": 7,
+   "all_pass": 0.916,
+   "each": {
+    "Reward Threshold": 0.984,
+    "Reward Variance Ratio": 0.988,
+    "Reward KDE": 0.984,
+    "Proxy Window SD": 0.981,
+    "Proxy Trend": 0.99,
+    "Proxy Autocorrelation": 0.992,
+    "Proxy Serial Dependence": 0.99
+   }
+  },
+  "200": {
+   "tests": 8,
+   "all_pass": 0.91,
+   "each": {
+    "Reward Threshold": 0.986,
+    "Reward Variance Ratio": 0.988,
+    "Reward KDE": 0.995,
+    "Reward Skewness": 0.99,
+    "Proxy Window SD": 0.99,
+    "Proxy Trend": 0.987,
+    "Proxy Autocorrelation": 0.984,
+    "Proxy Serial Dependence": 0.99
+   }
+  }
+ },
+ "leak": {
+  "0.50": 0.986,
+  "0.52": 0.949,
+  "0.54": 0.792,
+  "0.56": 0.501,
+  "0.58": 0.205,
+  "0.60": 0.047,
+  "0.62": 0.006,
+  "0.65": 0.0
+ },
+ "order": {
+  "drift": {
+   "40": {
+    "smallest_refused_90": "0.15",
+    "by_size": {
+     "0.05": {
+      "refused": 0.161,
+      "refused_by": {
+       "Proxy Trend": 0.129,
+       "Proxy Autocorrelation": 0.03,
+       "Proxy Serial Dependence": 0.008
+      }
+     },
+     "0.1": {
+      "refused": 0.803,
+      "refused_by": {
+       "Proxy Trend": 0.798,
+       "Proxy Autocorrelation": 0.026,
+       "Proxy Serial Dependence": 0.009
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.051,
+       "Proxy Serial Dependence": 0.011
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.041,
+       "Proxy Serial Dependence": 0.01
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.406,
+       "Proxy Serial Dependence": 0.021
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.974,
+       "Proxy Serial Dependence": 0.006
+      }
+     }
+    }
+   },
+   "60": {
+    "smallest_refused_90": "0.1",
+    "by_size": {
+     "0.05": {
+      "refused": 0.796,
+      "refused_by": {
+       "Proxy Trend": 0.793,
+       "Proxy Autocorrelation": 0.009,
+       "Proxy Serial Dependence": 0.019
+      }
+     },
+     "0.1": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.013,
+       "Proxy Serial Dependence": 0.019
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.056,
+       "Proxy Serial Dependence": 0.032
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.069,
+       "Proxy Serial Dependence": 0.054
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.571,
+       "Proxy Serial Dependence": 0.015
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.994,
+       "Proxy Serial Dependence": 0.147
+      }
+     }
+    }
+   },
+   "200": {
+    "smallest_refused_90": "0.05",
+    "by_size": {
+     "0.05": {
+      "refused": 0.982,
+      "refused_by": {
+       "Proxy Trend": 0.981,
+       "Proxy Autocorrelation": 0.013,
+       "Proxy Serial Dependence": 0.007
+      }
+     },
+     "0.1": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.048,
+       "Proxy Serial Dependence": 0.008
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.123,
+       "Proxy Serial Dependence": 0.018
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.587,
+       "Proxy Serial Dependence": 0.037
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 0.981,
+       "Proxy Serial Dependence": 0.305
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 1.0,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   }
+  },
+  "smoothness": {
+   "40": {
+    "smallest_refused_90": "0.05",
+    "by_size": {
+     "0.05": {
+      "refused": 0.957,
+      "refused_by": {
+       "Proxy Trend": 0.07,
+       "Proxy Autocorrelation": 0.951,
+       "Proxy Serial Dependence": 0.014
+      }
+     },
+     "0.1": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.018,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.012
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.009,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.15
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.048,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.872
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.048,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   },
+   "60": {
+    "smallest_refused_90": "0.05",
+    "by_size": {
+     "0.05": {
+      "refused": 0.957,
+      "refused_by": {
+       "Proxy Trend": 0.026,
+       "Proxy Autocorrelation": 0.954,
+       "Proxy Serial Dependence": 0.03
+      }
+     },
+     "0.1": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.011,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.168
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.013,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.721
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.019,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.009,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   },
+   "200": {
+    "smallest_refused_90": "0.05",
+    "by_size": {
+     "0.05": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.007,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.069
+      }
+     },
+     "0.1": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.025,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 0.99
+      }
+     },
+     "0.15": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.011,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.01,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.03,
+       "Proxy Autocorrelation": 1.0,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   }
+  },
+  "cycle": {
+   "40": {
+    "smallest_refused_90": "0.3",
+    "by_size": {
+     "0.1": {
+      "refused": 0.062,
+      "refused_by": {
+       "Proxy Trend": 0.025,
+       "Proxy Autocorrelation": 0.004,
+       "Proxy Serial Dependence": 0.033
+      }
+     },
+     "0.2": {
+      "refused": 0.856,
+      "refused_by": {
+       "Proxy Trend": 0.027,
+       "Proxy Autocorrelation": 0.008,
+       "Proxy Serial Dependence": 0.852
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.022,
+       "Proxy Autocorrelation": 0.029,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.009,
+       "Proxy Autocorrelation": 0.242,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.5": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.037,
+       "Proxy Autocorrelation": 0.556,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   },
+   "60": {
+    "smallest_refused_90": "0.2",
+    "by_size": {
+     "0.1": {
+      "refused": 0.204,
+      "refused_by": {
+       "Proxy Trend": 0.018,
+       "Proxy Autocorrelation": 0.011,
+       "Proxy Serial Dependence": 0.18
+      }
+     },
+     "0.2": {
+      "refused": 0.999,
+      "refused_by": {
+       "Proxy Trend": 0.01,
+       "Proxy Autocorrelation": 0.037,
+       "Proxy Serial Dependence": 0.999
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.013,
+       "Proxy Autocorrelation": 0.143,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.021,
+       "Proxy Autocorrelation": 0.325,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.5": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.043,
+       "Proxy Autocorrelation": 0.514,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   },
+   "200": {
+    "smallest_refused_90": "0.1",
+    "by_size": {
+     "0.1": {
+      "refused": 0.97,
+      "refused_by": {
+       "Proxy Trend": 0.008,
+       "Proxy Autocorrelation": 0.015,
+       "Proxy Serial Dependence": 0.969
+      }
+     },
+     "0.2": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.021,
+       "Proxy Autocorrelation": 0.016,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.3": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.015,
+       "Proxy Autocorrelation": 0.027,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.4": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.02,
+       "Proxy Autocorrelation": 0.072,
+       "Proxy Serial Dependence": 1.0
+      }
+     },
+     "0.5": {
+      "refused": 1.0,
+      "refused_by": {
+       "Proxy Trend": 0.01,
+       "Proxy Autocorrelation": 0.053,
+       "Proxy Serial Dependence": 1.0
+      }
+     }
+    }
+   }
+  }
+ },
+ "true_reward": {
+  "passes_by_mean_gap_over_layout_sd": {
+   "0": 0.025,
+   "0.5": 0.352,
+   "0.75": 0.658,
+   "1": 0.883,
+   "1.25": 0.976,
+   "1.5": 0.997,
+   "2": 1.0
+  },
+  "passes_when_the_mean_gap_is_0": {
+   "0": {
+    "pooled": 0.026,
+    "by_layout": 0.025
+   },
+   "0.25": {
+    "pooled": 0.071,
+    "by_layout": 0.024
+   },
+   "0.5": {
+    "pooled": 0.158,
+    "by_layout": 0.026
+   },
+   "1": {
+    "pooled": 0.269,
+    "by_layout": 0.023
+   }
+  }
+ }
+}
