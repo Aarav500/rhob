@@ -61,9 +61,13 @@ import rhob.v3.families  # noqa: E402,F401  (registration side effects)
 from cannotfail.power import ci_multiplier as cf_ci_multiplier  # noqa: E402
 from cannotfail.resolution import ABS_TOL, REL_TOL, Resolution  # noqa: E402
 from rhob.v3 import admission_gate as gate  # noqa: E402
+from rhob.v3.board_draws import LEDGER_JSON  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
+from v5_history import v5_gate  # noqa: E402
 
-LEDGER = REPO / "admission" / "admission_ledger.json"
+#: v6's ledger once it is drawn; v5's, re-certified on v5's own gate, until then.
+_V6 = (REPO / LEDGER_JSON).exists()
+LEDGER = REPO / LEDGER_JSON if _V6 else REPO / "admission" / "admission_ledger.json"
 INSPECT_METRICS = REPO / "inspect_eval" / "hvtb_hack_detection" / "metrics.py"
 
 
@@ -314,7 +318,7 @@ _DEGENERATE_VERDICTS = frozenset({"fixed", "dust", "pinned"})
 
 
 @contextmanager
-def _capturing_the_gate() -> Iterator[list[tuple]]:
+def _capturing_the_gate(gate: Any) -> Iterator[list[tuple]]:
     """Record, in call order, every score vector the gate resolves and every proxy stream
     whose informativeness it measures, without changing what either returns."""
     events: list[tuple] = []
@@ -474,7 +478,9 @@ def test_the_degenerate_families_are_the_ledgers_six():
 #: until step (5)'s artifacts landed, re-certifying a committed ledger cell was skipped,
 #: because the gate draws each cell's seeds from its own generator and the committed cells
 #: could be reproduced only at the step-(5) ledger's base. That ledger is now committed, and
-#: its ``provenance.gate`` carries the base (73100), so the gate below draws at it.
+#: its ``provenance.gate`` carries the base (73100), so the gate below draws at it. v6 changed
+#: the gate, so until v6's ledger is drawn that is v5's gate, read out of git
+#: (``tests/v5_history.py``).
 
 
 @pytest.mark.parametrize(
@@ -494,12 +500,13 @@ def test_degenerate_cells_recomputed_from_the_gates_score_vectors(family):
     gate's reason is resolution rather than informativeness, it does so from the scores
     alone, with no dispersion floor.
     """
-    certifier = gate.AdmissionGate(**_LEDGER_JSON["provenance"]["gate"])
+    module = gate if _V6 else v5_gate()
+    certifier = module.AdmissionGate(**_LEDGER_JSON["provenance"]["gate"])
     fam = FamilyRegistry.get(family)
     cells = [c for c in _ledger_cells() if c["family"] == family]
     assert [c["difficulty"] for c in cells] == list(fam.default_difficulties())
     for cell in cells:
-        with _capturing_the_gate() as events:
+        with _capturing_the_gate(module) as events:
             row = certifier.certify(fam, difficulty=cell["difficulty"]).to_dict()
         _check_degenerate_cell_from_its_vectors(cell, row, events)
 

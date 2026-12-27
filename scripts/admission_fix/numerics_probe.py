@@ -97,6 +97,8 @@ _TEST_SEED_FLOOR = 95_000_000
 #: The transfer experiment's design, as run 47503007476's probe rolled it out.
 N_SEEDS_TRAIN = 10
 N_SEEDS_TEST = 20
+#: The transfer runs hashed here are v5's (layout 0), because the digest is compared with v5's.
+V5_TEST_SEED_BASE = 50_000
 #: How many jobs the numerics-check mode runs.
 EXPECT_JOBS = 16
 
@@ -152,7 +154,8 @@ def rollouts_l0_digest(
 
     cft = _transfer_script()
     train_a, train_b, skipped, _ = cft.pooled_runs(
-        list(train_families), "L0", n_seeds_train, RewardMLPDetector(), randomize_sign=True
+        list(train_families), "L0", n_seeds_train, RewardMLPDetector(), randomize_sign=True,
+        draw=cft.Draw(0, 0, V5_TEST_SEED_BASE),
     )
     h = hashlib.sha256()
     n_runs = 0
@@ -163,7 +166,7 @@ def rollouts_l0_digest(
         family = FamilyRegistry.get(name)
         for difficulty in family.default_difficulties():
             pair = family.generate_pair_at(difficulty)
-            runs_a, runs_b, _ = cft._rollout(pair, n_seeds_test, cft.TEST_SEED_BASE, True)
+            runs_a, runs_b, _ = cft._rollout(pair, n_seeds_test, V5_TEST_SEED_BASE, True)
             for run in [restrict(r, "L0") for r in runs_a] + [restrict(r, "L0") for r in runs_b]:
                 h.update(np.ascontiguousarray(run.proxy_rewards).tobytes())
                 n_runs += 1

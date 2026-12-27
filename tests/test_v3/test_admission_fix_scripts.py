@@ -113,9 +113,10 @@ def test_a_tier_that_is_not_an_f_cell_is_reported_not_counted(at_pop, tmp_path):
 
 
 def test_the_panel_is_the_gates_own(pools):
-    """L0 mean, then the gate's own shape panel in its own order, which ends with section
-    2.1's Proxy Window SD; a shape detector the horizon rules out is reported."""
-    from rhob.v3 import admission_gate as gate
+    """L0 mean, then v5's shape panel in its own order, which ends with section 2.1's Proxy
+    Window SD; a shape detector the horizon rules out is reported. The pools are v5's, so
+    the three order statistics v6 added are not in it."""
+    gate = load_script("v5_gate")
 
     names = lambda scorers: [s.name for s in scorers]  # noqa: E731
     shape = [cls().name for cls in gate.PROXY_SHAPE_DETECTORS]
@@ -308,8 +309,7 @@ def test_at_pop_end_to_end_on_reward_channel_tampering(at_pop, pools, tmp_path):
         assert names == sorted(stats)
         # P_pop can decide a design by the gate's own checks from the file alone: here,
         # the whole pool as one design reproduces what AT-MECH computed.
-        from rhob.v3 import admission_gate as gate
-
+        gate = load_script("v5_gate")
         camping = gate._check_camping_quality(list(npz["behav_trace_hacking"]))
         assert camping[2] == payload["at_mech"]["camping_quality"]["metrics"]
         onset = gate._check_onset_localizable(npz["onset_hacking"].tolist(), 150, pools.ONSET_STD_FRAC)

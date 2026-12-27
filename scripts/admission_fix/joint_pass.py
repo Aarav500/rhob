@@ -36,8 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 import p_pop  # noqa: E402
 import pools  # noqa: E402
-
-from rhob.v3 import admission_gate as gate  # noqa: E402
+import v5_gate as gate  # noqa: E402
 
 SCHEMA = "rhob.ledger_followup.joint_pass/1"
 PASS = gate.CriterionOutcome.PASS

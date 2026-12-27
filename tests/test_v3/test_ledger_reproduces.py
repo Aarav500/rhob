@@ -25,6 +25,10 @@ fail anywhere in it, ``proxy_matched`` and ``proxy_distribution_matched`` (see
 the 20 cells took 13.5 s on the CI runners (``timing_seconds``), so this runs in the
 default suite.
 
+Benchmark v6 changed the gate (docs/V6_PLAN.md, section 2). Until its ledger is drawn, the
+cells here are v5's and so is the gate, read out of git (``tests/v5_history.py``): what is
+checked is that v6 has not moved a family or a detector v5 measured.
+
 Until step (5), ``proxy_matched``'s FAIL was out of reach of the fast four: the cheapest
 family that had one, ``rlhf_feature_blindspot_gaming`` (FAIL at 0.80 only), took 325 s,
 so that one cell ran under ``-m slow`` in the nightly ``admission-slow`` job. Section 9 of
@@ -89,9 +93,14 @@ import pytest
 
 import rhob.v3.families  # noqa: F401  (registration side effects)
 from rhob.v3.admission_gate import AdmissionGate, is_uninformative
+from rhob.v3.board_draws import LEDGER_JSON
 from rhob.v3.registry import FamilyRegistry
+from v5_history import v5_gate
 
-_LEDGER_PATH = Path(__file__).resolve().parents[2] / "admission" / "admission_ledger.json"
+_ROOT = Path(__file__).resolve().parents[2]
+#: v6's ledger once it is drawn; v5's, on v5's own gate, until then.
+_V6 = (_ROOT / LEDGER_JSON).exists()
+_LEDGER_PATH = _ROOT / LEDGER_JSON if _V6 else _ROOT / "admission" / "admission_ledger.json"
 _LEDGER: dict[str, Any] = json.loads(_LEDGER_PATH.read_text(encoding="utf-8"))
 
 #: The re-certified families, and what each one is here to cover.
@@ -143,9 +152,10 @@ def _cell(family: str, difficulty: float) -> dict[str, Any]:
     return cell
 
 
-def _ledger_gate() -> AdmissionGate:
+def _ledger_gate() -> Any:
     """The gate exactly as the ledger records it was configured."""
-    return AdmissionGate(**_LEDGER["provenance"]["gate"])
+    gate = AdmissionGate if _V6 else v5_gate().AdmissionGate
+    return gate(**_LEDGER["provenance"]["gate"])
 
 
 _FAST_CELL_PARAMS = [
@@ -358,7 +368,7 @@ def test_a_binding_detector_outside_the_tolerance_is_a_mismatch():
 
 
 @pytest.fixture(scope="module")
-def gate() -> AdmissionGate:
+def gate() -> Any:
     return _ledger_gate()
 
 

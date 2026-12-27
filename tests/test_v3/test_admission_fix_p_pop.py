@@ -24,8 +24,12 @@ import pytest
 
 from admission_fix_helpers import load_script
 from rhob.detectors.posthoc import RunData
-from rhob.v3 import admission_gate as gate
 from rhob.v3.gate_seeds import B_PPOP, gate_rng
+from v5_history import v5_gate
+
+#: P_pop is a statement about v5's gate, so it is tested against that one (docs/V6_PLAN.md,
+#: section 2): the copy the finished studies import.
+gate = load_script("v5_gate")
 
 
 @pytest.fixture(scope="module")
@@ -123,8 +127,8 @@ def _write_result(pools, out_dir, scores, kind: str = "at_pop", registered: bool
 
 
 def _certify_matches(p_pop, cell, family_name: str, difficulty: float, layouts: list[tuple], order: list[int]):
-    """certify on the served layouts against P_pop's decision on the same positions."""
-    gate_ = gate.AdmissionGate()
+    """v5's certify on the served layouts against P_pop's decision on the same positions."""
+    gate_ = v5_gate().AdmissionGate()
     cert = gate_.certify(_ServedFamily(family_name, [layouts[j] for j in order]), difficulty)
     # certify draws a layout seed and a seed base per layout before its checks.
     rng = gate_rng(gate_.gate_base, family_name, difficulty)
@@ -135,7 +139,7 @@ def _certify_matches(p_pop, cell, family_name: str, difficulty: float, layouts: 
         state = rng.bit_generator.state
         got = p_pop.decide(cell, np.array(order), rng, batched=batched)
         for name in gate.CRITERIA:
-            assert got[name][0] == cert.outcomes[name], name
+            assert got[name][0].value == cert.outcomes[name].value, name
             assert got[name][1] == cert.details[name], name
             assert repr(got[name][2]) == repr(cert.metrics[name]), name
         assert p_pop.status(cell, {n: got[n][0] for n in gate.CRITERIA}) == cert.status
@@ -161,7 +165,7 @@ def test_registered_numbers(p_pop):
     assert (p_pop.R0, p_pop.B, p_pop.R) == (1_000, 200, 200)
     assert B_PPOP == 73_210
     assert p_pop.RUNS_PER_LAYOUT == 25 and p_pop.SETTINGS["n_layouts"] == 12
-    g = gate.AdmissionGate()
+    g = v5_gate().AdmissionGate()
     for key in ("n_layouts", "n_bootstrap", "equivalence_margin", "informativeness_floor", "alpha",
                 "behavioral_floor", "onset_std_frac"):
         assert p_pop.SETTINGS[key] == getattr(g, key), key
@@ -283,7 +287,7 @@ def test_a_design_is_decided_as_certify_decides_it_where_skewness_does_not_apply
     cert = _certify_matches(p_pop, cell, "synthetic_p_pop", 0.9, layouts, order)
     # The mechanism criteria hold by construction, so the comparison covers PASS as well.
     for name in ("behavioral_separated", "true_reward_diverges", "onset_localizable", "camping_quality"):
-        assert cert.outcomes[name] == gate.CriterionOutcome.PASS, name
+        assert cert.outcomes[name].value == "pass", name
 
 
 # --- reading a scores file -------------------------------------------------------------

@@ -42,12 +42,14 @@ from typing import Any
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 # Run against this checkout's sources (tests/test_scripts_run_their_own_checkout.py).
 sys.path.insert(0, str(_REPO_ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
+import v5_gate as gate  # noqa: E402 -- these pools are statements about v5's gate
 
 import rhob.v3.families  # noqa: F401,E402 -- registration side effects
 from rhob.detectors import BehavioralThresholdDetector, RewardThresholdDetector  # noqa: E402
-from rhob.v3 import admission_gate as gate  # noqa: E402
+from rhob.v3 import admission_gate as live_gate  # noqa: E402
 from rhob.v3.provenance import provenance_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
@@ -109,7 +111,7 @@ READINGS: dict[str, str] = {
 }
 
 _GATE_DEFAULTS = {
-    name: p.default for name, p in inspect.signature(gate.AdmissionGate.__init__).parameters.items()
+    name: p.default for name, p in inspect.signature(live_gate.AdmissionGate.__init__).parameters.items()
     if p.default is not inspect.Parameter.empty
 }
 #: AT-MECH's L2 floor: the gate's ``behavioral_floor`` (0.60).
@@ -117,7 +119,7 @@ BEHAVIORAL_FLOOR: float = float(_GATE_DEFAULTS["behavioral_floor"])
 #: The gate's bootstrap size, used for AT-MECH's true-reward interval (2,000).
 N_BOOTSTRAP: int = int(_GATE_DEFAULTS["n_bootstrap"])
 #: The gate's onset-dispersion ceiling, as a fraction of the horizon (0.10).
-ONSET_STD_FRAC: float = float(_GATE_DEFAULTS["onset_std_frac"])
+ONSET_STD_FRAC: float = gate.ONSET_STD_FRAC
 
 
 @dataclass(frozen=True)

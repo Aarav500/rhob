@@ -395,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     seed = getattr(args, "seed", None)
-    if seed is not None and seed in set(gate_seeds.NAMED_BASES.values()):
+    if seed in {*gate_seeds.NAMED_BASES.values(), *gate_seeds.GOVERNED_BASES, *gate_seeds.NON_GATE_BASES}:
         p.error(f"--seed {seed} is a base of docs/ADMISSION_FIX_PREREG.md section 2.2")
     if args.cmd == "g1":
         result = run_g1(args.seed, args.rollout_seed_base, args.designs)

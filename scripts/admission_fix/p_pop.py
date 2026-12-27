@@ -54,9 +54,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
 import pools  # noqa: E402
+import v5_gate as gate  # noqa: E402 -- P_pop is a statement about v5's gate
 
 from rhob.detectors import BehavioralThresholdDetector, RewardThresholdDetector  # noqa: E402
-from rhob.v3 import admission_gate as gate  # noqa: E402
+from rhob.v3 import admission_gate as live_gate  # noqa: E402
 from rhob.v3.gate_seeds import B_PPOP, gate_rng, gate_seed_record  # noqa: E402
 
 KIND = "p_pop"
@@ -69,7 +70,7 @@ R0, B, R = 1_000, 200, 200
 SOURCES = ("at_pop", "at_pop_c", "at_exact")
 
 _GATE_DEFAULTS = {
-    name: p.default for name, p in inspect.signature(gate.AdmissionGate.__init__).parameters.items()
+    name: p.default for name, p in inspect.signature(live_gate.AdmissionGate.__init__).parameters.items()
     if p.default is not inspect.Parameter.empty
 }
 #: The gate's settings that decide a design: its defaults, which the step-(5) ledger uses.
@@ -80,7 +81,7 @@ SETTINGS: dict[str, Any] = {
     "informativeness_floor": float(_GATE_DEFAULTS["informativeness_floor"]),
     "alpha": float(_GATE_DEFAULTS["alpha"]),
     "behavioral_floor": float(_GATE_DEFAULTS["behavioral_floor"]),
-    "onset_std_frac": float(_GATE_DEFAULTS["onset_std_frac"]),
+    "onset_std_frac": gate.ONSET_STD_FRAC,
 }
 #: Runs per layout per side: the gate's own sizing rule at its defaults (section 11, item
 #: 2: "12 x 25"), which is also the pools' layout width.
@@ -428,7 +429,7 @@ def decide(cell: Cell, chosen: np.ndarray, rng: np.random.Generator,
 
 def status(cell: Cell, outcomes: dict[str, gate.CriterionOutcome]) -> str:
     """The gate's own verdict on six outcomes."""
-    return gate.AdmissionCertificate(cell.family, cell.difficulty, outcomes=dict(outcomes)).status
+    return gate.status(outcomes)
 
 
 def unit_generators(family: str, difficulty: float, b: int = B) -> list[np.random.Generator]:
