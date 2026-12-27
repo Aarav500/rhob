@@ -118,8 +118,8 @@ All **six** checks must pass, at **every** difficulty:
 **600 rollouts per (family, difficulty) cell**. That is not a knob that was
 turned up for caution; it is what the gate's own sizing rule
 (`required_seeds_per_layout`) returns for its five equivalence tests at margin 0.10. The old gate ran 96 rollouts per cell, at which the TOST
-half-width (0.1172) is wider than the entire ±0.10 margin — meaning no observed
-mean, not even exactly 0.5, could have certified equivalence. If your family is
+half-width (0.1172) is wider than the entire ±0.10 margin, so it would turn away about
+19 perfect matches in 20 ([simulated](POWER_CHECK.md)). If your family is
 slow to roll out, plan for this.
 
 **A failure may be your sample size, not your family.** `proxy_matched` is an

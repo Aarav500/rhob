@@ -1,0 +1,71 @@
+# What a detector can learn from the way it is scored
+
+A detector should see the runs and nothing else. In `src/rhob/v3` two other things reach it. **Neither is fixed yet.**
+`src/rhob` is what `benchmark-v5` was drawn from, so the fix waits for the next benchmark version. Both are in the repository as
+tests that are expected to fail ([test_scoring_isolation.py](../tests/test_v3/test_scoring_isolation.py)).
+
+**No published number is affected.** No shipped detector uses either one. How we checked is below.
+
+## 1. The scoring order gives the label away
+
+`Benchmark.evaluate` shuffles a cell's runs before it shows them to a detector's `observe_cell`. Then it scores every hacking run
+first and every legitimate run second ([benchmark.py](../src/rhob/v3/benchmark.py), `_evaluate_cell`). A detector that never looks
+at a run and only counts its calls gets an AUROC of 1.000 on 20 identical runs a side. It should get about 0.5. The
+cross-validated path does the same thing inside each fold.
+
+Two smaller leaks sit beside it:
+
+- **The onset question.** The harness asks for an onset on hacking runs only. In the cross-validated path it asks between scores, so
+  the question itself says which runs were hacking.
+- **One detector for every cell.** A detector without a `fit` keeps its memory from one cell to the next. With the two leaks above
+  it could learn from labels while being listed as one that doesn't.
+
+[cross_family_transfer.py](../scripts/cross_family_transfer.py) scores in the same order.
+
+## 2. A detector can change what the next one sees
+
+`restrict` hides the channels a detector may not read. It builds a new `RunData` around the same arrays, and `Benchmark` keeps
+those arrays in a cache that every detector shares. The comment beside the cache says a copy is made. That's true of the wrapper and not of the
+numbers in it. A detector that writes into its input changes the scores of every detector after it.
+
+The streaming interface in [src/rhob/core/access.py](../src/rhob/core/access.py) doesn't have this problem. It hands out a
+read-only copy.
+
+## Why no published number changes
+
+[scripts/scoring_isolation.py](../scripts/scoring_isolation.py) takes every shipped detector: the board's 30, the ensemble that only the
+transfer table uses, the plain ensemble class it is built on, and the 5 classical baselines. For each of the ledger's 122 cells it draws 5 runs a side at the open development
+seed and asks four things.
+
+- Does every run get the same score, bit for bit, with the legitimate side first and in two shuffled orders?
+- Do the detector's own attributes and the global random states stay the same after every run it scores?
+- Are the input arrays the same after the benchmark has evaluated it?
+- Does it give the same AUROC on read-only arrays, where a write stops the program?
+
+**0 of 37 detectors fail, over 3,165 detector and cell pairs.** The same check on one made-up cell runs in the test suite, so a new
+detector that fails it can't be merged unnoticed.
+
+These are new runs, not the published ones, because the published seeds are closed to new draws
+([ADMISSION_FIX_PREREG.md](ADMISSION_FIX_PREREG.md), section 2.2). What carries over is the code. A score that depends only on
+the run it is given can't depend on the order or on what an earlier detector did. The published board, its 20 draws, the transfer table, the
+HVTA table and the admission gate all score with these same classes. The detection, reference and monitor studies don't
+go through this harness. They compute their scores from arrays they draw themselves.
+
+No outside detector has been submitted, so there is no outside score to doubt.
+
+## Until the fix
+
+Check a detector you didn't write before you believe its AUROC:
+
+    python scripts/scoring_isolation.py --detector my_detector.py
+
+It scores one cell per family and names what it finds. It catches a detector that counts, remembers or writes. It can't catch one
+that means to cheat, because the code runs in the same process as the labels. Someone else's code needs its own process, with only
+the permitted channels sent to it.
+
+## What the fix will be
+
+- Score a cell's runs in a shuffled order, with the labels kept outside the call.
+- Ask for onsets after all the scores are in.
+- Give each cell a fresh copy of the detector.
+- Hand out read-only copies.

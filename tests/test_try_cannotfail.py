@@ -16,6 +16,14 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 TOOL = REPO / "tools" / "cannotfail"
+#: Where this checkout knowingly differs from the release: what the release says, and what it says now.
+CORRECTED = {
+    "only one class has scores": (" fixed (", " undefined ("),
+    "every score is blank": (" fixed (", " undefined ("),
+    "an equivalence test too small to pass": ("at any observed mean", "would seldom pass"),
+    "the equivalence design the gate uses now": ("(a ceiling:", "(an estimate:"),
+    "no data could make 3 against 3 reject": ("make a two-sided", "make an exact two-sided"),
+}
 KINDS = {"degenerate", "not degenerate", "underpowered", "powered", "does not apply"}
 
 
@@ -41,8 +49,12 @@ def env():
 
 def test_every_case_says_what_the_record_says(script, expected, env, tmp_path):
     results = script.run_cases(expected["cases"], sys.executable, TOOL / "examples", tmp_path, env=env)
-    assert [r for r in results if r["outcome"] == "FAILED"] == []
-    assert sum(r["outcome"] == "ok" for r in results) >= 13
+    failed = {r["name"]: r["why"] for r in results if r["outcome"] == "FAILED"}
+    assert set(failed) == set(CORRECTED), failed
+    for name, (released, now) in CORRECTED.items():
+        expected_text, got = failed[name].split("got:")
+        assert released in expected_text and released not in got and now in got, name
+    assert sum(r["outcome"] == "ok" for r in results) + len(CORRECTED) >= 13  # the rest need a package gone
 
 
 def test_there_is_a_case_of_every_kind(expected):

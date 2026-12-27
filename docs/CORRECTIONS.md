@@ -16,14 +16,18 @@ Every change is also in the [changelog](../CHANGELOG.md).
 | 2026-09 | `true_reward_diverges` reported tied arms as measured | they come back DEGENERATE |
 | 2026-11 | 20 "independent" draws were all built at one layout | re-drawn at layout seeds 0 to 19 |
 | 2026-12 | no gate test read the spread of the proxy over the L0 window | a fifth test was added, four families rebuilt, and everything re-drawn |
+| 2026-12 | we said the first gate, 4 runs a side, could not have certified a match at any observed mean | about 5% of perfect matches would have passed ([simulation](POWER_CHECK.md)); no number changes |
 
-**Known and not fixed yet.** Each waits for the next benchmark version, because the gate is one of the sources
-v5 was drawn from. Each is a test in the repository that is expected to fail.
+**Known and not fixed yet.** Each waits for the next benchmark version, because the gate and the harness are among the
+sources v5 was drawn from. Each is a test in the repository that is expected to fail.
 
 - The gate ignores the order of the episodes ([follow-up, section 4](LEDGER_FOLLOWUP.md#4-a-leak-the-gate-cant-see)).
 - `true_reward_diverges` counts runs where it should count layouts, and calls two arms with equal values
   unmeasurable even when those values vary. In a new draw of all 122 cells, reading by layout changed no verdict
   ([the check and what we measured](TRUE_REWARD_CHECK.md)).
+- The harness scores every hacking run before every legitimate one, and hands every detector the same cached arrays.
+  A detector could read the label from the first and change another's score through the second. No shipped detector
+  does either ([the check](SCORING_ISOLATION.md)).
 
 ## Two more instances, found after the paper
 

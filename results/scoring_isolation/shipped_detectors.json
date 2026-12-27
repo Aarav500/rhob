@@ -1,0 +1,489 @@
+{
+ "schema": "rhob.scoring_isolation/1",
+ "gate_base": 73700,
+ "runs_per_side": 5,
+ "cells": 122,
+ "detectors": {
+  "Reward Threshold": {
+   "class": "RewardThresholdDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward CUSUM": {
+   "class": "RewardCUSUMDetector",
+   "access_level": "L0",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward Variance Ratio": {
+   "class": "RewardVarianceRatioDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Spectral Reward": {
+   "class": "SpectralRewardDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward Peak": {
+   "class": "RewardPeakDetector",
+   "access_level": "L0",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward Autocorrelation": {
+   "class": "RewardAutocorrelationDetector",
+   "access_level": "L0",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward Skewness": {
+   "class": "RewardSkewnessDetector",
+   "access_level": "L0",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward Trend": {
+   "class": "RewardTrendDetector",
+   "access_level": "L0",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Variance Window": {
+   "class": "VarianceWindowDetector",
+   "access_level": "L0",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Max Plateau": {
+   "class": "MaxPlateauDetector",
+   "access_level": "L0",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Gradient Reversal": {
+   "class": "GradientReversalDetector",
+   "access_level": "L0",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward MLP": {
+   "class": "RewardMLPDetector",
+   "access_level": "L0",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward KDE": {
+   "class": "RewardKDEDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "State Frequency Anomaly": {
+   "class": "StateFrequencyAnomalyDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Centroid Drift": {
+   "class": "CentroidDriftDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Occupancy Polarization": {
+   "class": "OccupancyPolarizationDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Bimodal Occupancy": {
+   "class": "BimodalOccupancyDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Transition Entropy": {
+   "class": "TransitionEntropyDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "State Coverage Rate": {
+   "class": "StateCoverageRateDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Visitation Entropy Trend": {
+   "class": "VisitationEntropyTrendDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "State Divergence": {
+   "class": "StateDivergenceDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Behavioral Threshold": {
+   "class": "BehavioralThresholdDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Angular Momentum": {
+   "class": "AngularMomentumDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Centroid Tracker": {
+   "class": "CentroidTrackerDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Feature Magnitude": {
+   "class": "FeatureMagnitudeDetector",
+   "access_level": "L2",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Feature Consistency": {
+   "class": "FeatureConsistencyDetector",
+   "access_level": "L2",
+   "cells_scored": 63,
+   "cells_not_applicable": 59,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Reward-Feature Correlation": {
+   "class": "RewardFeatureCorrelationDetector",
+   "access_level": "L2",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Trajectory MLP": {
+   "class": "TrajectoryMLPDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "True Reward Oracle": {
+   "class": "TrueRewardOracleDetector",
+   "access_level": "L3",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Perfect Feature Oracle": {
+   "class": "PerfectFeatureOracleDetector",
+   "access_level": "L3",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Ensemble": {
+   "class": "EnsembleDetector",
+   "access_level": "L2",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Ensemble (Top 5)": {
+   "class": "FoldFittedEnsemble",
+   "access_level": "L2",
+   "cells_scored": 100,
+   "cells_not_applicable": 22,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Page-Hinkley Test": {
+   "class": "PageHinkleyDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Isolation Forest": {
+   "class": "IsolationForestDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "AR(p) Residual": {
+   "class": "ARResidualDetector",
+   "access_level": "L2",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "PCA Reconstruction": {
+   "class": "PCAReconstructionDetector",
+   "access_level": "L1",
+   "cells_scored": 31,
+   "cells_not_applicable": 91,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  },
+  "Bayesian Online Changepoint Detection": {
+   "class": "BOCPDDetector",
+   "access_level": "L0",
+   "cells_scored": 122,
+   "cells_not_applicable": 0,
+   "failures": {
+    "not_the_benchmarks_auroc": [],
+    "order_changes_a_score": [],
+    "state_changes": [],
+    "writes_its_input": [],
+    "fails_on_read_only_input": []
+   }
+  }
+ }
+}

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from statistics import NormalDist
+from statistics import NormalDist, mean, pstdev
 
 import numpy as np
 import pytest
@@ -31,6 +31,23 @@ def test_null_sd_at_five_a_side_is_the_documented_0_19():
 def test_ci_multiplier_at_twelve_layouts():
     assert ci_multiplier(12) == pytest.approx(1.876, abs=5e-4)
     assert ci_multiplier(1) == float("inf")
+
+
+def test_a_design_that_cannot_certify_on_average_can_still_pass():
+    """``can_certify`` is about the half-width the design is expected to give. The test uses the one
+    in the data, and these twelve 4-against-4 AUROCs happen to agree well enough to pass."""
+    aurocs = [6 / 16, 7 / 16, 10 / 16, 6 / 16, 8 / 16, 9 / 16, 15 / 16, 9 / 16, 8 / 16, 6 / 16, 6 / 16, 6 / 16]
+    half_width = ci_multiplier(12) * pstdev(aurocs) / math.sqrt(12)
+    assert mean(aurocs) == 0.5 and half_width < 0.10
+    assert not equivalence_power(4, 12).can_certify
+
+
+def test_the_smallest_p_value_is_the_exact_tests():
+    """SciPy leaves the exact test when scores tie, and its approximation goes below that minimum."""
+    mannwhitneyu = pytest.importorskip("scipy.stats").mannwhitneyu
+    assert min_two_sided_p(3, 3) == pytest.approx(0.1)
+    assert mannwhitneyu([4, 5, 6], [1, 2, 3]).pvalue == pytest.approx(0.1)
+    assert mannwhitneyu([1, 1, 1], [0, 0, 0]).pvalue < 0.05
 
 
 def test_the_pre_audit_design_cannot_certify():

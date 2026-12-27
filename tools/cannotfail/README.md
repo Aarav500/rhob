@@ -93,7 +93,8 @@ finite scores; blank or non-finite scores are left out and counted in the footer
 
 | Verdict | Meaning |
 |---|---|
-| `fixed` | A standard AUROC over these scores can only be 0.5: at most one distinct value, no unequal pair across the classes, or a class with no finite score. |
+| `fixed` | A standard AUROC over these scores can only be 0.5: one distinct value, or no unequal pair across the classes. |
+| `undefined` | There is no AUROC to compute, because a class has no finite score. That isn't the same as one of 0.5. |
 | `pinned` | A standard AUROC cannot get further from 0.5 than the margin (`--margin`, default 0.10). Its estimate can never leave an equivalence band of that width; a test that also needs its interval inside the band can still fail on the interval's width. |
 | `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. The floor can't see noise at or near zero: centred on zero it reads about 1.25 however small it is, and `k` of its own SDs from zero it reads about `1/k` once `k` is well above 1. Pass `--dispersion-scale` with the size that counts as real, such as the reward range, and the floor is read against that instead. |
 | `ok` | D1 found no reason the check cannot fail. That is not evidence it is sound. |
@@ -121,6 +122,8 @@ when the warning is.
 - `fixed`: find why the scorer returns one value there — a fallback or default, a score
   vector discarded before it reached the AUROC, a saturated output. Until it moves, report
   that cell as *not measured*, never as a result.
+- `undefined`: find where the missing class went, or why its scores are blank. Report the cell as *not
+  measured*, and check what your harness puts there. Some fill in 0.5 or 0.
 - `pinned`: the cell cannot support an equivalence claim at that margin, because a pass
   there is decided by the ties, not by the classes. Either the margin is wider than your
   scores can resolve, or the scores need more distinct values. Report it as not
@@ -135,7 +138,7 @@ more than once. The Recipes section below has one tested command for each.
 Without `--label` it counts distinct values only, which is enough to find a cell whose
 scores are all one number. Use `--positive VALUE` when your labels are words: every row
 then needs a label, and that value must occur. `--json` gives machine-readable output, and
-`--fail-on fixed pinned` makes CI fail when either occurs. Lines starting with `#` are
+`--fail-on fixed pinned` makes CI fail when either occurs, and `fixed` there includes `undefined`. Lines starting with `#` are
 skipped only above the header; Excel's UTF-8 files are fine.
 
 The tie count is exact. It costs `O((n + m) log m)` plus one check per pair that falls
@@ -305,7 +308,7 @@ class are in one block. `--tests` is how many equivalence tests must all pass at
 $ cannotfail power equivalence --per-side 4 --layouts 12
 SE of the mean AUROC: 0.0625  (null SD 0.2165 over sqrt(12) layouts)
 Confidence half-width: 0.1172  against a margin of 0.1
-This design cannot certify equivalence at any observed mean: the half-width alone is at least the margin. A pass reported at this design is not a test result.
+Even a perfect match would seldom pass: the half-width this design is expected to give is at least the margin. It takes layouts that agree more than chance would make them, or heavily tied scores. A failure here says nothing about the match.
 
 $ cannotfail power seeds --layouts 12 --tests 4
 24
@@ -322,8 +325,8 @@ the two are close:
 $ cannotfail power equivalence --per-side 25 --layouts 12 --tests 5
 SE of the mean AUROC: 0.0238  (null SD 0.0825 over sqrt(12) layouts)
 Confidence half-width: 0.0447  against a margin of 0.1
-Power to certify at a true AUROC of 0.5: 0.980  (a ceiling: it assumes no layout-to-layout heterogeneity)
-All 5 such tests together: at least 0.899 however they depend on each other, 0.904 if they were independent. Both rest on that ceiling.
+Power to certify at a true AUROC of 0.5: 0.980  (an estimate: layouts that vary or items that cluster lower it, heavy ties raise it)
+All 5 such tests together: at least 0.899 however they depend on each other, 0.904 if they were independent. Both rest on that estimate.
 ```
 
 **A precondition asserted from a non-significant difference test** ("no significant
@@ -338,14 +341,15 @@ Below 0.8: a non-significant result at this design is weak evidence that the two
 Fewer than 10 on a side: this is a normal approximation and only indicative.
 
 $ cannotfail power difference --pos 3 --neg 3 --true-auroc 0.9
-No data can make a two-sided Mann-Whitney test reject at alpha 0.05 with 3 vs 3: the smallest attainable p-value is 0.100. Power is 0, and a non-significant result here is no evidence of anything.
+No data can make an exact two-sided Mann-Whitney test reject at alpha 0.05 with 3 vs 3: the smallest attainable p-value is 0.100. Power is 0, and a non-significant result here is no evidence of anything.
 ```
 
 **These two answers are different in kind.** The second says no data could have made the test
-reject, so the check could not fail. That is exact. The first says a violation this large would
-usually be missed. The check could have failed, and a non-significant result is weak evidence.
-The same split holds for equivalence tests: "cannot certify at any observed mean" is a fact about
-the design, and a power figure is an estimate. Don't report low power as a check that cannot fail.
+reject, so the check could not fail. That holds for the exact test. When scores tie, SciPy uses an
+approximation instead, and it can report less: three 1s against three 0s gives 0.047. The first says a
+violation this large would usually be missed. The check could have failed, and a non-significant result
+is weak evidence. Every answer about an equivalence test is of the first kind, "would seldom pass"
+included. Don't report low power as a check that cannot fail.
 
 The first figure is a normal approximation. Simulating the exact test at that design, with
 unit-variance normal scores in both classes and the positive class shifted by
@@ -383,10 +387,14 @@ cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can rejec
 - **That two equal samples can't differ.** Two arms can vary and still hold the same values. That is
   a measured absence of a difference, not a check that couldn't have found one.
 - **Noise from a small spread.** `dust` is a flag for you to judge, not a finding.
-- **Real equivalence power.** It assumes no heterogeneity between blocks, so it is a
-  ceiling: real blocks vary and real power is lower.
-- **Real difference power for clustered items.** If several items share a prompt, task or
-  seed, the real test is mis-sized in either direction and the figure is not a bound.
+- **Real equivalence power.** It assumes untied scores, independent items and blocks that don't differ.
+  Real power is lower when blocks vary or items cluster, and higher when scores tie heavily or the two
+  sides share their noise. At 4 a side over 12 blocks the tool says 0, and about 5% of perfect matches pass.
+- **Real difference power for clustered or heavily tied items.** If several items share a prompt, task or
+  seed, the real test is mis-sized in either direction and the figure is not a bound. If nine scores in
+  ten are the same, the real power is much higher.
+  [docs/POWER_CHECK.md](https://github.com/Aarav500/rhob/blob/main/docs/POWER_CHECK.md) has the sizes of
+  both errors, by simulation.
 - **Anything about D3.** Whether a parameter is wired to anything the evaluation reads.
 
 ## Where it comes from, and how it is held to it

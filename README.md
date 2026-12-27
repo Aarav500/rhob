@@ -146,6 +146,8 @@ It needs Python 3.10 or later. The published numbers come from 3.12 with
 | [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
 | [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) | Verdicts before and after the December re-draw, the levels on the same cells, how often all tests pass together, a leak the gate can't see |
 | [docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md) | Two open defects in the gate's true-reward check, and what they do to the published cells |
+| [docs/SCORING_ISOLATION.md](docs/SCORING_ISOLATION.md) | Two open defects in how detectors are scored, and the check that no shipped detector uses them |
+| [docs/POWER_CHECK.md](docs/POWER_CHECK.md) | How far off `cannotfail power` is on data that breaks its assumptions |
 | [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md) | The plan behind the current version, with its amendments |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |

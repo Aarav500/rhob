@@ -1,0 +1,1739 @@
+{
+ "schema": "rhob.power_under_other_data/1",
+ "seed": 20261226,
+ "repetitions": 10000,
+ "margin": 0.1,
+ "layouts": 12,
+ "cluster_size": 5,
+ "intraclass_correlation": 0.3,
+ "rows": [
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.043,
+   "mean_auroc": 0.4984
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1027,
+   "mean_auroc": 0.6006
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.3063,
+   "mean_auroc": 0.6991
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.6664,
+   "mean_auroc": 0.8009
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.052,
+   "mean_auroc": 0.5014
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.1917,
+   "mean_auroc": 0.6006
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.603,
+   "mean_auroc": 0.6998
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9463,
+   "mean_auroc": 0.8
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0494,
+   "mean_auroc": 0.4992
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4092,
+   "mean_auroc": 0.5997
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.95,
+   "mean_auroc": 0.7003
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7992
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0482,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.941,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7002
+  },
+  {
+   "test": "difference",
+   "data": "independent normal",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7997
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0616,
+   "mean_auroc": 0.501
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1201,
+   "mean_auroc": 0.6012
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.3323,
+   "mean_auroc": 0.7023
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.6518,
+   "mean_auroc": 0.8009
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0674,
+   "mean_auroc": 0.4989
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.2186,
+   "mean_auroc": 0.6026
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.5852,
+   "mean_auroc": 0.6985
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9297,
+   "mean_auroc": 0.8001
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0701,
+   "mean_auroc": 0.4996
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4186,
+   "mean_auroc": 0.6004
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.9304,
+   "mean_auroc": 0.7002
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 0.9997,
+   "mean_auroc": 0.7996
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0691,
+   "mean_auroc": 0.4997
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.92,
+   "mean_auroc": 0.5995
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7002
+  },
+  {
+   "test": "difference",
+   "data": "three times the spread",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.8
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.045,
+   "mean_auroc": 0.498
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1074,
+   "mean_auroc": 0.6006
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.3182,
+   "mean_auroc": 0.7011
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.6536,
+   "mean_auroc": 0.7993
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0485,
+   "mean_auroc": 0.4995
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.1851,
+   "mean_auroc": 0.5986
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.6071,
+   "mean_auroc": 0.7001
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9386,
+   "mean_auroc": 0.7999
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0471,
+   "mean_auroc": 0.5005
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4073,
+   "mean_auroc": 0.5995
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.9449,
+   "mean_auroc": 0.7005
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 0.9999,
+   "mean_auroc": 0.7997
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0498,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.9377,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7001
+  },
+  {
+   "test": "difference",
+   "data": "heavy tails",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7998
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0434,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1027,
+   "mean_auroc": 0.6012
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.3131,
+   "mean_auroc": 0.6991
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.6585,
+   "mean_auroc": 0.7996
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0494,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.1859,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.6051,
+   "mean_auroc": 0.7007
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9337,
+   "mean_auroc": 0.7994
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0472,
+   "mean_auroc": 0.4994
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4138,
+   "mean_auroc": 0.6006
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.942,
+   "mean_auroc": 0.7003
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 0.9997,
+   "mean_auroc": 0.8004
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0495,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.9329,
+   "mean_auroc": 0.5994
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7003
+  },
+  {
+   "test": "difference",
+   "data": "a few stand out",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7996
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0465,
+   "mean_auroc": 0.4993
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1089,
+   "mean_auroc": 0.5987
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.3476,
+   "mean_auroc": 0.7014
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.7159,
+   "mean_auroc": 0.8
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0462,
+   "mean_auroc": 0.4998
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.1986,
+   "mean_auroc": 0.5998
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.6367,
+   "mean_auroc": 0.699
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9625,
+   "mean_auroc": 0.7999
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0482,
+   "mean_auroc": 0.4994
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4405,
+   "mean_auroc": 0.6007
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.9636,
+   "mean_auroc": 0.7007
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7994
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0512,
+   "mean_auroc": 0.4998
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.9572,
+   "mean_auroc": 0.6004
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7001
+  },
+  {
+   "test": "difference",
+   "data": "five levels",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7999
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0096,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.1444,
+   "mean_auroc": 0.6002
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.4788,
+   "mean_auroc": 0.7003
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.8272,
+   "mean_auroc": 0.8004
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0364,
+   "mean_auroc": 0.5004
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.3518,
+   "mean_auroc": 0.5992
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.8281,
+   "mean_auroc": 0.7009
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.9884,
+   "mean_auroc": 0.8002
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0498,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.7217,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.9969,
+   "mean_auroc": 0.6999
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7998
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.0477,
+   "mean_auroc": 0.4998
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.9996,
+   "mean_auroc": 0.5996
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.7
+  },
+  {
+   "test": "difference",
+   "data": "nine in ten tied",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.8001
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.1813,
+   "mean_auroc": 0.4993
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.1114,
+   "simulated": 0.2486,
+   "mean_auroc": 0.6021
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.7,
+   "tool_says": 0.3098,
+   "simulated": 0.402,
+   "mean_auroc": 0.6992
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.8,
+   "tool_says": 0.6552,
+   "simulated": 0.6455,
+   "mean_auroc": 0.7996
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 20,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.185,
+   "mean_auroc": 0.5019
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 20,
+   "true_auroc": 0.6,
+   "tool_says": 0.185,
+   "simulated": 0.3,
+   "mean_auroc": 0.5974
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 20,
+   "true_auroc": 0.7,
+   "tool_says": 0.5896,
+   "simulated": 0.5919,
+   "mean_auroc": 0.7016
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 20,
+   "true_auroc": 0.8,
+   "tool_says": 0.9529,
+   "simulated": 0.875,
+   "mean_auroc": 0.8005
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.1822,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.4043,
+   "simulated": 0.4532,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.7,
+   "tool_says": 0.9507,
+   "simulated": 0.8683,
+   "mean_auroc": 0.7
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 0.9947,
+   "mean_auroc": 0.799
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 200,
+   "true_auroc": 0.5,
+   "tool_says": 0.05,
+   "simulated": 0.1836,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 200,
+   "true_auroc": 0.6,
+   "tool_says": 0.9379,
+   "simulated": 0.8524,
+   "mean_auroc": 0.6002
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 200,
+   "true_auroc": 0.7,
+   "tool_says": 1.0,
+   "simulated": 0.9999,
+   "mean_auroc": 0.6998
+  },
+  {
+   "test": "difference",
+   "data": "clustered items",
+   "per_side": 200,
+   "true_auroc": 0.8,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.8003
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0515,
+   "mean_auroc": 0.4991
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.016,
+   "mean_auroc": 0.5997
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.5698,
+   "mean_auroc": 0.4994
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0467,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.9713,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0437,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "independent normal",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0476,
+   "mean_auroc": 0.6003
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0355,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0111,
+   "mean_auroc": 0.6009
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.4981,
+   "mean_auroc": 0.4991
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0438,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.9494,
+   "mean_auroc": 0.4999
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0479,
+   "mean_auroc": 0.5997
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 0.9999,
+   "mean_auroc": 0.4999
+  },
+  {
+   "test": "equivalence",
+   "data": "three times the spread",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0485,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0529,
+   "mean_auroc": 0.4996
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0147,
+   "mean_auroc": 0.5996
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.5782,
+   "mean_auroc": 0.4996
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0476,
+   "mean_auroc": 0.6004
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.9696,
+   "mean_auroc": 0.5003
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0487,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.4998
+  },
+  {
+   "test": "equivalence",
+   "data": "heavy tails",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0505,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0509,
+   "mean_auroc": 0.4996
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0158,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.5745,
+   "mean_auroc": 0.4993
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0424,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.974,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0496,
+   "mean_auroc": 0.5994
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 0.9999,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "equivalence",
+   "data": "a few stand out",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0461,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0976,
+   "mean_auroc": 0.4999
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0218,
+   "mean_auroc": 0.5991
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.6588,
+   "mean_auroc": 0.5006
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.046,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.9878,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0486,
+   "mean_auroc": 0.5998
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.4999
+  },
+  {
+   "test": "equivalence",
+   "data": "five levels",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0484,
+   "mean_auroc": 0.6002
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.8458,
+   "mean_auroc": 0.4997
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.053,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.9977,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0487,
+   "mean_auroc": 0.6002
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 1.0,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0468,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "equivalence",
+   "data": "nine in ten tied",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0518,
+   "mean_auroc": 0.6
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0007,
+   "mean_auroc": 0.4996
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0003,
+   "mean_auroc": 0.5983
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.1071,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0209,
+   "mean_auroc": 0.5997
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.6858,
+   "mean_auroc": 0.4999
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0501,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 0.9716,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "clustered items",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.047,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.5469,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0094,
+   "mean_auroc": 0.6298
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.9963,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0166,
+   "mean_auroc": 0.6112
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 1.0,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0228,
+   "mean_auroc": 0.6048
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 1.0,
+   "mean_auroc": 0.5
+  },
+  {
+   "test": "equivalence",
+   "data": "sides share their noise",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.032,
+   "mean_auroc": 0.6022
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0436,
+   "mean_auroc": 0.4997
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0132,
+   "mean_auroc": 0.599
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.4947,
+   "mean_auroc": 0.5009
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0428,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.9061,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0419,
+   "mean_auroc": 0.6004
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 0.9912,
+   "mean_auroc": 0.4998
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.05",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0501,
+   "mean_auroc": 0.5999
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 4,
+   "true_auroc": 0.5,
+   "tool_says": 0.0,
+   "simulated": 0.0227,
+   "mean_auroc": 0.4988
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 4,
+   "true_auroc": 0.6,
+   "tool_says": 0.0,
+   "simulated": 0.0093,
+   "mean_auroc": 0.5986
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 10,
+   "true_auroc": 0.5,
+   "tool_says": 0.5424,
+   "simulated": 0.286,
+   "mean_auroc": 0.5001
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 10,
+   "true_auroc": 0.6,
+   "tool_says": 0.03,
+   "simulated": 0.0351,
+   "mean_auroc": 0.6001
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 24,
+   "true_auroc": 0.5,
+   "tool_says": 0.9748,
+   "simulated": 0.6181,
+   "mean_auroc": 0.5002
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 24,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0465,
+   "mean_auroc": 0.5998
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 50,
+   "true_auroc": 0.5,
+   "tool_says": 1.0,
+   "simulated": 0.7656,
+   "mean_auroc": 0.5007
+  },
+  {
+   "test": "equivalence",
+   "data": "layouts vary by 0.10",
+   "per_side": 50,
+   "true_auroc": 0.6,
+   "tool_says": 0.0303,
+   "simulated": 0.0467,
+   "mean_auroc": 0.6005
+  }
+ ]
+}

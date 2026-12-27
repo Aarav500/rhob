@@ -141,11 +141,32 @@ def test_mostly_tied_scores_are_pinned_inside_the_margin():
     assert resolution(scores, labels, margin=0.02).verdict == "ok"
 
 
-def test_an_empty_class_is_fixed_not_ok():
-    r = resolution([0.1, 0.2, 0.3], [1, 1, 1])
-    assert r.n_neg == 0
-    assert r.exact_resolution != r.exact_resolution  # nan
-    assert r.verdict == "fixed"
+@pytest.mark.parametrize("scores,labels,why", [
+    ([0.1, 0.2, 0.3], [1, 1, 1], "a class has no finite score"),        # one class
+    ([0.4, 0.4, 0.4], [1, 1, 1], "a class has no finite score"),        # one class, one value
+    ([0.1, 0.2, np.nan, np.inf], [1, 1, 0, 0], "a class has no finite score"),
+    ([0.4, 0.4, np.nan], [1, 1, 0], "a class has no finite score"),
+    ([np.nan, np.nan], [1, 0], "no finite score"),
+    ([np.nan, np.nan], None, "no finite score"),
+    ([], None, "no finite score"),
+])
+def test_an_auroc_that_does_not_exist_is_undefined_not_fixed(scores, labels, why):
+    """There is no AUROC here. ``fixed`` would say there is one and that it's 0.5."""
+    r = resolution(scores, labels)
+    assert (r.verdict, r.why) == ("undefined", why)
+    assert r.auroc_range is None
+    assert r.as_dict()["verdict"] == "undefined"
+
+
+def test_one_value_in_both_classes_is_fixed_not_undefined():
+    """Its AUROC exists and is 0.5. A blank score beside it changes nothing."""
+    for scores, labels in (([0.4] * 4, [1, 1, 0, 0]), ([0.4, np.nan, 0.4], [1, 1, 0]), ([0.4] * 4, None)):
+        assert resolution(scores, labels).verdict == "fixed"
+
+
+def test_undefined_comes_before_a_dispersion_floor():
+    r = resolution([1.0, 1.0 + 1e-9], [1, 1], dispersion_floor=1e-3)
+    assert r.verdict == "undefined"
 
 
 def test_non_finite_scores_tie_under_the_gate_rule_and_drop_from_the_exact_one():
@@ -262,6 +283,16 @@ def test_pooling_hides_groups_only_when_most_are_fixed(n_fixed, n_free, hidden):
         pooled = resolution(scores, lab)
         assert pooled.verdict == "ok"
         assert pooling_hides_fixed_groups(pooled, resolution_by_group(scores, groups, lab)) is hidden
+
+
+def test_groups_without_an_auroc_do_not_dilute_the_pooling_warning():
+    """Two fixed groups, one free and two undefined: most groups that have a statistic can't move it."""
+    scores = [0.0] * 4 + [1.0] * 4 + [2.1, 2.2, 2.3, 2.4] + [3.0, 3.1] + [4.0, 4.1]
+    groups = ["a"] * 4 + ["b"] * 4 + ["c"] * 4 + ["d"] * 2 + ["e"] * 2
+    labels = [1, 0, 1, 0] * 3 + [1, 1, 0, 0]
+    results = resolution_by_group(scores, groups, labels)
+    assert summarize(results).by_verdict == {"fixed": 2, "ok": 1, "undefined": 2}
+    assert pooling_hides_fixed_groups(resolution(scores, labels), results)
 
 
 def test_pooling_hides_nothing_when_the_pooled_scores_are_fixed_too():
