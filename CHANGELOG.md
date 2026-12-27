@@ -28,6 +28,25 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Found and reorganised (2026-12-26): two defects in the true-reward check, and a README one can read
+
+- **Two defects in the gate, open.** `true_reward_diverges` resamples runs where it should resample layouts, so it can pass a
+  pair whose gap changes sign from layout to layout. It also calls two equal samples unmeasurable when their values vary, which
+  is a measured absence of a difference. Both are strict xfails in `tests/test_v3/test_true_reward_check.py`. The gate is a drawing
+  source of benchmark v5, so the fix waits for v6. The second changed no published verdict. The first can't be
+  settled from the ledger, so every cell was drawn again at a development seed and read both ways. 122 of 122 pass as shipped
+  and 122 pass by layout ([docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md)).
+- **The README is split.** It had grown to 136 KB. What it held is now in `docs/BENCHMARK_CARD.md`, `docs/CORRECTIONS.md`,
+  `docs/RESULTS.md`, `docs/SURVEY_AND_AUDIT.md`, `docs/HVTB_INSPECT_EVAL.md` and `docs/RUNNING.md`, and the README links each one.
+  Every correction and disclosure moved with it. The self-audit's citations and the Croissant script's quotes point to the new pages.
+- **Wording.** The README gives the level averages on the same cells beside the board. It separates a tie seen in one sample
+  from one the design forces, and a test that can't reject from one that rarely would. It calls the survey's 15 of 77 a
+  count from that sample, not a prevalence. It calls the known-good-runs monitor anomaly detection against a reference.
+- **A comparison dropped.** The survey page set the 0.54% rate of single-valued scores beside 58.3% in RHOB. That figure came
+  from an early 50-cell ledger, and nothing in this repository computes it, so it's no longer quoted. The 0.54% stands.
+- **`cannotfail power equivalence --tests N`** gives the chance that N such tests all pass, whatever their dependence. For the
+  gate's five it is at least 0.899, and 0.904 if they were independent. Not on PyPI yet.
+
 ### Fixed (2026-12-25): two scripts miscounted detectors without PyTorch, and some wording that said too much
 
 - **Fixed.** `scripts/aggregate_replication.py` and `scripts/ledger_followup.py` now stop when a

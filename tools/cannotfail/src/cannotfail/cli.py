@@ -22,6 +22,7 @@ import traceback
 from collections.abc import Hashable, Sequence
 
 from cannotfail import __version__
+from cannotfail.joint import joint_power_bounds
 from cannotfail.power import (
     difference_power,
     equivalence_power,
@@ -265,9 +266,15 @@ def _cmd_equivalence(args: argparse.Namespace) -> int:
     p = equivalence_power(
         args.per_side, args.layouts, margin=args.margin, alpha=args.alpha, true_auroc=args.true_auroc
     )
+    if args.tests < 1:
+        raise ValueError(f"--tests must be at least 1, got {args.tests}")
+    joint = joint_power_bounds([p.power] * args.tests) if args.tests > 1 else None
     if args.json:
-        _dump({"se": p.se, "half_width": p.half_width, "margin": p.margin, "power": p.power,
-               "can_certify": p.can_certify})
+        out = {"se": p.se, "half_width": p.half_width, "margin": p.margin, "power": p.power,
+               "can_certify": p.can_certify}
+        if joint:
+            out["joint"] = dict(zip(("floor", "independent", "ceiling"), joint, strict=True))
+        _dump(out)
     else:
         print(f"SE of the mean AUROC: {p.se:.4f}  (null SD {mann_whitney_null_sd(args.per_side):.4f} "
               f"over sqrt({args.layouts}) layouts)")
@@ -278,6 +285,10 @@ def _cmd_equivalence(args: argparse.Namespace) -> int:
         else:
             print(f"Power to certify at a true AUROC of {args.true_auroc:g}: {p.power:.3f}  "
                   "(a ceiling: it assumes no layout-to-layout heterogeneity)")
+            if joint:
+                floor = math.floor(joint[0] * 1000) / 1000  # a lower bound must not round up
+                print(f"All {args.tests} such tests together: at least {floor:.3f} however they depend on "
+                      f"each other, {joint[1]:.3f} if they were independent. Both rest on that ceiling.")
     if args.fail_on_cannot_certify and not p.can_certify:
         return 1
     return 0
@@ -372,6 +383,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--margin", type=float, default=0.10, help="equivalence margin around 0.5")
     e.add_argument("--alpha", type=float, default=0.05, help="one-sided level of each TOST bound")
     e.add_argument("--true-auroc", type=float, default=0.5, help="the AUROC the classes really have")
+    e.add_argument("--tests", type=int, default=1, help="equivalence tests like this one that must all pass")
     e.add_argument("--fail-on-cannot-certify", action="store_true", help="exit 1 if no mean could pass")
     e.add_argument("--json", action="store_true")
     e.set_defaults(func=_cmd_equivalence)

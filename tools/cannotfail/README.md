@@ -93,7 +93,7 @@ finite scores; blank or non-finite scores are left out and counted in the footer
 
 | Verdict | Meaning |
 |---|---|
-| `fixed` | A standard AUROC over these scores is 0.5 whatever happens: at most one distinct value, no unequal pair across the classes, or a class with no finite score. |
+| `fixed` | A standard AUROC over these scores can only be 0.5: at most one distinct value, no unequal pair across the classes, or a class with no finite score. |
 | `pinned` | A standard AUROC cannot get further from 0.5 than the margin (`--margin`, default 0.10). Its estimate can never leave an equivalence band of that width; a test that also needs its interval inside the band can still fail on the interval's width. |
 | `dust` | The scores differ, but only below the tie tolerance described below — or, if you set `--dispersion-floor`, by less than that fraction of their own size. The floor can't see noise at or near zero: centred on zero it reads about 1.25 however small it is, and `k` of its own SDs from zero it reads about `1/k` once `k` is well above 1. Pass `--dispersion-scale` with the size that counts as real, such as the reward range, and the floor is read against that instead. |
 | `ok` | D1 found no reason the check cannot fail. That is not evidence it is sound. |
@@ -313,6 +313,19 @@ $ cannotfail power seeds --layouts 12 --tests 4
 
 That is the benchmark the paper audits: its gate used 4 items a side, and needed 24.
 
+`power seeds --tests` multiplies the tests' powers, which is right only if they're independent,
+and tests that read the same runs usually aren't. `power equivalence --tests` also gives the floor
+that holds however they depend on each other. At the gate's present design, five tests at 25 a side,
+the two are close:
+
+```
+$ cannotfail power equivalence --per-side 25 --layouts 12 --tests 5
+SE of the mean AUROC: 0.0238  (null SD 0.0825 over sqrt(12) layouts)
+Confidence half-width: 0.0447  against a margin of 0.1
+Power to certify at a true AUROC of 0.5: 0.980  (a ceiling: it assumes no layout-to-layout heterogeneity)
+All 5 such tests together: at least 0.899 however they depend on each other, 0.904 if they were independent. Both rest on that ceiling.
+```
+
 **A precondition asserted from a non-significant difference test** ("no significant
 difference, so the arms are matched") is the shape the paper's survey found in 15 of 77
 published preconditions. Ask how often the test would have caught the smallest violation
@@ -327,6 +340,12 @@ Fewer than 10 on a side: this is a normal approximation and only indicative.
 $ cannotfail power difference --pos 3 --neg 3 --true-auroc 0.9
 No data can make a two-sided Mann-Whitney test reject at alpha 0.05 with 3 vs 3: the smallest attainable p-value is 0.100. Power is 0, and a non-significant result here is no evidence of anything.
 ```
+
+**These two answers are different in kind.** The second says no data could have made the test
+reject, so the check could not fail. That is exact. The first says a violation this large would
+usually be missed. The check could have failed, and a non-significant result is weak evidence.
+The same split holds for equivalence tests: "cannot certify at any observed mean" is a fact about
+the design, and a power figure is an estimate. Don't report low power as a check that cannot fail.
 
 The first figure is a normal approximation. Simulating the exact test at that design, with
 unit-variance normal scores in both classes and the positive class shifted by
@@ -347,6 +366,7 @@ cf.pooling_hides_fixed_groups(r, by_cell)  # pooled reads ok, most groups fixed
 cf.macro_auroc_range(by_cell)              # where the mean of the cells' AUROCs can lie
 
 cf.equivalence_power(n_per_side=24, n_layouts=12).power
+cf.joint_power_bounds([0.98] * 5)          # (floor, if independent, ceiling)
 cf.difference_power(n_pos=5, n_neg=5, true_auroc=0.7)
 cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can reject at 0.05
 ```
@@ -355,6 +375,13 @@ cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can rejec
 
 - **That a check is sound.** `ok` means D1 found no reason the check cannot fail. The range it
   prints is an outer limit, so with a handful of items a side a check can be stuck and still read `ok`.
+- **That a check can never move.** D1 reads the scores you have. `fixed` and `pinned` are observed
+  degeneracy: these scores can't move the statistic, or can't move it far. Whether the *design* could ever
+  produce others is a separate claim, structural degeneracy, and it needs an argument from the design
+  (one arm is a copy of the other, the scorer returns a constant below its window) or many more
+  draws. Say which of the two you have shown.
+- **That two equal samples can't differ.** Two arms can vary and still hold the same values. That is
+  a measured absence of a difference, not a check that couldn't have found one.
 - **Noise from a small spread.** `dust` is a flag for you to judge, not a finding.
 - **Real equivalence power.** It assumes no heterogeneity between blocks, so it is a
   ceiling: real blocks vary and real power is lower.
@@ -378,11 +405,11 @@ holds the copy to the original:
   design point tested.
 - The verdict cuts agree with the gate's on both sides of its resolution and
   informativeness boundaries.
-- On RHOB's 123 committed admission-ledger cells, the verdict rule fed the gate's
+- On RHOB's 122 committed admission-ledger cells, the verdict rule fed the gate's
   *measured* resolution and informativeness marks the same 30 degenerate. That checks the
   rule's direction, not its cut, because the ledger's values sit far from it (the boundary
   tests above pin the cut). The gate passes `onset_localizable` on every cell. Over all
-  123 its statistic takes six values and the tool says `ok`. Over the 118 cells outside
+  122 its statistic takes six values and the tool says `ok`. Over the 117 cells outside
   the two families whose onset is read off the trained agent (`continuous_camping` and
   `gridworld_camping`), the statistic is 0.0 in every cell and the tool says `fixed`.
 - Since 2026-11-27 the 30 degenerate cells are also recomputed from the score vectors

@@ -100,6 +100,10 @@ def render(got: dict[str, Any], rehearsal: dict[str, Any], plan: str,
         "The plan is [MONITOR_PREREG.md](MONITOR_PREREG.md). It was frozen and signed before these "
         f"{decision['n_families']} families were drawn, and they were drawn once. It wasn't deposited "
         "with a third party, so this is frozen in advance and not pre-registered.", "",
+        "**What kind of monitor this is.** It measures how far a new run lies from three known-good runs "
+        "of the same environment. That is anomaly detection against a reference. It doesn't recognise "
+        "hacking: a run that is unusual for a harmless reason sets it off too, as the stress tests below "
+        "show. It's a side result, and RHOB's own claims don't rest on it.", "",
         "## The decision", "",
         f"The monitor caught {mean('arm/combined', 'tpr'):.0%} of hacking runs and flagged "
         f"{decision['fpr']:.1%} of legitimate ones, at a mean AUROC of "

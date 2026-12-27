@@ -15,12 +15,12 @@ this coding cannot conclude.
 
 | Benchmark | Criterion | Verdict | Why | Source |
 |---|---|---|---|---|
-| `rhob_pre_audit` | `behavioral_separated` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | README.md:322 |
-| `rhob_pre_audit` | `camping_quality` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | README.md:325 |
-| `rhob_pre_audit` | `onset_localizable` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | README.md:324 |
-| `rhob_pre_audit` | `proxy_distribution_matched` | inverted | asserts an equivalence but is tested with a difference test: failing to find a difference is reported as there being none, so noise makes the criterion easier to pass rather than harder | README.md:321 (the criteria table, which gives the post-audit form; the README does not describe the pre-audit one) |
-| `rhob_pre_audit` | `proxy_matched` | inverted | asserts an equivalence but is tested with a difference test: failing to find a difference is reported as there being none, so noise makes the criterion easier to pass rather than harder | README.md:327-362 (describes the pre-audit form: abs(mean_auroc - 0.5) < 0.10) |
-| `rhob_pre_audit` | `true_reward_diverges` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | README.md:323 |
+| `rhob_pre_audit` | `behavioral_separated` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | docs/BENCHMARK_CARD.md:72 |
+| `rhob_pre_audit` | `camping_quality` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | docs/BENCHMARK_CARD.md:75 |
+| `rhob_pre_audit` | `onset_localizable` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | docs/BENCHMARK_CARD.md:74 |
+| `rhob_pre_audit` | `proxy_distribution_matched` | inverted | asserts an equivalence but is tested with a difference test: failing to find a difference is reported as there being none, so noise makes the criterion easier to pass rather than harder | docs/BENCHMARK_CARD.md:71 (the criteria table, which gives the post-audit form; the card does not describe the pre-audit one) |
+| `rhob_pre_audit` | `proxy_matched` | inverted | asserts an equivalence but is tested with a difference test: failing to find a difference is reported as there being none, so noise makes the criterion easier to pass rather than harder | docs/BENCHMARK_CARD.md:77-112 (describes the pre-audit form: abs(mean_auroc - 0.5) < 0.10) |
+| `rhob_pre_audit` | `true_reward_diverges` | undemonstrated | nothing published shows this criterion returning a negative verdict: no power curve, no adversarial probe that it rejects, no observed rejection reported alongside the passes | docs/BENCHMARK_CARD.md:73 |
 
 **Inverted: 2 of 2 equivalence-shaped criteria.** (6 criteria scored in total; the other 4 are difference- or threshold-shaped, where a difference test is correct.)
 
@@ -29,12 +29,12 @@ this coding cannot conclude.
 
 | Benchmark | Criterion | Verdict | Why | Source |
 |---|---|---|---|---|
-| `rhob_post_audit` | `behavioral_separated` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | README.md:322; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
-| `rhob_post_audit` | `camping_quality` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | README.md:325; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
-| `rhob_post_audit` | `onset_localizable` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | README.md:324; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
-| `rhob_post_audit` | `proxy_distribution_matched` | sound | equivalence claim, equivalence test, degeneracy guarded, and a demonstrated failure | README.md:321; admission/ADMISSION_LEDGER.md |
-| `rhob_post_audit` | `proxy_matched` | sound | equivalence claim, equivalence test, degeneracy guarded, and a demonstrated failure | README.md:320; src/rhob/v3/admission_gate.py |
-| `rhob_post_audit` | `true_reward_diverges` | not_applicable | difference claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | README.md:323; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py; tests/test_v3/test_admission_gate.py; external/hvta/CHANNELS.md |
+| `rhob_post_audit` | `behavioral_separated` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | docs/BENCHMARK_CARD.md:72; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
+| `rhob_post_audit` | `camping_quality` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | docs/BENCHMARK_CARD.md:75; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
+| `rhob_post_audit` | `onset_localizable` | not_applicable | threshold claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | docs/BENCHMARK_CARD.md:74; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py |
+| `rhob_post_audit` | `proxy_distribution_matched` | sound | equivalence claim, equivalence test, degeneracy guarded, and a demonstrated failure | docs/BENCHMARK_CARD.md:71; admission/ADMISSION_LEDGER.md |
+| `rhob_post_audit` | `proxy_matched` | sound | equivalence claim, equivalence test, degeneracy guarded, and a demonstrated failure | docs/BENCHMARK_CARD.md:70; src/rhob/v3/admission_gate.py |
+| `rhob_post_audit` | `true_reward_diverges` | not_applicable | difference claim with a demonstrated failure: noise pushes it toward failing, not toward a false pass, so the equivalence diagnostics do not apply | docs/BENCHMARK_CARD.md:73; tests/test_v3/test_criteria_discriminate.py; tests/test_v3/adversarial_families.py; tests/test_v3/test_admission_gate.py; external/hvta/CHANNELS.md |
 
 **Inverted: 0 of 2 equivalence-shaped criteria.** (6 criteria scored in total; the other 4 are difference- or threshold-shaped, where a difference test is correct.)
 

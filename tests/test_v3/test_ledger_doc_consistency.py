@@ -58,6 +58,7 @@ _LEDGER_JSON = _REPO / "admission" / "admission_ledger.json"
 #: it is generated from the same JSON and a mismatch there means the renderer drifted.
 _HEADLINE_DOCS = (
     _REPO / "README.md",
+    _REPO / "docs" / "BENCHMARK_CARD.md",
     _REPO / "REPRODUCIBILITY.md",
     _REPO / "CHANGELOG.md",
     _REPO / "admission" / "ADMISSION_LEDGER.md",

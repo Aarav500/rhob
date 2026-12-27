@@ -551,6 +551,16 @@ decision.
 - **D3 in `cannotfail`** — only once a second benchmark's harness shows what a channel
   digest would need to be told.
 
+## Waits for the next benchmark version
+
+`benchmark-v5` was drawn from these files, so they stay as they are until everything is drawn again.
+
+- `true_reward_diverges` should resample layouts, and should say "divergence not shown" for two equal arms that vary
+  ([TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md)).
+- The gate needs a sixth proxy test that reads the order of the episodes
+  ([LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md), section 4).
+- The slope figure in `external/hvta/RESULTS.md` is wrong ([CHANGELOG.md](CHANGELOG.md), 2026-12-25).
+
 ## Not planned
 
 Learned families as certified benchmark members, a multi-agent hacking class as a

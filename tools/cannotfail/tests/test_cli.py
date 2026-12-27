@@ -187,6 +187,21 @@ def test_power_equivalence_says_when_a_design_cannot_certify(capsys):
     capsys.readouterr()
 
 
+def test_power_equivalence_bounds_several_tests(capsys):
+    pytest.importorskip("scipy")
+    argv = ["power", "equivalence", "--per-side", "25", "--layouts", "12"]
+    assert main([*argv, "--tests", "5"]) == 0
+    assert "All 5 such tests together: at least 0.899 however" in capsys.readouterr().out
+    assert main([*argv, "--tests", "5", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    joint = payload["joint"]
+    assert joint["floor"] == pytest.approx(1 - 5 * (1 - payload["power"]))
+    assert joint["floor"] < joint["independent"] < joint["ceiling"] == payload["power"]
+    assert main([*argv, "--json"]) == 0
+    assert "joint" not in json.loads(capsys.readouterr().out)
+    assert main([*argv, "--tests", "0"]) == 2
+
+
 def test_power_seeds(capsys):
     pytest.importorskip("scipy")
     assert main(["power", "seeds", "--tests", "4"]) == 0

@@ -419,7 +419,7 @@ Stated here so they are not discovered mid-citation:
   comparable to the denominators used at L0 (27 families, the six DEGENERATE ones held
   out, and 20 or 8 for the nine detectors some of those families are too short for) and
   L2 (33 families; 26 for Feature Magnitude and Reward-Feature Correlation, 14 for
-  Feature Consistency). See the README's L1 table.
+  Feature Consistency). See the L1 table in [RESULTS.md](RESULTS.md#l1-report-only-where-the-channel-exists).
 - **Short-horizon cells are not applicable, not 0.5, since 2026-11-26.** Until then
   eight L0 detectors (Reward Peak, Reward Autocorrelation, Reward Trend and Variance
   Window on the 19 families of 40 or 60 episodes; Max Plateau, Reward MLP, Gradient

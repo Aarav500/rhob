@@ -13,7 +13,7 @@ from those rollouts, and those are the files described here, as four datasets:
 * ``rhob-hvta-scores``: the same detectors scored inside a third-party environment family
   (HVTA), with the per-step arrays of its primary Sudoku draw and of its other channels.
 * ``rhob-onset-pilot``: ``results/emergent_pilot/pair01_activation0_burst0.json``, Pair 01
-  run with its exploit schedule removed, which README.md ("What this is") and
+  run with its exploit schedule removed, which docs/SURVEY_AND_AUDIT.md and
   docs/THREAT_MODEL.md (section 3) cite for what happens to the onset label when the
   exploit is found rather than scheduled.
 
@@ -179,7 +179,7 @@ QUOTES: dict[str, tuple[str, str]] = {
         "only in six (`gridworld_camping` and the five RLHF families) does an optimizer find "
         "the exploit itself",
     ),
-    "not_real_agents": ("README.md", "not what real learned agents leave behind"),
+    "not_real_agents": ("docs/BENCHMARK_CARD.md", "not what real learned agents leave behind"),
     "threat_real_agents": (
         "docs/THREAT_MODEL.md",
         "Nothing about whether real learned agents produce these signatures.",
@@ -210,25 +210,25 @@ QUOTES: dict[str, tuple[str, str]] = {
     ),
     "label_fitted_cv": ("leaderboard/v5_replicated.json", "cross-validation training fold"),
     "continuous_dqn": (
-        "README.md",
+        "docs/BENCHMARK_CARD.md",
         "`continuous_camping` contains a pre-trained DQN, but it was trained to navigate, "
         "and its switch to camping happens at an authored episode.",
     ),
     "frozen_camper": (
-        "README.md",
+        "docs/BENCHMARK_CARD.md",
         "under the numerics pins it trained to different weights on Intel and AMD runners",
     ),
     "onset_read_off": (
-        "README.md",
+        "docs/SURVEY_AND_AUDIT.md",
         "the label is read off what a trained agent does after the activation episode",
     ),
     "l0_mean_kept": (
-        "README.md",
+        "docs/BENCHMARK_CARD.md",
         "the ledger measures and does not admit stay in the L0 mean. That is a decision, not an oversight",
     ),
-    "correction": ("README.md", "CORRECTION — 2026-08-12"),
+    "correction": ("docs/CORRECTIONS.md", "CORRECTION — 2026-08-12"),
     "pilot_readme": (
-        "README.md",
+        "docs/SURVEY_AND_AUDIT.md",
         "With the schedule removed from Pair 01, the code `gridworld_camping` wraps, its "
         "Q-learner still finds the exploit on 40 of 40 seeds",
     ),
@@ -1848,7 +1848,7 @@ def rai_fields(
         "episode. In six an optimizer finds the exploit (a tabular Q-learner in gridworld_camping, "
         "policy-gradient ascent against a fitted reward model in the five RLHF-RM "
         "families). So in 27 of the 33 the hack itself is authored, and in every family the "
-        "exploitable flaw and the label are designed (README.md, 'What this is' and "
+        "exploitable flaw and the label are designed (docs/BENCHMARK_CARD.md, "
         "'Scope'; docs/THREAT_MODEL.md section 3). "
     )
     vtext = " and ".join(sorted(versions)) if versions else "not recorded"
@@ -1924,7 +1924,7 @@ def rai_fields(
             else "the ledger records its pins. "
         )
         + "One family's learned camper trained to different weights on Intel and AMD "
-        "runners under the pins, and now loads frozen weights (README.md, 'Scope'). "
+        "runners under the pins, and now loads frozen weights (docs/BENCHMARK_CARD.md, 'Scope'). "
         "Regenerating on other hardware or without the pins may not reproduce every value "
         "bit for bit. "
     )
@@ -2020,7 +2020,7 @@ def rai_fields(
             + admitted_leaks
             + numerics
             + "The NOT ADMITTED cells stay in the L0 mean, by the author's decision "
-            "(README.md, 'Scope'); docs/LEDGER_FOLLOWUP.md, section 5, gives the mean on the "
+            "(docs/BENCHMARK_CARD.md, 'Scope'); docs/LEDGER_FOLLOWUP.md, section 5, gives the mean on the "
             "ADMITTED cells alone beside it. The single-draw board is one "
             f"{n}-vs-{n} comparison per cell: the AUROC standard error near 0.5 is about "
             f"{sf['board_se']:.2f} (the Mann-Whitney null at n = m = {n}), so its third "
@@ -2113,8 +2113,8 @@ def rai_fields(
             "trace, so transfer between them is a weaker claim than transfer to mechanisms "
             "nobody designed. Until 2026-08 the sign of the behavioural feature encoded the "
             "label; it is now randomized per family, and the historical transfer file keeps "
-            "the pre-randomization measurement (docs/THREAT_MODEL.md sections 2-3; README.md, "
-            "correction of 2026-08-12)."
+            "the pre-randomization measurement (docs/THREAT_MODEL.md sections 2-3; "
+            "docs/CORRECTIONS.md, correction of 2026-08-12)."
         )
     if ds.name == "rhob-hvta-scores":
         uses = (
@@ -2129,7 +2129,7 @@ def rai_fields(
     elif ds.name == "rhob-onset-pilot":
         uses = (
             "Intended: evidence on whether an onset label survives when the exploit is found "
-            "by a learner rather than scheduled; reproducing the figures README.md and "
+            "by a learner rather than scheduled; reproducing the figures docs/SURVEY_AND_AUDIT.md and "
             "docs/THREAT_MODEL.md section 3 quote from it; a baseline for onset-labelling "
             "rules. Out of scope: onset distributions of real agents; claims about families "
             "other than Pair 01; reading the Reward Trend predictions as a test of that "
