@@ -70,3 +70,7 @@ the permitted channels sent to it.
 - Onsets are asked for after all the scores are in.
 - Each cell gets a fresh copy of the detector.
 - Every call gets its own read-only copy of the run.
+
+**No shipped detector's score moves.** On the same development runs, all 37 detectors give the same AUROC and onset error, bit for
+bit, under v5's harness and v6's, in every one of the 122 cells ([check](../scripts/v6_harness_check.py),
+[result](../results/v6/harness_check.json)).

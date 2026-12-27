@@ -263,3 +263,11 @@ def test_the_results_page_counts_each_kind_of_detector(script):
         assert f"| {len(ours)} of 30 |" in row
         best = max((d for d in ours if d.access_level != "L3"), key=lambda d: means[d.name]["mean"]).name
         assert f"{means[best]['mean']:.3f}, {best} ({means[best]['cells_measured']} cells)" in row
+
+
+def test_no_shipped_detector_scores_differently_under_the_new_harness():
+    """docs/V6_PLAN.md, section 2.1: the same number, bit for bit, or the detector is listed."""
+    got = json.loads((REPO / "results/v6/harness_check.json").read_text(encoding="utf-8"))
+    assert (got["cells"], len(got["detectors"]), got["pairs"]) == (122, 37, 122 * 37)
+    assert got["scored"] == 3165 and got["differ"] == []
+    assert (got["layout_seed"], got["seed_base"]) == (73_700, 737_000_000)
