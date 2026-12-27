@@ -9,8 +9,8 @@ committed files, and tests/test_v3/test_v6_results.py fails if the page is out o
 
 Rules it follows:
 
-* The first section lists every cell v5 admitted and v6 doesn't, and every detector that scores
-  lower than on v5's board. Nothing is left out for being small.
+* The first section lists every cell v5 admitted and v6 doesn't, every detector that scores lower
+  than on v5's board, and every model that transfers worse. Nothing is left out for being small.
 * A changed verdict comes with the statistic that refused it, what v5's five statistics say on the
   same v6 runs, and the five replicate ledgers. One draw against another can differ by chance, so
   the page never says why a verdict moved.
@@ -47,6 +47,9 @@ PAGE = "docs/V6_RESULTS.md"
 OUT = f"{board_draws.V6_DIR}/results.json"
 V5_LEDGER = "admission/admission_ledger.json"
 V5_BOARD = "leaderboard/v5_replicated.json"
+V5_TRANSFER = "leaderboard/cross_family_transfer_v5.json"
+V5_SIGN = "docs/figures/sign_randomization_impact.json"
+V5_DIFFICULTY = "results/difficulty_calibration/difficulty_calibration.json"
 #: The three statistics v6 added, which read the order of the episodes.
 ORDER = ("Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence")
 MEAN = "Reward Threshold"
@@ -163,6 +166,30 @@ def detector_changes(root: Path) -> list[dict[str, Any]]:
     } for n in new]
 
 
+def transfer_changes(root: Path) -> list[dict[str, Any]]:
+    """The mean AUROC of each frozen model on the eight held-out families, in both versions."""
+    def mean(r: dict[str, Any]) -> float | None:
+        return r["avg_transfer_auroc_mean"] if "avg_transfer_auroc_mean" in r else r["avg_transfer_auroc"]
+
+    new, old = (_load(root, p)["results"] for p in (board_draws.TRANSFER_JSON, V5_TRANSFER))
+    return [{"detector": n, "v5": mean(old[n]), "v6": mean(new[n])} for n in old]
+
+
+def orientation(root: Path) -> list[dict[str, Any]]:
+    """Each detector with the hack always on the same side, and with the side drawn per cell."""
+    new, old = (_load(root, p)["per_detector"] for p in (board_draws.SIGN_JSON, V5_SIGN))
+    return [{"detector": n, "v5": [old[n]["before"], old[n]["after"]], "v6": [new[n]["before"], new[n]["after"]]}
+            for n in old]
+
+
+def difficulty_axis(root: Path) -> dict[str, Any]:
+    """Whether a family's difficulty setting changes how separable its behaviour is."""
+    path = f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"
+    return {v: {"families": s["n_families_with_more_than_one_tier"],
+                "no_change": s["n_families_separation_span_exactly_zero"], "worst_error": s["worst_cell_error"]}
+            for v, p in (("v5", V5_DIFFICULTY), ("v6", path)) for s in [_load(root, p)["summary"]]}
+
+
 def reward_only_outside(root: Path, admitted: set[str]) -> dict[str, Any]:
     """One-run reward-only detectors on admitted cells: mean AUROC over the draws, and which leave the band."""
     draws = [json.loads(p.read_text(encoding="utf-8"))
@@ -210,6 +237,9 @@ def results(root: Path = REPO) -> dict[str, Any]:
         "without_order": {s: _count([c for c in rows if c["without_order"] == s]) for s in STATUSES},
         "order": order_counts(rows),
         "detectors": detector_changes(root),
+        "transfer": transfer_changes(root),
+        "orientation": orientation(root),
+        "difficulty": difficulty_axis(root),
         "reward_only": reward_only_outside(root, admitted),
     }
 
@@ -247,6 +277,7 @@ def render(r: dict[str, Any]) -> str:
     other = [c for c in rows if c["v5"] != c["v6"] and "ADMITTED" not in (c["v5"], c["v6"])]
     lower = sorted((d for d in r["detectors"] if d["change"] < 0), key=lambda d: d["change"])
     apart = [d for d in lower if d["apart"]]
+    worse = [t_ for t_ in r["transfer"] if t_["v5"] is not None and (t_["v6"] is None or t_["v6"] < t_["v5"])]
     count = {v: r["counts"][v]["ADMITTED"] for v in ("v5", "v6")}
     out = [
         "# Benchmark v6: results", "",
@@ -259,6 +290,9 @@ def render(r: dict[str, Any]) -> str:
         f"**Detectors.** {len(lower)} of {len(r['detectors'])} score lower than on v5's board. For {len(apart)} of them the two 95% "
         "intervals don't overlap. The draws, the layouts and the harness all changed, so a small change can be chance.", "",
         *_detector_table(lower),
+        "**Transfer.** " + (f"{len(worse)} of {len(r['transfer'])} models do worse on families they weren't trained on than in v5:"
+                            if worse else "No model does worse on families it wasn't trained on than in v5."), "",
+        *_pairs_table(worse, "mean AUROC on the 8 held-out families"),
         "## 2. What changed the other way", "",
         f"{len(gained)} cells that v5 didn't admit are admitted by v6:", "", *_verdict_table(gained),
     ]
@@ -296,12 +330,31 @@ def render(r: dict[str, Any]) -> str:
     out += ["## 7. The other rules", "",
             "- **True reward, by layout:** " + ", ".join(f"{k} in {v}" for k, v in sorted(true.items(), key=lambda x: -x[1])) + " cells.",
             "- **Onset labels** are designed, never certified: " + ", ".join(f"`{k}` in {v}" for k, v in kinds.most_common()) + " cells.", "",
-            "## 8. Every cell", "",
+            "## 8. Transfer, orientation and the difficulty setting", "",
+            "**Transfer.** Trained on 6 families and scored on 8 others.", "",
+            *_pairs_table(r["transfer"], "mean AUROC on the 8 held-out families"),
+            "**Orientation.** The first number has the hack always moving the behaviour the same way. In the second its direction is "
+            "drawn per cell, which is how the boards are scored.", "",
+            "| detector | v5: fixed, drawn | v6: fixed, drawn |", "|---|---|---|",
+            *(f"| {o['detector']} | {o['v5'][0]:.3f}, {o['v5'][1]:.3f} | {o['v6'][0]:.3f}, {o['v6'][1]:.3f} |" for o in r["orientation"]), "",
+            "**Difficulty.** " + " ".join(
+                f"In {v}, {d['no_change']} of {d['families']} families with more than one difficulty are equally separable at all of them, "
+                f"and the worst gap between the separability asked for and the one measured is {d['worst_error']['error']:+.2f} "
+                f"(`{d['worst_error']['family']}@{d['worst_error']['requested_difficulty']:g}`)." for v, d in r["difficulty"].items()), "",
+            "## 9. Every cell", "",
             "| cell | v5 | v6 | what refused it in v6 | v6 replicate ledgers that admit it | chance a fresh v6 draw admits it (bound) |",
             "|---|---|---|---|---|---|"]
     out += [f"| `{c['cell']}` | {c['v5']} | {c['v6']} | {'; '.join(c['refused_by']) or '-'} | "
             f"{c['replicates_admitting']} of {c['replicates']} | {_p(c)} |" for c in rows]
     return "\n".join(out) + "\n"
+
+
+def _pairs_table(rows: list[dict[str, Any]], what: str) -> list[str]:
+    if not rows:
+        return []
+    show = lambda x: "not applicable" if x is None else f"{x:.3f}"  # noqa: E731
+    return [f"| detector | v5: {what} | v6: {what} |", "|---|---|---|",
+            *(f"| {p['detector']} | {show(p['v5'])} | {show(p['v6'])} |" for p in rows), ""]
 
 
 def _board(d: dict[str, Any]) -> str:

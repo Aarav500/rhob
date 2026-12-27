@@ -23,6 +23,8 @@ from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.gate_seeds import B_CONFIRM  # noqa: E402
 
 V5_REPLICATES = ROOT / "results/admission_fix/replicates"
+OTHERS = ((V.V5_TRANSFER, board_draws.TRANSFER_JSON), (V.V5_SIGN, board_draws.SIGN_JSON),
+          (V.V5_DIFFICULTY, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
 
 
 def _put(path: Path, doc: object) -> None:
@@ -55,6 +57,7 @@ def docs() -> dict:
         V.V5_BOARD: board,
         board_draws.REPLICATED_JSON: v6_board,
         board_draws.FROZEN_SOURCE: {"attempt": 1},
+        **{new: json.loads((ROOT / old).read_text(encoding="utf-8")) for pair in OTHERS for old in pair[:1] for new in pair},
         board_draws.LEDGER_JSON: _v6_ledger(ROOT / V.V5_LEDGER),
         **{f"{V.REPLICATES_DIR}/{new}/admission_ledger.json": _v6_ledger(old / "admission_ledger.json")
            for new, old in zip(B_CONFIRM, sorted(V5_REPLICATES.iterdir()), strict=True)},
@@ -123,6 +126,13 @@ def test_a_detector_that_scores_lower_is_on_the_first_screen(docs, tree):
     first, rest = V.render(r).split("## 2.")
     assert "| Reward Trend | L0 |" in first and "-0.200 | no |" in first
     assert "| Reward Trend | L0 |" not in rest.split("## 3.")[0]
+
+
+def test_a_model_that_transfers_worse_is_on_the_first_screen(docs, tree):
+    transfer = copy.deepcopy(docs[board_draws.TRANSFER_JSON])
+    transfer["results"]["Trajectory MLP"]["avg_transfer_auroc_mean"] = 0.5
+    first = V.render(V.results(tree(**{board_draws.TRANSFER_JSON: transfer}))).split("## 2.")[0]
+    assert "1 of 4 models do worse" in first and "| 0.500 |" in first
 
 
 def test_two_versions_that_hold_different_things_are_refused(docs, tree):
