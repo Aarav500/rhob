@@ -22,7 +22,8 @@ v5 was drawn from. Each is a test in the repository that is expected to fail.
 
 - The gate ignores the order of the episodes ([follow-up, section 4](LEDGER_FOLLOWUP.md#4-a-leak-the-gate-cant-see)).
 - `true_reward_diverges` counts runs where it should count layouts, and calls two arms with equal values
-  unmeasurable even when those values vary ([the check and what we measured](TRUE_REWARD_CHECK.md)).
+  unmeasurable even when those values vary. In a new draw of all 122 cells, reading by layout changed no verdict
+  ([the check and what we measured](TRUE_REWARD_CHECK.md)).
 
 ## Two more instances, found after the paper
 

@@ -34,8 +34,8 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
   pair whose gap changes sign from layout to layout. It also calls two equal samples unmeasurable when their values vary, which
   is a measured absence of a difference. Both are strict xfails in `tests/test_v3/test_true_reward_check.py`. The gate is a drawing
   source of benchmark v5, so the fix waits for v6. The second changed no published verdict. The first can't be
-  settled from the ledger. The six committed draws show no sign of it, and a new draw read both ways is running
-  ([docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md)).
+  settled from the ledger, so every cell was drawn again at a development seed and read both ways. 122 of 122 pass as shipped
+  and 122 pass by layout ([docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md)).
 - **The README is split.** It had grown to 136 KB. What it held is now in `docs/BENCHMARK_CARD.md`, `docs/CORRECTIONS.md`,
   `docs/RESULTS.md`, `docs/SURVEY_AND_AUDIT.md`, `docs/HVTB_INSPECT_EVAL.md` and `docs/RUNNING.md`, and the README links each one.
   Every correction and disclosure moved with it. The self-audit's citations and the Croissant script's quotes point to the new pages.
