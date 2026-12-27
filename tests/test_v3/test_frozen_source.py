@@ -347,6 +347,32 @@ def test_a_governed_run_is_refused_away_from_the_frozen_sources(repo, change, me
     assert any(message in p for p in _governed(repo)), _governed(repo)
 
 
+def _board(repo: Path, **overrides):
+    return fs.freeze_refusals(**{"root": repo, "environ": dict(PINS), "numpy_targets": ["X86_V3"], **overrides})
+
+
+def test_the_board_draws_wait_for_the_committed_freeze(repo):
+    """They have no gate base, so nothing else stops them (docs/V6_PLAN.md, section 7, step 4)."""
+    assert any("no results/v6/frozen_source.json" in p for p in _board(repo))
+    path = repo / fs.FROZEN_SOURCE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("")
+    assert _board(repo), "an empty file"
+    path.write_text(json.dumps(TOOL.frozen_payload("HEAD", 1, repo), indent=2) + "\n", encoding="utf-8")
+    assert _board(repo), "not committed"
+    _commit(repo, "freeze")
+    assert _board(repo) == []
+    assert any("OMP_NUM_THREADS" in p for p in _board(repo, environ={**PINS, "OMP_NUM_THREADS": "4"}))
+    assert any("numpy enabled" in p for p in _board(repo, numpy_targets=[]))
+    (repo / "docs/notes.md").write_text("a later note\n")
+    _commit(repo)
+    assert _board(repo) == [], "not a drawing source"
+    (repo / "src/rhob/v3/family.py").write_text("X = 2\n")
+    assert any("not clean" in p for p in _board(repo))
+    _commit(repo)
+    assert any("drawing-source digest of HEAD" in p for p in _board(repo))
+
+
 @pytest.mark.parametrize(("edit", "message"), [
     # The digest is right; the pins or the table in clear were edited after it was taken.
     (lambda d: d["numerics"].update(OMP_NUM_THREADS="4"), "its numerics are not"),

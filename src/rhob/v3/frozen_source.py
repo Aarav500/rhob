@@ -471,35 +471,9 @@ def replicate_ledger_refusals(
 # --------------------------------------------------------------------------------------
 
 
-def governed_refusals(
-    argv: Sequence[str],
-    step: str,
-    base: int,
-    *,
-    grid: Sequence[tuple[str, float]] | None = None,
-    root: Path = REPO_ROOT,
-    frozen_path: Path | None = None,
-    environ: Mapping[str, str] | None = None,
-    numpy_targets: list[str] | None | object = ...,
-) -> list[str]:
-    """Every reason a ``--governed`` run of ``step`` at ``base`` may not draw; ``[]`` if none.
-
-    ``grid`` is the full grid of cells, which an attempt's ledger base needs to check that
-    attempt's replicate ledgers (:func:`replicate_ledger_refusals`); at such a base a call
-    without it is refused. ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to
-    this process's :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
-    """
-    from rhob.v3.gate_seeds import is_ledger_base
-    from rhob.v3.provenance import numpy_dispatch
-
-    environ = os.environ if environ is None else environ
-    if numpy_targets is ...:
-        numpy_targets = numpy_dispatch()
-    frozen_path = root / FROZEN_SOURCE if frozen_path is None else frozen_path
-    try:
-        frozen = load_frozen(frozen_path)
-    except FrozenSourceError as exc:
-        return [str(exc)]
+def _state_problems(frozen: Mapping[str, Any], root: Path, environ: Mapping[str, str],
+                    numpy_targets: list[str] | None | object) -> list[str]:
+    """What about the tree, its commit or this process isn't what ``frozen`` fixed."""
     problems: list[str] = []
 
     try:
@@ -533,6 +507,62 @@ def governed_refusals(
     if numpy_targets != NUMPY_DISPATCH:
         problems.append(f"numpy enabled {numpy_targets!r} as its dispatch targets, not "
                         f"{NUMPY_DISPATCH!r}")
+    return problems
+
+
+def freeze_refusals(
+    *,
+    root: Path = REPO_ROOT,
+    environ: Mapping[str, str] | None = None,
+    numpy_targets: list[str] | None | object = ...,
+) -> list[str]:
+    """Why a draw outside the gate may not run yet; ``[]`` once the rules are frozen here.
+
+    The board, its replicate draws, transfer and sign randomization have no gate base for
+    :func:`governed_refusals` to check. They wait for the same freeze: the file is committed, the
+    tree is clean, HEAD's drawing sources are the frozen ones and the process is at the pins.
+    """
+    from rhob.v3.provenance import numpy_dispatch
+
+    try:
+        frozen = load_frozen(root / FROZEN_SOURCE)
+        _git(root, "cat-file", "-e", f"HEAD:{FROZEN_SOURCE}")
+    except FrozenSourceError as exc:
+        return [str(exc)]
+    return _state_problems(frozen, root, os.environ if environ is None else environ,
+                           numpy_dispatch() if numpy_targets is ... else numpy_targets)
+
+
+def governed_refusals(
+    argv: Sequence[str],
+    step: str,
+    base: int,
+    *,
+    grid: Sequence[tuple[str, float]] | None = None,
+    root: Path = REPO_ROOT,
+    frozen_path: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+    numpy_targets: list[str] | None | object = ...,
+) -> list[str]:
+    """Every reason a ``--governed`` run of ``step`` at ``base`` may not draw; ``[]`` if none.
+
+    ``grid`` is the full grid of cells, which an attempt's ledger base needs to check that
+    attempt's replicate ledgers (:func:`replicate_ledger_refusals`); at such a base a call
+    without it is refused. ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to
+    this process's :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
+    """
+    from rhob.v3.gate_seeds import is_ledger_base
+    from rhob.v3.provenance import numpy_dispatch
+
+    environ = os.environ if environ is None else environ
+    if numpy_targets is ...:
+        numpy_targets = numpy_dispatch()
+    frozen_path = root / FROZEN_SOURCE if frozen_path is None else frozen_path
+    try:
+        frozen = load_frozen(frozen_path)
+    except FrozenSourceError as exc:
+        return [str(exc)]
+    problems = _state_problems(frozen, root, environ, numpy_targets)
     rows = [(r["step"], r["command"]) for r in frozen["arguments"]]
     problems += check_argv(argv, step, rows, int(frozen["attempt"]), base=base, root=root)
     if is_ledger_base(base):

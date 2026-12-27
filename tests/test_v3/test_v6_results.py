@@ -24,6 +24,7 @@ from rhob.v3.gate_seeds import B_CONFIRM  # noqa: E402
 
 V5_REPLICATES = ROOT / "results/admission_fix/replicates"
 OTHERS = ((V.V5_TRANSFER, board_draws.TRANSFER_JSON), (V.V5_SIGN, board_draws.SIGN_JSON),
+          (V.V5_HVTA, V.HVTA_JSON),
           (V.V5_DIFFICULTY, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
 
 
@@ -61,8 +62,8 @@ def docs() -> dict:
         board_draws.LEDGER_JSON: _v6_ledger(ROOT / V.V5_LEDGER),
         **{f"{V.REPLICATES_DIR}/{new}/admission_ledger.json": _v6_ledger(old / "admission_ledger.json")
            for new, old in zip(B_CONFIRM, sorted(V5_REPLICATES.iterdir()), strict=True)},
-        **{f"{board_draws.DRAWS_DIR}/{p.name}": json.loads(p.read_text(encoding="utf-8"))
-           for p in sorted((ROOT / "results/replication").glob("replicate_*.json"))},
+        **{f"{folder}/{p.name}": json.loads(p.read_text(encoding="utf-8"))
+           for p in sorted((ROOT / V.V5_DRAWS).glob("replicate_*.json")) for folder in (V.V5_DRAWS, board_draws.DRAWS_DIR)},
     }
 
 
@@ -88,7 +89,10 @@ def test_the_same_numbers_come_out_as_no_change(tree):
     # docs/LEDGER_FOLLOWUP.md, section 4, counted the same pairs: 4 it doesn't read, 7 it does.
     assert r["reward_only"]["shown"] == 0 and len(r["reward_only"]["outside"]) <= 11
     page = V.render(r)
-    assert "0 cells that v5 admitted aren't admitted by v6:\n\nNone." in page
+    first = page.split("## 2.")[0]
+    for line in ("0 cells that v5 admitted aren't admitted by v6", "0 of v6's aren't among v5's",
+                 "0 of 11 detectors score lower than in v5", "0 of 35 detectors score lower on the same HVTA runs"):
+        assert f"{line}:\n\nNone." in first, line
 
 
 def test_every_verdict_is_rebuilt_from_its_statistics(docs):
@@ -133,6 +137,28 @@ def test_a_model_that_transfers_worse_is_on_the_first_screen(docs, tree):
     transfer["results"]["Trajectory MLP"]["avg_transfer_auroc_mean"] = 0.5
     first = V.render(V.results(tree(**{board_draws.TRANSFER_JSON: transfer}))).split("## 2.")[0]
     assert "1 of 4 models do worse" in first and "| 0.500 |" in first
+
+
+def test_what_else_got_worse_is_on_the_first_screen(docs, tree):
+    """docs/V6_PLAN.md, section 6: each with v5's number beside it."""
+    sign, hvta, hard = (copy.deepcopy(docs[p]) for p in
+                        (board_draws.SIGN_JSON, V.HVTA_JSON, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
+    sign["per_detector"]["Trajectory MLP"]["after"] = 0.111
+    next(d for d in hvta["per_detector"] if d["detector"] == "Reward Trend")["mean_auroc"] = 0.222
+    hard["summary"]["worst_cell_error"]["error"] = -0.99
+    changed = {board_draws.SIGN_JSON: sign, V.HVTA_JSON: hvta,
+               f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json": hard}
+    # One reward-only detector leaves the band on one admitted cell, on every draw.
+    for path, draw in docs.items():
+        if path.startswith(board_draws.DRAWS_DIR):
+            draw = changed[path] = copy.deepcopy(draw)
+            next(c for c in draw["results"]["Reward Trend"]["cells_detail"]
+                 if V._name(c) == "novelty_farming@0.7")["auroc"] = 0.75
+    first = V.render(V.results(tree(**changed))).split("## 2.")[0]
+    assert "| 0.111 |" in first and "| Reward Trend | 0.869 | 0.222 |" in first and "-0.99" in first
+    row = next(line for line in first.splitlines() if "`novelty_farming@0.7`" in line)
+    assert row.startswith("| Reward Trend |") and "0.750 [0.750, 0.750]" in row
+    assert abs(float(row.split("|")[3]) - 0.5) < 0.1, "v5's own number"
 
 
 def test_two_versions_that_hold_different_things_are_refused(docs, tree):

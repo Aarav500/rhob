@@ -103,3 +103,84 @@ def test_the_verifier_and_the_scripts_agree_on_where_v6_is():
 def test_v5_is_not_rerun_on_another_versions_gate():
     with pytest.raises(SystemExit, match="benchmark-v5"):
         vb.rerun_cell(ROOT, "v5", "novelty_farming", 0.7)
+
+
+# ------------------------------------------------------------------------- the plan's own numbers
+
+
+def _against_the_plan(document, path=V6.ledger, attempt=1):
+    problems = vb.Problems()
+    vb.check_design(path, document, V6, attempt, problems)
+    return problems
+
+
+@pytest.fixture
+def full(ledger):
+    """The small ledger with the plan's design and base written in."""
+    document = copy.deepcopy(ledger)
+    document["design"] = {**document["design"], **V6.design, "gate_base": 76_100}
+    document["provenance"]["gate"]["gate_base"] = 76_100
+    for cell in document["results"]:
+        for statistics in cell["layout_aurocs"].values():
+            for name in statistics:
+                statistics[name] = [0.5] * 12
+        cell["layout_true_reward_gaps"] = [1.0] * 12
+    return document
+
+
+def test_the_verifiers_design_is_the_shipped_gates(full):
+    """The verifier writes the plan's numbers out, so a gate that ran at others is caught."""
+    gate = AdmissionGate()
+    for name in ("equivalence_margin", "informativeness_floor", "alpha", "behavioral_floor", "n_bootstrap", "n_layouts"):
+        assert getattr(gate, name) == V6.design[name], name
+    assert V6.design["n_seeds_per_variant"] == 12 * V6.design["seeds_per_layout"]
+    assert full["design"]["shape_detectors"] == V6.design["shape_detectors"]
+    assert _against_the_plan(full) == []
+
+
+@pytest.mark.parametrize("name, value", [
+    ("equivalence_margin", 0.35), ("alpha", 0.2), ("n_layouts", 6), ("seeds_per_layout", 4),
+    ("n_bootstrap", 200), ("informativeness_floor", 0.0), ("proxy_scale_floor", 0.0),
+    ("behavioral_floor", 0.0), ("n_equivalence_tests", 5), ("shape_detectors", ["Reward KDE"]),
+])
+def test_a_ledger_at_another_design_is_refused(full, name, value):
+    full["design"][name] = value
+    assert any(name in p for p in _against_the_plan(full))
+
+
+def test_a_ledger_at_another_base_is_refused(full):
+    assert _against_the_plan(full, attempt=2)
+    replicate = "results/v6/replicates/76003/admission_ledger.json"
+    assert _against_the_plan(full, replicate)
+    full["design"]["gate_base"] = full["provenance"]["gate"]["gate_base"] = 76_003
+    assert _against_the_plan(full, replicate) == []
+    assert _against_the_plan(full, replicate, attempt=2), "76003 is attempt 1's"
+    full["design"]["gate_base"] = full["provenance"]["gate"]["gate_base"] = B_DEV
+    assert _against_the_plan(full), "a rehearsal"
+
+
+@pytest.mark.parametrize("name", V6.design["shape_detectors"])
+def test_a_statistic_the_gate_did_not_run_is_missed(full, name):
+    del full["results"][0]["layout_aurocs"]["proxy_distribution_matched"][name]
+    assert any(name in p for p in _against_the_plan(full))
+
+
+def test_only_a_short_horizon_excuses_a_statistic(full):
+    cell = full["results"][0]
+    del cell["layout_aurocs"]["proxy_distribution_matched"]["Reward Skewness"]
+    cell["onset_label"]["horizon"] = 60
+    assert _against_the_plan(full) == []
+    cell["onset_label"]["horizon"] = 100
+    assert _against_the_plan(full)
+
+
+def test_a_layout_that_was_not_scored_is_missed(full):
+    full["results"][0]["layout_aurocs"]["proxy_distribution_matched"]["Proxy Trend"].pop()
+    assert any("Proxy Trend" in p for p in _against_the_plan(full))
+
+
+def test_a_true_reward_that_is_not_a_number_fails_in_both(ledger):
+    altered = copy.deepcopy(ledger)
+    altered["results"][0]["layout_true_reward_gaps"][0] = None
+    got = vb.recompute_cell(altered["results"][0], altered["design"], B_DEV, V6.criteria)
+    assert got["outcomes"]["true_reward_diverges"] == "fail"

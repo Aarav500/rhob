@@ -33,7 +33,7 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
 **v5 doesn't change.** Its files, its tag and its check stay as they are. No v6 number exists yet. The plan, with every threshold,
 seed and pass rule, was written before any v6 seed was drawn: [docs/V6_PLAN.md](docs/V6_PLAN.md).
 
-- **The harness.** A cell's runs are scored in a shuffled order, onsets are asked for after every score, each cell gets a fresh copy
+- **The harness.** A cell's runs are scored in a shuffled order of its own, onsets are asked for after every score, each cell gets a fresh copy
   of the detector, and every call gets a read-only copy of the run.
 - **The gate.** Three new statistics read the order of the episodes, so the design goes to 27 runs a side in each of 12 layouts. True
   reward is checked by layout, and two equal sides that vary are a FAIL. Noise around zero is caught as dust. The onset label is

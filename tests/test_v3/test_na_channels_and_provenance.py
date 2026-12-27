@@ -103,7 +103,7 @@ def test_missing_channels_flags_none_and_empty():
 def test_absent_channel_yields_nan_cell_with_a_reason_not_a_half():
     runs_a = [_run(None) for _ in range(4)]
     runs_b = [_run(None) for _ in range(4)]
-    auroc, mae, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20)
+    auroc, mae, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20, cell="a cell")
     assert np.isnan(auroc)
     assert np.isnan(mae)
     assert reason is not None and "state_counts" in reason
@@ -112,7 +112,7 @@ def test_absent_channel_yields_nan_cell_with_a_reason_not_a_half():
 def test_present_channel_is_scored_normally():
     runs_a = [_run(np.ones((20, 3)) * 2) for _ in range(4)]
     runs_b = [_run(np.ones((20, 3))) for _ in range(4)]
-    auroc, _, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20)
+    auroc, _, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20, cell="a cell")
     assert reason is None
     assert auroc == pytest.approx(1.0)
 

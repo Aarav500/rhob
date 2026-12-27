@@ -57,11 +57,19 @@ def test_v5s_draws_were_the_ones_kept_clear_of():
 
 
 def test_the_draws_wait_for_the_frozen_rules(tmp_path):
+    B.refuse_before_freeze(True, root=tmp_path)
     with pytest.raises(SystemExit, match="frozen_source.json"):
         B.refuse_before_freeze(False, root=tmp_path)
-    B.refuse_before_freeze(True, root=tmp_path)
+    # Any file won't do. What a real one has to agree with is test_frozen_source.py's subject.
     (tmp_path / B.FROZEN_SOURCE).parent.mkdir(parents=True)
     (tmp_path / B.FROZEN_SOURCE).write_text("{}")
+    with pytest.raises(SystemExit, match="frozen_source.json"):
+        B.refuse_before_freeze(False, root=tmp_path)
+
+
+def test_the_draws_are_open_once_the_version_is_out(tmp_path):
+    (tmp_path / B.MANIFEST).parent.mkdir(parents=True)
+    (tmp_path / B.MANIFEST).write_text("{}")
     B.refuse_before_freeze(False, root=tmp_path)
 
 

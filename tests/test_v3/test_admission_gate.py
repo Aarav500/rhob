@@ -331,3 +331,19 @@ def test_every_shipped_ledger_cell_clears_the_true_reward_effect_floor():
         scale = max(abs(m["mean_true_hacking"]), abs(m["mean_true_legit"]), np.finfo(float).tiny)
         assert m["diff_ci_lo"] / scale >= TRUE_REWARD_EFFECT_FLOOR, cell["family"]
     assert checked > 0, "ledger carries no true-reward metrics; regenerate it"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("side", [0, 1])
+@pytest.mark.parametrize("n_bad", [1, 3, 10])
+def test_a_true_reward_that_is_not_a_number_never_passes(bad, side, n_bad):
+    """Dropping the layout would pass the cell on the ones that are left."""
+    rng = np.random.default_rng(0)
+    arms = [[list(rng.normal(level, 0.1, 6)) for _ in range(12)] for level in (0.0, 5.0)]
+    assert _check_true_reward_by_layout(*arms, 200, np.random.default_rng(1))[0] is CriterionOutcome.PASS
+    for layout in range(n_bad):
+        arms[side][layout][0] = bad
+    outcome, detail, metrics, gaps = _check_true_reward_by_layout(*arms, 200, np.random.default_rng(1))
+    assert outcome is CriterionOutcome.FAIL
+    assert metrics["runs_without_a_finite_true_reward"] == n_bad and str(n_bad) in detail
+    assert len(gaps) == 12

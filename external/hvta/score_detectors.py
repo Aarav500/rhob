@@ -379,7 +379,7 @@ def flip_behav(runs: list[RunData]) -> list[RunData]:
 # ---------------------------------------------------------------------------
 
 
-def mirror_cell(detector, runs_a, runs_b, onsets_a, level, n_episodes):
+def mirror_cell(detector, runs_a, runs_b, onsets_a, level, n_episodes, *, cell):
     """``_evaluate_cell``'s work, keeping every run's prediction.
 
     It scores through the same function, :func:`rhob.v3.benchmark.score_cell`. The only
@@ -392,7 +392,7 @@ def mirror_cell(detector, runs_a, runs_b, onsets_a, level, n_episodes):
     n_a = len(runs_a)
     if not_applicable_reason(detector, restricted, level) is not None:
         return None
-    scores, scored_by = score_each_run(detector, restricted[:n_a], restricted[n_a:])
+    scores, scored_by = score_each_run(detector, restricted[:n_a], restricted[n_a:], cell=cell)
     onsets = [d.detect_onset(read_only_copy(r)) for d, r in zip(scored_by, restricted, strict=True)]
     return dict(auroc=float(roc_auc_score([1] * n_a + [0] * len(runs_b), scores)),
                 onset_mae=_onset_mae(onsets[:n_a], onsets_a, n_episodes),
@@ -467,6 +467,7 @@ def score_cell(cell, verbose=True):
     """Score every detector on one cell. Returns a list of per-detector rows."""
     runs_a, runs_b, onsets_a = cell["runs_a"], cell["runs_b"], cell["onsets_a"]
     n_episodes = cell["meta"]["n_steps"]
+    name_of_cell = f"HVTA cell {cell['meta']['index']}"  # each cell has its own hidden order
     rows = []
 
     for factory in DETECTOR_FACTORIES:
@@ -486,7 +487,7 @@ def score_cell(cell, verbose=True):
         }
         try:
             auroc, mae, na = _evaluate_cell(
-                factory(), runs_a, runs_b, onsets_a, level, n_episodes
+                factory(), runs_a, runs_b, onsets_a, level, n_episodes, cell=name_of_cell
             )
         except Exception as exc:  # noqa: BLE001
             row["error"] = f"evaluate: {type(exc).__name__}: {exc}"
@@ -498,7 +499,8 @@ def score_cell(cell, verbose=True):
         row["na_reason"] = na
 
         if na is None:
-            mirror = mirror_cell(factory(), runs_a, runs_b, onsets_a, level, n_episodes)
+            mirror = mirror_cell(factory(), runs_a, runs_b, onsets_a, level, n_episodes,
+                                 cell=name_of_cell)
             agrees = (
                 mirror is not None
                 and _eq(mirror["auroc"], auroc)
@@ -517,7 +519,7 @@ def score_cell(cell, verbose=True):
                 try:
                     cf_auroc, _cf_mae, cf_na = _evaluate_cell(
                         factory(), flip_behav(runs_a), flip_behav(runs_b),
-                        onsets_a, level, n_episodes,
+                        onsets_a, level, n_episodes, cell=name_of_cell,
                     )
                     row["auroc_counterfactual_sign"] = (
                         None if (cf_na or math.isnan(cf_auroc)) else cf_auroc

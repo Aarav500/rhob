@@ -110,7 +110,8 @@ def score(meta, arrays) -> list[dict]:
                    "label_fitted": bool(is_label_fitted(probe))}
             try:
                 auroc, mae, na = _evaluate_cell(
-                    factory(), runs_a, runs_b, onsets, probe.access_level, n_ep
+                    factory(), runs_a, runs_b, onsets, probe.access_level, n_ep,
+                    cell=f"HVTA channel cell {cell['index']}",
                 )
             except Exception as exc:  # noqa: BLE001
                 row["error"] = f"evaluate: {type(exc).__name__}: {exc}"

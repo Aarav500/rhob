@@ -190,7 +190,7 @@ def test_evaluate_cell_scores_a_trainable_detector_out_of_fold():
     runs_a = [_state_run(True, seed=s) for s in range(10)]
     runs_b = [_state_run(False, seed=100 + s) for s in range(10)]
 
-    auroc, _, reason = _evaluate_cell(detector, runs_a, runs_b, [10] * 10, "L1", 30)
+    auroc, _, reason = _evaluate_cell(detector, runs_a, runs_b, [10] * 10, "L1", 30, cell="a cell")
 
     assert reason is None, reason  # scored, not routed to a not-applicable guard
     assert _Spy.fit_sizes == [16] * 5, "expected five folds, each fit on 16 of the 20 runs"

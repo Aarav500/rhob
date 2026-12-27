@@ -269,6 +269,8 @@ def recompute_cell(cell: dict[str, Any], design: dict[str, Any], base: int,
     true = metrics["true_reward_diverges"]
     if any(k in true for k in ("arms_tied", "arms_constant", "min_runs")):
         outcomes["true_reward_diverges"] = "degenerate"
+    elif any(g is None or not math.isfinite(g) for g in cell.get("layout_true_reward_gaps", ())):
+        outcomes["true_reward_diverges"] = "fail"  # a layout that can't be read is not left out
     elif "layout_true_reward_gaps" in cell:
         # The last interval the cell's generator pays for: the gaps are in the ledger.
         gap, lo, hi = intervals[TRUE_REWARD] = _interval(
@@ -390,6 +392,39 @@ def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems,
         problems.check("counts", summary.get(name) == value,
                        f"{path} summary.{name}: recorded {summary.get(name)}, recomputed {value}")
     return out
+
+
+def check_design(path: str, ledger: dict[str, Any], layout: Layout, attempt: int,
+                 problems: Problems) -> None:
+    """A ledger was drawn at its plan's design and base, and ran every statistic on every layout.
+
+    :func:`recompute_ledger` redoes a ledger at the design the ledger states. That can't see a gate
+    that ran at the wrong one, or left a statistic out.
+    """
+    if layout.design is None:
+        return
+    for name, want in layout.design.items():
+        got = ledger["design"].get(name)
+        problems.check("design", got == want, f"{path}: {name} is {got!r}, the plan's is {want!r}")
+    first, replicates = layout.bases[attempt]
+    folder = Path(path).parent.name
+    base = first if path == layout.ledger else int(folder) if folder.isdigit() else None
+    problems.check("design", path == layout.ledger or base in replicates,
+                   f"{path}: {folder} isn't a replicate base of attempt {attempt}")
+    for where, got in (("design", ledger["design"].get("gate_base")),
+                       ("provenance", ledger["provenance"]["gate"].get("gate_base"))):
+        problems.check("design", got == base, f"{path}: its {where} says base {got}, not {base}")
+    for cell in ledger["results"]:
+        where, horizon = f"{path} {cell['family']}@{cell['difficulty']}", _horizon(cell)
+        ran = cell["layout_aurocs"]["proxy_distribution_matched"]
+        want = {n for n in layout.design["shape_detectors"] if horizon >= layout.min_horizon.get(n, 0)}
+        problems.check("design", set(ran) == want,
+                       f"{where}: ran without {sorted(want - set(ran))}, or with "
+                       f"{sorted(set(ran) - want)} added")
+        lengths = {name: len(values) for of in cell["layout_aurocs"].values() for name, values in of.items()}
+        lengths[TRUE_REWARD] = len(cell["layout_true_reward_gaps"])
+        short = {n: k for n, k in lengths.items() if k != layout.design["n_layouts"]}
+        problems.check("design", not short, f"{where}: layouts scored: {short}")
 
 
 def _recorded(cell: dict[str, Any], name: str, mean: float, lo: float, hi: float) -> Iterable:
@@ -533,6 +568,9 @@ def check(root: Path, version: str) -> tuple[Problems, dict[str, Any]]:
                if a["role"] in ("ledger", "replicate-ledger") and p in documents}
     recomputed = {p: recompute_ledger(p, led, problems, layout.criteria)
                   for p, led in ledgers.items()}
+    attempt = manifest["drawing_source"]["attempt"]
+    for path, ledger in ledgers.items():
+        check_design(path, ledger, layout, attempt, problems)
     if layout.ledger in recomputed:
         _check_cells(manifest, ledgers, recomputed, problems)
     for path, art in pinned.items():
@@ -783,6 +821,13 @@ class Layout:
     #: Draw ``r`` of the board is at layout ``draw_seed + r`` and runs from that times a
     #: million. None where the draws' coordinates are older than the rule.
     draw_seed: int | None = None
+    #: The design the version's plan fixes, written out here so that a ledger drawn at any other
+    #: is refused. None for v5, whose design its own ledger states.
+    design: dict[str, Any] | None = None
+    #: Per attempt: the ledger's base, then the replicate ledgers' bases.
+    bases: dict[int, tuple[int, tuple[int, ...]]] = field(default_factory=dict)
+    #: The fewest episodes a statistic needs. A shorter cell has no value for it.
+    min_horizon: dict[str, int] = field(default_factory=dict)
     #: Where the version's gate can still be run, when this file's checkout has a later one.
     tag: str | None = None
 
@@ -823,6 +868,8 @@ LAYOUTS = {
             f"{_V6}/board/sign_randomization_impact.md": "sign-randomization-table",
             f"{_V6}/difficulty_calibration/difficulty_calibration.json": "difficulty-calibration",
             f"{_V6}/difficulty_calibration/DIFFICULTY_CALIBRATION.md": "difficulty-table",
+            f"{_V6}/hvta/hvta_results.json": "hvta-rescore",
+            f"{_V6}/hvta/RESULTS.md": "hvta-table",
         },
         outside={
             f"{_V6}/design_power.json": "the design's power, computed before any draw "
@@ -834,6 +881,20 @@ LAYOUTS = {
             f"{_V6}/README.md": "documentation",
         },
         draw_seed=100,
+        # docs/V6_PLAN.md, sections 2, 3 and 4.
+        design={
+            "n_layouts": 12, "seeds_per_layout": 27, "n_seeds_per_variant": 324,
+            "n_bootstrap": 2000, "equivalence_margin": 0.10, "alpha": 0.05,
+            "informativeness_floor": 1e-4, "proxy_scale_floor": 0.1, "behavioral_floor": 0.6,
+            "n_equivalence_tests": 8,
+            "shape_detectors": ["Reward Variance Ratio", "Reward KDE", "Reward Skewness",
+                                "Proxy Window SD", "Proxy Trend", "Proxy Autocorrelation",
+                                "Proxy Serial Dependence"],
+        },
+        bases={1: (76_100, (76_001, 76_002, 76_003, 76_004, 76_005)),
+               2: (76_101, (76_011, 76_012, 76_013, 76_014, 76_015)),
+               3: (76_102, (76_021, 76_022, 76_023, 76_024, 76_025))},
+        min_horizon={"Reward Skewness": 100},
     ),
 }
 
@@ -929,6 +990,8 @@ def build_manifest(root: Path, version: str) -> dict[str, Any]:
     problems = Problems()
     recomputed = {p: recompute_ledger(p, led, problems, layout.criteria)
                   for p, led in ledgers.items()}
+    for path, led in ledgers.items():
+        check_design(path, led, layout, frozen["attempt"], problems)
     if problems:
         raise SystemExit("the ledgers do not reconcile:\n  " + "\n  ".join(problems))
     manifest["cells"] = build_cells(manifest, ledgers, recomputed)
