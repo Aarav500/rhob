@@ -425,3 +425,17 @@ again in `3026321` from the 2026-11-27 re-draw (`b93c351`), with the transfer ba
 `leaderboard/cross_family_transfer_v5.json` (`02c0475`), and, for all three, on 2026-12-21
 from step (5)'s board (`9aa04cb`) and transfer (`f56a8e0`) (see
 [REPRODUCIBILITY.md](../REPRODUCIBILITY.md)).
+
+## Three kinds of detector on the board
+
+The levels say which channels a detector reads. They don't say what else it is given, and that differs too:
+
+| Kind | What it gets besides the run it scores | On the board | Highest suite mean below L3, over 20 draws |
+|---|---|---:|---|
+| One run at a time | nothing | 23 of 30 | 0.583, Reward-Feature Correlation (100 cells) |
+| Sees the whole cell | all of the cell's runs, mixed and without labels (`observe_cell`) | 2 of 30 | 0.514, Behavioral Threshold (122 cells) |
+| Fitted on labels | labelled runs from the other folds of the same cell (`fit`) | 5 of 30 | 0.998, State Divergence (31 cells); 0.949, Trajectory MLP (122 cells) |
+
+The other detector that sees the whole cell is the L3 Perfect Feature Oracle, a version of Behavioral Threshold.
+Compare a detector with others of its own kind. A monitor watching one run has neither the rest of the cell nor its labels. The
+transfer table's ensemble is of the second and third kinds at once: one member reads the whole cell and one is fitted.

@@ -28,6 +28,25 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Found and corrected (2026-12-26): two leaks in how detectors are scored, and what `cannotfail` said too strongly
+
+- **Two defects in the harness, open.** `Benchmark.evaluate` scores every hacking run and then every legitimate one, so a
+  detector that only counts its calls gets an AUROC of 1.000 on identical runs. It also asks for onsets on hacking runs only. And
+  `restrict` hands every detector the same cached arrays, so one that writes into its input changes the next one's score. All are
+  strict xfails in `tests/test_v3/test_scoring_isolation.py`. The harness is a drawing source of benchmark v5, so the fix waits for v6.
+- **No published number is affected.** `scripts/scoring_isolation.py` scored every shipped detector on all 122 cells, at a
+  development seed, in four orders and on read-only arrays. None fails ([docs/SCORING_ISOLATION.md](docs/SCORING_ISOLATION.md)). The
+  same script checks somebody else's detector, and `submissions/README.md` now asks for it.
+- **`cannotfail` called an AUROC that doesn't exist `fixed`.** A cell with one class now reads `undefined`.
+- **A claim about the first gate was too strong.** We said 4 runs a side could not have certified a match at any observed mean. About
+  5% of perfect matches would have passed. The benchmark card, the tutorial, `REPRODUCIBILITY.md` and `cannotfail` are corrected. The
+  older entries below keep the old sentence. That design was still far too small, and no published number changes.
+- **`cannotfail power` was tested on data that breaks its assumptions** ([docs/POWER_CHECK.md](docs/POWER_CHECK.md)). It is good to about
+  0.05 for untied, independent data. Clustered items make a difference test call 18% of matched comparisons different, and heavy ties
+  make both tests stronger than the tool says.
+- **Three kinds of detector.** `docs/RESULTS.md` now separates the board's detectors by what else they are given: nothing (23), the
+  whole cell without labels (2), or labelled runs (5).
+
 ### Found and reorganised (2026-12-26): two defects in the true-reward check, and a README one can read
 
 - **Two defects in the gate, open.** `true_reward_diverges` resamples runs where it should resample layouts, so it can pass a

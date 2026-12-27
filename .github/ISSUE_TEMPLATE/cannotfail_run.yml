@@ -43,7 +43,7 @@ body:
     attributes:
       label: Was anything flagged, and was it real?
       description: >-
-        From `resolution`, a flag is a `fixed`, `pinned` or `dust` verdict. From `power`, it is a
+        From `resolution`, a flag is a `fixed`, `undefined`, `pinned` or `dust` verdict. From `power`, it is a
         design that cannot certify equivalence, or a difference test with power below 0.8.
         `ok` means the tool found no reason the check cannot fail. It is not evidence that the
         check is sound. Pick more than one answer if several things were flagged.

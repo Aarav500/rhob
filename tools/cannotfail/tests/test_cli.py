@@ -142,9 +142,31 @@ def test_json_never_contains_nan(tmp_path, capsys):
     code, payload = _run_json(capsys, "resolution", str(path), "--score", "score", "--label", "y")
     assert code == 0
     g = payload["groups"]["(all)"]
-    assert g["exact_resolution"] is None and g["verdict"] == "fixed"
+    assert g["exact_resolution"] is None and g["verdict"] == "undefined"
     code, payload = _run_json(capsys, "power", "equivalence", "--per-side", "4", "--layouts", "1")
     assert payload["half_width"] is None and payload["can_certify"] is False
+
+
+ONE_CLASS_AND_CONSTANT = "score,y,g\n1,1,one\n1,1,one\n5,1,same\n5,0,same\n1,1,free\n2,0,free\n"
+
+
+def test_a_group_with_one_class_is_not_said_to_have_an_auroc_of_a_half(tmp_path, capsys):
+    path = tmp_path / "s.csv"
+    path.write_text(ONE_CLASS_AND_CONSTANT, encoding="utf-8")
+    assert main(["resolution", str(path), "--score", "score", "--label", "y", "--group", "g"]) == 0
+    out = capsys.readouterr().out
+    assert "undefined (a class has no finite score)" in out
+    assert "1 of 3 groups has at most one distinct value, so any rank statistic over it is fixed at 0.5." in out
+    assert "1 of 3 groups is undefined: it has no AUROC to compute, which isn't the same as one of 0.5." in out
+
+
+@pytest.mark.parametrize("flags,code", [(["fixed"], 1), (["undefined"], 1), (["fixed", "undefined"], 1), (["pinned"], 0)])
+def test_a_build_that_fails_on_fixed_still_fails_on_undefined(tmp_path, capsys, flags, code):
+    """``undefined`` used to be reported as ``fixed``, so a build that stops on ``fixed`` has to go on stopping."""
+    path = tmp_path / "s.csv"
+    path.write_text("score,y\n1,1\n2,1\n", encoding="utf-8")
+    assert main(["resolution", str(path), "--score", "score", "--label", "y", "--fail-on", *flags]) == code
+    assert ("undefined" in capsys.readouterr().err) is bool(code)
 
 
 def test_without_labels_it_counts_distinct_values(scores_csv, capsys):
@@ -179,10 +201,13 @@ def test_bad_input_exits_two_with_a_reason(tmp_path, capsys, content, args, mess
     assert message in capsys.readouterr().err
 
 
-def test_power_equivalence_says_when_a_design_cannot_certify(capsys):
+def test_power_equivalence_says_when_a_match_would_seldom_pass(capsys):
+    """Seldom, not never: test_power.py has twelve AUROCs from this design that do pass."""
     pytest.importorskip("scipy")
     assert main(["power", "equivalence", "--per-side", "4", "--layouts", "12"]) == 0
-    assert "cannot certify equivalence at any observed mean" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Even a perfect match would seldom pass" in out
+    assert "any observed mean" not in out and "not a test result" not in out
     assert main(["power", "equivalence", "--per-side", "4", "--layouts", "12", "--fail-on-cannot-certify"]) == 1
     capsys.readouterr()
 
@@ -191,7 +216,9 @@ def test_power_equivalence_bounds_several_tests(capsys):
     pytest.importorskip("scipy")
     argv = ["power", "equivalence", "--per-side", "25", "--layouts", "12"]
     assert main([*argv, "--tests", "5"]) == 0
-    assert "All 5 such tests together: at least 0.899 however" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "All 5 such tests together: at least 0.899 however" in out
+    assert "an estimate" in out and "ceiling" not in out  # tied scores can take the real power above it
     assert main([*argv, "--tests", "5", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     joint = payload["joint"]
@@ -213,7 +240,7 @@ def test_power_difference_needs_no_scipy(capsys):
     out = capsys.readouterr().out
     assert "weak evidence" in out and "only indicative" in out
     assert main(["power", "difference", "--pos", "3", "--neg", "3", "--true-auroc", "1.0"]) == 0
-    assert "No data can make a two-sided Mann-Whitney test reject" in capsys.readouterr().out
+    assert "No data can make an exact two-sided Mann-Whitney test reject" in capsys.readouterr().out
 
 
 def test_power_difference_on_a_large_design(capsys):

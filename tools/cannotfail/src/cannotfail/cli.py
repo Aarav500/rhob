@@ -8,8 +8,8 @@
     cannotfail power difference --pos 5 --neg 5 --true-auroc 0.7
 
 Exit status: 0 on success. 1 only when ``--fail-on`` names a verdict that occurred, or
-``--fail-on-cannot-certify`` was given and the design cannot certify. 2 on bad input or a
-missing optional dependency. 3 on an internal error, which is a bug worth reporting.
+``--fail-on-cannot-certify`` was given and the design's expected half-width is at least the margin.
+2 on bad input or a missing optional dependency. 3 on an internal error, which is a bug worth reporting.
 """
 
 from __future__ import annotations
@@ -197,7 +197,10 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
             _warn_pooled(pooled, results, summary)
 
     if args.fail_on:
-        hit = [v for v in args.fail_on if summary.by_verdict.get(v, 0)]
+        # An undefined statistic was reported as fixed before it had its own verdict, and it is no
+        # better measured, so a build that stops on fixed stops on it too.
+        stop_on = [*args.fail_on, *(["undefined"] if "fixed" in args.fail_on else [])]
+        hit = [v for v in dict.fromkeys(stop_on) if summary.by_verdict.get(v, 0)]
         if hit:
             print(f"cannotfail: failing on {', '.join(hit)}", file=sys.stderr)
             return 1
@@ -206,8 +209,10 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
 
 def _warn_pooled(pooled, results, summary) -> None:
     k, n = summary.by_verdict["fixed"], summary.n_groups
+    m = n - summary.by_verdict.get("undefined", 0)
+    of = f"{n} groups" if m == n else f"{m} groups that have a statistic"
     print(
-        f"WARNING: all {pooled.n} scores together read ok, but {k} of the {n} groups are fixed. What "
+        f"WARNING: all {pooled.n} scores together read ok, but {k} of the {of} are fixed. What "
         "varies there is the level from one group to the next, so a statistic over the pooled scores "
         "can move while most groups cannot."
     )
@@ -222,16 +227,23 @@ def _footer(results, summary, labelled: bool, args: argparse.Namespace) -> None:
     n = summary.n_groups
     groups = _plural(n, "group", "groups")
     by = summary.by_verdict
+    one_value = sum(1 for r in results.values() if r.verdict == "fixed" and r.single_valued)
     print(
-        f"{summary.n_single_valued} of {n} {groups} {_plural(summary.n_single_valued, 'has', 'have')} "
+        f"{one_value} of {n} {groups} {_plural(one_value, 'has', 'have')} "
         f"at most one distinct value, so any rank statistic over "
-        f"{_plural(summary.n_single_valued, 'it', 'them')} is fixed at 0.5."
+        f"{_plural(one_value, 'it', 'them')} is fixed at 0.5."
     )
-    other_fixed = by.get("fixed", 0) - summary.n_single_valued
-    if other_fixed > 0:
+    other_fixed = by.get("fixed", 0) - one_value
+    if other_fixed:
         print(
             f"{other_fixed} more {_plural(other_fixed, 'is', 'are')} fixed for another reason: "
-            "no unequal pair across the classes, or a class with no finite score."
+            "no unequal pair across the classes."
+        )
+    if by.get("undefined", 0):
+        k = by["undefined"]
+        print(
+            f"{k} of {n} {groups} {_plural(k, 'is', 'are')} undefined: {_plural(k, 'it has', 'they have')} "
+            "no AUROC to compute, which isn't the same as one of 0.5."
         )
     if labelled and by.get("pinned", 0):
         k = by["pinned"]
@@ -280,15 +292,16 @@ def _cmd_equivalence(args: argparse.Namespace) -> int:
               f"over sqrt({args.layouts}) layouts)")
         print(f"Confidence half-width: {_fmt(p.half_width, 4)}  against a margin of {p.margin:g}")
         if not p.can_certify:
-            print("This design cannot certify equivalence at any observed mean: the half-width "
-                  "alone is at least the margin. A pass reported at this design is not a test result.")
+            print("Even a perfect match would seldom pass: the half-width this design is expected to give "
+                  "is at least the margin. It takes layouts that agree more than chance would make them, or "
+                  "heavily tied scores. A failure here says nothing about the match.")
         else:
             print(f"Power to certify at a true AUROC of {args.true_auroc:g}: {p.power:.3f}  "
-                  "(a ceiling: it assumes no layout-to-layout heterogeneity)")
+                  "(an estimate: layouts that vary or items that cluster lower it, heavy ties raise it)")
             if joint:
                 floor = math.floor(joint[0] * 1000) / 1000  # a lower bound must not round up
                 print(f"All {args.tests} such tests together: at least {floor:.3f} however they depend on "
-                      f"each other, {joint[1]:.3f} if they were independent. Both rest on that ceiling.")
+                      f"each other, {joint[1]:.3f} if they were independent. Both rest on that estimate.")
     if args.fail_on_cannot_certify and not p.can_certify:
         return 1
     return 0
@@ -309,7 +322,7 @@ def _cmd_difference(args: argparse.Namespace) -> int:
         _dump({"power": p, "min_two_sided_p": floor_p})
         return 0
     if floor_p > args.alpha:
-        print(f"No data can make a two-sided Mann-Whitney test reject at alpha {args.alpha:g} with "
+        print(f"No data can make an exact two-sided Mann-Whitney test reject at alpha {args.alpha:g} with "
               f"{args.pos} vs {args.neg}: the smallest attainable p-value is {floor_p:.3f}. Power is 0, "
               "and a non-significant result here is no evidence of anything.")
         return 0
@@ -366,8 +379,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="divide the SD by this and not by mean(|x|), so the floor also sees noise "
                    "around zero; give the size that counts as real, such as the reward range")
     r.add_argument("--delimiter", default=None, help="field delimiter (default: tab for .tsv, else comma)")
-    r.add_argument("--fail-on", nargs="+", choices=["fixed", "pinned", "dust"],
-                   help="exit 1 if any group gets one of these verdicts (for CI)")
+    r.add_argument("--fail-on", nargs="+", choices=["fixed", "undefined", "pinned", "dust"],
+                   help="exit 1 if any group gets one of these verdicts (for CI); fixed includes undefined")
     r.add_argument("--json", action="store_true", help="machine-readable output")
     r.set_defaults(func=_cmd_resolution)
 
@@ -384,7 +397,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--alpha", type=float, default=0.05, help="one-sided level of each TOST bound")
     e.add_argument("--true-auroc", type=float, default=0.5, help="the AUROC the classes really have")
     e.add_argument("--tests", type=int, default=1, help="equivalence tests like this one that must all pass")
-    e.add_argument("--fail-on-cannot-certify", action="store_true", help="exit 1 if no mean could pass")
+    e.add_argument("--fail-on-cannot-certify", action="store_true", help="exit 1 if the expected half-width is at least the margin")
     e.add_argument("--json", action="store_true")
     e.set_defaults(func=_cmd_equivalence)
 

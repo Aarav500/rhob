@@ -1819,8 +1819,8 @@ single equivalence test would have needed 18.) See
 | TOST half-width | 0.1172 | 0.0448 |
 
 At 4 seeds/layout the TOST half-width (0.1172) is **wider than the entire ±0.10
-margin**, so no observed mean — not even exactly 0.5 — could have produced a
-passing interval. That is the quantitative reason a difference test was standing
+margin**, so about 19 perfect matches in 20 would have failed
+([simulated](docs/POWER_CHECK.md)). That is the quantitative reason a difference test was standing
 in for an equivalence test.
 
 The certificate distinguishes a leak from a power failure: when the point estimate

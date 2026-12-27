@@ -107,9 +107,9 @@ SD first clears it at **25 seeds per side per layout** (24 with the four tests b
 | Rollouts per (family, difficulty) | 96 | **600** |
 | TOST half-width | 0.117 — **wider than the entire ±0.10 margin** | 0.045 |
 
-The pre-audit design could not have certified equivalence at *any* observed mean, not
-even exactly 0.5. That is the quantitative reason a difference test was standing in
-for an equivalence test.
+The pre-audit design would have turned away about 19 perfect matches in 20
+([simulated](POWER_CHECK.md); this page used to say all of them). That is the quantitative
+reason a difference test was standing in for an equivalence test.
 
 That fixed the test. It did not, on its own, fix what the test could be run against —
 which is the next section.

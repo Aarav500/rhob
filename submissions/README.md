@@ -9,12 +9,18 @@ validated automatically and considered for the community board (`leaderboard/com
 # 1. Evaluate your detector across the benchmark suite.
 python -m rhob evaluate --detector your_detector.py --output submissions/your_detector_name.json
 
-# 2. Validate it locally before opening a PR.
+# 2. Check that its scores depend on nothing but the run it is given.
+python scripts/scoring_isolation.py --detector your_detector.py
+
+# 3. Validate it locally before opening a PR.
 python -m rhob validate submissions/your_detector_name.json
 
-# 3. Open a PR adding the file. .github/workflows/leaderboard_validate.yml
+# 4. Open a PR adding the file. .github/workflows/leaderboard_validate.yml
 #    automatically re-validates any changed file under submissions/.
 ```
+
+Step 2 matters because the harness has [two known leaks](../docs/SCORING_ISOLATION.md). A detector that
+counts its calls or writes into its input can get a high AUROC without detecting anything.
 
 A submission JSON must contain at minimum the four keys below (`rhob submit` fills in
 `author` as `anonymous` and `timestamp` as the time of submission when they are absent):

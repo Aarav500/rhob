@@ -266,11 +266,12 @@ class Resolution:
 
     @property
     def verdict(self) -> str:
-        """``fixed``, ``dust``, ``pinned`` or ``ok``.
+        """``undefined``, ``fixed``, ``dust``, ``pinned`` or ``ok``.
 
-        - ``fixed``: a standard AUROC over these scores is 0.5 whatever the data are -- at
-          most one distinct value, no pair of unequal scores across the classes, or a class
-          with no finite score.
+        - ``undefined``: there is no AUROC to compute, because a class has no finite score, or
+          because no score at all is finite. That isn't an AUROC of 0.5.
+        - ``fixed``: a standard AUROC over these scores exists and is 0.5 -- one distinct value,
+          or no pair of unequal scores across the classes.
         - ``dust``: the scores do differ, but either only by less than the gate's tie
           tolerance (a standard AUROC ranks those differences; whether they are real is a
           question about the scorer), or by less than a dispersion floor you set.
@@ -282,7 +283,9 @@ class Resolution:
           D1 found no reason it cannot fail.
         """
         r = self._r
-        if self.single_valued or (r is not None and (r != r or r == 0.0)):
+        if self.n_distinct == 0 or (r is not None and r != r):
+            return "undefined"
+        if self.single_valued or r == 0.0:
             return "fixed"
         if (
             self.dispersion_floor is not None
@@ -301,14 +304,10 @@ class Resolution:
     def why(self) -> str:
         """One line saying what put the vector in its verdict."""
         v, r, t = self.verdict, self._r, self.tolerance_resolution
+        if v == "undefined":
+            return "no finite score" if self.n_distinct == 0 else "a class has no finite score"
         if v == "fixed":
-            if self.n_distinct == 0:
-                return "no finite score"
-            if self.single_valued:
-                return "one distinct value"
-            if r != r:
-                return "a class has no finite score"
-            return "no pair of unequal scores across the classes"
+            return "one distinct value" if self.single_valued else "no pair of unequal scores across the classes"
         if v == "dust":
             if t is not None and r is not None and t == t and 0.5 * t <= self.margin < 0.5 * r:
                 return "differences only below the tie tolerance"
@@ -459,13 +458,15 @@ def pooling_hides_fixed_groups(
 ) -> bool:
     """Whether the pooled scores read ``ok`` while more than half of the groups are ``fixed``.
 
+    Groups whose statistic is ``undefined`` aren't counted either way.
+
     Scores that never vary inside a group still vary across groups when each group sits at
     its own level, and pooling them then passes D1. A claim about the groups needs D1 at the
     level of the groups.
     """
-    items = _items(results)
-    n_fixed = sum(1 for r in items if r.verdict == "fixed")
-    return pooled.verdict == "ok" and 2 * n_fixed > len(items)
+    verdicts = [r.verdict for r in _items(results)]
+    n_defined = len(verdicts) - verdicts.count("undefined")
+    return pooled.verdict == "ok" and 2 * verdicts.count("fixed") > n_defined
 
 
 @dataclass(frozen=True)

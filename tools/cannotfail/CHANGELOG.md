@@ -18,6 +18,24 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
 
 ### Corrected
 
+- A cell with one class, or with no finite score in a class, was reported as `fixed`, whose stated meaning is an
+  AUROC of 0.5. Such a cell has no AUROC at all, so it now has its own verdict, `undefined`. `--fail-on fixed`
+  still stops on it, `--fail-on undefined` stops on it alone, and the pooling warning no longer counts it as a
+  group that is fixed. The copy in the `benchmark-v5` release has the old wording.
+
+- `power equivalence` said a design whose half-width is at least the margin "cannot certify equivalence at any
+  observed mean", and that a pass there "is not a test result". Both were too strong. That half-width is the one
+  the design is expected to give, and the one in the data can be smaller: at 4 a side over 12 layouts, about 5% of
+  perfect matches pass. The message, the README and the help now say "seldom". `can_certify`, the exit status and
+  every number are as before.
+
+- The power of an equivalence test was called a ceiling. It's an estimate. Heavy ties, or two sides that share
+  their noise, take the real power above it. How far off both power figures get is simulated in
+  [docs/POWER_CHECK.md](https://github.com/Aarav500/rhob/blob/main/docs/POWER_CHECK.md).
+
+- "No data can make a two-sided Mann-Whitney test reject" now says an *exact* test. When scores tie, SciPy
+  approximates, and three 1s against three 0s gives 0.047.
+
 - The README and the docstring called `0.5 ± r/2` an identity with no slack. It's an outer limit. With 3 scores
   a side and 4 of the 9 pairs unequal the AUROC can only be 0.5, where the limit allows 0.278 to 0.722. The
   AUROC never leaves the printed range, so `fixed` and `pinned` stand. A stuck check can read `ok` when there
@@ -36,7 +54,7 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
   per scored item, with an optional class label and optional cells. For each cell it
   reports the distinct values and, given labels, the resolution `r` (the fraction of
   cross-class pairs that are strictly ordered), the AUROC
-  range `0.5 ± r/2` that `r` allows, and a verdict: `fixed`, `pinned`, `dust` or `ok`.
+  range `0.5 ± r/2` that `r` allows, and a verdict: `fixed`, `undefined`, `pinned`, `dust` or `ok`.
   `ok` means D1 found no reason the check cannot fail; it is not evidence that the check
   is sound.
 - Nested fields by dotted path, in JSON, JSONL and Parquet: `--score scores.detector.value`,
