@@ -1,8 +1,9 @@
 """Write docs/V6_RESULTS.md: what benchmark v6 says, with everything that got worse first.
 
-The page is docs/V6_PLAN.md, section 6, turned into code. It was written before any v6 number
-was drawn, so what is shown can't have been picked after seeing it. Everything comes from
-committed files, and tests/test_v3/test_v6_results.py fails if the page is out of date:
+Sections 1 to 9 are docs/V6_PLAN.md, section 6, turned into code. They were written before any v6
+number was drawn, so what they show can't have been picked after seeing it. Section 10 was added
+after the draw, and says so. Everything comes from committed files, and
+tests/test_v3/test_v6_results.py fails if the page is out of date:
 
     python scripts/v6_results.py            write the page and results/v6/results.json
     python scripts/v6_results.py --check    exit 1 if either is out of date
@@ -31,8 +32,13 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "scripts"))
 
+import ledger_followup  # noqa: E402
+from aggregate_replication import load_replicates, partition  # noqa: E402
 from scipy.stats import t  # noqa: E402
+
+from rhob.detectors.redundancy import duplicate_source  # noqa: E402
 
 from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.admission_gate import (  # noqa: E402
@@ -42,6 +48,7 @@ from rhob.v3.admission_gate import (  # noqa: E402
     is_uninformative,
 )
 from rhob.v3.gate_seeds import ATTEMPTS, REPLICATES_DIR  # noqa: E402
+from rhob.v3.sign_randomization import behav_sign  # noqa: E402
 
 PAGE = "docs/V6_RESULTS.md"
 OUT = f"{board_draws.V6_DIR}/results.json"
@@ -219,15 +226,60 @@ def reward_only_outside(root: Path, admitted: set[str], folder: str) -> dict[str
                 if _name(c) in admitted and c["auroc"] is not None:
                     scores.setdefault(_name(c), []).append(c["auroc"])
         for cell, v in scores.items():
-            half = float(t.ppf(0.975, len(v) - 1)) * statistics.stdev(v) / math.sqrt(len(v))
+            se = statistics.stdev(v) / math.sqrt(len(v))
+            half = float(t.ppf(0.975, len(v) - 1)) * se
             pairs.append({"detector": name, "cell": cell, "mean": statistics.fmean(v),
+                          # how often a mean this noisy leaves the band when the true one is 0.5
+                          "chance": 2 * float(t.sf(EQUIVALENCE_MARGIN / se, len(v) - 1)) if se else 0.0,
                           "ci": [statistics.fmean(v) - half, statistics.fmean(v) + half]})
     outside = [p for p in pairs if abs(p["mean"] - 0.5) > EQUIVALENCE_MARGIN]
-    return {"pairs": len(pairs), "detectors": len({p["detector"] for p in pairs}),
-            "outside": sorted(outside, key=lambda p: -abs(p["mean"] - 0.5)),
+    return {"by_chance": {
+                "outside": len(outside), "outside_expected": sum(p["chance"] for p in pairs),
+                "off_half": sum(p["ci"][0] > 0.5 or p["ci"][1] < 0.5 for p in pairs), "off_half_expected": 0.05 * len(pairs)},
+            "pairs": len(pairs), "detectors": len({p["detector"] for p in pairs}),
+            "outside": [{k: x for k, x in p.items() if k != "chance"}
+                        for p in sorted(outside, key=lambda p: -abs(p["mean"] - 0.5))],
             "means": {f"{p['detector']} on {p['cell']}": p["mean"] for p in pairs},
             "shown": sum(p["ci"][0] > 0.5 + EQUIVALENCE_MARGIN or p["ci"][1] < 0.5 - EQUIVALENCE_MARGIN
                          for p in outside)}
+
+
+def levels(root: Path) -> dict[str, Any]:
+    """The best detector at each access level that isn't fitted on labels: README.md's table.
+
+    On the whole board, where levels are scored on different cells, and on the cells every detector
+    can be scored on. The same functions wrote docs/LEDGER_FOLLOWUP.md, section 2, for v5.
+    """
+    def triple(ci: dict[str, Any]) -> list[float]:
+        return [ci["mean"], ci["ci_lo"], ci["ci_hi"]]
+
+    out = {}
+    for v, folder, board in (("v5", V5_DRAWS, V5_BOARD), ("v6", board_draws.DRAWS_DIR, board_draws.REPLICATED_JSON)):
+        draws = load_replicates(root / folder)
+        names = [d for d in sorted(draws[0]["results"]) if not duplicate_source(d)]
+        fitted = partition(names)[1]
+        cells = ledger_followup.shared_cells(draws, names)
+        values = ledger_followup._level_draws(draws, [d for d in names if d not in fitted], cells)
+        shared = ledger_followup._levels(values, "followup::shared::fixed")
+        whole = _load(root, board)["supervision"]["access_levels_unsupervised_only"]
+        out[v] = {"cells": len(cells), "families": len({f for f, _ in cells}),
+                  "board": {lv: triple(whole[lv]["max_auroc"]) for lv in ledger_followup.LEVELS},
+                  "shared": {lv: triple(shared[lv]["max"]) for lv in ledger_followup.LEVELS}}
+    return out
+
+
+def transfer_directions(root: Path) -> dict[str, Any]:
+    """Which families have the hack pointing the other way in v6's transfer layout, and what they score."""
+    new, old = (_load(root, p) for p in (board_draws.TRANSFER_JSON, V5_TRANSFER))
+    layout = {v: d["sampling"]["layout_seeds"][0] for v, d in (("v5", old), ("v6", new))}
+
+    def changed(families: list[str]) -> list[str]:
+        return [f for f in families if behav_sign(f, layout["v5"]) != behav_sign(f, layout["v6"])]
+
+    per = {v: d["results"]["Trajectory MLP"]["per_family_transfer_mean"] for v, d in (("v5", old), ("v6", new))}
+    return {"layouts": layout, "train_changed": changed(new["train_families"]), "test_changed": changed(new["test_families"]),
+            "n_train": len(new["train_families"]),
+            "per_family": [{"family": f, "v5": per["v5"][f], "v6": per["v6"][f]} for f in new["test_families"]]}
 
 
 def order_counts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
@@ -246,6 +298,7 @@ def results(root: Path = REPO) -> dict[str, Any]:
              for v, folder in (("v5", V5_DRAWS), ("v6", board_draws.DRAWS_DIR))}
     v5_means = leaks["v5"].pop("means")
     del leaks["v6"]["means"]
+    by_chance = {v: leaks[v].pop("by_chance") for v in leaks}
     for p in leaks["v6"]["outside"]:  # None: v5 didn't admit the cell
         p["v5_mean"] = v5_means.get(f"{p['detector']} on {p['cell']}")
     return {
@@ -261,6 +314,7 @@ def results(root: Path = REPO) -> dict[str, Any]:
         "hvta": hvta_changes(root),
         "reward_only": leaks["v6"],
         "reward_only_v5": leaks["v5"],
+        "added_after": {"levels": levels(root), "transfer": transfer_directions(root), "leaks_by_chance": by_chance},
     }
 
 
@@ -374,7 +428,37 @@ def render(r: dict[str, Any]) -> str:
             "|---|---|---|---|---|---|"]
     out += [f"| `{c['cell']}` | {c['v5']} | {c['v6']} | {'; '.join(c['refused_by']) or '-'} | "
             f"{c['replicates_admitting']} of {c['replicates']} | {_p(c)} |" for c in rows]
-    return "\n".join(out) + "\n"
+    return "\n".join([*out, "", *_added_after(r["added_after"])]) + "\n"
+
+
+def _added_after(a: dict[str, Any]) -> list[str]:
+    lv, tr, ch = a["levels"], a["transfer"], a["leaks_by_chance"]
+    out = ["## 10. Added after the draw", "",
+           "These three weren't in the plan. They were written after the numbers above were known, and they change none of them. "
+           "How the draws ran, with the one job that had to be started again, is in [V6_PLAN.md](V6_PLAN.md), section 9.", "",
+           "**What each level of access buys.** The best detector that isn't fitted on labels, mean AUROC over 20 draws. On the "
+           f"whole board the levels are scored on different cells. The last two columns use the {lv['v6']['cells']} cells, in "
+           f"{lv['v6']['families']} families, that every detector can be scored on. Compare levels there.", "",
+           "| level | v5: whole board | v6: whole board | v5: same cells | v6: same cells |", "|---|---|---|---|---|"]
+    out += [f"| {k} | {_ci(lv['v5']['board'][k])} | {_ci(lv['v6']['board'][k])} | {_ci(lv['v5']['shared'][k])} | "
+            f"{_ci(lv['v6']['shared'][k])} |" for k in lv["v6"]["board"]]
+    out += ["", "**The transfer averages are one draw each, in both versions.** The experiment has one layout per version "
+            f"({tr['layouts']['v5']} in v5, {tr['layouts']['v6']} in v6), and the layout fixes which way the hack moves the behaviour in each "
+            f"family. {len(tr['test_changed'])} of the {len(tr['per_family'])} test families and {len(tr['train_changed'])} of the "
+            f"{tr['n_train']} training families point the other way in v6. A network fitted on labels isn't told a new family's direction, so a "
+            "family can come out near 1 in one version and near 0 in the other. The spread printed in the file is over the network's starting "
+            "weights and not over layouts. So neither average shows that the Trajectory MLP transfers, or that it doesn't, and v5's shouldn't be "
+            "quoted as if it did.", "",
+            "| test family | direction in v6 | v5: Trajectory MLP | v6: Trajectory MLP |", "|---|---|---|---|"]
+    out += [f"| `{p['family']}` | {'changed' if p['family'] in tr['test_changed'] else 'same'} | {p['v5']:.3f} | {p['v6']:.3f} |"
+            for p in tr["per_family"]]
+    out += ["", "**How many leaks chance alone would give.** Section 5 lists means over 20 noisy draws. If every one of those pairs had a "
+            f"true mean of 0.5, about {ch['v6']['outside_expected']:.0f} would still be more than {EQUIVALENCE_MARGIN:.2f} away in v6, where "
+            f"{ch['v6']['outside']} are, and about {ch['v5']['outside_expected']:.0f} in v5, where {ch['v5']['outside']} are. "
+            f"In v6 {ch['v6']['off_half']} of the 95% intervals leave out 0.5, where about {ch['v6']['off_half_expected']:.0f} would by chance "
+            f"(v5: {ch['v5']['off_half']}, about {ch['v5']['off_half_expected']:.0f}). The pairs aren't independent, so this is a guide and not a test. "
+            "It doesn't show that the listed pairs are clean."]
+    return out
 
 
 def _lower(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

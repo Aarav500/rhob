@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: "Redraw all 17 sampled cells (over an hour)"
+        description: "Redraw all 16 sampled cells (over an hour)"
         type: boolean
         default: false
 
@@ -36,13 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      # Until v6 has a manifest the published version is v5, and only its tag's gate draws it.
       - name: Clone
-        run: |
-          git clone --quiet "$URL" fresh && git -C fresh checkout --quiet "$SHA"
-          if [ ! -f fresh/admission/manifests/v6.json ]; then
-            git -C fresh checkout --quiet benchmark-v5
-          fi
+        run: git clone --quiet "$URL" fresh && git -C fresh checkout --quiet "$SHA"
       - name: Build the pinned image
         working-directory: fresh
         run: docker build -t rhob .

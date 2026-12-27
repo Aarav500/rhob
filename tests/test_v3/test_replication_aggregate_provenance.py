@@ -464,17 +464,19 @@ def test_v5s_committed_page_is_what_v5s_aggregator_writes(tmp_path):
     assert (tmp_path / "agg.md").read_text() == page.read_text()
 
 
-@pytest.mark.skipif(not (_REPO / board_draws.REPLICATED_JSON).exists(), reason="v6 is not drawn yet")
-def test_the_committed_v6_aggregate_is_what_the_aggregator_writes(tmp_path):
-    """The same for v6, page included."""
+def test_the_committed_v6_aggregate_is_what_the_aggregator_writes(tmp_path, monkeypatch):
+    """The same for v6, page included. Run from the repository, since the file names its ledger."""
     if not _partition_is_the_pinned_one():
         pytest.skip("the label-fitted partition is not the pinned one here (torch absent?)")
-    agg.main(["--in-dir", str(_REPO / board_draws.DRAWS_DIR), "--out", str(tmp_path / "agg.json"),
-              "--out-md", str(tmp_path / "agg.md"),
-              "--ledger", str(_REPO / board_draws.LEDGER_JSON)])
+    monkeypatch.chdir(_REPO)
+    agg.main(["--in-dir", board_draws.DRAWS_DIR, "--out", str(tmp_path / "agg.json"),
+              "--out-md", str(tmp_path / "agg.md"), "--ledger", board_draws.LEDGER_JSON])
     fresh = json.loads((tmp_path / "agg.json").read_text())
     committed = json.loads((_REPO / board_draws.REPLICATED_JSON).read_text())
     fresh.pop("provenance")
     committed.pop("provenance", None)
     assert _differences(fresh, committed) == []
-    assert (tmp_path / "agg.md").read_text() == (_REPO / board_draws.REPLICATED_MD).read_text()
+    # The page names the file it was written beside.
+    page = (tmp_path / "agg.md").read_text().replace((tmp_path / "agg.json").as_posix(),
+                                                     board_draws.REPLICATED_JSON)
+    assert page == (_REPO / board_draws.REPLICATED_MD).read_text()

@@ -1,4 +1,8 @@
-"""The repo's prose about admission must agree with ``admission/admission_ledger.json``.
+"""The repo's prose about admission must agree with the ledger of the version it describes.
+
+There are two: v6's (``results/v6/ledger/admission_ledger.json``, the current one) and v5's
+(``admission/admission_ledger.json``). Every headline doc states v6's counts. A line that
+states v5's has to say v5, except in ``CHANGELOG.md``, whose entries are dated.
 
 Why this file exists
 --------------------
@@ -37,8 +41,8 @@ Historical statements are not policed and must not be: the docs legitimately des
 what the *first* ledger measured, and rewriting history to match the current artifact
 would be worse than the drift. Check 4 skips a paragraph that marks itself historical
 (``_HISTORICAL``). Check 1 has no such exemption: it reads every line that states a
-triple, so a line recording an earlier ledger's triple has to carry the current one
-beside it, as the dated entries in ``CHANGELOG.md`` do.
+triple, so a line recording a ledger older than v5's has to carry v5's or v6's beside it,
+as the dated entries in ``CHANGELOG.md`` do.
 """
 
 from __future__ import annotations
@@ -50,18 +54,19 @@ from pathlib import Path
 import pytest
 
 from rhob.v3.admission_gate import CRITERIA
+from rhob.v3.board_draws import LEDGER_JSON
 
 _REPO = Path(__file__).resolve().parents[2]
-_LEDGER_JSON = _REPO / "admission" / "admission_ledger.json"
+#: Each version's ledger, and the page rendered from it.
+_LEDGERS = {"v6": (_REPO / LEDGER_JSON, (_REPO / LEDGER_JSON).with_name("ADMISSION_LEDGER.md")),
+            "v5": (_REPO / "admission" / "admission_ledger.json", _REPO / "admission" / "ADMISSION_LEDGER.md")}
 
-#: Docs that quote the ledger's headline. The ledger's own Markdown is included because
-#: it is generated from the same JSON and a mismatch there means the renderer drifted.
+#: Docs that quote the ledger's headline.
 _HEADLINE_DOCS = (
     _REPO / "README.md",
     _REPO / "docs" / "BENCHMARK_CARD.md",
     _REPO / "REPRODUCIBILITY.md",
     _REPO / "CHANGELOG.md",
-    _REPO / "admission" / "ADMISSION_LEDGER.md",
 )
 
 #: Every Markdown file whose family-level claims are checked. Wider than the headline
@@ -87,12 +92,8 @@ _INT = re.compile(r"\d+")
 
 
 @pytest.fixture(scope="module")
-def ledger() -> dict:
-    assert _LEDGER_JSON.exists(), (
-        f"{_LEDGER_JSON} is missing. It is a committed artifact -- regenerate it with "
-        "`python scripts/admission_ledger.py` before the docs can be checked against it."
-    )
-    return json.loads(_LEDGER_JSON.read_text(encoding="utf-8"))
+def ledgers() -> dict[str, dict]:
+    return {v: json.loads(path.read_text(encoding="utf-8")) for v, (path, _) in _LEDGERS.items()}
 
 
 def _headline_lines(text: str) -> list[str]:
@@ -109,46 +110,62 @@ def _headline_lines(text: str) -> list[str]:
     return out
 
 
-def test_headline_counts_in_the_docs_match_the_ledger(ledger):
+def _wrong_version(line: str, triples: dict[str, set[int]], dated: bool) -> str | None:
+    """What is wrong with a headline line, or None: it has to hold the counts of a ledger it names."""
+    found = {int(n) for n in _INT.findall(line)}
+    holds = {v for v, triple in triples.items() if triple <= found}
+    if not holds:
+        return "holds neither ledger's counts"
+    if holds == {"v5"} and not dated and "v5" not in line:
+        return "holds v5's counts and doesn't say v5"
+    if "v6" in line and "v6" not in holds:
+        return "says v6 and holds v5's counts"
+    return None
+
+
+def test_headline_counts_in_the_docs_match_the_ledger(ledgers):
     """Admitted / degenerate / total, as the docs state them, against the artifact."""
-    summary = ledger["summary"]
-    expected = {
-        "admitted": summary["n_admitted"],
-        "degenerate": summary["n_degenerate"],
-        "cells": summary["n_cells"],
-    }
-    assert expected["admitted"] + expected["degenerate"] + summary["n_not_admitted"] == (
-        expected["cells"]
-    ), f"the ledger's own summary does not add up: {summary}"
+    triples = {}
+    for version, ledger in ledgers.items():
+        s = ledger["summary"]
+        assert s["n_admitted"] + s["n_degenerate"] + s["n_not_admitted"] == s["n_cells"], (
+            f"{version}'s own summary does not add up: {s}")
+        triples[version] = {s["n_admitted"], s["n_degenerate"], s["n_cells"]}
+    assert triples["v5"] != triples["v6"]
 
+    problems = []
     for doc in _HEADLINE_DOCS:
-        assert doc.exists(), f"{doc} is missing"
         lines = _headline_lines(doc.read_text(encoding="utf-8"))
-        assert lines, (
-            f"{doc.relative_to(_REPO)} never states the ledger headline. It must contain "
-            f"a line giving all three of admitted={expected['admitted']}, "
-            f"degenerate={expected['degenerate']}, total cells={expected['cells']} -- "
-            "otherwise a reader has no way to tell which ledger the prose describes."
-        )
+        where = doc.relative_to(_REPO)
+        if not any(triples["v6"] <= {int(n) for n in _INT.findall(line)} for line in lines):
+            problems.append(f"{where} never states v6's admitted, degenerate and total cells "
+                            f"({sorted(triples['v6'])}) on one line")
         for line in lines:
-            found = {int(n) for n in _INT.findall(line)}
-            missing = {k: v for k, v in expected.items() if v not in found}
-            assert not missing, (
-                f"{doc.relative_to(_REPO)} states a ledger headline that disagrees with "
-                f"{_LEDGER_JSON.relative_to(_REPO)}.\n"
-                f"  doc says : {line}\n"
-                f"  ledger   : {expected['admitted']} admitted, "
-                f"{expected['degenerate']} degenerate, "
-                f"{summary['n_not_admitted']} not admitted, "
-                f"{expected['cells']} cells\n"
-                f"  missing from the line: {missing}"
-            )
+            wrong = _wrong_version(line, triples, dated=doc.name == "CHANGELOG.md")
+            if wrong:
+                problems.append(f"{where} {wrong}: {line}")
+    assert not problems, f"{triples}\n  " + "\n  ".join(problems)
 
 
-def test_no_degenerate_family_is_described_as_admitted(ledger):
+@pytest.mark.parametrize(("line", "dated", "ok"), [
+    ("64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells", False, True),
+    ("59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells", False, False),
+    ("59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells", True, True),
+    ("v5: 59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells", False, True),
+    ("v6: 59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells", True, False),
+    ("42 ADMITTED, 30 DEGENERATE and 51 NOT ADMITTED of 123 cells", True, False),
+])
+def test_a_line_with_the_wrong_ledgers_counts_is_caught(line, dated, ok):
+    triples = {"v6": {64, 30, 122}, "v5": {59, 30, 122}}
+    assert (_wrong_version(line, triples, dated) is None) == ok
+
+
+def test_no_degenerate_family_is_described_as_admitted(ledgers):
     """A family with an unmeasurable proxy is not admitted, anywhere, in any phrasing."""
-    degenerate = set(ledger["summary"]["degenerate_families"])
+    degenerate = set(ledgers["v6"]["summary"]["degenerate_families"])
     assert degenerate, "the ledger reports no degenerate families; this check is vacuous"
+    assert degenerate == set(ledgers["v5"]["summary"]["degenerate_families"]), (
+        "the two ledgers' degenerate families differ, so a line has to say which it means")
 
     offences = []
     for doc in _ALL_DOCS:
@@ -167,7 +184,7 @@ def test_no_degenerate_family_is_described_as_admitted(ledger):
     )
 
 
-def test_every_degenerate_family_is_named_in_the_headline_docs(ledger):
+def test_every_degenerate_family_is_named_in_the_headline_docs(ledgers):
     """Omission is the other half of the drift, and it is the half that reads as fine.
 
     A doc that names three of the six degenerate families reads as naming the set, and
@@ -177,7 +194,7 @@ def test_every_degenerate_family_is_named_in_the_headline_docs(ledger):
     the degenerate set at all and never mentions a member of it is unambiguously
     incomplete.
     """
-    degenerate = sorted(ledger["summary"]["degenerate_families"])
+    degenerate = sorted(ledgers["v6"]["summary"]["degenerate_families"])
     for doc in _HEADLINE_DOCS:
         text = doc.read_text(encoding="utf-8")
         missing = [f for f in degenerate if f not in text]
@@ -200,25 +217,25 @@ _HISTORICAL = re.compile(
 _CELL_CLAIM = re.compile(r"(\d+)\s*(?:/|of)\s*(?:the\s+|its\s+)?(\d+)\s+(?:ledger\s+)?cells")
 
 
-def test_per_criterion_cell_counts_match_the_current_ledger(ledger):
+def test_per_criterion_cell_counts_match_a_current_ledger(ledgers):
     """"``proxy_matched`` was measured on 20 of the 35 cells" has to still be true.
 
     The headline check above only inspects lines that give the whole triple. This one
     catches the other shape the drift takes: a per-criterion count quoted in passing,
     which stays quietly wrong for a whole release because nobody re-derives it.
 
-    Deliberately narrow. It fires only on a paragraph that names one of the six criteria
-    *and* makes an "N of M cells" claim, because the docs also count cells against
+    Deliberately narrow. It fires only on a paragraph that names a criterion *and* makes an "N of M cells" claim, because the docs also count cells against
     per-family tiers (and, until the ledger grew to the whole 123-cell benchmark grid on
     2026-11-19, against that grid), and a scan that could not tell those apart would cry
     wolf until someone deleted it.
     """
-    s = ledger["summary"]
-    allowed = {s["n_admitted"], s["n_degenerate"], s["n_not_admitted"], s["n_cells"]}
-    for block in ("n_failed_by_criterion", "n_degenerate_by_criterion",
-                  "n_not_established_by_criterion"):
-        allowed |= set(s[block].values())
-    allowed |= {s["n_cells"] - v for v in set(allowed)}
+    allowed: set[int] = set()
+    for s in (ledger["summary"] for ledger in ledgers.values()):
+        counts = {s["n_admitted"], s["n_degenerate"], s["n_not_admitted"], s["n_cells"]}
+        for block in ("n_failed_by_criterion", "n_degenerate_by_criterion",
+                      "n_not_established_by_criterion"):
+            counts |= set(s[block].values())
+        allowed |= counts | {s["n_cells"] - v for v in counts}
 
     offences = []
     for doc in _HEADLINE_DOCS:
@@ -235,17 +252,16 @@ def test_per_criterion_cell_counts_match_the_current_ledger(ledger):
                         f"cells' -- {' '.join(para.split())[:160]}"
                     )
     assert not offences, (
-        f"the ledger has {s['n_cells']} cells: {s['n_admitted']} admitted, "
-        f"{s['n_degenerate']} degenerate, {s['n_not_admitted']} not admitted; "
-        f"per criterion, failed={s['n_failed_by_criterion']} "
-        f"degenerate={s['n_degenerate_by_criterion']}. These claims do not match it and "
-        "are not marked as historical:\n  " + "\n  ".join(offences)
+        f"the ledgers have {s['n_cells']} cells, and counts of {sorted(allowed)}. These claims "
+        "match neither and are not marked as historical:\n  " + "\n  ".join(offences)
     )
 
 
-def test_the_ledger_markdown_and_json_report_the_same_grid(ledger):
+@pytest.mark.parametrize("version", sorted(_LEDGERS))
+def test_the_ledger_markdown_and_json_report_the_same_grid(ledgers, version):
     """The published Markdown is generated from this JSON, and must still say so."""
-    md = (_REPO / "admission" / "ADMISSION_LEDGER.md").read_text(encoding="utf-8")
+    ledger, page = ledgers[version], _LEDGERS[version][1]
+    md = page.read_text(encoding="utf-8")
     summary = ledger["summary"]
     assert f"{summary['n_admitted']} / {summary['n_cells']} cells admitted" in md
     assert f"{summary['n_degenerate']} degenerate" in md

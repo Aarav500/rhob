@@ -24,16 +24,13 @@ def _load(path):
 rp = _load("scripts/reproduce.py")
 
 
-#: While the gate in this checkout is ahead of the published version, only the version's tag can
-#: draw it, and the script has to say so. These run again once the script's paths move on.
-draws = pytest.mark.skipif(not rp.redraws_this_version(),
-                           reason="the published version is redrawn at its own tag")
-
-
-@pytest.mark.skipif(rp.redraws_this_version(), reason="this checkout draws the published version")
-def test_a_checkout_with_a_later_gate_says_where_to_go(tmp_path, capsys):
+def test_a_checkout_with_a_later_gate_says_where_to_go(tmp_path, capsys, monkeypatch):
+    assert rp.redraws_this_version()
+    ledger, real = rp.read(rp.LEDGER), rp.read
+    ledger["results"][0]["outcomes"]["a_later_criterion"] = "PASS"
+    monkeypatch.setattr(rp, "read", lambda p: ledger if p == rp.LEDGER else real(p))
     assert rp.main(["--only", "cells", "--out", str(tmp_path)]) == 1
-    assert "benchmark-v5" in capsys.readouterr().out
+    assert "benchmark-v6" in capsys.readouterr().out
     assert not list(tmp_path.iterdir())
 
 
@@ -47,16 +44,14 @@ def test_the_slow_cells_are_in_the_sample_and_the_rest_cover_every_status():
     names = {f"{c['family']}@{c['difficulty']}": c for c in sample}
     assert rp.SLOW < set(names)
     quick = [c for n, c in names.items() if n not in rp.SLOW]
-    assert len(quick) == 9 and len(sample) == 17
+    assert len(quick) == 8 and len(sample) == 16
     assert {c["status"] for c in quick} == {"ADMITTED", "NOT ADMITTED", "DEGENERATE"}
 
 
-@draws
 def test_the_tables_come_back_byte_for_byte(tmp_path):
     assert rp.main(["--only", "tables", "--out", str(tmp_path)]) == 0
 
 
-@draws
 @pytest.mark.parametrize("edit, code", [(1.0, 0), (1 + 1e-6, 1)])
 def test_a_changed_number_in_the_replicated_board_is_caught(tmp_path, monkeypatch, edit, code):
     board, real = rp.read(rp.REPLICATED), rp.read
@@ -67,29 +62,28 @@ def test_a_changed_number_in_the_replicated_board_is_caught(tmp_path, monkeypatc
 
 def test_a_matching_digest_does_not_hide_a_problem(tmp_path):
     report = rp.Report(tmp_path)
-    report.output("v5_access_summary.md", rp.published()["v5_access_summary.md"], ["wrong"])
+    report.output("REPLICATED.md", rp.published()["REPLICATED.md"], ["wrong"])
     assert (report.failed, report.identical) == (1, 1)
 
 
 @pytest.mark.parametrize("problems, failed", [(None, 1), (["auroc is off by 0.1"], 1), ([], 0)])
 def test_an_output_that_differs_fails_unless_it_is_within_tolerance(tmp_path, problems, failed):
     report = rp.Report(tmp_path)
-    report.output("v5_access_summary.md", b"something else\n", problems)
+    report.output("REPLICATED.md", b"something else\n", problems)
     assert (report.failed, report.identical, report.built) == (failed, 0, 1)
 
 
-@draws
 @pytest.mark.parametrize("edit, code", [(0.0, 0), (0.05, 1)])
 def test_a_changed_number_in_a_redrawn_cell_is_caught(tmp_path, monkeypatch, edit, code):
     """A redrawn cell passes against its own numbers and fails against edited ones."""
     ledger = rp.read(rp.LEDGER)
     (row,) = [c for c in ledger["results"]
-              if (c["family"], c["difficulty"]) == ("novelty_farming", 0.7)]
+              if (c["family"], c["difficulty"]) == ("reward_channel_tampering", 0.9)]
     row["metrics"]["proxy_matched"]["mean_l0_auroc"] += edit
     real = rp.read
     monkeypatch.setattr(rp, "read", lambda p: ledger if p == rp.LEDGER else real(p))
     monkeypatch.setattr(rp, "SLOW", frozenset(
-        f"{c['family']}@{c['difficulty']}" for c in ledger["results"]) - {"novelty_farming@0.7"})
+        f"{c['family']}@{c['difficulty']}" for c in ledger["results"]) - {"reward_channel_tampering@0.9"})
     assert rp.main(["--only", "cells", "--out", str(tmp_path)]) == code
 
 

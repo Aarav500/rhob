@@ -1092,7 +1092,6 @@ def parse_cell(text: str) -> tuple[str, float]:
 
 def rerun_cell(root: Path, version: str, family: str, difficulty: float) -> dict[str, Any]:
     """Roll one cell out again, at the ledger's configuration and the cell's own seed."""
-    import inspect
     import time
 
     layout = layout_of(version)
@@ -1109,9 +1108,8 @@ def rerun_cell(root: Path, version: str, family: str, difficulty: float) -> dict
     (cell,) = [c for c in ledger["results"]
                if (c["family"], c["difficulty"]) == (family, difficulty)]
     started = time.perf_counter()
-    settings = inspect.signature(AdmissionGate.__init__).parameters
-    gate = {k: v for k, v in ledger["provenance"]["gate"].items() if k in settings}
-    row = AdmissionGate(**gate).certify(registry.get(family), difficulty=difficulty).to_dict()
+    gate = AdmissionGate(**compare.gate_settings(ledger, AdmissionGate))
+    row = gate.certify(registry.get(family), difficulty=difficulty).to_dict()
     row = json.loads(json.dumps(row))
     return {
         "family": family,

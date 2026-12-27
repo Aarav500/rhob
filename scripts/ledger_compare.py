@@ -13,6 +13,7 @@ within ``2 * RANK_ATOL`` of the committed worst gap (:func:`admissible_bindings`
 
 from __future__ import annotations
 
+import inspect
 import math
 import re
 from typing import Any
@@ -37,6 +38,16 @@ NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 #: :func:`admissible_bindings` for how its name is checked instead.
 BINDING = re.compile(r"binding: (?P<name>[A-Za-z][A-Za-z ]*?) AUROC ")
 PDM = "proxy_distribution_matched"
+
+
+def gate_settings(ledger: dict[str, Any], gate_class: type) -> dict[str, Any]:
+    """What to build ``gate_class`` with to certify ``ledger``'s cells again.
+
+    A ledger also records the constants its gate read, which the constructor doesn't take
+    (v6's ``proxy_scale_floor``). Those belong to the gate's code.
+    """
+    takes = inspect.signature(gate_class.__init__).parameters
+    return {k: v for k, v in ledger["provenance"]["gate"].items() if k in takes}
 
 
 def key_of(detector_name: str) -> str:
