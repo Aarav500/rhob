@@ -343,13 +343,15 @@ def test_proxy_window_sd_is_not_on_any_board():
     """Gate-only: no detector list of the board, transfer or sign randomization names it.
 
     The gate, the ledger and the acceptance tests of scripts/admission_fix/ score the gate's
-    own panel and are not boards. A family module may mention the statistic in prose (an
+    own panel and are not boards. Neither is the verifier, which lists the statistics that a v6
+    ledger must have run. A family module may mention the statistic in prose (an
     acceptance measurement in its docstring) but never use the class.
     """
     offenders = []
     for path in [*(ROOT / "src" / "rhob").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]:
         rel = path.relative_to(ROOT).as_posix()
-        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py") or \
+        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py",
+                   "scripts/verify_benchmark.py") or \
                 rel.startswith("scripts/admission_fix/"):
             continue
         text = path.read_text(encoding="utf-8")

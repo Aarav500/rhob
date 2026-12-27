@@ -91,7 +91,7 @@ def test_the_same_numbers_come_out_as_no_change(tree):
     page = V.render(r)
     first = page.split("## 2.")[0]
     for line in ("0 cells that v5 admitted aren't admitted by v6", "0 of v6's aren't among v5's",
-                 "0 of 11 detectors score lower than in v5", "0 of 35 detectors score lower on the same HVTA runs"):
+                 "0 of 11 detectors score lower than in v5", "0 of 35 detectors score lower on the same HVTA runs under v6's harness"):
         assert f"{line}:\n\nNone." in first, line
 
 
