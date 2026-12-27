@@ -608,10 +608,13 @@ def _single(n, **extra):
 
 
 def test_the_sampling_note_at_five_seeds_is_the_committed_boards():
-    """The leaderboard's n_seeds=5 note must not move, or every board would."""
+    """The leaderboard's n_seeds=5 note must not move, or every board would. v6's names its own
+    replication file, and is v5's otherwise."""
     board = json.loads((_REPO_ROOT / "leaderboard" / "v5_leaderboard.json").read_text(encoding="utf-8"))
     assert board["sampling"]["n_seeds_per_variant"] == 5
-    assert _single(5)["note"] == board["sampling"]["note"]
+    v5s = board["sampling"]["note"]
+    assert v5s.count("leaderboard/v5_replicated.json") == 1
+    assert _single(5)["note"] == v5s.replace("leaderboard/v5_replicated.json", "results/v6/board/replicated.json")
     assert _single(5)["note"].endswith("the null SE at n=m=5 is 0.19.")
 
 

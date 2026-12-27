@@ -827,6 +827,8 @@ LAYOUTS = {
         outside={
             f"{_V6}/design_power.json": "the design's power, computed before any draw "
                                         "(scripts/v6_design_power.py)",
+            f"{_V6}/results.json": "the results page's numbers, rebuilt from the pinned files "
+                                   "by scripts/v6_results.py",
             f"{_V6}/README.md": "documentation",
         },
         draw_seed=100,
