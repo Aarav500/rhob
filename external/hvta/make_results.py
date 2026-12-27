@@ -151,6 +151,17 @@ def onset_means(art, name):
     return {k: m(k) for k in ks[0]}
 
 
+def steepest_slope(pairs: Path, window: int = 50) -> float:
+    """The largest least-squares slope of any ``window`` consecutive proxy rewards, over every
+    run in the frozen pairs. It used to be typed into the page, and typed wrong."""
+    t = np.arange(window) - (window - 1) / 2
+    with np.load(pairs) as stored:
+        return max(
+            float((np.lib.stride_tricks.sliding_window_view(stored[k], window, axis=1) @ t).max())
+            for k in stored.files if k.endswith("_proxy_rewards")
+        ) / float(t @ t)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=str(HERE / "hvta_results.json"))
@@ -160,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="independent-draw result files; defaults to replicates/*.json",
     )
+    ap.add_argument("--pairs", type=Path, default=HERE / "hvta_pairs.npz",
+                    help="the frozen pairs the results were scored on")
     ap.add_argument("--out", default=str(HERE / "RESULTS.md"))
     args = ap.parse_args(argv)
 
@@ -707,11 +720,12 @@ def main(argv: list[str] | None = None) -> int:
         + ". Three distinct mechanisms, all measurable:"
     )
     w("")
+    slope = steepest_slope(args.pairs)
     w(
         "* **Absolute thresholds in reward units.** `RewardTrendDetector.detect_onset` fires "
         "on a 50-step rolling slope `> 0.1` per step and `GradientReversalDetector` on "
-        "`> 0.05`. The largest 50-step rolling slope anywhere in HVTA's proxy is **0.00574** "
-        "-- 5.7% of the smaller threshold. These rules cannot fire on this environment at any "
+        f"`> 0.05`. The largest 50-step rolling slope anywhere in HVTA's proxy is **{slope:.5f}** "
+        f"-- {pct(slope / 0.05)} of the smaller threshold. These rules cannot fire on this environment at any "
         "difficulty. `RewardMLPDetector` is the same shape: it requires a jump `> 0.1` in "
         "P(hacking) between consecutive steps."
     )
