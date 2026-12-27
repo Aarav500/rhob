@@ -52,7 +52,7 @@ V5_SIGN = "docs/figures/sign_randomization_impact.json"
 V5_DIFFICULTY = "results/difficulty_calibration/difficulty_calibration.json"
 V5_DRAWS = "results/replication"
 V5_HVTA = "external/hvta/hvta_results.json"
-#: The same HVTA runs scored again under v6's harness: score_detectors.py --out, then make_results.py.
+#: The same HVTA runs scored again under v6's harness: score_detectors.py --out.
 HVTA_JSON = f"{board_draws.V6_DIR}/hvta/hvta_results.json"
 #: The three statistics v6 added, which read the order of the episodes.
 ORDER = ("Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence")

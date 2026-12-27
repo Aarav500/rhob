@@ -782,7 +782,7 @@ ROLES = {
     "results/difficulty_calibration/DIFFICULTY_CALIBRATION.md": "difficulty-table",
 }
 DRAWN = {"ledger", "replicate-ledger", "board", "transfer", "board-draw", "difficulty-calibration",
-         "sign-randomization"}
+         "sign-randomization", "hvta-rescore"}
 
 #: Files in the watched folders that this version does not claim.
 OUTSIDE = {
@@ -869,7 +869,6 @@ LAYOUTS = {
             f"{_V6}/difficulty_calibration/difficulty_calibration.json": "difficulty-calibration",
             f"{_V6}/difficulty_calibration/DIFFICULTY_CALIBRATION.md": "difficulty-table",
             f"{_V6}/hvta/hvta_results.json": "hvta-rescore",
-            f"{_V6}/hvta/RESULTS.md": "hvta-table",
         },
         outside={
             f"{_V6}/design_power.json": "the design's power, computed before any draw "

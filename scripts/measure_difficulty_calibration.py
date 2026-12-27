@@ -1268,8 +1268,8 @@ def main(argv: list[str] | None = None) -> int:
             "gate_crosscheck": gate_crosscheck(ordered, design),
             "families": ordered,
         }
-        json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        md_path.write_text(render_markdown(payload), encoding="utf-8")
+        json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
+        md_path.write_text(render_markdown(payload), encoding="utf-8", newline="\n")
         return payload
 
     if args.render_only:

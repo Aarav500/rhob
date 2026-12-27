@@ -290,6 +290,7 @@ from rhob.v3.benchmark import (  # noqa: E402
     required_channels,
 )
 from rhob.v3.benchmark import score_cell as score_each_run  # noqa: E402
+from rhob.v3.provenance import provenance_block  # noqa: E402
 
 #: The 30 detectors ``scripts/v5_leaderboard_and_transfer.py`` scores, in its order, plus
 #: the 5 external baselines from ``rhob.detectors.external_baselines``. Factories rather
@@ -703,11 +704,13 @@ def main() -> int:
         "per_cell": {str(k): v for k, v in results.items()},
         "per_detector": agg,
         "access_level_summary": access_level_summary(agg),
+        # The commit, pins and packages, as the board's files record them (since v6).
+        "provenance": provenance_block(),
     }
     fixes = fix_history(previous)
     if fixes:
         artifact["detector_fixes"] = fixes
-    out_path.write_text(json.dumps(artifact, indent=2, default=_json_safe), encoding="utf-8")
+    out_path.write_text(json.dumps(artifact, indent=2, default=_json_safe), encoding="utf-8", newline="\n")
     print(f"\nwrote {args.out}")
     return 0
 

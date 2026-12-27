@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             payload = frozen_payload(args.commit, args.attempt, _REPO_ROOT)
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(f"wrote {args.out}: commit {payload['commit']}, attempt {payload['attempt']}, "
                   f"digest {payload['digest']}")
             return 0

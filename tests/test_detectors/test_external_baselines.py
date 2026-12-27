@@ -402,6 +402,8 @@ class TestHVTASourceAttestation:
         monkeypatch.setattr(sd, "access_level_summary", lambda agg: {})
         monkeypatch.setattr(sys, "argv", ["score_detectors.py", "--out", str(out)])
         assert sd.main() == 0
+        assert json.loads(out.read_text(encoding="utf-8"))["provenance"]["numerics"]["env"], (
+            "verify_benchmark.py traces v6's re-score by this block")
         fresh = json.loads(out.read_text(encoding="utf-8"))
         assert "rescored" not in fresh  # every row is fresh; no merge to describe
         assert [fix["detectors"] for fix in fresh["detector_fixes"]] == [[_BOCPD], [later]]

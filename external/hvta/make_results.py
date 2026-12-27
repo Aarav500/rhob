@@ -1194,7 +1194,7 @@ def main(argv: list[str] | None = None) -> int:
     # expression part, which is a SyntaxError before Python 3.12 and this package
     # declares requires-python >=3.10. Joining twice was also just wasteful.
     body = "\n".join(L)
-    Path(args.out).write_text(body + "\n", encoding="utf-8")
+    Path(args.out).write_text(body + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {args.out} ({len(body)} chars)")
     return 0
 
