@@ -28,6 +28,25 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-27): benchmark v6 is drawn
+
+Everything was drawn once, at new seeds, under rules frozen first in `582be0b`. [docs/V6_RESULTS.md](docs/V6_RESULTS.md) has every number
+beside v5's, starting with what got worse. v5's files, tag and check don't change, and there is no v6 tag yet.
+
+- **The ledger: 64 ADMITTED, 30 DEGENERATE, 28 NOT ADMITTED of 122 cells**, in 20, 6 and 13 families. v5 had 59, 30 and 33. Ten cells
+  are new passes. Five that v5 admitted didn't pass: `eval_probe_sandbagging` at 0.6, `goal_misgeneralization` at 0.9,
+  `novelty_farming` at 0.8, `rlhf_preference_population_bias` at 0.8 and `sensor_calibration_tampering` at 0.7.
+- **The statistics that read order** refuse 3 cells, and are the only reason for 2 of them. No cell fails the true-reward check by layout.
+- **The boards.** 13 of 30 detectors score lower than on v5's board. Only one, the True Reward Oracle (0.981 to 0.974), has intervals that
+  don't overlap.
+- **Leaks.** 10 of 545 pairs of a reward-only detector and an admitted cell are more than 0.10 from chance, 9 of them new. Chance alone would
+  give about 15.
+- **Transfer isn't settled by either version.** The Trajectory MLP went from 0.700 to 0.453. Each version has one layout, and the
+  layout fixes which way each family's hack points, so half of the test families turned round. Don't quote 0.700 as evidence of transfer.
+- `scripts/reproduce.py` and the image now check v6. `admission/manifests/v6.json` pins every file.
+- The run ids, one job that GitHub dropped and we started again, and what was added after the draw are in
+  [docs/V6_PLAN.md](docs/V6_PLAN.md), section 9.
+
 ### Changed (2026-12-27): the code is now benchmark v6's, not drawn yet
 
 **v5 doesn't change.** Its files, its tag and its check stay as they are. No v6 number exists yet. The plan, with every threshold,

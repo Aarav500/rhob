@@ -336,7 +336,7 @@ re-certifying a few registered families, `orbit_chirality` among them, to hold t
 committed ledger to the code; 8 until step (5), when `proxy_correlation_gaming` left the
 first of those tests); the ledger, a
 separate run rather than a test, covers all 33 since 2026-11-19 and in its step-(5)
-draw admits 59 of their 122 cells, in 20 families. Neither check is enforced repository-wide, and nothing in `tests/` calls
+draw admits 59 of their 122 cells, in 20 families (64 in v6's draw). Neither check is enforced repository-wide, and nothing in `tests/` calls
 `certify_all_tiers` on a registered family — the two tests that exercise it use
 synthetic fixtures, and the re-certifying tests only compare with the ledger, so
 `scripts/admission_ledger.py` is the only caller whose certificates are published.

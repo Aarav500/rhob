@@ -23,8 +23,8 @@ No local install? Open [notebooks/rhob_quickstart.ipynb](../notebooks/rhob_quick
 ## Running Experiments
 
 **Which version these commands draw.** The scripts here draw benchmark v6, at v6's own seeds, into `results/v6/`. Its rules are
-in [V6_PLAN.md](V6_PLAN.md). Until they're frozen, the drawing scripts run only with `--rehearsal`, on development seeds, and what
-they write is not a result. To rebuild a v5 file, check out the tag `benchmark-v5` first and run the same script there. The dates,
+in [V6_PLAN.md](V6_PLAN.md), and its results in [V6_RESULTS.md](V6_RESULTS.md). With `--rehearsal` the scripts use development seeds, and
+what they write is not a result. To rebuild a v5 file, check out the tag `benchmark-v5` first and run the same script there. The dates,
 runs and commits quoted below are v5's.
 
 ### Regenerate the full leaderboard (30 detectors × 33 families = 122 cells each)

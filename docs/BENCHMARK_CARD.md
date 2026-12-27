@@ -1,18 +1,18 @@
 # Benchmark card
 
 What RHOB is built from, how each cell is checked, and what its numbers can't say. The scores are in
-[RESULTS.md](RESULTS.md). What earlier versions got wrong is in [CORRECTIONS.md](CORRECTIONS.md).
+[V6_RESULTS.md](V6_RESULTS.md). What earlier versions got wrong is in [CORRECTIONS.md](CORRECTIONS.md). **v6 is the current version. Below this table, the page is still about v5** unless it says v6. v6 has the same families and cells, and [its plan](V6_PLAN.md) lists what changed in the gate and the scoring.
 
 | | |
 |---|---|
-| Version | v5, tag `benchmark-v5`, pinned in [the manifest](../admission/manifests/v5.md) |
+| Version | v6, pinned in [the manifest](../admission/manifests/v6.md), no tag yet. Before it: v5, tag `benchmark-v5`, [its manifest](../admission/manifests/v5.md) |
 | Contents | 33 families, 122 cells, 30 detectors, 29 of them independent |
-| Ledger | 59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells |
+| Ledger | 64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells (v5: 59, 30 and 33) |
 | Who hacks | an authored policy in 27 families, a learner in 6 |
 | Good for | checking which channel a detector reads, ruling detectors out, reusing the gate |
 | Not for | estimating real detection rates, base rates, or how early hacking can be caught |
 | Checked by outsiders | nobody yet ([how to](REPLICATE.md)) |
-| Open defects in the gate | [three](CORRECTIONS.md), each with a test that is expected to fail |
+| Defects known in v5 | [three](CORRECTIONS.md), all fixed in v6 |
 
 ### Observed or structural?
 
@@ -62,7 +62,7 @@ the channels are gated by access level.
 
 ### 2. The admission gate: certify the construction, don't assume it
 
-A matched pair is a *claim*. `src/rhob/v3/admission_gate.py` tests it. *(This page is about v5's gate. The code now has [v6's](V6_PLAN.md): five criteria, eight equivalence tests, 27 runs a side. v6 isn't drawn yet.)* Six criteria
+A matched pair is a *claim*. `src/rhob/v3/admission_gate.py` tests it. *(This page is about v5's gate. The code now has [v6's](V6_PLAN.md): five criteria, eight equivalence tests, 27 runs a side.)* Six criteria
 per (family, difficulty) cell:
 
 | Criterion | What it tests |
@@ -262,7 +262,7 @@ replicate ledgers admit it [0.549, 1.000]), whose family takes 3.3 s, so it runs
 push as one of the four.
 
 The ledger reports three outcomes per cell, and the headline is all three of them.
-**Of the 122 cells in scope (33 families), 59 are ADMITTED, 30 are DEGENERATE, and 33 are NOT ADMITTED.**
+**In v5, of the 122 cells in scope (33 families), 59 are ADMITTED, 30 are DEGENERATE, and 33 are NOT ADMITTED.**
 Admitted is a minority of the grid, and that is the point. ADMITTED means the proxy was
 matched within the ±0.10 margin at this design, not that the cell has no leak. The count
 first fell from an

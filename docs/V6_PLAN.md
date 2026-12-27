@@ -298,3 +298,25 @@ transfer, sign randomization, and then the freeze file, the manifest, the check 
 throwaway clone. At that design nothing can be admitted, and nothing was. No v6 seed had been drawn. The
 last fixes were to how files are written (line endings, and the commit an HVTA re-score records). No
 threshold, statistic, sample size or seed changed after the rehearsal. The next commit is the freeze.
+
+**2026-12-27, how the draws ran.** The freeze is `582be0b`. Everything after it is attempt 1. No drawing source, threshold, seed or
+sample size changed, and no v6 number was drawn twice.
+
+| what | seeds | run | started (UTC) |
+|---|---|---|---|
+| five replicate ledgers | 76001 to 76005 | 52077214564, 52077228941, 52077244786, 52077263513, 52077285717 | 07:48 |
+| the ledger | 76100, and 76200 for P_draw | 52101423811 | 11:26 |
+| the board and its 20 draws | layouts 100 to 119 | 52111984796 | 12:58 |
+| transfer | layout 100 | 52111988515 | 12:58 |
+| sign randomization | layout 100 | 52111992119 | 12:58 |
+| difficulty calibration | 76100 | our own 4-core machine | 12:58 |
+| HVTA, scored again | none | our own 4-core machine | 07:48 |
+
+- **One job was run again.** In 52077263513 the job for `mujoco_sensor_decoupling` at 0.7 died while GitHub was still setting up its
+  runner (an HTTP timeout). None of our code had run. That is rule (a) of the v5 plan's section 8, so "re-run failed jobs" was used once, on the
+  same run and commit. The other 121 cells of that ledger are from the first try.
+- **HVTA was scored before the ledgers, not last.** Section 7 lists it last. It uses no v6 seed and nothing else reads it.
+- **Three readers were wrong, and are fixed.** `scripts/reproduce.py`, `scripts/verify_benchmark.py` and two tests rebuilt the gate from the
+  settings a ledger records. v6's ledger also records a constant that isn't a setting, so they stopped with an error. None of them draws
+  anything. That is rule (b).
+- **Section 10 of [the results page](V6_RESULTS.md) wasn't planned.** It was written after the numbers were known, and says so.

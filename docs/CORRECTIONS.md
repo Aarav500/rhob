@@ -17,10 +17,11 @@ Every change is also in the [changelog](../CHANGELOG.md).
 | 2026-11 | 20 "independent" draws were all built at one layout | re-drawn at layout seeds 0 to 19 |
 | 2026-12 | no gate test read the spread of the proxy over the L0 window | a fifth test was added, four families rebuilt, and everything re-drawn |
 | 2026-12 | we said the first gate, 4 runs a side, could not have certified a match at any observed mean | about 5% of perfect matches would have passed ([simulation](POWER_CHECK.md)); no number changes |
+| 2026-12 | the Trajectory MLP's transfer score, 0.700, is from one layout, and the layout fixes which way each family's hack points | the same experiment at v6's layout gives 0.453, so 0.700 isn't evidence of transfer ([v6 results, section 10](V6_RESULTS.md#10-added-after-the-draw)) |
 
-**Known in v5, fixed in the code for v6.** v5's numbers stand as drawn, because the gate and the harness are among the
-sources it was drawn from. The rules for v6 are in [V6_PLAN.md](V6_PLAN.md). It hasn't been drawn yet. Each of these was a test
-that was expected to fail, and now passes.
+**Known in v5, fixed in v6.** v5's numbers stand as drawn, because the gate and the harness are among the
+sources it was drawn from. v6 was drawn on 2026-12-27 without these defects ([rules](V6_PLAN.md), [results](V6_RESULTS.md)). Each of
+these was a test that was expected to fail, and now passes.
 
 - The gate ignores the order of the episodes ([follow-up, section 4](LEDGER_FOLLOWUP.md#4-a-leak-the-gate-cant-see)).
 - `true_reward_diverges` counts runs where it should count layouts, and calls two arms with equal values

@@ -8,6 +8,9 @@ deployed systems, and it is not that claim.
 
 Read this before citing an RHOB number.
 
+*(2026-12-27: the counts and scores on this page are v5's. v6 is the current version and admits 64 of 122 cells, in the same number of
+families, 20. What each argument below rests on hasn't changed. v6's numbers are in [V6_RESULTS.md](V6_RESULTS.md).)*
+
 ---
 
 ## 1. What RHOB is
@@ -30,7 +33,7 @@ detector at L0/L1/L2 by `rhob.v3.access.restrict`.
 The certification harness is the **admission gate**
 (`src/rhob/v3/admission_gate.py`), which in v5 tests six properties per (family,
 difficulty) cell ([v6 changes them](V6_PLAN.md)) and publishes the whole grid — passes, failures *and* cells where a
-property could not be measured at all — to `admission/ADMISSION_LEDGER.md`. That third
+property could not be measured at all — to `admission/ADMISSION_LEDGER.md` (v6's to `results/v6/ledger/`). That third
 category is not a formality; see §4.
 
 The point of the pairing is to make a specific question answerable in isolation:

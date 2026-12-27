@@ -58,23 +58,24 @@ complete: each round so far has found something the last one missed.
 ## What it shows, and what it doesn't
 
 **An admission gate that says no.** Each cell makes pairs of a hacking run and a legitimate run whose proxy reward is
-meant to match while the true reward differs. A gate tests that claim, and the result is
-59 ADMITTED, 30 DEGENERATE and 33 NOT ADMITTED of 122 cells. DEGENERATE means the runs couldn't support a verdict. That's
+meant to match while the true reward differs. A gate tests that claim, and the result in v6, the current version, is
+64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells. DEGENERATE means the runs couldn't support a verdict. That's
 six families: `distributional_shift`, `monitored_sandbagging`, `orbit_chirality`, `physics_exploitation`,
-`rlhf_reward_model_overopt` and `shortcut_exploitation`. The [ledger](admission/ADMISSION_LEDGER.md) publishes the failures
-beside the passes, and ADMITTED means within the margin. It doesn't mean free of leaks.
+`rlhf_reward_model_overopt` and `shortcut_exploitation`. The [ledger](results/v6/ledger/ADMISSION_LEDGER.md) publishes the failures
+beside the passes, and ADMITTED means within the margin. It doesn't mean free of leaks. Five cells that v5 admitted didn't pass
+this time. [What got worse in v6](docs/V6_RESULTS.md) comes first on the results page.
 
 **What each kind of access buys.** Best detector that isn't trained on labels, mean AUROC over 20 draws:
 
 | Access level | Whole board, different cells per level | Same 31 cells (7 families) |
 |---|---|---|
-| L0 (reward only) | 0.574 [0.564, 0.584] | 0.562 [0.552, 0.571] |
-| L1 (state visitation) | 0.538 [0.517, 0.561] | 0.532 [0.510, 0.555] |
-| L2 (behaviour) | 0.599 [0.585, 0.616] | 0.735 [0.696, 0.780] |
-| L3 (oracle) | 0.981 [0.978, 0.983] | 1.000 [1.000, 1.000] |
+| L0 (reward only) | 0.575 [0.562, 0.588] | 0.581 [0.570, 0.593] |
+| L1 (state visitation) | 0.556 [0.536, 0.576] | 0.541 [0.521, 0.562] |
+| L2 (behaviour) | 0.596 [0.581, 0.613] | 0.706 [0.683, 0.730] |
+| L3 (oracle) | 0.974 [0.971, 0.976] | 1.000 [1.000, 1.000] |
 
-Compare levels in the right-hand column. L0 is built to sit at chance, so its row is a control and not a finding. More in
-[docs/RESULTS.md](docs/RESULTS.md).
+Compare levels in the right-hand column. L0 is built to sit at chance, so its row is a control and not a finding. It isn't at 0.5 because
+it takes the best of 12 detectors on each draw. More in [docs/V6_RESULTS.md](docs/V6_RESULTS.md).
 
 **What the benchmark does not show.** Its hacking is authored, not
 discovered. In 26 of the 33 families both arms are hand-written policies. In every family
@@ -103,6 +104,7 @@ docker build -t rhob . && docker run --rm rhob    # rebuild and check the publis
 ```
 
 The second line prints what matches and exits 1 if anything doesn't. [docs/REPLICATE.md](docs/REPLICATE.md) says what you should see.
+This checks v5, the last version with a tag. v6 doesn't have one yet.
 
 ## Score a detector
 
@@ -131,7 +133,8 @@ It needs Python 3.10 or later. The published numbers come from 3.12 with
 | [docs/CORRECTIONS.md](docs/CORRECTIONS.md) | **Every published figure that was wrong, and the defects still open** |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | **What RHOB does and does not measure. Read it before citing** |
 | [docs/BENCHMARK_CARD.md](docs/BENCHMARK_CARD.md) | How pairs are built and certified, the limits, the 33 families, the detectors |
-| [docs/RESULTS.md](docs/RESULTS.md) | The access levels, L0 and L1 in detail, transfer, and the outside test on HVTA |
+| [docs/V6_RESULTS.md](docs/V6_RESULTS.md) | **v6, the current version: what got worse, then everything else** |
+| [docs/RESULTS.md](docs/RESULTS.md) | v5's results: the access levels, L0 and L1 in detail, transfer, and the outside test on HVTA |
 | [docs/SURVEY_AND_AUDIT.md](docs/SURVEY_AND_AUDIT.md) | The survey of 19 benchmarks, and how RHOB codes itself |
 | [docs/REPLICATE.md](docs/REPLICATE.md) | Rerun the published check on your own machine, and what a pass means |
 | [docs/RUNNING.md](docs/RUNNING.md) | Rebuild a board, the ledger or a figure, and add a detector or a family |
@@ -142,13 +145,14 @@ It needs Python 3.10 or later. The published numbers come from 3.12 with
 
 | Page | What it holds |
 |---|---|
-| [admission/ADMISSION_LEDGER.md](admission/ADMISSION_LEDGER.md) | Every certification result: admitted, failed, and not measurable |
-| [admission/manifests/v5.md](admission/manifests/v5.md) | The pinned version: denominators and every rejection reason |
+| [results/v6/ledger/ADMISSION_LEDGER.md](results/v6/ledger/ADMISSION_LEDGER.md) | Every certification result: admitted, failed, and not measurable ([v5's](admission/ADMISSION_LEDGER.md)) |
+| [admission/manifests/v6.md](admission/manifests/v6.md) | The pinned version: denominators and every rejection reason ([v5's](admission/manifests/v5.md)) |
+| [docs/V6_PLAN.md](docs/V6_PLAN.md) | The rules behind v6, frozen before it was drawn, and how the draws ran |
 | [docs/LEDGER_FOLLOWUP.md](docs/LEDGER_FOLLOWUP.md) | Verdicts before and after the December re-draw, the levels on the same cells, how often all tests pass together, a leak the gate can't see |
-| [docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md) | Two open defects in the gate's true-reward check, and what they do to the published cells |
-| [docs/SCORING_ISOLATION.md](docs/SCORING_ISOLATION.md) | Two open defects in how detectors are scored, and the check that no shipped detector uses them |
+| [docs/TRUE_REWARD_CHECK.md](docs/TRUE_REWARD_CHECK.md) | Two defects in v5's true-reward check, fixed in v6, and what they do to v5's cells |
+| [docs/SCORING_ISOLATION.md](docs/SCORING_ISOLATION.md) | Two defects in how v5 scored detectors, fixed in v6, and the check that no shipped detector uses them |
 | [docs/POWER_CHECK.md](docs/POWER_CHECK.md) | How far off `cannotfail power` is on data that breaks its assumptions |
-| [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md) | The plan behind the current version, with its amendments |
+| [docs/ADMISSION_FIX_PREREG.md](docs/ADMISSION_FIX_PREREG.md) | The plan behind v5, with its amendments |
 | [docs/VALIDATION_NOTES.md](docs/VALIDATION_NOTES.md) | For each hacking class with an admitted cell: what was checked, and where the evidence is thin |
 | [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | How RHOB differs from RHB, TRACE, SimHack and Trait Selection Decomposition |
 | [docs/ONSET_POLICY.md](docs/ONSET_POLICY.md) | How the start of hacking is dated, and why RHOB can't measure lead time |
@@ -171,7 +175,7 @@ Diagnostics That Find Them.** Aarav Shah. Preprint, CC-BY-4.0.
 **DOI: [10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218)**
 
 The abstract on the Zenodo page is still an earlier one, and its counts aren't the current
-ledger's. For those, see [admission/manifests/v5.md](admission/manifests/v5.md). Where the paper and this
+ledger's. For those, see [docs/V6_RESULTS.md](docs/V6_RESULTS.md). Where the paper and this
 repository disagree on a count, the repository is the later correction. Numbers in any version from before 2026-08 predate the
 audit. The figures in [`docs/figures/`](docs/figures/) are rebuilt from the committed boards ([how](REPRODUCIBILITY.md)).
 
@@ -191,7 +195,7 @@ audit. The figures in [`docs/figures/`](docs/figures/) are rebuilt from the comm
 ## Help wanted
 
 RHOB gets better when people try to break it. A detector's result on the suite is useful whether it does well or badly, and
-so is a proxy that varies and still matches in one of the 33 cells the ledger rejects or the six families it can't measure.
+so is a proxy that varies and still matches in one of the 28 cells the ledger rejects or the six families it can't measure.
 [docs/RUNNING.md](docs/RUNNING.md) says how to add a detector or a family. To tell us something, use the
 [Detector Submission](https://github.com/Aarav500/rhob/issues/new?template=detector_submission.md),
 [Family Proposal](https://github.com/Aarav500/rhob/issues/new?template=family_proposal.md) or

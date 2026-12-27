@@ -2,6 +2,10 @@
 
 This document explains how to reproduce every result RHOB publishes.
 
+> **This guide is about v5 unless it says v6.** v6 is the current version: 64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells
+> ([results](docs/V6_RESULTS.md), [plan](docs/V6_PLAN.md)). Its files are under `results/v6/`, and
+> [docs/RUNNING.md](docs/RUNNING.md) has the commands that draw them.
+
 > **Post-audit status (2026-08).** A repository-wide audit found that several
 > published figures were not the measurements they were described as. The
 > corrections are live in the code and in this guide; **the committed
@@ -82,7 +86,7 @@ This document explains how to reproduce every result RHOB publishes.
 > with the 21 files the merge job had just replaced. The grid has 122 cells, not 123:
 > `proxy_correlation_gaming` @ 0.60 is gone.
 
-> **Which version this page rebuilds.** Everything below is about benchmark v5. Check out the tag `benchmark-v5` before
+> **Which version this page rebuilds.** Everything below "One command" is about benchmark v5. Check out the tag `benchmark-v5` before
 > you run a command that draws. On this branch the drawing scripts are v6's: other rules, other seeds, and output under
 > `results/v6/` ([plan](docs/V6_PLAN.md)). `python scripts/verify_benchmark.py check --version v5` works on both.
 
@@ -93,10 +97,12 @@ git clone https://github.com/Aarav500/rhob.git && cd rhob
 docker build -t rhob . && docker run --rm rhob
 ```
 
+On this branch the command checks v6. At the tag `benchmark-v5` it checks v5.
+
 This builds the pinned environment and runs `scripts/reproduce.py`, which takes a few minutes
 after the build. It recomputes every verdict from the raw values, rebuilds the ledger table,
-the board table and the 20-draw summary, rolls nine cells out again from their seeds (`python
-scripts/reproduce.py --full` does the whole 17-cell sample, in over an hour) and scores one
+the board and the results page, rolls eight cells out again from their seeds (`python
+scripts/reproduce.py --full` does the whole 16-cell sample, in over an hour) and scores one
 family again with all 30 detectors. It exits 1 if anything differs from what is published.
 
 The SHA-256 of every output is in
@@ -104,7 +110,7 @@ The SHA-256 of every output is in
 taken from the committed data. The script also runs outside Docker. On other package versions
 the tables should still match to the byte, and a redrawn number may differ within tolerance.
 
-On 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
+For v5, on 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
 outputs had the published SHA-256. The build took two minutes and the run three and a half.
 
 A pass shows that the published numbers come out of this code at these seeds. If you run it,
@@ -113,8 +119,9 @@ run the whole command.
 
 ## Checking the published version without regenerating it
 
-`python scripts/verify_benchmark.py check` takes under a minute and needs numpy, scipy and a
-clone with full history. It checks `admission/manifests/v5.json` against the repository:
+`python scripts/verify_benchmark.py check --version v5` takes under a minute and needs numpy, scipy and a
+clone with full history. `--version v6` does the same for v6 and its files under `results/v6/`. For v5
+it checks `admission/manifests/v5.json` against the repository:
 
 - **Counts.** For all six ledgers (the step (5) one and the five replicates) it rebuilds each
   cell's generator from its committed seed, replays every cluster bootstrap on the committed
@@ -1960,7 +1967,7 @@ RHOB's L0-at-chance result is a negative control — the families are built so t
 proxy carries no signal — and a negative control is only meaningful if its failure
 mode is visible. The ledger is what makes it falsifiable.
 
-**Current run, across all 33 families: of 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED**
+**v5's run, across all 33 families: of 122 cells, 59 ADMITTED, 30 DEGENERATE, 33 NOT ADMITTED**
 (in 20, 6 and 16 families).
 All three counts belong in the headline; reporting only the first is what the
 degeneracy guard exists to prevent.

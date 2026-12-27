@@ -368,7 +368,7 @@ excluded: they stay in the L0 mean, by the author's decision of 2026-12-24
 
 ### `admission/admission_ledger.json` artifact schema
 
-This is benchmark v5's ledger. v6's, at `results/v6/ledger/admission_ledger.json` once it is drawn, has the same keys
+This is benchmark v5's ledger. v6's, at `results/v6/ledger/admission_ledger.json`, has the same keys
 with five criteria instead of six, and two more per cell: `layout_true_reward_gaps` (the 12 gaps the true-reward check
 reads) and `onset_label` (`basis` is always `"designed"`; `kind` is `start`, `fixed`, `varies` or `none`).
 

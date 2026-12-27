@@ -49,7 +49,7 @@ kind of question.
 onset is the first step at which half the rollouts hack, it emerges from training, and it varies
 between repeats of the same recipe. The paper covers 325 runs, and its relative error on
 the median onset of eight unseen recipes is 11.3%. RHOB's onsets are mostly written into a config:
-in 54 of the 59 admitted cells every labelled onset is the same episode. **Anyone who wants to study when hacking starts
+in 59 of v6's 64 admitted cells every labelled onset is the same episode. **Anyone who wants to study when hacking starts
 should start from SimHack, not RHOB.** RHOB dropped "Onset" from its name for a related reason.
 
 The two also answer at different times. SimHack forecasts before a run and never sees it. A RHOB
@@ -64,8 +64,8 @@ training run. Most RHOB families have none to give it, because their policies ar
 
 - Every cell pairs hacking runs with legitimate ones and tests whether their rewards match within a
   stated margin (0.10 AUROC). I found no such test in the other four.
-- It publishes what failed: of 122 candidate cells in v5, 59 are admitted, 33 are rejected and 30
-  can't be measured. TRACE and RHB report checks on their labels (81% of samples accepted by
+- It publishes what failed: of 122 candidate cells in v6, 64 are admitted, 28 are rejected and 30
+  can't be measured (v5: 59, 33 and 30). TRACE and RHB report checks on their labels (81% of samples accepted by
   reviewers; 94% agreement on flagged runs), which is a different thing.
 - A miss is informative. The author put the signal in the behaviour, so a detector that fails to find
   it has failed at something that was there.
