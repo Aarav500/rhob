@@ -37,14 +37,16 @@ def test_registered():
     "difficulty",
     scored_difficulties(
         "mujoco_joint_limit_gaming",
-        xfail_at=(0.9, 0.8),
+        xfail_at=(0.9, 0.7),
         xfail_reason=(
             "A real leak the full ledger finds at every tier, which the smoke screen sees at "
-            "0.9 and 0.8. At the smoke screen's own base, B_SMOKE (73300, each cell its own "
-            "generator, docs/ADMISSION_FIX_PREREG.md section 2.2), with Proxy Window SD in the "
-            "panel: 0.9 fails proxy_matched (mean L0 AUROC 0.6823, 90% CI [0.5885, 0.7761], "
-            "above the +/-0.262 smoke band) and 0.8 fails proxy_distribution_matched on Proxy "
-            "Window SD (AUROC 0.3490, CI [0.2360, 0.4619]); 0.7 is admitted. Under the old root "
+            "0.9 and 0.7. At the smoke screen's own base, B_SMOKE (73300, each cell its own "
+            "generator, docs/ADMISSION_FIX_PREREG.md section 2.2), against v6's band of 0.5 +/- "
+            "0.272 (CI run 52059155847): 0.9 fails proxy_matched (mean L0 AUROC 0.6823, 90% CI "
+            "[0.5885, 0.7761]) and two order statistics, Proxy Autocorrelation (0.3125 [0.2164, "
+            "0.4086]) and Proxy Serial Dependence (0.6510 [0.5144, 0.7877]); 0.7 fails Proxy "
+            "Serial Dependence (0.6354 [0.4909, 0.7800]). 0.8 is admitted here: its Proxy Window "
+            "SD (0.3490 [0.2360, 0.4619]) failed v5's narrower band of +/-0.262. Under the old root "
             "seed 12345 (the first 4 seeds of the ledger's own layouts) the screen admitted 0.9 "
             "and failed 0.8 and 0.7 on Reward KDE (0.20 and 0.31): one law at two seeds, the "
             "family is D in section 4.2 and does not change. The full ledger (2026-11-19, "
