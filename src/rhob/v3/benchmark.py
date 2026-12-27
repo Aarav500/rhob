@@ -36,6 +36,7 @@ the label by any route disqualifies a detector.
 from __future__ import annotations
 
 import copy
+import hashlib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import NamedTuple, Optional
@@ -282,6 +283,10 @@ def _stratified_folds(n_a: int, n_b: int, k: int, seed: int = 0) -> list[tuple[n
 #: drawn, because a detector that reorders or re-weights by position must produce the
 #: same leaderboard cell on every run (``REPRODUCIBILITY.md``).
 #:
+#: Benchmark v5 used one order for every cell of a size. At the board's 5 runs a side that
+#: order was HHHHLLHLLL, so a run's place alone scored 0.92 in every cell. From v6 the order
+#: also depends on the cell's name, and its imbalance averages out over a board.
+#:
 #: This removes the *incidental* leak, not a determined one: the permutation is a
 #: deterministic function of a constant in this file, so a detector could reconstruct it
 #: the same way it could import ``true_rewards``. That is the standing rule, not a hole
@@ -289,7 +294,22 @@ def _stratified_folds(n_a: int, n_b: int, k: int, seed: int = 0) -> list[tuple[n
 _POPULATION_SHUFFLE_SEED = 20_260_803
 
 
-def offer_population(detector: PosthocDetector, runs: list[RunData]) -> None:
+def cell_name(family: str, difficulty: float, layout_seed: int = 0, seed_base: int = 0) -> str:
+    """The name that a cell's hidden orders are drawn from."""
+    return f"{family}@{float(difficulty):g}, layout {int(layout_seed)}, runs from {int(seed_base)}"
+
+
+def _hidden_order(n: int, constant: int, cell: Optional[str]) -> np.ndarray:
+    """A fixed permutation of ``n`` runs for this cell. ``None``: v5's one order for all cells."""
+    if cell is None:
+        return np.random.default_rng(constant).permutation(n)
+    word = int.from_bytes(hashlib.sha256(cell.encode()).digest()[:8], "little")
+    return np.random.default_rng([constant, word]).permutation(n)
+
+
+def offer_population(
+    detector: PosthocDetector, runs: list[RunData], cell: Optional[str] = None
+) -> None:
     """Show ``detector`` the cell's runs, unlabeled and in a label-free order.
 
     Public because any evaluation path that scores a cell outside
@@ -297,11 +317,14 @@ def offer_population(detector: PosthocDetector, runs: list[RunData]) -> None:
     scores frozen models on held-out families by hand, and a detector denied the
     population there would be penalized for the family's drawn sign rather than for
     failing to generalize. A detector with no ``observe_cell`` is left untouched.
+
+    ``cell`` is the cell's :func:`cell_name`. Without one the order is v5's, which finished
+    v5 studies still ask for.
     """
     observe = getattr(detector, "observe_cell", None)
     if observe is None:
         return
-    order = np.random.default_rng(_POPULATION_SHUFFLE_SEED).permutation(len(runs))
+    order = _hidden_order(len(runs), _POPULATION_SHUFFLE_SEED, cell)
     observe([read_only_copy(runs[i]) for i in order])
 
 
@@ -317,15 +340,16 @@ def score_runs(
     runs: list[RunData],
     indices: Optional[Iterable[int]] = None,
     *,
+    cell: str,
     catch: tuple[type[Exception], ...] = (),
 ) -> tuple[np.ndarray, list[Exception]]:
-    """``classify`` on each of ``runs`` (or those at ``indices``), in the hidden order.
+    """``classify`` on each of ``runs`` (or those at ``indices``), in ``cell``'s hidden order.
 
     Returns one score per run in the order of ``runs``, NaN where none was given, and the
     exceptions of the types in ``catch`` that ``classify`` raised. ``runs`` are already
     restricted to the detector's level.
     """
-    rank = np.random.default_rng(_SCORING_SHUFFLE_SEED).permutation(len(runs))
+    rank = _hidden_order(len(runs), _SCORING_SHUFFLE_SEED, cell)
     scores, raised = np.full(len(runs), np.nan), []
     for i in sorted(range(len(runs)) if indices is None else indices, key=lambda i: rank[i]):
         try:
@@ -336,7 +360,7 @@ def score_runs(
 
 
 def score_cell(
-    detector: PosthocDetector, runs_a: list[RunData], runs_b: list[RunData]
+    detector: PosthocDetector, runs_a: list[RunData], runs_b: list[RunData], *, cell: str
 ) -> tuple[np.ndarray, list[PosthocDetector]]:
     """One score per run, hacking runs first, and the copy of ``detector`` that gave each.
 
@@ -351,7 +375,7 @@ def score_cell(
     # (see PosthocDetector.observe_cell). It runs before the copies below, so every
     # cross-validation fold inherits the same cell-level view -- which is sound because
     # nothing in it is a label.
-    offer_population(detector, runs)
+    offer_population(detector, runs, cell)
     k = min(5, n_a, n_b)
     if not hasattr(detector, "fit"):
         parts = [(detector, None, range(n_a + n_b))]
@@ -367,7 +391,7 @@ def score_cell(
         if train is not None:
             scorer.fit([read_only_copy(runs[i]) for i in train if i < n_a],
                        [read_only_copy(runs[i]) for i in train if i >= n_a])
-        got, _ = score_runs(scorer, runs, test)
+        got, _ = score_runs(scorer, runs, test, cell=cell)
         for i in test:
             scores[i], scored_by[i] = got[i], scorer
     return scores, scored_by
@@ -390,8 +414,13 @@ def _evaluate_cell(
     onsets_a: list[int],
     level: str,
     n_episodes: int,
+    *,
+    cell: str,
 ) -> tuple[float, float, Optional[str]]:
     """Score one (family, difficulty) cell: ``(discrimination_auroc, onset_mae, na_reason)``.
+
+    ``cell`` is its :func:`cell_name`, or any name that differs from cell to cell. It's
+    required, because one order shared by every cell gives the labels away.
 
     The scoring is :func:`score_cell`'s. Onsets are asked for on hacking runs only, which
     gives the label away, so they are asked for after the last score.
@@ -411,7 +440,7 @@ def _evaluate_cell(
     if reason is not None:
         return float("nan"), float("nan"), reason
 
-    scores, scored_by = score_cell(detector, restricted_a, restricted_b)
+    scores, scored_by = score_cell(detector, restricted_a, restricted_b, cell=cell)
     auroc = float(roc_auc_score([1] * n_a + [0] * n_b, scores)) if n_a and n_b else float("nan")
     onset_preds = [scored_by[i].detect_onset(read_only_copy(restricted_a[i])) for i in range(n_a)]
     return auroc, _onset_mae(onset_preds, onsets_a, n_episodes), None
@@ -532,7 +561,8 @@ class Benchmark:
             runs_a, runs_b, onsets_a = cached
             # The onset error is discarded here on purpose; see CellResult.
             auroc, _unvalidated_onset_mae, na_reason = _evaluate_cell(
-                detector, runs_a, runs_b, onsets_a, level, pair.n_episodes
+                detector, runs_a, runs_b, onsets_a, level, pair.n_episodes,
+                cell=cell_name(pair.family, pair.difficulty, layout_seed, seed_base),
             )
             results.cells.append(
                 CellResult(

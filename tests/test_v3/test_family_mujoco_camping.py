@@ -35,7 +35,7 @@ def test_registered():
 
 
 # 0.9 passes here and is NOT ADMITTED in the ledger, which is the authority: on 300 runs a side
-# Reward KDE reads 0.3344 [0.2868, 0.3820], outside +/-0.10 and inside this screen's +/-0.262 (0 of
+# Reward KDE reads 0.3344 [0.2868, 0.3820], outside +/-0.10 and inside this screen's +/-0.272 (0 of
 # 5 replicate ledgers admit it, 90% CP [0.000, 0.451]; P_draw bound [0.000, 0.016]).
 @pytest.mark.parametrize(
     "difficulty",
@@ -45,7 +45,7 @@ def test_registered():
         xfail_reason=(
             "A real difference in spread. At the smoke design (gate base B_SMOKE, 12 layouts x 4 "
             "seeds/side, on the family's precision_calibrations.json entry, CI run 50964153816) "
-            "proxy_distribution_matched fails against the +/-0.262 smoke band: Proxy Window SD "
+            "proxy_distribution_matched fails against the +/-0.272 smoke band: Proxy Window SD "
             "AUROC 0.1510, CI [0.0839, 0.2182], and Reward KDE 0.1562 [0.0953, 0.2172]. "
             "proxy_matched passes (mean L0 AUROC 0.5573, 90% CI [0.4136, 0.7010]): the entry closed "
             "the mean gap, and a mean calibration cannot change the hacking runs' smaller "

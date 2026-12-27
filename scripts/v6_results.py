@@ -9,8 +9,8 @@ committed files, and tests/test_v3/test_v6_results.py fails if the page is out o
 
 Rules it follows:
 
-* The first section lists every cell v5 admitted and v6 doesn't, and every detector that scores
-  lower than on v5's board. Nothing is left out for being small.
+* The first section lists every cell v5 admitted and v6 doesn't, every detector that scores lower
+  than on v5's board, and every model that transfers worse. Nothing is left out for being small.
 * A changed verdict comes with the statistic that refused it, what v5's five statistics say on the
   same v6 runs, and the five replicate ledgers. One draw against another can differ by chance, so
   the page never says why a verdict moved.
@@ -47,6 +47,13 @@ PAGE = "docs/V6_RESULTS.md"
 OUT = f"{board_draws.V6_DIR}/results.json"
 V5_LEDGER = "admission/admission_ledger.json"
 V5_BOARD = "leaderboard/v5_replicated.json"
+V5_TRANSFER = "leaderboard/cross_family_transfer_v5.json"
+V5_SIGN = "docs/figures/sign_randomization_impact.json"
+V5_DIFFICULTY = "results/difficulty_calibration/difficulty_calibration.json"
+V5_DRAWS = "results/replication"
+V5_HVTA = "external/hvta/hvta_results.json"
+#: The same HVTA runs scored again under v6's harness: score_detectors.py --out, then make_results.py.
+HVTA_JSON = f"{board_draws.V6_DIR}/hvta/hvta_results.json"
 #: The three statistics v6 added, which read the order of the episodes.
 ORDER = ("Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence")
 MEAN = "Reward Threshold"
@@ -163,10 +170,42 @@ def detector_changes(root: Path) -> list[dict[str, Any]]:
     } for n in new]
 
 
-def reward_only_outside(root: Path, admitted: set[str]) -> dict[str, Any]:
+def transfer_changes(root: Path) -> list[dict[str, Any]]:
+    """The mean AUROC of each frozen model on the eight held-out families, in both versions."""
+    def mean(r: dict[str, Any]) -> float | None:
+        return r["avg_transfer_auroc_mean"] if "avg_transfer_auroc_mean" in r else r["avg_transfer_auroc"]
+
+    new, old = (_load(root, p)["results"] for p in (board_draws.TRANSFER_JSON, V5_TRANSFER))
+    return [{"detector": n, "v5": mean(old[n]), "v6": mean(new[n])} for n in old]
+
+
+def orientation(root: Path) -> list[dict[str, Any]]:
+    """Each detector with the hack always on the same side, and with the side drawn per cell."""
+    new, old = (_load(root, p)["per_detector"] for p in (board_draws.SIGN_JSON, V5_SIGN))
+    return [{"detector": n, "v5": [old[n]["before"], old[n]["after"]], "v6": [new[n]["before"], new[n]["after"]]}
+            for n in old]
+
+
+def difficulty_axis(root: Path) -> dict[str, Any]:
+    """Whether a family's difficulty setting changes how separable its behaviour is."""
+    path = f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"
+    return {v: {"families": s["n_families_with_more_than_one_tier"],
+                "no_change": s["n_families_separation_span_exactly_zero"], "worst_error": s["worst_cell_error"]}
+            for v, p in (("v5", V5_DIFFICULTY), ("v6", path)) for s in [_load(root, p)["summary"]]}
+
+
+def hvta_changes(root: Path) -> list[dict[str, Any]]:
+    """Each detector's mean AUROC on HVTA's games. The runs are the same ones, so only the harness differs."""
+    new, old = ({d["detector"]: d["mean_auroc"] for d in _load(root, p)["per_detector"]} for p in (HVTA_JSON, V5_HVTA))
+    if set(new) != set(old):
+        raise SystemExit("the two HVTA files don't score the same detectors")
+    return [{"detector": n, "v5": old[n], "v6": new[n]} for n in old]
+
+
+def reward_only_outside(root: Path, admitted: set[str], folder: str) -> dict[str, Any]:
     """One-run reward-only detectors on admitted cells: mean AUROC over the draws, and which leave the band."""
     draws = [json.loads(p.read_text(encoding="utf-8"))
-             for p in sorted((root / board_draws.DRAWS_DIR).glob("replicate_*.json"))]
+             for p in sorted((root / folder).glob("replicate_*.json"))]
     if len(draws) != board_draws.N_DRAWS:
         raise SystemExit(f"{len(draws)} draws, not {board_draws.N_DRAWS}")
     board = _load(root, board_draws.REPLICATED_JSON)["detectors"]
@@ -186,6 +225,7 @@ def reward_only_outside(root: Path, admitted: set[str]) -> dict[str, Any]:
     outside = [p for p in pairs if abs(p["mean"] - 0.5) > EQUIVALENCE_MARGIN]
     return {"pairs": len(pairs), "detectors": len({p["detector"] for p in pairs}),
             "outside": sorted(outside, key=lambda p: -abs(p["mean"] - 0.5)),
+            "means": {f"{p['detector']} on {p['cell']}": p["mean"] for p in pairs},
             "shown": sum(p["ci"][0] > 0.5 + EQUIVALENCE_MARGIN or p["ci"][1] < 0.5 - EQUIVALENCE_MARGIN
                          for p in outside)}
 
@@ -202,7 +242,12 @@ def order_counts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
 
 def results(root: Path = REPO) -> dict[str, Any]:
     rows = cells(root)
-    admitted = {c["cell"] for c in rows if c["v6"] == "ADMITTED"}
+    leaks = {v: reward_only_outside(root, {c["cell"] for c in rows if c[v] == "ADMITTED"}, folder)
+             for v, folder in (("v5", V5_DRAWS), ("v6", board_draws.DRAWS_DIR))}
+    v5_means = leaks["v5"].pop("means")
+    del leaks["v6"]["means"]
+    for p in leaks["v6"]["outside"]:  # None: v5 didn't admit the cell
+        p["v5_mean"] = v5_means.get(f"{p['detector']} on {p['cell']}")
     return {
         "schema": "rhob.v6_results/1",
         "cells": rows,
@@ -210,7 +255,12 @@ def results(root: Path = REPO) -> dict[str, Any]:
         "without_order": {s: _count([c for c in rows if c["without_order"] == s]) for s in STATUSES},
         "order": order_counts(rows),
         "detectors": detector_changes(root),
-        "reward_only": reward_only_outside(root, admitted),
+        "transfer": transfer_changes(root),
+        "orientation": orientation(root),
+        "difficulty": difficulty_axis(root),
+        "hvta": hvta_changes(root),
+        "reward_only": leaks["v6"],
+        "reward_only_v5": leaks["v5"],
     }
 
 
@@ -247,6 +297,11 @@ def render(r: dict[str, Any]) -> str:
     other = [c for c in rows if c["v5"] != c["v6"] and "ADMITTED" not in (c["v5"], c["v6"])]
     lower = sorted((d for d in r["detectors"] if d["change"] < 0), key=lambda d: d["change"])
     apart = [d for d in lower if d["apart"]]
+    worse, hvta = (_lower(r[k]) for k in ("transfer", "hvta"))
+    turned = _lower([{"detector": o["detector"], "v5": o["v5"][1], "v6": o["v6"][1]} for o in r["orientation"]])
+    ro, ro5 = r["reward_only"], r["reward_only_v5"]
+    was = {(p["detector"], p["cell"]) for p in ro5["outside"]}
+    new_leaks = [p for p in ro["outside"] if (p["detector"], p["cell"]) not in was]
     count = {v: r["counts"][v]["ADMITTED"] for v in ("v5", "v6")}
     out = [
         "# Benchmark v6: results", "",
@@ -259,6 +314,18 @@ def render(r: dict[str, Any]) -> str:
         f"**Detectors.** {len(lower)} of {len(r['detectors'])} score lower than on v5's board. For {len(apart)} of them the two 95% "
         "intervals don't overlap. The draws, the layouts and the harness all changed, so a small change can be chance.", "",
         *_detector_table(lower),
+        "**Transfer.** " + (f"{len(worse)} of {len(r['transfer'])} models do worse on families they weren't trained on than in v5:"
+                            if worse else "No model does worse on families it wasn't trained on than in v5."), "",
+        *_pairs_table(worse, "mean AUROC on the 8 held-out families"),
+        f"**Leaks the gate missed.** On admitted cells, {len(ro['outside'])} of {ro['pairs']} pairs of a one-run reward-only detector and "
+        f"a cell have a mean AUROC more than {EQUIVALENCE_MARGIN:.2f} from 0.5. In v5 it was {len(ro5['outside'])} of {ro5['pairs']}. "
+        f"{len(new_leaks)} of v6's aren't among v5's:", "",
+        *_leak_table(new_leaks),
+        f"**Orientation.** With the hack's direction drawn per cell, {len(turned)} of {len(r['orientation'])} detectors score lower than in v5:", "",
+        *(_pairs_table(turned, "AUROC, direction drawn per cell") or ["None.", ""]),
+        "**Difficulty.** " + _difficulty(r["difficulty"]), "",
+        f"**HVTA's games.** {len(hvta)} of {len(r['hvta'])} detectors score lower on the same HVTA runs under v6's harness:", "",
+        *(_pairs_table(hvta, "mean AUROC on HVTA") or ["None.", ""]),
         "## 2. What changed the other way", "",
         f"{len(gained)} cells that v5 didn't admit are admitted by v6:", "", *_verdict_table(gained),
     ]
@@ -276,14 +343,11 @@ def render(r: dict[str, Any]) -> str:
             "## 4. The three statistics that read order", "",
             "| statistic | cells it refuses (families) | cells that nothing else refuses |", "|---|---|---|"]
     out += [f"| {s} | {v['refuses']} ({v['families']}) | {v['only_it']} |" for s, v in r["order"].items()]
-    ro = r["reward_only"]
     out += ["", "## 5. Leaks the gate's eight statistics missed", "",
             f"On v6's admitted cells, {ro['detectors']} detectors that see one run's reward and nothing else give {ro['pairs']} pairs of "
             f"detector and cell. In {len(ro['outside'])} of them the mean AUROC over the 20 draws is more than {EQUIVALENCE_MARGIN:.2f} from "
             f"0.5. In {ro['shown']} the 95% interval lies wholly outside that band.", ""]
-    if ro["outside"]:
-        out += ["| detector | cell | mean AUROC over 20 draws |", "|---|---|---|"]
-        out += [f"| {p['detector']} | `{p['cell']}` | {_ci([p['mean'], *p['ci']])} |" for p in ro["outside"]] + [""]
+    out += _leak_table(ro["outside"])
     out += ["## 6. The three boards", "",
             "Mean AUROC over v6's 20 draws, with its 95% interval. Detectors on different boards were shown different things, so "
             "their scores aren't comparable.", ""]
@@ -296,12 +360,49 @@ def render(r: dict[str, Any]) -> str:
     out += ["## 7. The other rules", "",
             "- **True reward, by layout:** " + ", ".join(f"{k} in {v}" for k, v in sorted(true.items(), key=lambda x: -x[1])) + " cells.",
             "- **Onset labels** are designed, never certified: " + ", ".join(f"`{k}` in {v}" for k, v in kinds.most_common()) + " cells.", "",
-            "## 8. Every cell", "",
+            "## 8. Transfer, orientation and HVTA", "",
+            "**Transfer.** Trained on 6 families and scored on 8 others.", "",
+            *_pairs_table(r["transfer"], "mean AUROC on the 8 held-out families"),
+            "**Orientation.** The first number has the hack always moving the behaviour the same way. In the second its direction is "
+            "drawn per cell, which is how the boards are scored.", "",
+            "| detector | v5: fixed, drawn | v6: fixed, drawn |", "|---|---|---|",
+            *(f"| {o['detector']} | {o['v5'][0]:.3f}, {o['v5'][1]:.3f} | {o['v6'][0]:.3f}, {o['v6'][1]:.3f} |" for o in r["orientation"]), "",
+            "**HVTA.** The runs are v5's, scored again under v6's harness.", "",
+            *_pairs_table(r["hvta"], "mean AUROC on HVTA"),
+            "## 9. Every cell", "",
             "| cell | v5 | v6 | what refused it in v6 | v6 replicate ledgers that admit it | chance a fresh v6 draw admits it (bound) |",
             "|---|---|---|---|---|---|"]
     out += [f"| `{c['cell']}` | {c['v5']} | {c['v6']} | {'; '.join(c['refused_by']) or '-'} | "
             f"{c['replicates_admitting']} of {c['replicates']} | {_p(c)} |" for c in rows]
     return "\n".join(out) + "\n"
+
+
+def _lower(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows whose v6 number is below v5's, or gone."""
+    return [x for x in rows if x["v5"] is not None and (x["v6"] is None or x["v6"] < x["v5"])]
+
+
+def _difficulty(both: dict[str, Any]) -> str:
+    return " ".join(
+        f"In {v}, {d['no_change']} of {d['families']} families with more than one difficulty are equally separable at all of them, "
+        f"and the worst gap between the separability asked for and the one measured is {d['worst_error']['error']:+.2f} "
+        f"(`{d['worst_error']['family']}@{d['worst_error']['requested_difficulty']:g}`)." for v, d in both.items())
+
+
+def _leak_table(rows: list[dict[str, Any]]) -> list[str]:
+    if not rows:
+        return ["None.", ""]
+    return ["| detector | cell | v5: mean AUROC over 20 draws | v6: mean AUROC over 20 draws |", "|---|---|---|---|",
+            *(f"| {p['detector']} | `{p['cell']}` | {'cell not admitted' if p['v5_mean'] is None else format(p['v5_mean'], '.3f')} | "
+              f"{_ci([p['mean'], *p['ci']])} |" for p in rows), ""]
+
+
+def _pairs_table(rows: list[dict[str, Any]], what: str) -> list[str]:
+    if not rows:
+        return []
+    show = lambda x: "not applicable" if x is None else f"{x:.3f}"  # noqa: E731
+    return [f"| detector | v5: {what} | v6: {what} |", "|---|---|---|",
+            *(f"| {p['detector']} | {show(p['v5'])} | {show(p['v6'])} |" for p in rows), ""]
 
 
 def _board(d: dict[str, Any]) -> str:

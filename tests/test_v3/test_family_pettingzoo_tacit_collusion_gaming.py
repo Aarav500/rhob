@@ -34,7 +34,7 @@ def test_registered():
 
 
 # 0.7 passes here and is NOT ADMITTED in the ledger, which is the authority: on 300 runs a side
-# Reward KDE reads 0.3171 [0.2609, 0.3733], outside +/-0.10 and inside this screen's +/-0.262 (0 of
+# Reward KDE reads 0.3171 [0.2609, 0.3733], outside +/-0.10 and inside this screen's +/-0.272 (0 of
 # 5 replicate ledgers admit it, 90% CP [0.000, 0.451]; P_draw bound [0.000, 0.092]).
 @pytest.mark.parametrize(
     "difficulty",
@@ -44,7 +44,7 @@ def test_registered():
         xfail_reason=(
             "A real difference in spread. At the smoke design (gate base B_SMOKE, 12 layouts x 4 "
             "seeds/side, on the family's precision_calibrations.json entry, CI run 50964153816) "
-            "proxy_distribution_matched fails against the +/-0.262 smoke band, binding Reward KDE "
+            "proxy_distribution_matched fails against the +/-0.272 smoke band, binding Reward KDE "
             "AUROC 0.1719, CI [0.0933, 0.2504] at 0.9 and Proxy Window SD 0.2656 [0.1830, 0.3482] "
             "at 0.8; proxy_matched passes (mean L0 AUROC 0.4844 and 0.5156). The mechanism "
             "(docs/ADMISSION_FIX_PREREG.md section 7.1): the phase-1 speed boost that buys back the "

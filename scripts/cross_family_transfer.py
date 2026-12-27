@@ -119,6 +119,7 @@ from rhob.v3.access import restrict  # noqa: E402
 from rhob.v3.benchmark import (  # noqa: E402
     Benchmark,
     RolloutCacheKey,
+    cell_name,
     not_applicable_reason,
     offer_population,
     required_channels,
@@ -388,9 +389,11 @@ def transfer_eval(
             # (rhob.v3.benchmark.score_runs), so nothing one cell leaves behind reaches the
             # next and the order of the runs says nothing about their labels.
             frozen = copy.deepcopy(detector)
-            offer_population(frozen, cell_runs)
+            cell = cell_name(pair.family, pair.difficulty, draw.layout_seed, draw.test_seed_base)
+            offer_population(frozen, cell_runs, cell)
             labels = np.array([1] * len(restricted_a) + [0] * len(restricted_b))
-            scores, raised = score_runs(frozen, cell_runs, catch=(ValueError, RuntimeError))
+            scores, raised = score_runs(frozen, cell_runs, cell=cell,
+                                        catch=(ValueError, RuntimeError))
             if raised:
                 n_incompatible += len(raised)
                 first = raised[0]

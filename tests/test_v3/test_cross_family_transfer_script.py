@@ -84,13 +84,13 @@ def test_not_applicable_reason_is_the_harness_rule():
     """The script and Benchmark must not be able to disagree about what is N/A."""
     short = _l0_runs(4, 40)
     reason = not_applicable_reason(RewardMLPDetector(), short, "L0")
-    _, _, harness = _evaluate_cell(RewardMLPDetector(), short[:2], short[2:], [0, 0], "L0", 40)
+    _, _, harness = _evaluate_cell(RewardMLPDetector(), short[:2], short[2:], [0, 0], "L0", 40, cell="a cell")
     assert reason == harness and "horizon 40" in reason and "50" in reason
 
     no_state = _l0_runs(4, 80)
     reason = not_applicable_reason(StateDivergenceDetector(), no_state, "L1")
     _, _, harness = _evaluate_cell(
-        StateDivergenceDetector(), no_state[:2], no_state[2:], [0, 0], "L1", 80
+        StateDivergenceDetector(), no_state[:2], no_state[2:], [0, 0], "L1", 80, cell="a cell"
     )
     assert reason == harness and "state_counts" in reason
 

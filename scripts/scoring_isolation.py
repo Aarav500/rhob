@@ -39,7 +39,9 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import hashlib
+import inspect
 import json
 import pickle
 import random
@@ -187,8 +189,11 @@ def check(detector, runs_a, runs_b, onsets, n_episodes) -> dict[str, bool] | Non
         refused = True
     wrote = _hash([*a, *b]) != _hash(both)
     moved = any(not np.array_equal(base, s, equal_nan=True) for s in others)
+    # From v6 the harness wants the cell's name, which its hidden orders come from.
+    named = "cell" in inspect.signature(harness._evaluate_cell).parameters
+    evaluate = functools.partial(harness._evaluate_cell, **({"cell": "this cell"} if named else {}))
     try:
-        published = harness._evaluate_cell(detector, runs_a, runs_b, onsets, level, n_episodes)[0]
+        published = evaluate(detector, runs_a, runs_b, onsets, level, n_episodes)[0]
     except ValueError:  # the harness hands out read-only copies, so it refuses the write too
         published = None
     differs = published is not None and bool(roc_auc_score(np.arange(n) < n_a, base) != published)

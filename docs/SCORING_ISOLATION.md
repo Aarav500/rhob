@@ -66,7 +66,8 @@ the permitted channels sent to it.
 
 ## The fix
 
-- A cell's runs are scored in a shuffled order, with the labels kept outside the call.
+- A cell's runs are scored in a shuffled order, with the labels kept outside the call. Each cell has its own order. One shared
+  order would give a run's place the same meaning in every cell, and at 5 runs a side that alone could score 0.92.
 - Onsets are asked for after all the scores are in.
 - Each cell gets a fresh copy of the detector.
 - Every call gets its own read-only copy of the run.

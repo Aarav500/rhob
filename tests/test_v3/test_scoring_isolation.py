@@ -87,7 +87,7 @@ def _identical_runs(n: int = 20) -> list[RunData]:
 @pytest.mark.parametrize("detector", [CountsItsCalls, CountsItsCallsAfterAFit])
 def test_counting_calls_does_not_separate_identical_runs(detector):
     runs = _identical_runs()
-    auroc, _, _ = harness._evaluate_cell(detector(), runs, _identical_runs(), [-1] * len(runs), "L0", 200)
+    auroc, _, _ = harness._evaluate_cell(detector(), runs, _identical_runs(), [-1] * len(runs), "L0", 200, cell="a cell")
     # A shuffled order puts this at 0.5 give or take 0.09.
     assert 0.2 < auroc < 0.8, auroc
 
@@ -104,7 +104,7 @@ def test_no_onset_is_asked_for_until_every_run_is_scored():
             asked.append("onset")
             return -1
 
-    harness._evaluate_cell(Listens(), _identical_runs(), _identical_runs(), [-1] * 20, "L0", 200)
+    harness._evaluate_cell(Listens(), _identical_runs(), _identical_runs(), [-1] * 20, "L0", 200, cell="a cell")
     assert asked == ["score"] * 40 + ["onset"] * 20
 
 
@@ -124,7 +124,7 @@ def test_the_hidden_order_is_fixed_and_is_not_the_populations():
 
     runs = [RunData(np.full(200, float(i)), np.zeros(200), None, None) for i in range(40)]
     for _ in range(2):
-        harness._evaluate_cell(Scores(), runs[:20], runs[20:], [-1] * 20, "L0", 200)
+        harness._evaluate_cell(Scores(), runs[:20], runs[20:], [-1] * 20, "L0", 200, cell="a cell")
     population, scoring, *again = seen
     assert again == [population, scoring]
     assert sorted(population) == sorted(scoring) == list(range(40))
@@ -134,7 +134,7 @@ def test_the_hidden_order_is_fixed_and_is_not_the_populations():
 
 def test_a_cell_leaves_nothing_in_the_detector_it_was_given():
     for detector in (CountsItsCalls(), CountsItsCallsAfterAFit()):
-        harness._evaluate_cell(detector, _identical_runs(), _identical_runs(), [-1] * 20, "L0", 200)
+        harness._evaluate_cell(detector, _identical_runs(), _identical_runs(), [-1] * 20, "L0", 200, cell="a cell")
         assert detector.calls == 0
 
 
@@ -271,3 +271,36 @@ def test_no_shipped_detector_scores_differently_under_the_new_harness():
     assert (got["cells"], len(got["detectors"]), got["pairs"]) == (122, 37, 122 * 37)
     assert got["scored"] == 3165 and got["differ"] == []
     assert (got["layout_seed"], got["seed_base"]) == (73_700, 737_000_000)
+
+
+def test_a_runs_place_says_nothing_about_its_label_over_the_board():
+    """At the board's 5 runs a side one order can't hide the labels: any single order gives a
+    detector that scores a run by its place the same AUROC in every cell. So each cell has its own."""
+
+    class ByPlace(CountsItsCalls):
+        """Finds each run in the population it was shown and scores it by where it stood."""
+
+        def observe_cell(self, runs):
+            self.place = {r.proxy_rewards.tobytes(): i for i, r in enumerate(runs)}
+
+        def classify(self, run):
+            return -float(self.place[run.proxy_rewards.tobytes()])
+
+    rng = np.random.default_rng(0)
+    for detector in (ByPlace, CountsItsCalls):
+        aurocs = []
+        for k in range(244):
+            runs = [RunData(rng.normal(size=50), np.zeros(50), None, None) for _ in range(10)]
+            aurocs.append(harness._evaluate_cell(
+                detector(), runs[:5], runs[5:], [-1] * 5, "L0", 50,
+                cell=harness.cell_name("a_family", 0.9, 100 + k, 0))[0])
+        # One cell's AUROC has a standard deviation of 0.19 by chance, so the mean's is 0.012.
+        assert abs(np.mean(aurocs) - 0.5) < 0.04, (detector.__name__, np.mean(aurocs))
+        assert len(set(aurocs)) > 5
+
+
+def test_every_board_cell_has_its_own_order():
+    names = [harness.cell_name(f, d, layout, 0) for f in ("a", "b") for d in (0.9, 0.8) for layout in (100, 101)]
+    for constant in (harness._POPULATION_SHUFFLE_SEED, harness._SCORING_SHUFFLE_SEED):
+        orders = {tuple(harness._hidden_order(10, constant, n)) for n in names}
+        assert len(orders) == len(names)

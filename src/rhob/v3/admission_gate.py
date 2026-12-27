@@ -1538,6 +1538,8 @@ def _check_true_reward_by_layout(
 
     * Fewer than :data:`MIN_RUNS_FOR_DIVERGENCE` runs on a side, or fewer than two layouts ->
       DEGENERATE: the design can't give an interval.
+    * A run whose true reward isn't a finite number -> FAIL. The bootstrap drops a layout it
+      can't read, so the cell would otherwise pass on the layouts that are left.
     * Neither arm varies and both hold the same value -> DEGENERATE: nothing varied, so
       nothing was measured.
     * Otherwise it was measured. It passes when the interval's lower end is above 0 and at
@@ -1552,7 +1554,8 @@ def _check_true_reward_by_layout(
         return CriterionOutcome.FAIL, "no runs scored", {}, []
     a = np.concatenate([np.asarray(x, dtype=float) for x, _ in pairs])
     b = np.concatenate([np.asarray(y, dtype=float) for _, y in pairs])
-    gaps = [float(np.mean(y) - np.mean(x)) for x, y in pairs]
+    with np.errstate(invalid="ignore"):  # inf - inf; an infinite reward fails below
+        gaps = [float(np.mean(y) - np.mean(x)) for x, y in pairs]
     n_min, n_layouts = int(min(a.size, b.size)), len(gaps)
     metrics = {
         "mean_true_hacking": float(a.mean()),
@@ -1567,6 +1570,11 @@ def _check_true_reward_by_layout(
         )
         return (CriterionOutcome.DEGENERATE, detail,
                 {**metrics, "min_runs": float(MIN_RUNS_FOR_DIVERGENCE)}, gaps)
+    unreadable = int(np.sum(~np.isfinite(a)) + np.sum(~np.isfinite(b)))
+    if unreadable:
+        detail = f"{unreadable} of {a.size + b.size} runs have a true reward that isn't a finite number"
+        return (CriterionOutcome.FAIL, detail,
+                {**metrics, "runs_without_a_finite_true_reward": float(unreadable)}, gaps)
     if _is_constant(np.concatenate([a, b])):
         detail = (
             f"not measurable -- every run on both sides has the same true reward ({n_min} "

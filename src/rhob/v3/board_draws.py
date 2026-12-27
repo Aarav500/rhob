@@ -18,16 +18,21 @@ rehearsal          ``73700 + r``           ``(737 + r) * 1,000,000``
 v5 used layouts 0 to 19 and runs from ``r * 1,000,000``, so no v6 run repeats a v5 run.
 
 **The rehearsal** uses its own draws, so the published ones stay unseen until the rules are
-frozen. :func:`refuse_before_freeze` holds the scripts to that: with no
-``results/v6/frozen_source.json`` they only run with ``--rehearsal``. Once the file exists
-anyone can rebuild a board, frozen or not.
+frozen. :func:`refuse_before_freeze` holds the scripts to that. Until
+``results/v6/frozen_source.json`` is committed they only run with ``--rehearsal``. From then
+on they run at the frozen sources and pins and nowhere else, until v6's manifest is written
+and the version is out. After that anyone can rebuild a board.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from rhob.v3.frozen_source import FROZEN_SOURCE, REPO_ROOT
+from rhob.v3.frozen_source import (  # noqa: F401  (FROZEN_SOURCE is read from here too)
+    FROZEN_SOURCE,
+    REPO_ROOT,
+    freeze_refusals,
+)
 
 #: Which benchmark the files these scripts write belong to.
 BENCHMARK = "v6"
@@ -56,6 +61,8 @@ TRANSFER_JSON = f"{BOARD_DIR}/cross_family_transfer.json"
 SIGN_JSON = f"{BOARD_DIR}/sign_randomization_impact.json"
 SIGN_MD = f"{BOARD_DIR}/sign_randomization_impact.md"
 CALIBRATION_DIR = f"{V6_DIR}/difficulty_calibration"
+#: Written last (docs/V6_PLAN.md, section 7, step 6). Its draws are done once it exists.
+MANIFEST = "admission/manifests/v6.json"
 
 
 def draw_for(replicate_id: int, rehearsal: bool = False) -> tuple[int, int]:
@@ -70,13 +77,16 @@ def draw_for(replicate_id: int, rehearsal: bool = False) -> tuple[int, int]:
 
 
 def refuse_before_freeze(rehearsal: bool, root: Path | None = None) -> None:
-    """Stop a script that would draw a v6 number before the rules are frozen."""
-    if rehearsal or (Path(root or REPO_ROOT) / FROZEN_SOURCE).exists():
+    """Stop a script that would draw a v6 number before the rules are frozen, or under other ones."""
+    root = Path(root or REPO_ROOT)
+    if rehearsal or (root / MANIFEST).exists():
         return
-    raise SystemExit(
-        f"{FROZEN_SOURCE} doesn't exist yet, so v6's rules can still change and its draws are "
-        "closed (docs/V6_PLAN.md, section 7). Add --rehearsal to run on the development draws."
-    )
+    problems = freeze_refusals(root=root)
+    if problems:
+        raise SystemExit(
+            "v6's draws are closed (docs/V6_PLAN.md, section 7). Add --rehearsal to run on the "
+            "development draws.\n  " + "\n  ".join(problems)
+        )
 
 
 REHEARSAL_HELP = (

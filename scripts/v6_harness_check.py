@@ -9,11 +9,12 @@ detector that differs is listed by name and the new number stands.
 * **Compared.** The cell's AUROC and onset error as exact hexadecimal floats, and the reason where
   a cell isn't applicable.
 
-The scoring step runs once in a checkout of each version (v5: the tag ``benchmark-v5``, or any
-commit up to eed2a73, whose harness is the same), with ``PYTHONPATH`` at that checkout's ``src``:
+The scoring step runs once per version. ``--tree`` names the checkout whose harness and detectors
+it uses, this one if it's left out. For v5 that is commit eed2a73, whose harness is the one the tag
+``benchmark-v5`` has:
 
     python scripts/v6_harness_check.py draw --runs RUNS [--shard I/N]
-    python scripts/v6_harness_check.py score --runs RUNS --out DIR [--shard I/N]
+    python scripts/v6_harness_check.py score --runs RUNS --out DIR [--tree CHECKOUT] [--shard I/N]
     python scripts/v6_harness_check.py compare V5_DIR V6_DIR [--json FILE]
 """
 
@@ -25,6 +26,9 @@ import os
 import pickle
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 LAYOUT, SEED_BASE, RUNS = 73_700, 737_000_000, 5
 
@@ -48,10 +52,12 @@ def draw(runs: Path, mine) -> None:
 
 
 def score(runs: Path, out: Path, mine) -> None:
-    sys.path.insert(0, "scripts")  # the checkout this runs in, not this file's
     from scoring_isolation import shipped_detectors
 
-    from rhob.v3.benchmark import _evaluate_cell
+    from rhob.v3 import benchmark as harness
+
+    # v6 draws each cell's hidden orders from its name. v5 had one order for every cell.
+    named = getattr(harness, "cell_name", None)
 
     def exact(x) -> str:
         return "None" if x is None else float(x).hex()
@@ -60,9 +66,11 @@ def score(runs: Path, out: Path, mine) -> None:
     for k, cell in mine:
         family, difficulty, episodes, (hack, legit, onsets) = pickle.loads((runs / f"{k:03d}.pkl").read_bytes())
         assert (family, difficulty) == cell
+        name = {"cell": named(family, difficulty, LAYOUT, SEED_BASE)} if named else {}
         rows = {}
         for d in shipped_detectors():
-            auroc, onset_error, why = _evaluate_cell(d, hack, legit, onsets, d.access_level, episodes)
+            auroc, onset_error, why = harness._evaluate_cell(
+                d, hack, legit, onsets, d.access_level, episodes, **name)
             rows[f"{family}@{difficulty}|{type(d).__name__}:{d.name}"] = [exact(auroc), exact(onset_error), why]
         (out / f"{k:03d}.json").write_text(json.dumps(rows), encoding="utf-8")
 
@@ -90,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--shard", default="0/1", metavar="I/N")
         if name == "score":
             s.add_argument("--out", type=Path, required=True)
+            s.add_argument("--tree", type=Path, default=ROOT)
     c = sub.add_parser("compare")
     c.add_argument("v5", type=Path)
     c.add_argument("v6", type=Path)
@@ -104,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         return int(bool(got["differ"]))
     i, n = (int(x) for x in a.shard.split("/"))
     os.environ.setdefault("OMP_NUM_THREADS", "1")
+    if a.command == "score":  # before anything of rhob is imported
+        sys.path[:0] = [str(a.tree.resolve() / d) for d in ("src", "scripts")]
     mine = [(k, cell) for k, cell in enumerate(_cells()) if k % n == i]
     draw(a.runs, mine) if a.command == "draw" else score(a.runs, a.out, mine)
     return 0

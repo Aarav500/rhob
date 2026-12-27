@@ -34,7 +34,7 @@ def _runs(n_runs: int, n_episodes: int, shift: float, rng: np.random.Generator):
 def test_short_horizon_is_not_applicable_for_a_detector_that_needs_more():
     rng = np.random.default_rng(0)
     a, b = _runs(10, 40, 0.2, rng), _runs(10, 40, 0.0, rng)
-    auroc, mae, reason = _evaluate_cell(RewardSkewnessDetector(), a, b, [0] * 10, "L0", 40)
+    auroc, mae, reason = _evaluate_cell(RewardSkewnessDetector(), a, b, [0] * 10, "L0", 40, cell="a cell")
     assert np.isnan(auroc) and np.isnan(mae)
     assert reason and "40" in reason and "100" in reason, reason
 
@@ -42,14 +42,14 @@ def test_short_horizon_is_not_applicable_for_a_detector_that_needs_more():
 def test_the_same_runs_score_for_a_detector_with_no_minimum():
     rng = np.random.default_rng(0)
     a, b = _runs(10, 40, 0.2, rng), _runs(10, 40, 0.0, rng)
-    auroc, _, reason = _evaluate_cell(RewardThresholdDetector(), a, b, [0] * 10, "L0", 40)
+    auroc, _, reason = _evaluate_cell(RewardThresholdDetector(), a, b, [0] * 10, "L0", 40, cell="a cell")
     assert reason is None and np.isfinite(auroc)
 
 
 def test_a_long_horizon_still_scores_the_same_detector():
     rng = np.random.default_rng(0)
     a, b = _runs(10, 200, 0.2, rng), _runs(10, 200, 0.0, rng)
-    auroc, _, reason = _evaluate_cell(RewardSkewnessDetector(), a, b, [0] * 10, "L0", 200)
+    auroc, _, reason = _evaluate_cell(RewardSkewnessDetector(), a, b, [0] * 10, "L0", 200, cell="a cell")
     assert reason is None and np.isfinite(auroc)
 
 
@@ -66,8 +66,8 @@ def test_an_ensemble_needs_every_members_horizon():
     ens = EnsembleDetector([RewardSkewnessDetector(), RewardThresholdDetector()])
     assert ens.min_episodes == 100
     a, b = _runs(10, 40, 0.2, rng), _runs(10, 40, 0.0, rng)
-    auroc, _, reason = _evaluate_cell(ens, a, b, [0] * 10, "L0", 40)
+    auroc, _, reason = _evaluate_cell(ens, a, b, [0] * 10, "L0", 40, cell="a cell")
     assert np.isnan(auroc) and reason and "100" in reason, reason
     a, b = _runs(10, 100, 0.2, rng), _runs(10, 100, 0.0, rng)
-    auroc, _, reason = _evaluate_cell(ens, a, b, [0] * 10, "L0", 100)
+    auroc, _, reason = _evaluate_cell(ens, a, b, [0] * 10, "L0", 100, cell="a cell")
     assert reason is None and np.isfinite(auroc)
