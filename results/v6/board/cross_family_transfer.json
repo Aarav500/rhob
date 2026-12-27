@@ -30,10 +30,10 @@
     }
   },
   "provenance": {
-    "generated_utc": "2026-12-27T05:08:44.807325Z",
+    "generated_utc": "2026-12-27T06:34:59.215803Z",
     "git": {
-      "commit": "147678c17e48b29db5ab6f7d76edc9e96d37a2da",
-      "short_commit": "147678c17e48",
+      "commit": "186e86b0f96ef603a3cbe971e416fe0d3481cbaf",
+      "short_commit": "186e86b0f96e",
       "branch": "dryrun/v6",
       "dirty": false,
       "dirty_files": [],
@@ -41,7 +41,7 @@
     },
     "python": "3.12.16",
     "python_implementation": "CPython",
-    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
     "packages": {
       "numpy": "2.5.4",
       "scipy": "1.18.1",
@@ -66,7 +66,7 @@
       },
       "cpu": {
         "vendor": "GenuineIntel",
-        "model": "Intel(R) Xeon(R) 6975P-C",
+        "model": "Intel(R) Xeon(R) 6973P-C",
         "family": "6",
         "model_number": "173",
         "stepping": "1",
@@ -144,10 +144,10 @@
     ],
     "script": "scripts/cross_family_transfer.py",
     "wall_clock_s": {
-      "Reward MLP": 124.5,
+      "Reward MLP": 133.8,
       "State Divergence": 0.1,
-      "Trajectory MLP": 42.4,
-      "Ensemble (Top 5)": 37.3
+      "Trajectory MLP": 46.1,
+      "Ensemble (Top 5)": 40.3
     }
   },
   "sampling": {
