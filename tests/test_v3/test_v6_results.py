@@ -22,7 +22,7 @@ import v6_results as V  # noqa: E402
 from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.gate_seeds import B_CONFIRM  # noqa: E402
 
-V5_REPLICATES = ROOT / "results/admission_fix/replicates"
+V5_REPLICATES = ROOT / V.V5_REPLICATES
 OTHERS = ((V.V5_TRANSFER, board_draws.TRANSFER_JSON), (V.V5_SIGN, board_draws.SIGN_JSON),
           (V.V5_HVTA, V.HVTA_JSON),
           (V.V5_DIFFICULTY, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
@@ -62,6 +62,8 @@ def docs() -> dict:
         board_draws.LEDGER_JSON: _v6_ledger(ROOT / V.V5_LEDGER),
         **{f"{V.REPLICATES_DIR}/{new}/admission_ledger.json": _v6_ledger(old / "admission_ledger.json")
            for new, old in zip(B_CONFIRM, sorted(V5_REPLICATES.iterdir()), strict=True)},
+        **{f"{V.V5_REPLICATES}/{old.name}/admission_ledger.json":
+           json.loads((old / "admission_ledger.json").read_text(encoding="utf-8")) for old in sorted(V5_REPLICATES.iterdir())},
         **{f"{folder}/{p.name}": json.loads(p.read_text(encoding="utf-8"))
            for p in sorted((ROOT / V.V5_DRAWS).glob("replicate_*.json")) for folder in (V.V5_DRAWS, board_draws.DRAWS_DIR)},
     }
@@ -201,6 +203,16 @@ def test_the_directions_that_changed_between_the_two_transfer_layouts_are_counte
     assert "| `monitored_sandbagging` | same | 0.000 | 0.000 |" in page
 
 
+def test_the_admitted_totals_come_with_what_other_seeds_admit(docs, tree):
+    """59 to 64 must not read as an improvement: the first screen gives each version's range over its six ledgers."""
+    r = V.results(tree())
+    assert r["added_after"]["admitted_per_ledger"] == {
+        v: {"published": 59, "replicates": [58, 60, 66, 64, 62]} for v in ("v5", "v6")}
+    first = V.render(r).split("## 2.")[0]
+    assert "*(Added after the draw.)* **The two totals don't show a better benchmark.**" in first
+    assert "58 to 66 cells in v5 and 58 to 66 in v6, so a gap of 0 is" in first
+
+
 def test_the_leaks_chance_alone_would_give_are_beside_the_count(tree):
     r = V.results(tree())
     chance = r["added_after"]["leaks_by_chance"]
@@ -212,4 +224,4 @@ def test_the_leaks_chance_alone_would_give_are_beside_the_count(tree):
 def test_what_was_added_after_the_draw_says_so(tree):
     page = V.render(V.results(tree()))
     assert page.count("## 10. Added after the draw") == 1
-    assert "weren't in the plan" in page.split("## 10.")[1]
+    assert "four weren't in the plan" in page.split("## 10.")[1]

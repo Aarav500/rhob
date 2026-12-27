@@ -33,7 +33,8 @@ drawing sources, HVTA's three replicate draws included, and those figures supers
 Everything was drawn once, at new seeds, under rules frozen first in `582be0b`. [docs/V6_RESULTS.md](docs/V6_RESULTS.md) has every number
 beside v5's, starting with what got worse. v5's files, tag and check don't change, and there is no v6 tag yet.
 
-- **The ledger: 64 ADMITTED, 30 DEGENERATE, 28 NOT ADMITTED of 122 cells**, in 20, 6 and 13 families. v5 had 59, 30 and 33. Ten cells
+- **The ledger: 64 ADMITTED, 30 DEGENERATE, 28 NOT ADMITTED of 122 cells**, in 20, 6 and 13 families. v5 had 59, 30 and 33.
+  That isn't an improvement: over its six ledgers, each at other seeds, v5 admits 58 to 66 cells and v6 58 to 65. Ten cells
   are new passes. Five that v5 admitted didn't pass: `eval_probe_sandbagging` at 0.6, `goal_misgeneralization` at 0.9,
   `novelty_farming` at 0.8, `rlhf_preference_population_bias` at 0.8 and `sensor_calibration_tampering` at 0.7.
 - **The statistics that read order** refuse 3 cells, and are the only reason for 2 of them. No cell fails the true-reward check by layout.

@@ -2,7 +2,7 @@
 
 Sections 1 to 9 are docs/V6_PLAN.md, section 6, turned into code. They were written before any v6
 number was drawn, so what they show can't have been picked after seeing it. Section 10 was added
-after the draw, and says so. Everything comes from committed files, and
+after the draw, and says so. So was one marked line in section 1. Everything comes from committed files, and
 tests/test_v3/test_v6_results.py fails if the page is out of date:
 
     python scripts/v6_results.py            write the page and results/v6/results.json
@@ -53,6 +53,7 @@ from rhob.v3.sign_randomization import behav_sign  # noqa: E402
 PAGE = "docs/V6_RESULTS.md"
 OUT = f"{board_draws.V6_DIR}/results.json"
 V5_LEDGER = "admission/admission_ledger.json"
+V5_REPLICATES = "results/admission_fix/replicates"
 V5_BOARD = "leaderboard/v5_replicated.json"
 V5_TRANSFER = "leaderboard/cross_family_transfer_v5.json"
 V5_SIGN = "docs/figures/sign_randomization_impact.json"
@@ -268,6 +269,16 @@ def levels(root: Path) -> dict[str, Any]:
     return out
 
 
+def admitted_per_ledger(root: Path) -> dict[str, dict[str, Any]]:
+    """How many cells each version's published ledger and its replicate ledgers admit."""
+    def admits(path: Path) -> int:
+        return sum(c["status"] == "ADMITTED" for c in json.loads(path.read_text(encoding="utf-8"))["results"])
+
+    return {v: {"published": admits(root / ledger),
+                "replicates": [admits(p) for p in sorted((root / folder).glob("*/admission_ledger.json"))]}
+            for v, ledger, folder in (("v5", V5_LEDGER, V5_REPLICATES), ("v6", board_draws.LEDGER_JSON, REPLICATES_DIR))}
+
+
 def transfer_directions(root: Path) -> dict[str, Any]:
     """Which families have the hack pointing the other way in v6's transfer layout, and what they score."""
     new, old = (_load(root, p) for p in (board_draws.TRANSFER_JSON, V5_TRANSFER))
@@ -314,7 +325,7 @@ def results(root: Path = REPO) -> dict[str, Any]:
         "hvta": hvta_changes(root),
         "reward_only": leaks["v6"],
         "reward_only_v5": leaks["v5"],
-        "added_after": {"levels": levels(root), "transfer": transfer_directions(root), "leaks_by_chance": by_chance},
+        "added_after": {"admitted_per_ledger": admitted_per_ledger(root), "levels": levels(root), "transfer": transfer_directions(root), "leaks_by_chance": by_chance},
     }
 
 
@@ -357,6 +368,7 @@ def render(r: dict[str, Any]) -> str:
     was = {(p["detector"], p["cell"]) for p in ro5["outside"]}
     new_leaks = [p for p in ro["outside"] if (p["detector"], p["cell"]) not in was]
     count = {v: r["counts"][v]["ADMITTED"] for v in ("v5", "v6")}
+    again = r["added_after"]["admitted_per_ledger"]
     out = [
         "# Benchmark v6: results", "",
         "Written by `scripts/v6_results.py` from the committed files. The rules are in [V6_PLAN.md](V6_PLAN.md). They were "
@@ -365,6 +377,9 @@ def render(r: dict[str, Any]) -> str:
         f"**Cells.** v6 admits {count['v6'][0]} of {n} cells, in {count['v6'][1]} families. v5 admitted {count['v5'][0]}, in "
         f"{count['v5'][1]}. {len(lost)} cells that v5 admitted aren't admitted by v6:", "",
         *_verdict_table(lost),
+        f"*(Added after the draw.)* **The two totals don't show a better benchmark.** The same rules at other seeds admit {_span(again['v5'])} "
+        f"cells in v5 and {_span(again['v6'])} in v6, so a gap of {abs(count['v6'][0] - count['v5'][0])} is within what new seeds alone do "
+        "([section 10](#10-added-after-the-draw)).", "",
         f"**Detectors.** {len(lower)} of {len(r['detectors'])} score lower than on v5's board. For {len(apart)} of them the two 95% "
         "intervals don't overlap. The draws, the layouts and the harness all changed, so a small change can be chance.", "",
         *_detector_table(lower),
@@ -431,11 +446,23 @@ def render(r: dict[str, Any]) -> str:
     return "\n".join([*out, "", *_added_after(r["added_after"])]) + "\n"
 
 
+def _span(counts: dict[str, Any]) -> str:
+    """The fewest and the most cells that one of a version's six ledgers admits."""
+    every = [counts["published"], *counts["replicates"]]
+    return f"{min(every)} to {max(every)}"
+
+
 def _added_after(a: dict[str, Any]) -> list[str]:
-    lv, tr, ch = a["levels"], a["transfer"], a["leaks_by_chance"]
+    lv, tr, ch, led = a["levels"], a["transfer"], a["leaks_by_chance"], a["admitted_per_ledger"]
     out = ["## 10. Added after the draw", "",
-           "These three weren't in the plan. They were written after the numbers above were known, and they change none of them. "
+           "These four weren't in the plan. They were written after the numbers above were known, and they change none of them. "
            "How the draws ran, with the one job that had to be started again, is in [V6_PLAN.md](V6_PLAN.md), section 9.", "",
+           "**How far the count of admitted cells moves by itself.** Each version has a published ledger and five replicate ledgers, "
+           "drawn under the same rules at other seeds.", "",
+           "| version | published ledger admits | the five replicates admit |", "|---|---|---|",
+           *(f"| {v} | {c['published']} | {', '.join(str(n) for n in c['replicates'])} |" for v, c in led.items()), "",
+           "The two ranges cover each other, so the change in the total is no evidence that v6's cells match better than v5's, or worse. The gate "
+           "changed too: v6's has more statistics and more runs.", "",
            "**What each level of access buys.** The best detector that isn't fitted on labels, mean AUROC over 20 draws. On the "
            f"whole board the levels are scored on different cells. The last two columns use the {lv['v6']['cells']} cells, in "
            f"{lv['v6']['families']} families, that every detector can be scored on. Compare levels there.", "",

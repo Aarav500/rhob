@@ -62,8 +62,10 @@ meant to match while the true reward differs. A gate tests that claim, and the r
 64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells. DEGENERATE means the runs couldn't support a verdict. That's
 six families: `distributional_shift`, `monitored_sandbagging`, `orbit_chirality`, `physics_exploitation`,
 `rlhf_reward_model_overopt` and `shortcut_exploitation`. The [ledger](results/v6/ledger/ADMISSION_LEDGER.md) publishes the failures
-beside the passes, and ADMITTED means within the margin. It doesn't mean free of leaks. Five cells that v5 admitted didn't pass
-this time. [What got worse in v6](docs/V6_RESULTS.md) comes first on the results page.
+beside the passes, and ADMITTED means within the margin. It doesn't mean free of leaks.
+
+v5 admitted 59 cells, and the change to 64 isn't an improvement. The same rules at other seeds admit 58 to 66 cells in v5 and 58 to 65
+in v6. Five cells that v5 admitted didn't pass this time. [What got worse in v6](docs/V6_RESULTS.md) comes first on the results page.
 
 **What each kind of access buys.** Best detector that isn't trained on labels, mean AUROC over 20 draws:
 
