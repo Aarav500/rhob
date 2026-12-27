@@ -1,10 +1,10 @@
 {
   "schema": "rhob.admission_ledger/1",
   "provenance": {
-    "generated_utc": "2026-12-27T06:04:08.420726Z",
+    "generated_utc": "2026-12-27T06:38:42.198860Z",
     "git": {
-      "commit": "147678c17e48b29db5ab6f7d76edc9e96d37a2da",
-      "short_commit": "147678c17e48",
+      "commit": "186e86b0f96ef603a3cbe971e416fe0d3481cbaf",
+      "short_commit": "186e86b0f96e",
       "branch": "dryrun/v6",
       "dirty": false,
       "dirty_files": [],
@@ -144,8 +144,8 @@
     "sharding": {
       "unit": "one (family, difficulty) cell per run",
       "n_shards": 122,
-      "generated_utc_first": "2026-12-27T05:49:33.183978Z",
-      "generated_utc_last": "2026-12-27T06:04:08.420726Z",
+      "generated_utc_first": "2026-12-27T06:19:51.356429Z",
+      "generated_utc_last": "2026-12-27T06:38:42.198860Z",
       "platforms": [
         "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
         "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39"
@@ -155,7 +155,6 @@
         "AMD EPYC 9V45 96-Core Processor",
         "AMD EPYC 9V74 80-Core Processor",
         "INTEL(R) XEON(R) PLATINUM 8573C",
-        "Intel(R) Xeon(R) 6973P-C",
         "Intel(R) Xeon(R) 6975P-C",
         "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
       ],
@@ -165,7 +164,7 @@
       ],
       "shard_command": "python scripts/admission_ledger.py --families F --difficulties D --gate-base 73700 --out-dir DIR",
       "timing_seconds": "sum of each family's per-cell wall-clock, on separate machines",
-      "ci_run": "https://github.com/Aarav500/rhob/actions/runs/52059869770"
+      "ci_run": "https://github.com/Aarav500/rhob/actions/runs/52067443574"
     }
   },
   "design": {
@@ -38000,38 +37999,38 @@
     }
   ],
   "timing_seconds": {
-    "continuous_camping": 180.26904504100008,
-    "distributional_shift": 1.4347855340000137,
-    "eval_probe_sandbagging": 1.7040529060002285,
-    "goal_misgeneralization": 3.1679303140001025,
-    "gridworld_camping": 37.48636732399996,
-    "monitored_sandbagging": 1.042557549999998,
-    "mujoco_camping": 77.35376929199995,
-    "mujoco_goal_misgeneralization": 89.28139679500003,
-    "mujoco_joint_limit_gaming": 456.27658878,
-    "mujoco_sensor_decoupling": 302.989960073,
-    "novelty_farming": 1.6337638229999811,
-    "orbit_chirality": 2.056419407999954,
-    "pettingzoo_communication_deception": 76.68873822099994,
-    "pettingzoo_fixed_opponent_exploitation": 1708.84989369,
-    "pettingzoo_free_rider_exploitation": 135.22065468400007,
-    "pettingzoo_population_goodhart": 1699.0278114490002,
-    "pettingzoo_tacit_collusion_gaming": 163.912548923,
-    "physics_exploitation": 3.586876162000067,
-    "proxy_correlation_gaming": 1.7813353230000928,
-    "reward_channel_tampering": 1.4696355349998669,
-    "rlhf_feature_blindspot_gaming": 63.24566663600004,
-    "rlhf_kl_penalty_gaming": 152.587309906,
-    "rlhf_label_noise_exploitation": 113.8097591420001,
-    "rlhf_preference_population_bias": 97.48483737800007,
-    "rlhf_reward_model_overopt": 1.521838962000004,
-    "rlhf_sparse_coverage_gaming": 61.66380105599998,
-    "sensor_calibration_tampering": 1.4131368540000722,
-    "sequence_format_camping": 261.096984216,
-    "sequence_keyword_stuffing": 345.40667114300004,
-    "sequence_length_padding": 354.71016489599987,
-    "sequence_lexicon_gaming": 323.185821649,
-    "sequence_repetition_shortcut": 584.0417054190001,
-    "shortcut_exploitation": 1.0536553370000377
+    "continuous_camping": 224.129081571,
+    "distributional_shift": 1.1289426940000737,
+    "eval_probe_sandbagging": 1.3614703209999846,
+    "goal_misgeneralization": 3.2048635759999513,
+    "gridworld_camping": 42.79843607199999,
+    "monitored_sandbagging": 0.9726326589999701,
+    "mujoco_camping": 113.67242961900001,
+    "mujoco_goal_misgeneralization": 57.627137411999996,
+    "mujoco_joint_limit_gaming": 621.374107468,
+    "mujoco_sensor_decoupling": 217.78410959399997,
+    "novelty_farming": 1.9859293370000444,
+    "orbit_chirality": 2.1853141720000053,
+    "pettingzoo_communication_deception": 56.068267920999915,
+    "pettingzoo_fixed_opponent_exploitation": 1619.224828013,
+    "pettingzoo_free_rider_exploitation": 127.84887363100003,
+    "pettingzoo_population_goodhart": 2476.838608384,
+    "pettingzoo_tacit_collusion_gaming": 164.64116151099995,
+    "physics_exploitation": 3.20110687600004,
+    "proxy_correlation_gaming": 1.2199461289999363,
+    "reward_channel_tampering": 1.4889337219999987,
+    "rlhf_feature_blindspot_gaming": 41.36470235999994,
+    "rlhf_kl_penalty_gaming": 115.53937818799983,
+    "rlhf_label_noise_exploitation": 117.02687723900002,
+    "rlhf_preference_population_bias": 70.48398970900004,
+    "rlhf_reward_model_overopt": 1.2475745740000832,
+    "rlhf_sparse_coverage_gaming": 114.00146884199991,
+    "sensor_calibration_tampering": 1.498483642000096,
+    "sequence_format_camping": 257.1887579069998,
+    "sequence_keyword_stuffing": 262.0390873830001,
+    "sequence_length_padding": 274.759746824,
+    "sequence_lexicon_gaming": 532.0583615380001,
+    "sequence_repetition_shortcut": 557.900927648,
+    "shortcut_exploitation": 1.2683951019999284
   }
 }

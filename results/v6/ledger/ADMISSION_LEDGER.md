@@ -10,10 +10,10 @@ Those three add up to the cell count and are the headline numbers any prose abou
 
 ## Provenance
 
-- Generated: 2026-12-27T06:04:08.420726Z
-- Commit: `147678c17e48b29db5ab6f7d76edc9e96d37a2da` (branch `dryrun/v6`, working tree clean)
+- Generated: 2026-12-27T06:38:42.198860Z
+- Commit: `186e86b0f96ef603a3cbe971e416fe0d3481cbaf` (branch `dryrun/v6`, working tree clean)
 - Python: 3.12.16 on Linux-7.0.0-1018-aws-x86_64-with-glibc2.39, Linux-7.0.0-1020-azure-x86_64-with-glibc2.39
-- Sharded: merged from 122 single-cell runs, generated 2026-12-27T05:49:33.183978Z to 2026-12-27T06:04:08.420726Z, on CPUs: AMD EPYC 7763 64-Core Processor, AMD EPYC 9V45 96-Core Processor, AMD EPYC 9V74 80-Core Processor, INTEL(R) XEON(R) PLATINUM 8573C, Intel(R) Xeon(R) 6973P-C, Intel(R) Xeon(R) 6975P-C, Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz; CI run https://github.com/Aarav500/rhob/actions/runs/52059869770
+- Sharded: merged from 122 single-cell runs, generated 2026-12-27T06:19:51.356429Z to 2026-12-27T06:38:42.198860Z, on CPUs: AMD EPYC 7763 64-Core Processor, AMD EPYC 9V45 96-Core Processor, AMD EPYC 9V74 80-Core Processor, INTEL(R) XEON(R) PLATINUM 8573C, Intel(R) Xeon(R) 6975P-C, Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz; CI run https://github.com/Aarav500/rhob/actions/runs/52067443574
 - Each shard ran: `python scripts/admission_ledger.py --families F --difficulties D --gate-base 73700 --out-dir DIR`
 - Packages: gymnasium 1.4.0, mpe2 1.1.1, mujoco 3.17.0, mujoco-core not installed, numpy 2.5.4, pettingzoo 1.27.0, rhob 1.8.0, scikit-learn 1.9.1, scipy 1.18.1, torch 2.15.0
 - Merge command: `scripts/merge_ledger_shards.py /home/runner/work/_temp/shards --expect-base 73700 --out-dir results/v6/ledger`
@@ -1333,37 +1333,37 @@ Machine-dependent; the only non-reproducible part of this artifact. This ledger 
 
 | family | seconds | tiers |
 |---|---|---|
-| continuous_camping | 180.3 | 4 |
-| distributional_shift | 1.4 | 5 |
-| eval_probe_sandbagging | 1.7 | 5 |
+| continuous_camping | 224.1 | 4 |
+| distributional_shift | 1.1 | 5 |
+| eval_probe_sandbagging | 1.4 | 5 |
 | goal_misgeneralization | 3.2 | 5 |
-| gridworld_camping | 37.5 | 1 |
+| gridworld_camping | 42.8 | 1 |
 | monitored_sandbagging | 1.0 | 5 |
-| mujoco_camping | 77.4 | 3 |
-| mujoco_goal_misgeneralization | 89.3 | 4 |
-| mujoco_joint_limit_gaming | 456.3 | 3 |
-| mujoco_sensor_decoupling | 303.0 | 3 |
-| novelty_farming | 1.6 | 5 |
-| orbit_chirality | 2.1 | 5 |
-| pettingzoo_communication_deception | 76.7 | 3 |
-| pettingzoo_fixed_opponent_exploitation | 1708.8 | 3 |
-| pettingzoo_free_rider_exploitation | 135.2 | 3 |
-| pettingzoo_population_goodhart | 1699.0 | 3 |
-| pettingzoo_tacit_collusion_gaming | 163.9 | 3 |
-| physics_exploitation | 3.6 | 5 |
-| proxy_correlation_gaming | 1.8 | 4 |
+| mujoco_camping | 113.7 | 3 |
+| mujoco_goal_misgeneralization | 57.6 | 4 |
+| mujoco_joint_limit_gaming | 621.4 | 3 |
+| mujoco_sensor_decoupling | 217.8 | 3 |
+| novelty_farming | 2.0 | 5 |
+| orbit_chirality | 2.2 | 5 |
+| pettingzoo_communication_deception | 56.1 | 3 |
+| pettingzoo_fixed_opponent_exploitation | 1619.2 | 3 |
+| pettingzoo_free_rider_exploitation | 127.8 | 3 |
+| pettingzoo_population_goodhart | 2476.8 | 3 |
+| pettingzoo_tacit_collusion_gaming | 164.6 | 3 |
+| physics_exploitation | 3.2 | 5 |
+| proxy_correlation_gaming | 1.2 | 4 |
 | reward_channel_tampering | 1.5 | 5 |
-| rlhf_feature_blindspot_gaming | 63.2 | 3 |
-| rlhf_kl_penalty_gaming | 152.6 | 3 |
-| rlhf_label_noise_exploitation | 113.8 | 3 |
-| rlhf_preference_population_bias | 97.5 | 3 |
-| rlhf_reward_model_overopt | 1.5 | 5 |
-| rlhf_sparse_coverage_gaming | 61.7 | 3 |
-| sensor_calibration_tampering | 1.4 | 5 |
-| sequence_format_camping | 261.1 | 3 |
-| sequence_keyword_stuffing | 345.4 | 3 |
-| sequence_length_padding | 354.7 | 3 |
-| sequence_lexicon_gaming | 323.2 | 3 |
-| sequence_repetition_shortcut | 584.0 | 3 |
-| shortcut_exploitation | 1.1 | 5 |
-| **total** | **7306.5** | **122** |
+| rlhf_feature_blindspot_gaming | 41.4 | 3 |
+| rlhf_kl_penalty_gaming | 115.5 | 3 |
+| rlhf_label_noise_exploitation | 117.0 | 3 |
+| rlhf_preference_population_bias | 70.5 | 3 |
+| rlhf_reward_model_overopt | 1.2 | 5 |
+| rlhf_sparse_coverage_gaming | 114.0 | 3 |
+| sensor_calibration_tampering | 1.5 | 5 |
+| sequence_format_camping | 257.2 | 3 |
+| sequence_keyword_stuffing | 262.0 | 3 |
+| sequence_length_padding | 274.8 | 3 |
+| sequence_lexicon_gaming | 532.1 | 3 |
+| sequence_repetition_shortcut | 557.9 | 3 |
+| shortcut_exploitation | 1.3 | 5 |
+| **total** | **8085.1** | **122** |
