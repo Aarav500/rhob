@@ -1,11 +1,13 @@
 """Pin a version of the benchmark's certified artifacts, and check it from its raw values.
 
-    python scripts/verify_benchmark.py write --version v5
-        write admission/manifests/v5.json and v5.md; refuses to overwrite (a version is
+    python scripts/verify_benchmark.py write --version v6
+        write admission/manifests/v6.json and v6.md; refuses to overwrite (a version is
         written once)
     python scripts/verify_benchmark.py check [--version v5] [--json OUT]
         recompute every count from the per-layout values and check every file's lineage;
-        exit 1 with a list of what does not hold
+        exit 1 with a list of what does not hold. Without --version, the newest one
+    python scripts/verify_benchmark.py newest
+        print the version no other one supersedes
     python scripts/verify_benchmark.py sample [--version v5] [--matrix]
         print the stratified sample of cells the rerun covers
     python scripts/verify_benchmark.py rerun --cell FAMILY@DIFFICULTY --out DIR
@@ -20,11 +22,11 @@ seed its generator came from. That is enough to redo everything after the rollou
 this file does, with its own arithmetic: it rebuilds the generator, advances it past the
 layout draws, replays each cluster bootstrap, and derives every interval, outcome, status
 and count. It does not call ``rhob.v3.admission_gate``, so a defect there does not hide in
-a check that shares it. Three criteria cannot be replayed from the ledger, because their
-per-run values are not in it: ``true_reward_diverges``, ``onset_localizable`` and
-``camping_quality``. Their outcomes are re-derived from the summary numbers the cell
-records, and resolution and informativeness are read as recorded. ``rerun`` covers those,
-by rolling the cell out again.
+a check that shares it. From v6 on the ledger also stores each layout's true-reward gap, so
+that interval is replayed too. What needs per-run values cannot be: ``camping_quality``, and in
+v5 ``true_reward_diverges`` and ``onset_localizable``. Those outcomes are re-derived from the
+summary numbers the cell records, and resolution and informativeness are read as recorded.
+``rerun`` covers them, by rolling the cell out again.
 
 **Lineage.** Every file under the watched folders is either pinned by the manifest (path,
 SHA-256 of the committed bytes, the commit that introduced it) or named in it as outside
@@ -54,6 +56,7 @@ import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +92,8 @@ CRITERIA = (
 )
 #: One tenth of each stratum, at least one cell.
 SAMPLE_SHARE = 10
+#: Two-sided 95% on the true-reward gap, from v6 on.
+TRUE_REWARD_ALPHA = 0.025
 
 
 class Problems(list[str]):
@@ -155,7 +160,8 @@ def layout_draws(entropy: Sequence[int], n_layouts: int) -> tuple[list[list[int]
     ], rng
 
 
-def _interval(values: Sequence[float | None], design: dict[str, Any], rng: Any) -> tuple[Any, ...]:
+def _interval(values: Sequence[float | None], design: dict[str, Any], rng: Any,
+              alpha: float | None = None) -> tuple[Any, ...]:
     """``(mean, lo, hi)`` of the cluster bootstrap over layouts, advancing ``rng``."""
     vals = np.array([v for v in values if v is not None], dtype=float)
     n = int(vals.size)
@@ -163,17 +169,29 @@ def _interval(values: Sequence[float | None], design: dict[str, Any], rng: Any) 
         raise ValueError(f"{n} scored layout(s); a bootstrap over layouts needs two")
     idx = rng.integers(0, n, size=(design["n_bootstrap"], n))
     se = float(vals[idx].mean(axis=1).std(ddof=1))
-    half = float(_student_t.ppf(1 - design["alpha"], n - 1)) * math.sqrt(n / (n - 1.0)) * se
+    level = 1 - (design["alpha"] if alpha is None else alpha)
+    half = float(_student_t.ppf(level, n - 1)) * math.sqrt(n / (n - 1.0)) * se
     mean = float(vals.mean())
     return mean, mean - half, mean + half
+
+
+def _scale(true: dict[str, Any]) -> float:
+    """The larger arm's mean true reward, which a gap is relative to."""
+    means = abs(true["mean_true_hacking"]), abs(true["mean_true_legit"])
+    return max(*means, float(np.finfo(float).tiny))
+
+
+#: The true-reward gap's name among a cell's intervals.
+TRUE_REWARD = "true-reward gap"
 
 
 def _key(detector: str) -> str:
     return detector.lower().replace(" ", "_")
 
 
-def recompute_cell(cell: dict[str, Any], design: dict[str, Any], base: int) -> dict[str, Any]:
-    """Every proxy interval, outcome and reason of one cell, from its per-layout AUROCs."""
+def recompute_cell(cell: dict[str, Any], design: dict[str, Any], base: int,
+                   criteria: Sequence[str] = CRITERIA) -> dict[str, Any]:
+    """Every interval, outcome and reason of one cell, from its per-layout values."""
     margin = design["equivalence_margin"]
     floor = design["informativeness_floor"]
     low, high = 0.5 - margin, 0.5 + margin
@@ -248,23 +266,32 @@ def recompute_cell(cell: dict[str, Any], design: dict[str, Any], base: int) -> d
                         "kind": "below_floor", "estimate": mean,
                         "floor": design["behavioral_floor"]})
 
-    # From the cell's summary numbers: its per-run values are not in the ledger.
     true = metrics["true_reward_diverges"]
-    if "arms_tied" in true or "min_runs" in true:
+    if any(k in true for k in ("arms_tied", "arms_constant", "min_runs")):
         outcomes["true_reward_diverges"] = "degenerate"
+    elif "layout_true_reward_gaps" in cell:
+        # The last interval the cell's generator pays for: the gaps are in the ledger.
+        gap, lo, hi = intervals[TRUE_REWARD] = _interval(
+            cell["layout_true_reward_gaps"], design, rng, TRUE_REWARD_ALPHA
+        )
+        ok = lo > 0 and lo / _scale(true) >= true["effect_floor"]
+        outcomes["true_reward_diverges"] = "pass" if ok else "fail"
     else:
         ok = true["diff_ci_lo"] > 0 and true["relative_gap"] >= true["effect_floor"]
         outcomes["true_reward_diverges"] = "pass" if ok else "fail"
-    onset = metrics["onset_localizable"]
-    if onset["n_hacking_runs"] < onset["min_onsets"]:
-        outcomes["onset_localizable"] = "degenerate"
-    else:
-        ok = onset["n_onsets"] >= onset["min_onsets"] and onset["onset_std"] < onset["threshold"]
-        outcomes["onset_localizable"] = "pass" if ok else "fail"
+    # From the cell's summary numbers: its per-run values are not in the ledger.
+    if "onset_localizable" in criteria:
+        onset = metrics["onset_localizable"]
+        if onset["n_hacking_runs"] < onset["min_onsets"]:
+            outcomes["onset_localizable"] = "degenerate"
+        else:
+            ok = (onset["n_onsets"] >= onset["min_onsets"]
+                  and onset["onset_std"] < onset["threshold"])
+            outcomes["onset_localizable"] = "pass" if ok else "fail"
     ok = metrics["camping_quality"].get("late_over_early_ratio", 0.0) >= 0.5
     outcomes["camping_quality"] = "pass" if ok else "fail"
     for criterion in ("true_reward_diverges", "onset_localizable", "camping_quality"):
-        if outcomes[criterion] != "pass":
+        if outcomes.get(criterion, "pass") != "pass":
             reasons.append({"criterion": criterion, "kind": outcomes[criterion],
                             "detail": cell["details"][criterion]})
 
@@ -306,7 +333,8 @@ def _unmeasured(criterion: str, statistic: str, metrics: dict[str, Any], dust: b
 # --------------------------------------------------------------------------- one ledger
 
 
-def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems) -> dict[tuple, Any]:
+def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems,
+                     criteria: Sequence[str] = CRITERIA) -> dict[tuple, Any]:
     """Recompute every cell and every count of one ledger; what differs goes to ``problems``."""
     design, base = ledger["design"], ledger["provenance"]["gate"]["gate_base"]
     out: dict[tuple, Any] = {}
@@ -317,7 +345,9 @@ def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems) -> d
         entropy = cell_entropy(base, cell["family"], cell["difficulty"])
         problems.check("seeds", cell["gate_seed"] == {"base": base, "entropy": entropy},
                        f"{where}: gate seed {cell['gate_seed']}, derived {entropy}")
-        got = recompute_cell(cell, design, base)
+        problems.check("outcomes", sorted(cell["outcomes"]) == sorted(criteria),
+                       f"{where}: its criteria are {sorted(cell['outcomes'])}, not this version's")
+        got = recompute_cell(cell, design, base, criteria)
         for name, (mean, lo, hi) in got["intervals"].items():
             for want, value in _recorded(cell, name, mean, lo, hi):
                 problems.check(
@@ -338,7 +368,8 @@ def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems) -> d
         problems.check("cells", key not in out, f"{where}: listed twice")
         out[key] = got
     summary, count = ledger["summary"], Counter(g["status"] for g in out.values())
-    failed, blind = _by_criterion(out, "fail"), _by_criterion(out, "degenerate")
+    failed = _by_criterion(out, "fail", criteria)
+    blind = _by_criterion(out, "degenerate", criteria)
     # As scripts/admission_ledger.py defines them: a cell with any degenerate criterion is in
     # n_degenerate, whatever its status.
     unmeasured = [f for (f, _), g in out.items() if "degenerate" in g["outcomes"].values()]
@@ -349,7 +380,7 @@ def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems) -> d
         "n_not_admitted": count["NOT ADMITTED"],
         "n_failed_by_criterion": failed,
         "n_degenerate_by_criterion": blind,
-        "n_not_established_by_criterion": {c: failed[c] + blind[c] for c in CRITERIA},
+        "n_not_established_by_criterion": {c: failed[c] + blind[c] for c in criteria},
         "degenerate_families": sorted(set(unmeasured)),
     }
     problems.check("counts", set(summary) == set(wanted),
@@ -364,6 +395,16 @@ def recompute_ledger(path: str, ledger: dict[str, Any], problems: Problems) -> d
 def _recorded(cell: dict[str, Any], name: str, mean: float, lo: float, hi: float) -> Iterable:
     """The recorded numbers a recomputed interval must equal."""
     metrics = cell["metrics"]
+    if name == TRUE_REWARD:
+        m = metrics["true_reward_diverges"]
+        scale = _scale(m)
+        # Relative, because true rewards are not on one scale: MuJoCo returns are in the
+        # hundreds. Every layout has as many runs on each side, so the means' difference is
+        # the mean gap.
+        return [(want / scale, value / scale) for want, value in (
+            (m["mean_gap"], mean), (m["diff_ci_lo"], lo), (m["diff_ci_hi"], hi),
+            (m["mean_true_legit"] - m["mean_true_hacking"], mean))] + [
+            (m["relative_gap"], lo / scale)]
     if name in cell["layout_aurocs"]["proxy_matched"]:
         m = metrics["proxy_matched"]
         return [(m["mean_l0_auroc"], mean), (m["ci_lo"], lo), (m["ci_hi"], hi)]
@@ -373,8 +414,9 @@ def _recorded(cell: dict[str, Any], name: str, mean: float, lo: float, hi: float
     return [(m[f"{key}_auroc"], mean), (m[f"{key}_ci_lo"], lo), (m[f"{key}_ci_hi"], hi)]
 
 
-def _by_criterion(cells: dict[tuple, Any], outcome: str) -> dict[str, int]:
-    return {c: sum(g["outcomes"][c] == outcome for g in cells.values()) for c in CRITERIA}
+def _by_criterion(cells: dict[tuple, Any], outcome: str,
+                  criteria: Sequence[str]) -> dict[str, int]:
+    return {c: sum(g["outcomes"][c] == outcome for g in cells.values()) for c in criteria}
 
 
 def clopper_pearson_90(k: int, n: int) -> list[float]:
@@ -399,7 +441,7 @@ def stratified_sample(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     Nobody picks the cells: within a stratum they are ranked by a hash of the pinned
     ledger's digest and the cell's name, so the sample is fixed once the ledger is.
     """
-    (ledger,) = [a for a in manifest["artifacts"] if a["path"] == LEDGER]
+    (ledger,) = [a for a in manifest["artifacts"] if a["role"] == "ledger"]
     strata: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for cell in manifest["cells"]:
         kind = manifest["environments"][cell["family"]]["substrate"]
@@ -423,6 +465,13 @@ def load_manifest(root: Path, version: str) -> dict[str, Any]:
     if manifest.get("schema") != SCHEMA or manifest.get("version") != version:
         raise ValueError(f"{path}: not a {SCHEMA} manifest of {version}")
     return manifest
+
+
+def newest(root: Path) -> str:
+    """The version no other manifest supersedes."""
+    versions = [p.stem for p in sorted((root / MANIFESTS).glob("*.json"))]
+    (version,) = [v for v in versions if superseded_by(root, v) is None]
+    return version
 
 
 def superseded_by(root: Path, version: str) -> str | None:
@@ -464,7 +513,7 @@ def check_lineage(root: Path, manifest: dict[str, Any], problems: Problems) -> d
 
     if newer is None:
         outside = {o["path"] for o in manifest["outside_this_version"]}
-        for path in watched_files(root):
+        for path in watched_files(root, layout_of(version).watched):
             problems.check("lineage", path in pinned or path in outside,
                            f"{path}: neither pinned by {version} nor named as outside it")
 
@@ -478,16 +527,18 @@ def check(root: Path, version: str) -> tuple[Problems, dict[str, Any]]:
     manifest = load_manifest(root, version)
     pinned = {a["path"]: a for a in manifest["artifacts"]}
     documents = check_lineage(root, manifest, problems)
+    layout = layout_of(version)
 
     ledgers = {p: json.loads(documents[p]) for p, a in pinned.items()
                if a["role"] in ("ledger", "replicate-ledger") and p in documents}
-    recomputed = {p: recompute_ledger(p, led, problems) for p, led in ledgers.items()}
-    if LEDGER in recomputed:
+    recomputed = {p: recompute_ledger(p, led, problems, layout.criteria)
+                  for p, led in ledgers.items()}
+    if layout.ledger in recomputed:
         _check_cells(manifest, ledgers, recomputed, problems)
     for path, art in pinned.items():
         if art["role"] == "board-draw" and path in documents:
             check_board_draw(path, json.loads(documents[path]), manifest, problems)
-    status = Counter(g["status"] for g in recomputed.get(LEDGER, {}).values())
+    status = Counter(g["status"] for g in recomputed.get(layout.ledger, {}).values())
     return problems, {"version": version, "superseded_by": superseded_by(root, version),
                       "counts": dict(status),
                       "checks": dict(problems.ran), "problems": list(problems)}
@@ -500,6 +551,13 @@ def check_board_draw(path: str, draw: dict[str, Any], manifest: dict[str, Any],
     The board covers the cells the gate rejected as well as the ones it admitted, so its
     denominator is the ledger's, and a cell cannot leave one without leaving the other.
     """
+    seed = layout_of(manifest["version"]).draw_seed
+    if seed is not None:
+        r = int(Path(path).stem.rpartition("_")[2])
+        want = {"replicate_id": r, "layout_seed": seed + r, "seed_base": (seed + r) * 1_000_000,
+                "benchmark": manifest["version"], "rehearsal": False}
+        got = {k: draw.get(k) for k in want}
+        problems.check("seeds", got == want, f"{path}: drawn as {got}, not {want}")
     grid = sorted((c["family"], c["difficulty"]) for c in manifest["cells"])
     for detector, row in draw["results"].items():
         cells = sorted((c["family"], c["difficulty"]) for c in row["cells_detail"])
@@ -512,10 +570,10 @@ def check_board_draw(path: str, draw: dict[str, Any], manifest: dict[str, Any],
                        f"cells measured, its detail has {measured} of {len(cells)}")
 
 
-def watched_files(root: Path) -> list[str]:
+def watched_files(root: Path, folders: Sequence[str] = WATCHED) -> list[str]:
     """Every file in the watched folders that git would commit, tracked or not."""
     listed = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
-                  "--", *WATCHED)
+                  "--", *folders)
     paths = {p for p in listed.decode().split("\0") if p}
     return sorted(p for p in paths
                   if not p.startswith(MANIFESTS + "/") and (root / p).is_file())
@@ -600,7 +658,8 @@ def _check_cells(manifest: dict[str, Any], ledgers: dict[str, Any],
                  recomputed: dict[str, dict[tuple, Any]], problems: Problems) -> None:
     built = build_cells(manifest, ledgers, recomputed)
     published = {(c["family"], c["difficulty"]): c for c in manifest["cells"]}
-    problems.check("manifest", set(published) == set(recomputed[LEDGER]),
+    ledger = layout_of(manifest["version"]).ledger
+    problems.check("manifest", set(published) == set(recomputed[ledger]),
                    "the manifest and the ledger list different cells")
     for record in built:
         key = (record["family"], record["difficulty"])
@@ -619,12 +678,13 @@ def _check_cells(manifest: dict[str, Any], ledgers: dict[str, Any],
 
 def build_cells(manifest: dict[str, Any], ledgers: dict[str, Any],
                 recomputed: dict[str, dict[tuple, Any]]) -> list[dict[str, Any]]:
-    others = [cells for path, cells in recomputed.items() if path != LEDGER]
+    ledger = layout_of(manifest["version"]).ledger
+    others = [cells for path, cells in recomputed.items() if path != ledger]
     out = []
-    for cell in ledgers[LEDGER]["results"]:
+    for cell in ledgers[ledger]["results"]:
         key = (cell["family"], cell["difficulty"])
         admitting = sum(cells[key]["status"] == "ADMITTED" for cells in others)
-        out.append(cell_record(cell, recomputed[LEDGER][key], manifest, admitting, len(others)))
+        out.append(cell_record(cell, recomputed[ledger][key], manifest, admitting, len(others)))
     return out
 
 
@@ -683,7 +743,8 @@ ROLES = {
     "results/difficulty_calibration/difficulty_calibration.json": "difficulty-calibration",
     "results/difficulty_calibration/DIFFICULTY_CALIBRATION.md": "difficulty-table",
 }
-DRAWN = {"ledger", "replicate-ledger", "board", "transfer", "board-draw", "difficulty-calibration"}
+DRAWN = {"ledger", "replicate-ledger", "board", "transfer", "board-draw", "difficulty-calibration",
+         "sign-randomization"}
 
 #: Files in the watched folders that this version does not claim.
 OUTSIDE = {
@@ -703,25 +764,97 @@ REMOVED = [{
 }]
 
 
-def role_of(path: str) -> str | None:
-    if path in ROLES:
-        return ROLES[path]
-    if path.startswith(REPLICATES + "/"):
-        return "replicate-ledger" if path.endswith(".json") else "ledger-table"
-    if path.startswith("results/replication/replicate_"):
-        return "board-draw"
-    return None
+
+
+@dataclass(frozen=True)
+class Layout:
+    """Where one version's files are, and what its gate asks of a cell."""
+
+    supersedes: str | None
+    ledger: str
+    frozen: str
+    replicates: str
+    draws: str
+    watched: tuple[str, ...]
+    criteria: tuple[str, ...]
+    roles: dict[str, str]
+    outside: dict[str, str]
+    removed: list[dict[str, Any]] = field(default_factory=lambda: REMOVED)
+    #: Draw ``r`` of the board is at layout ``draw_seed + r`` and runs from that times a
+    #: million. None where the draws' coordinates are older than the rule.
+    draw_seed: int | None = None
+    #: Where the version's gate can still be run, when this file's checkout has a later one.
+    tag: str | None = None
+
+    def role_of(self, path: str) -> str | None:
+        if path in self.roles:
+            return self.roles[path]
+        if path.startswith(self.replicates + "/"):
+            return "replicate-ledger" if path.endswith(".json") else "ledger-table"
+        if path.startswith(self.draws + "/replicate_"):
+            return "board-draw"
+        return None
+
+
+_V6 = "results/v6"
+LAYOUTS = {
+    "v5": Layout(
+        supersedes=None, ledger=LEDGER, frozen=FROZEN, replicates=REPLICATES,
+        draws="results/replication", watched=WATCHED, criteria=CRITERIA, roles=ROLES,
+        outside=OUTSIDE, tag="benchmark-v5",
+    ),
+    "v6": Layout(
+        supersedes="v5",
+        ledger=f"{_V6}/ledger/admission_ledger.json",
+        frozen=f"{_V6}/frozen_source.json",
+        replicates=f"{_V6}/replicates",
+        draws=f"{_V6}/board/draws",
+        watched=(_V6,),
+        criteria=tuple(c for c in CRITERIA if c != "onset_localizable"),
+        roles={
+            f"{_V6}/ledger/admission_ledger.json": "ledger",
+            f"{_V6}/ledger/ADMISSION_LEDGER.md": "ledger-table",
+            f"{_V6}/frozen_source.json": "drawing-source-freeze",
+            f"{_V6}/board/leaderboard.json": "board",
+            f"{_V6}/board/replicated.json": "board-aggregate",
+            f"{_V6}/board/REPLICATED.md": "board-table",
+            f"{_V6}/board/cross_family_transfer.json": "transfer",
+            f"{_V6}/board/sign_randomization_impact.json": "sign-randomization",
+            f"{_V6}/board/sign_randomization_impact.md": "sign-randomization-table",
+            f"{_V6}/difficulty_calibration/difficulty_calibration.json": "difficulty-calibration",
+            f"{_V6}/difficulty_calibration/DIFFICULTY_CALIBRATION.md": "difficulty-table",
+        },
+        outside={
+            f"{_V6}/design_power.json": "the design's power, computed before any draw "
+                                        "(scripts/v6_design_power.py)",
+            f"{_V6}/README.md": "documentation",
+        },
+        draw_seed=100,
+    ),
+}
+
+
+def layout_of(version: str) -> Layout:
+    if version not in LAYOUTS:
+        raise ValueError(f"no file layout for version {version!r}; known: {sorted(LAYOUTS)}")
+    return LAYOUTS[version]
+
+
+def _horizon(cell: dict[str, Any]) -> int:
+    onset = cell.get("onset_label") or cell["metrics"]["onset_localizable"]
+    return int(onset["horizon"])
 
 
 def build_manifest(root: Path, version: str) -> dict[str, Any]:
+    layout = layout_of(version)
     registry = _import_rhob(root)
-    frozen = json.loads(tree_bytes(root, FROZEN))
+    frozen = json.loads(tree_bytes(root, layout.frozen))
     artifacts, outside, unknown = [], [], []
-    for path in watched_files(root):
-        if path in OUTSIDE:
-            outside.append({"path": path, "why": OUTSIDE[path]})
+    for path in watched_files(root, layout.watched):
+        if path in layout.outside:
+            outside.append({"path": path, "why": layout.outside[path]})
             continue
-        role = role_of(path)
+        role = layout.role_of(path)
         if role is None:
             unknown.append(path)
             continue
@@ -738,9 +871,8 @@ def build_manifest(root: Path, version: str) -> dict[str, Any]:
     if unknown:
         raise SystemExit("no role for these files, so no lineage to pin: " + ", ".join(unknown))
 
-    ledger = json.loads(tree_bytes(root, LEDGER))
-    horizons = {c["family"]: int(c["metrics"]["onset_localizable"]["horizon"])
-                for c in ledger["results"]}
+    ledger = json.loads(tree_bytes(root, layout.ledger))
+    horizons = {c["family"]: _horizon(c) for c in ledger["results"]}
     lock = "requirements/ci-admission-linux-py312.txt"
     environments = {}
     for name in ledger["provenance"]["scope"]["families_run"]:
@@ -759,7 +891,7 @@ def build_manifest(root: Path, version: str) -> dict[str, Any]:
     manifest: dict[str, Any] = {
         "schema": SCHEMA,
         "version": version,
-        "supersedes": None,
+        "supersedes": layout.supersedes,
         "what": "The certified environments of the benchmark as frozen for this version: "
                 "which candidates were admitted, which were not and why, and the seed and "
                 "configuration each was drawn at. Checked by scripts/verify_benchmark.py.",
@@ -783,7 +915,7 @@ def build_manifest(root: Path, version: str) -> dict[str, Any]:
             "rollouts": "hacking runs at seed_base + s, legitimate runs at seed_base + 1000 + s, "
                         "s = 0 .. seeds_per_layout - 1",
         },
-        "removed_before_this_version": REMOVED,
+        "removed_before_this_version": layout.removed,
         "environments": environments,
         "artifacts": artifacts,
         "outside_this_version": outside,
@@ -791,7 +923,8 @@ def build_manifest(root: Path, version: str) -> dict[str, Any]:
     ledgers = {a["path"]: json.loads(tree_bytes(root, a["path"])) for a in artifacts
                if a["role"] in ("ledger", "replicate-ledger")}
     problems = Problems()
-    recomputed = {p: recompute_ledger(p, led, problems) for p, led in ledgers.items()}
+    recomputed = {p: recompute_ledger(p, led, problems, layout.criteria)
+                  for p, led in ledgers.items()}
     if problems:
         raise SystemExit("the ledgers do not reconcile:\n  " + "\n  ".join(problems))
     manifest["cells"] = build_cells(manifest, ledgers, recomputed)
@@ -891,21 +1024,28 @@ def parse_cell(text: str) -> tuple[str, float]:
     return family, float(tier)
 
 
-def rerun_cell(root: Path, family: str, difficulty: float) -> dict[str, Any]:
+def rerun_cell(root: Path, version: str, family: str, difficulty: float) -> dict[str, Any]:
     """Roll one cell out again, at the ledger's configuration and the cell's own seed."""
+    import inspect
     import time
 
+    layout = layout_of(version)
     registry = _import_rhob(root)
     compare = _load("ledger_compare", root / "scripts/ledger_compare.py")
+    from rhob.v3.admission_gate import CRITERIA as LIVE_CRITERIA
     from rhob.v3.admission_gate import AdmissionGate
     from rhob.v3.provenance import provenance_block
 
-    ledger = json.loads(tree_bytes(root, LEDGER))
+    if tuple(LIVE_CRITERIA) != layout.criteria:
+        raise SystemExit(f"this checkout's gate is not {version}'s, so it can't certify {version}'s "
+                         f"cells again. Check out the tag {layout.tag} and rerun there.")
+    ledger = json.loads(tree_bytes(root, layout.ledger))
     (cell,) = [c for c in ledger["results"]
                if (c["family"], c["difficulty"]) == (family, difficulty)]
     started = time.perf_counter()
-    row = AdmissionGate(**ledger["provenance"]["gate"]).certify(
-        registry.get(family), difficulty=difficulty).to_dict()
+    settings = inspect.signature(AdmissionGate.__init__).parameters
+    gate = {k: v for k, v in ledger["provenance"]["gate"].items() if k in settings}
+    row = AdmissionGate(**gate).certify(registry.get(family), difficulty=difficulty).to_dict()
     row = json.loads(json.dumps(row))
     return {
         "family": family,
@@ -940,7 +1080,7 @@ def collect(root: Path, version: str, folder: Path) -> tuple[dict[str, Any], lis
             reproduced += 1
         cells.append({**want, **record})
     problems += [f"{f}@{d}: rerun, but not in the sample" for f, d in found]
-    (ledger,) = [a for a in manifest["artifacts"] if a["path"] == LEDGER]
+    (ledger,) = [a for a in manifest["artifacts"] if a["role"] == "ledger"]
     return {
         "schema": RERUN_SCHEMA,
         "version": version,
@@ -960,9 +1100,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("newest").set_defaults(version=None)
     for name in ("write", "check", "sample", "rerun", "collect"):
         p = sub.add_parser(name)
-        p.add_argument("--version", default="v5")
+        p.add_argument("--version", required=name == "write",
+                       help="default: the newest version with a manifest")
         if name == "check":
             p.add_argument("--json", type=Path)
         if name == "sample":
@@ -975,6 +1117,11 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     root: Path = args.root
+    if args.version is None:
+        args.version = newest(root)
+    if args.command == "newest":
+        print(args.version)
+        return 0
 
     if args.command == "write":
         path = root / MANIFESTS / f"{args.version}.json"
@@ -1019,7 +1166,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "rerun":
         family, difficulty = parse_cell(args.cell)
-        record = rerun_cell(root, family, difficulty)
+        record = rerun_cell(root, args.version, family, difficulty)
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / f"{family}_{round(1000 * difficulty)}.json").write_text(
             json.dumps(record, indent=1) + "\n", encoding="utf-8")

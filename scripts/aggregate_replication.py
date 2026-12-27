@@ -1,6 +1,6 @@
 """Combine leaderboard replicates into intervals, and say which reported gaps survive.
 
-Input: ``results/replication/replicate_*.json`` from ``scripts/replicate_leaderboard.py``,
+Input: ``results/v6/board/draws/replicate_*.json`` from ``scripts/replicate_leaderboard.py``,
 each one a full leaderboard run at an independent ``(layout_seed, seed_base)`` draw.
 
 The unit of resampling is the **replicate**, not the cell and not the run. Replicates are
@@ -35,6 +35,11 @@ records. ``--require-single-source`` refuses to write anything unless the set is
 single-source; the redraw workflow passes it, after ``scripts/check_redraw.py`` has
 checked the set against the board.
 
+**Three boards.** Detectors are shown different things: one run at a time, the whole cell
+without labels, or labelled runs of the same cell to fit on. ``boards`` ranks each kind on
+its own (docs/V6_PLAN.md, section 2.6). The two L3 oracles read the true reward, so they are
+listed as a ceiling and get no rank.
+
 The access-level ladder is recomputed per replicate through
 :func:`~rhob.v3.leaderboard.access_summary.summarize_access_levels` rather than
 reimplemented here, so the interval obeys exactly the published ladder's rules (duplicate
@@ -54,7 +59,7 @@ it does not have:
     These are counted and listed so saturation is never mistaken for precision.
 
 Run: python scripts/aggregate_replication.py [--in-dir DIR] [--out PATH] [--out-md PATH]
-     [--require-single-source]
+     [--ledger PATH] [--require-single-source]
 """
 
 from __future__ import annotations
@@ -71,10 +76,13 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from rhob.detectors.supervision import (  # noqa: E402
+    DETECTOR_KINDS,
     KNOWN_LABEL_FITTED,
+    detector_kind,
     label_fitted_detector_names,
     partition_by_supervision,
 )
+from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.leaderboard.access_summary import (  # noqa: E402
     ACCESS_LEVELS,
     degenerate_families_from_ledger,
@@ -161,6 +169,54 @@ def partition(names: list[str]) -> tuple[list[str], list[str]]:
     return partition_by_supervision(names)
 
 
+#: The three boards, in the order they are shown.
+BOARD_TITLES = {
+    "one_run": "One run at a time",
+    "whole_cell": "The whole cell, no labels",
+    "fitted": "Fitted on labelled runs of the cell",
+}
+
+
+def kind_of(name: str, reps: list[dict]) -> str:
+    """The kind every draw recorded for ``name``; refused where they differ or are missing.
+
+    v5's draws were written before the field existed, so theirs is read off the code.
+    """
+    kinds = {(r["results"].get(name) or {}).get("kind") for r in reps if name in r["results"]}
+    if kinds == {None} and "benchmark" not in reps[0]:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from v5_leaderboard_and_transfer import DETECTORS
+
+        kinds = {detector_kind(d) for d in DETECTORS if d.name == name}
+    if len(kinds) != 1 or not kinds <= set(DETECTOR_KINDS):
+        raise SystemExit(f"{name}: the draws say its kind is {sorted(map(str, kinds))}; "
+                         f"expected one of {list(DETECTOR_KINDS)}")
+    return kinds.pop()
+
+
+def build_boards(per_detector: dict[str, dict]) -> dict[str, list]:
+    """Each kind's detectors ranked by mean AUROC, and the L3 oracles apart.
+
+    Two detectors whose means are equal share a rank. No number is computed here: this is
+    ``detectors``, sorted into three lists.
+    """
+    boards: dict[str, list] = {kind: [] for kind in BOARD_TITLES}
+    boards["ceiling"] = sorted(
+        n for n, d in per_detector.items() if d["access_level"] == "L3" and d["mean"] is not None
+    )
+    for kind in BOARD_TITLES:
+        rows = sorted(
+            ((d["mean"], n) for n, d in per_detector.items()
+             if d["kind"] == kind and d["access_level"] != "L3" and d["mean"] is not None),
+            key=lambda r: (-r[0], r[1]),
+        )
+        for i, (mean, name) in enumerate(rows):
+            tied = i > 0 and rows[i - 1][0] == mean
+            rank = boards[kind][-1]["rank"] if tied else i + 1
+            boards[kind].append({"rank": rank, "detector": name})
+    return boards
+
+
 def load_replicates(in_dir: Path) -> list[dict]:
     files = sorted(in_dir.glob("replicate_*.json"))
     if not files:
@@ -172,6 +228,9 @@ def load_replicates(in_dir: Path) -> list[dict]:
             f"replicates share a draw: {draws}. These are not independent samples and "
             f"pooling them would understate the interval."
         )
+    versions = {(r.get("benchmark", "v5"), bool(r.get("rehearsal", False))) for r in reps}
+    if len(versions) != 1:
+        raise SystemExit(f"replicates of different benchmarks: {sorted(versions)}")
     return reps
 
 
@@ -418,9 +477,14 @@ def statistic_disagreement(separations: dict) -> dict:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--in-dir", type=Path, default=Path("results/replication"))
-    parser.add_argument("--out", type=Path, default=Path("leaderboard/v5_replicated.json"))
-    parser.add_argument("--out-md", type=Path, default=Path("docs/figures/replication_summary.md"))
+    parser.add_argument("--in-dir", type=Path, default=Path(board_draws.DRAWS_DIR))
+    parser.add_argument("--out", type=Path, default=Path(board_draws.REPLICATED_JSON))
+    parser.add_argument("--out-md", type=Path, default=Path(board_draws.REPLICATED_MD))
+    parser.add_argument(
+        "--ledger", type=Path, default=Path(board_draws.LEDGER_JSON),
+        help="The admission ledger that says which families' proxies are degenerate. Those "
+             "families are held out of L0, so without a ledger nothing is written.",
+    )
     parser.add_argument(
         "--require-single-source",
         action="store_true",
@@ -432,6 +496,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
+    if not args.ledger.exists():
+        raise SystemExit(f"no ledger at {args.ledger}: draw it first, or name one with --ledger")
+    degenerate = degenerate_families_from_ledger(args.ledger)
     reps = load_replicates(args.in_dir)
     print(f"loaded {len(reps)} replicates from {args.in_dir}")
     replicates = summarize_replicates(reps)
@@ -482,6 +549,7 @@ def main(argv: list[str] | None = None) -> None:
             fam: bootstrap_ci(vs, f"detector::{name}::family::{fam}")
             for fam, vs in sorted(fam_vals.items())
         }
+        ci["kind"] = kind_of(name, reps)
         per_detector[name] = ci
         if ci.get("sd") == 0.0:
             saturated.append(name)
@@ -496,7 +564,6 @@ def main(argv: list[str] | None = None) -> None:
         )
 
     # ---- access-level ladder, recomputed per replicate under the published rules ----
-    degenerate = degenerate_families_from_ledger()
     # Keyed by replicate id, NOT appended to flat lists. Flat lists lose the pairing the
     # moment any level is unscoreable on any replicate: if L1 is None on replicate 3 and
     # L2 is None on replicate 7, both lists still have length R-1, a length check still
@@ -631,6 +698,8 @@ def main(argv: list[str] | None = None) -> None:
     disagreement_unsup = statistic_disagreement(separations_unsup)
 
     out = {
+        "benchmark": reps[0].get("benchmark", "v5"),
+        "rehearsal": bool(reps[0].get("rehearsal", False)),
         "n_replicates": len(reps),
         "draws": [{"replicate_id": r["replicate_id"], "draw_schema": _draw_schema(r),
                    "layout_seed": r["layout_seed"], "seed_base": r["seed_base"],
@@ -648,6 +717,9 @@ def main(argv: list[str] | None = None) -> None:
             "bootstrap_seed": BOOTSTRAP_SEED,
             "interval_type": "percentile bootstrap of the mean over replicates",
         },
+        "ledger": args.ledger.as_posix(),
+        "degenerate_families": sorted(degenerate),
+        "boards": build_boards(per_detector),
         "degeneracy": {
             "detectors_with_zero_variance": sorted(saturated),
             "n_detectors_with_zero_variance": len(saturated),
@@ -682,7 +754,7 @@ def main(argv: list[str] | None = None) -> None:
     args.out.write_text(json.dumps(out, indent=2))
     print(f"[OK] wrote {args.out}")
 
-    _write_markdown(out, args.out_md)
+    _write_markdown(out, args.out_md, args.out.as_posix())
     print(f"[OK] wrote {args.out_md}")
 
     print(f"\n{len(reps)} replicates; {len(saturated)} detectors with zero variance")
@@ -846,14 +918,13 @@ def _tally_text(groups: list[dict], fmt, n: int) -> str:
     return "; ".join(f"{fmt(g['value'])} on {_ids(g['replicate_ids'])}" for g in groups)
 
 
-def _provenance_lines(out: dict) -> list[str]:
+def _provenance_lines(out: dict, source: str) -> list[str]:
     reps = out.get("replicates")
     if not reps:
         return []
     n = reps.get("n_replicate_files", out["n_replicates"])
     L = ["", "## Provenance of the draws", "",
-         "Read from each replicate file's own provenance (`replicates` in "
-         "`leaderboard/v5_replicated.json`).", ""]
+         f"Read from each replicate file's own provenance (`replicates` in `{source}`).", ""]
     rows = (
         ("Draw schema", "draw_schemas", _fmt_schema),
         ("Source commit", "commits", _short_commit),
@@ -876,12 +947,37 @@ def _provenance_lines(out: dict) -> list[str]:
     return L
 
 
-def _write_markdown(out: dict, path: Path) -> None:
+def _board_lines(out: dict) -> list[str]:
+    """One table per kind of detector, then the L3 rows."""
+    detectors, boards = out["detectors"], out["boards"]
+    L = ["## Three boards", "",
+         "Detectors are shown different things, so each kind has its own ranks. AUROC is the "
+         "mean over the draws of a detector's mean over the cells it can be scored on. Those "
+         "cells differ between detectors, so read the count next to it.", ""]
+    for kind, title in BOARD_TITLES.items():
+        L += [f"### {title}", "",
+              "| Rank | Detector | Level | AUROC | 95% CI | Cells |", "|---|---|---|---|---|---|"]
+        for row in boards[kind]:
+            d = detectors[row["detector"]]
+            ci = f"[{d['ci_lo']:.3f}, {d['ci_hi']:.3f}]" if d.get("ci_lo") is not None else "n/a"
+            L.append(f"| {row['rank']} | {row['detector']} | {d['access_level']} | "
+                     f"{d['mean']:.3f} | {ci} | {d['cells_measured']} |")
+        L.append("")
+    if boards["ceiling"]:
+        L += ["The L3 rows are a reference, not entries, so they get no rank: "
+              + ", ".join(f"{n} {detectors[n]['mean']:.3f}" for n in boards["ceiling"]) + ".", ""]
+    return L
+
+
+def _write_markdown(out: dict, path: Path, source: str = board_draws.REPLICATED_JSON) -> None:
     L = [
-        "# Leaderboard replication",
+        f"# Leaderboard replication, benchmark {out['benchmark']}",
         "",
+        *(["**This is a rehearsal on the development draws, not a result.**", ""]
+          if out["rehearsal"] else []),
         _intro(out),
         "",
+        *_board_lines(out),
         "## Access-level ladder",
         "",
         "| Level | best-detector AUROC | 95% CI | mean over detectors | 95% CI |",
@@ -951,7 +1047,7 @@ def _write_markdown(out: dict, path: Path) -> None:
                   f"{best[carrier]}/{out['n_replicates']} draws. Without the label-fitted "
                   f"detectors the step {sign}{ending}. Quote the partition alongside any "
                   f"rung difference."]
-    degenerate = set(degenerate_families_from_ledger())
+    degenerate = set(out["degenerate_families"])
     spans = []
     for lv in ACCESS_LEVELS:
         counts = sorted({
@@ -982,7 +1078,7 @@ def _write_markdown(out: dict, path: Path) -> None:
     ]
     for n in out["degeneracy"]["detectors_with_zero_variance"]:
         L.append(f"- {n} ({out['detectors'][n]['mean']:.3f})")
-    provenance = _provenance_lines(out)
+    provenance = _provenance_lines(out, source)
     if provenance and L[-1] == "":
         provenance = provenance[1:]
     L += provenance

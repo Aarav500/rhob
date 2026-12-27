@@ -7,7 +7,7 @@ command line are the frozen ones. Every test here stops before anything is drawn
 functions that would roll out are replaced by ones that raise, so a refusal that failed to
 refuse still draws nothing. The end-to-end checks run the scripts' governed wiring against
 a scratch repository frozen by ``rhob.v3.frozen_source``, and the refusals before C* against
-a folder without ``admission/frozen_source.json``, so that neither depends on whether the
+a folder without ``results/v6/frozen_source.json``, so that neither depends on whether the
 repository itself is frozen.
 """
 
@@ -28,7 +28,8 @@ from rhob.v3 import provenance
 from rhob.v3.admission_gate import AdmissionGate
 from rhob.v3.base_family import BaseFamily
 from rhob.v3.base_pair import MatchedPair
-from rhob.v3.gate_seeds import B_DEV, gate_rng
+from rhob.v3.board_draws import LEDGER_JSON
+from rhob.v3.gate_seeds import B_DEV, REPLICATES_DIR, gate_rng
 from rhob.v3.taxonomy import EnvironmentComplexity, HackingMechanism
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,14 +97,14 @@ def test_the_ledger_has_no_default_seed(ledger, no_ledger_draw, capsys, tmp_path
     assert ledger.main(["--list-cells"]) == 0
 
 
-@pytest.mark.parametrize("base", [73_100, 73_101, 73_102, 73_001, 73_005, 73_013, 73_025])
+@pytest.mark.parametrize("base", [76_100, 76_101, 76_102, 76_001, 76_005, 76_013, 76_025])
 def test_a_governed_base_needs_governed(ledger, no_ledger_draw, capsys, tmp_path, base):
     assert ledger.main([*CELL, "--gate-base", str(base), "--out-dir", str(tmp_path)]) == 2
     assert "is a governed base" in capsys.readouterr().err
     assert not any(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("base", [73_200, 73_201, 73_202, 73_210])
+@pytest.mark.parametrize("base", [76_200, 76_201, 76_202, 73_210])
 def test_a_monte_carlo_base_is_not_a_gate_base(ledger, no_ledger_draw, capsys, tmp_path, base):
     assert ledger.main([*CELL, "--gate-base", str(base), "--out-dir", str(tmp_path)]) == 2
     assert "reserved for a Monte Carlo" in capsys.readouterr().err
@@ -117,7 +118,7 @@ def test_governed_is_only_for_governed_bases(ledger, no_ledger_draw, capsys, tmp
 
 @pytest.fixture
 def unfrozen(monkeypatch, tmp_path):
-    """The scripts' governed check pointed at a folder without admission/frozen_source.json:
+    """The scripts' governed check pointed at a folder without results/v6/frozen_source.json:
     the state before C*, which the repository itself left at step (4a)."""
     root = tmp_path / "unfrozen"
     root.mkdir()
@@ -127,24 +128,24 @@ def unfrozen(monkeypatch, tmp_path):
 
 
 def test_governed_is_refused_before_c_star(ledger, no_ledger_draw, unfrozen, capsys, tmp_path):
-    """No admission/frozen_source.json (before C*): no governed cell can be computed."""
+    """No results/v6/frozen_source.json (before C*): no governed cell can be computed."""
     assert not (unfrozen / fs.FROZEN_SOURCE).exists()
-    assert ledger.main([*CELL, "--gate-base", "73100", "--governed",
+    assert ledger.main([*CELL, "--gate-base", "76100", "--governed",
                         "--out-dir", str(tmp_path)]) == 2
-    assert "no admission/frozen_source.json" in capsys.readouterr().err
+    assert "no results/v6/frozen_source.json" in capsys.readouterr().err
 
 
 def test_governed_certifies_one_cell_per_run(ledger, no_ledger_draw, capsys, tmp_path):
     assert ledger.main(["--families", "continuous_camping,gridworld_camping",
-                        "--difficulties", "0.9", "--gate-base", "73001", "--governed",
+                        "--difficulties", "0.9", "--gate-base", "76001", "--governed",
                         "--out-dir", str(tmp_path)]) == 2
     assert "exactly one cell" in capsys.readouterr().err
     assert ledger.main(["--families", "continuous_camping", "--difficulties", "0.55",
-                        "--gate-base", "73001", "--governed", "--out-dir", str(tmp_path)]) == 2
+                        "--gate-base", "76001", "--governed", "--out-dir", str(tmp_path)]) == 2
     assert "not a cell of the grid" in capsys.readouterr().err
 
 
-def test_a_development_base_draws_and_writes_where_it_always_did(ledger, monkeypatch, tmp_path):
+def test_a_development_base_draws_and_writes_to_v6s_folder(ledger, monkeypatch, tmp_path):
     seen = {}
 
     def fake_run_ledger(gate, names, difficulties, *args, **kwargs):
@@ -153,10 +154,12 @@ def test_a_development_base_draws_and_writes_where_it_always_did(ledger, monkeyp
 
     monkeypatch.setattr(ledger, "run_ledger", fake_run_ledger)
     monkeypatch.setattr(ledger, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(ledger, "DEFAULT_OUT_DIR", tmp_path / ledger.LEDGER_DIR)
     with pytest.raises(Drew):
         ledger.main([*CELL, "--gate-base", "73700", "--quiet"])
     assert seen["base"] == 73_700
-    assert (tmp_path / "admission").is_dir()
+    assert (tmp_path / "results" / "v6" / "ledger").is_dir()
+    assert not (tmp_path / "admission").exists(), "v5's ledger is not written over"
 
 
 # --- the governed wiring, end to end, in a scratch repository ------------------------------
@@ -199,11 +202,11 @@ def frozen_repo(tmp_path: Path) -> Path:
 
 
 def _commit_replicates(repo: Path, grid: list[tuple[str, float]],
-                       bases=(73_001, 73_002, 73_003, 73_004, 73_005)) -> None:
+                       bases=(76_001, 76_002, 76_003, 76_004, 76_005)) -> None:
     """Attempt 1's replicate ledgers, as step (4b) commits them (hand-built: the full grid at
     each base, with its rendering)."""
     for base in bases:
-        where = repo / "results" / "admission_fix" / "replicates" / str(base)
+        where = repo / REPLICATES_DIR / str(base)
         where.mkdir(parents=True, exist_ok=True)
         (where / "admission_ledger.json").write_text(json.dumps({
             "design": {"gate_base": base},
@@ -224,8 +227,8 @@ def governed_env(monkeypatch, frozen_repo):
     return monkeypatch
 
 
-LEDGER_ROW = [*CELL, "--gate-base", "73001", "--governed", "--out-dir", "OUT"]
-DIFFICULTY_ROW = ["--gate-base", "73100", "--governed", "--out-dir", "OUT"]
+LEDGER_ROW = [*CELL, "--gate-base", "76001", "--governed", "--out-dir", "OUT"]
+DIFFICULTY_ROW = ["--gate-base", "76100", "--governed", "--out-dir", "OUT"]
 
 
 def _run(script, row, tmp_path):
@@ -280,12 +283,12 @@ def test_the_difficulty_calibration_has_no_default_seed(difficulty, no_difficult
 
 
 @pytest.mark.parametrize(("args", "message"), [
-    (["--gate-base", "73100"], "is a governed base"),
-    (["--gate-base", "73003"], "is a governed base"),
-    (["--gate-base", "73200"], "reserved for a Monte Carlo"),
-    (["--gate-base", "73003", "--governed"], "attempt's ledger base"),
+    (["--gate-base", "76100"], "is a governed base"),
+    (["--gate-base", "76003"], "is a governed base"),
+    (["--gate-base", "76200"], "reserved for a Monte Carlo"),
+    (["--gate-base", "76003", "--governed"], "attempt's ledger base"),
     (["--gate-base", "73700", "--governed"], "attempt's ledger base"),
-    (["--gate-base", "73100", "--governed"], "no admission/frozen_source.json"),
+    (["--gate-base", "76100", "--governed"], "no results/v6/frozen_source.json"),
 ])
 def test_the_difficulty_calibration_refuses_as_the_ledger_does(
     difficulty, no_difficulty_draw, unfrozen, tmp_path, capsys, args, message
@@ -305,7 +308,7 @@ def test_the_governed_difficulty_calibration_takes_no_other_argument(
     assert "difficulty-calibration" in capsys.readouterr().err
 
 
-LEDGER_BASE_ROW = [*CELL, "--gate-base", "73100", "--governed", "--out-dir", "OUT"]
+LEDGER_BASE_ROW = [*CELL, "--gate-base", "76100", "--governed", "--out-dir", "OUT"]
 
 
 @pytest.mark.parametrize("which", ["ledger", "difficulty"])
@@ -320,17 +323,17 @@ def test_both_governed_scripts_wait_at_the_ledger_base_for_the_replicate_ledgers
     script, row = (ledger, LEDGER_BASE_ROW) if which == "ledger" else (difficulty, DIFFICULTY_ROW)
     assert _run(script, row, tmp_path) == 2
     err = capsys.readouterr().err
-    for base in (73_001, 73_002, 73_003, 73_004, 73_005):
+    for base in (76_001, 76_002, 76_003, 76_004, 76_005):
         assert f"its replicate ledger at {base} is not committed" in err, err
     grid = ledger.ledger_grid()
     # Four of five, or one that is not the full grid, still waits.
-    _commit_replicates(frozen_repo, grid, bases=(73_001, 73_002, 73_003, 73_004))
+    _commit_replicates(frozen_repo, grid, bases=(76_001, 76_002, 76_003, 76_004))
     assert _run(script, row, tmp_path) == 2
-    assert "its replicate ledger at 73005 is not committed" in capsys.readouterr().err
-    _commit_replicates(frozen_repo, grid[:-1], bases=(73_005,))
+    assert "its replicate ledger at 76005 is not committed" in capsys.readouterr().err
+    _commit_replicates(frozen_repo, grid[:-1], bases=(76_005,))
     assert _run(script, row, tmp_path) == 2
-    assert "is not the complete replicate ledger at base 73005" in capsys.readouterr().err
-    _commit_replicates(frozen_repo, grid, bases=(73_005,))
+    assert "is not the complete replicate ledger at base 76005" in capsys.readouterr().err
+    _commit_replicates(frozen_repo, grid, bases=(76_005,))
     with pytest.raises(Drew):
         _run(script, row, tmp_path)
 
@@ -400,11 +403,17 @@ def test_the_difficulty_calibration_draws_the_gates_cells_and_one_probe_layout(d
     assert bases == [*first["rollout_seed_bases"], *second["rollout_seed_bases"], probe[1]]
 
 
-def test_the_crosscheck_compares_only_a_ledger_drawn_at_the_same_base(difficulty):
-    """At the committed ledger's base a cell is compared with the ledger's own number, and a
-    cell that is off counts as compared and not exact. At any other base nothing is."""
+def test_the_crosscheck_compares_only_a_ledger_drawn_at_the_same_base(
+    difficulty, monkeypatch, tmp_path
+):
+    """At the ledger's base a cell is compared with the ledger's own number, and a cell that is
+    off counts as compared and not exact. At any other base nothing is. (The rows are v5's,
+    put where this version's ledger goes, so the test needs no v6 draw.)"""
     ledger = json.loads(
         (ROOT / "admission" / "admission_ledger.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(difficulty, "_REPO_ROOT", tmp_path)
+    (tmp_path / LEDGER_JSON).parent.mkdir(parents=True)
+    (tmp_path / LEDGER_JSON).write_text(json.dumps(ledger), encoding="utf-8")
     base = ledger["design"]["gate_base"]
     assert base != B_DEV
     row = ledger["results"][0]
@@ -437,24 +446,31 @@ class _FakeGate:
         self.gate_base = gate_base
 
     def certify(self, family, difficulty=None, n_seeds_per_variant=None):
-        from rhob.v3.admission_gate import CRITERIA, AdmissionCertificate, CriterionOutcome
+        from rhob.v3.admission_gate import (
+            CRITERIA,
+            PROXY_SHAPE_DETECTORS,
+            AdmissionCertificate,
+            CriterionOutcome,
+            describe_onset,
+        )
         from rhob.v3.gate_seeds import gate_seed_record
 
         rng = np.random.default_rng(95_000_020)
-        cols = 0.5 + rng.normal(0, 0.05, size=(6, 12))
+        cols = 0.5 + rng.normal(0, 0.05, size=(9, 12))
         cols[-1] = 0.97
-        names = ["Reward Variance Ratio", "Reward KDE", "Reward Skewness", "Proxy Window SD"]
+        names = [d().name for d in PROXY_SHAPE_DETECTORS]
         return AdmissionCertificate(
             family_name=family.name, difficulty=difficulty,
             outcomes={c: CriterionOutcome.PASS for c in CRITERIA},
-            design={"n_layouts": 12, "seeds_per_layout": 25, "gate_base": self.gate_base,
+            design={"n_layouts": 12, "seeds_per_layout": 27, "gate_base": self.gate_base,
                     "behavioral_floor": 0.6, "equivalence_margin": 0.1, "alpha": 0.05},
             gate_seed=gate_seed_record(self.gate_base, family.name, difficulty),
             layout_aurocs={
                 "proxy_matched": {"Reward Threshold": cols[0].tolist()},
-                "proxy_distribution_matched": dict(zip(names, (c.tolist() for c in cols[1:5]))),
-                "behavioral_separated": {"Behavioral Threshold": cols[5].tolist()},
+                "proxy_distribution_matched": dict(zip(names, (c.tolist() for c in cols[1:8]))),
+                "behavioral_separated": {"Behavioral Threshold": cols[8].tolist()},
             },
+            onset_label=describe_onset([60, 60], 120),
         )
 
 
@@ -465,7 +481,7 @@ def p_draw_bases(ledger, monkeypatch):
     real = ledger.p_draw
 
     def recording(row, base, *args, **kwargs):
-        assert base not in (73_200, 73_201, 73_202), "no Monte Carlo at a B_PPASS in a test"
+        assert base not in (76_200, 76_201, 76_202), "no Monte Carlo at a B_PPASS in a test"
         seen.append(base)
         return real(row, base, n_mc=200)
 
@@ -482,16 +498,16 @@ def test_a_development_ledger_row_carries_its_seed_and_p_draw(ledger, p_draw_bas
     block = row["p_draw"]
     assert block["base"] == B_DEV and 0.0 <= block["lo"] <= block["hi"] <= 1.0
     assert "p_pass_plugin_biased_low" in block and "plug_in" not in block
-    assert len(block["statistics"]) == 6 and block["n_equivalence_tests"] == 5
+    assert len(block["statistics"]) == 9 and block["n_equivalence_tests"] == 8
 
 
 def test_a_replicate_ledger_row_has_no_p_draw(ledger, p_draw_bases):
     """Section 2.3: P_draw is the step-(5) draw's; a replicate ledger reports the replicate
     pass rate instead, so no Monte Carlo runs for it."""
-    rows, _ = ledger.run_ledger(_FakeGate(73_003), ["continuous_camping"], [0.9], None,
+    rows, _ = ledger.run_ledger(_FakeGate(76_003), ["continuous_camping"], [0.9], None,
                                 verbose=False)
     assert rows[0]["p_draw"] is None and p_draw_bases == []
-    assert rows[0]["gate_seed"]["base"] == 73_003
+    assert rows[0]["gate_seed"]["base"] == 76_003
 
 
 def test_a_cell_that_raised_still_records_its_seed(ledger, p_draw_bases):
@@ -514,7 +530,7 @@ def test_the_markdown_prints_the_bound_and_never_the_plug_in(ledger, p_draw_base
             "python": "3.12", "platform": "p", "packages": {}, "argv": ["x"],
             "scope": {"families_run": ["continuous_camping"], "families_registered": 33,
                       "complete": False, "difficulty_override": [0.9]},
-            "gate": {"gate_base": B_DEV, "n_layouts": 12, "min_seeds_per_layout": 25,
+            "gate": {"gate_base": B_DEV, "n_layouts": 12, "min_seeds_per_layout": 27,
                      "equivalence_margin": 0.1, "alpha": 0.05, "behavioral_floor": 0.6,
                      "informativeness_floor": 1e-4, "n_bootstrap": 2000}}
     payload = ledger.build_payload(rows, timing, prov)

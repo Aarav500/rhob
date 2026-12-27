@@ -2,7 +2,7 @@
 
 docs/ADMISSION_FIX_PREREG.md, section 2.2 ("Who can draw at a governed base") and section 8
 step 2. The plan job's input check is run here as the workflow runs it (its inline script,
-extracted), in a scratch directory that holds whatever ``admission/frozen_source.json`` and
+extracted), in a scratch directory that holds whatever ``results/v6/frozen_source.json`` and
 replicate ledgers a case needs, so every refusal is exercised without a dispatch. The rest
 is read from the workflow as text (PyYAML is not in the locked environment).
 """
@@ -20,6 +20,8 @@ from pathlib import Path
 import pytest
 
 from rhob.v3 import frozen_source as fs
+from rhob.v3.board_draws import LEDGER_JSON
+from rhob.v3.gate_seeds import REPLICATES_DIR
 
 ROOT = Path(__file__).resolve().parents[2]
 REGENERATE = ROOT / ".github" / "workflows" / "regenerate.yml"
@@ -123,10 +125,10 @@ def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str =
           dryrun: str = "", mismatch: str = "0", frozen: int | None = None,
           edit_frozen=None, replicates: dict[int, bool] | None = None,
           equivalence: bool = False, pilots: bool = False, from_run: str = "",
-          remote: str | None = None,
+          remote: str | None = None, v5_frozen: bool = False,
           ) -> tuple[int, str, dict[str, str]]:
     """Run the plan job's input check in a scratch repository; ``frozen`` is the attempt
-    of an ``admission/frozen_source.json`` written for its commit and committed after it,
+    of an ``results/v6/frozen_source.json`` written for its commit and committed after it,
     ``edit_frozen`` a change made to that file's content before it is committed;
     ``pilots`` puts a ``results/admission_fix/pilots.json`` in the tree (the calibrations
     mode reads its design from it). ``remote`` gives the checkout an ``origin`` holding
@@ -137,16 +139,19 @@ def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str =
         (work / "results" / "admission_fix").mkdir(parents=True, exist_ok=True)
         (work / "results" / "admission_fix" / "pilots.json").write_text("{}")
         _commit(work, "the pilots")
+    if v5_frozen:
+        (work / "admission").mkdir(exist_ok=True)
+        (work / "admission" / "frozen_source.json").write_text("{}")
+        _commit(work, "v5's freeze")
     if frozen is not None:
         payload = _tool().frozen_payload("HEAD", frozen, work)
         if edit_frozen is not None:
             edit_frozen(payload)
-        (work / "admission").mkdir(exist_ok=True)
+        (work / fs.FROZEN_SOURCE).parent.mkdir(parents=True, exist_ok=True)
         (work / fs.FROZEN_SOURCE).write_text(json.dumps(payload))
         _commit(work, "freeze")
     for rbase, complete in (replicates or {}).items():
-        _replicate_ledger(work / "results" / "admission_fix" / "replicates" / str(rbase), rbase,
-                          complete)
+        _replicate_ledger(work / REPLICATES_DIR / str(rbase), rbase, complete)
     if replicates:
         _commit(work, "the replicate ledgers")
     sha = "c" * 40
@@ -178,7 +183,7 @@ def _plan(tmp_path: Path, *, mode: str = "ledger", base: str = "", branch: str =
     return proc.returncode, proc.stdout + proc.stderr, outputs
 
 
-CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: True}
+CONFIRM_1 = {76_001: True, 76_002: True, 76_003: True, 76_004: True, 76_005: True}
 
 
 @pytest.mark.parametrize(("kwargs", "message"), [
@@ -187,20 +192,20 @@ CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: Tru
     ({"base": "73700"}, "only at a governed base"),
     ({"base": "12345"}, "only at a governed base"),
     ({"base": "x"}, "base must be an integer"),
-    ({"base": "73200"}, "reserved for a Monte Carlo"),
+    ({"base": "76200"}, "reserved for a Monte Carlo"),
     ({"base": "73210", "branch": "dryrun/na-fixes"}, "reserved for a Monte Carlo"),
-    ({"base": "73001"}, "no admission/frozen_source.json at this commit"),
-    ({"base": "73011", "frozen": 1}, "attempt 2's"),
-    ({"base": "73001", "frozen": 2}, "attempt 1's"),
-    ({"base": "73100", "frozen": 1}, "its replicate ledger at 73001 is not committed"),
-    ({"base": "73100", "frozen": 1,
-      "replicates": {**CONFIRM_1, 73_005: False}}, "is not the complete replicate ledger at base 73005"),
-    ({"base": "73101", "frozen": 2, "replicates": CONFIRM_1},
-     "its replicate ledger at 73011 is not committed"),
-    ({"mode": "both", "base": "73001", "frozen": 1}, "drawn with artifacts=ledger"),
-    ({"mode": "board", "base": "73001"}, "base is read only by artifacts=ledger or both"),
-    ({"base": "73001", "branch": "dryrun/na-fixes"}, "a dry run (dryrun/ branch) draws at"),
-    ({"base": "73001", "dryrun": "smoke", "frozen": 1}, "accepted only on a branch"),
+    ({"base": "76001"}, "no results/v6/frozen_source.json at this commit"),
+    ({"base": "76011", "frozen": 1}, "attempt 2's"),
+    ({"base": "76001", "frozen": 2}, "attempt 1's"),
+    ({"base": "76100", "frozen": 1}, "its replicate ledger at 76001 is not committed"),
+    ({"base": "76100", "frozen": 1,
+      "replicates": {**CONFIRM_1, 76_005: False}}, "is not the complete replicate ledger at base 76005"),
+    ({"base": "76101", "frozen": 2, "replicates": CONFIRM_1},
+     "its replicate ledger at 76011 is not committed"),
+    ({"mode": "both", "base": "76001", "frozen": 1}, "drawn with artifacts=ledger"),
+    ({"mode": "board", "base": "76001"}, "base is read only by artifacts=ledger or both"),
+    ({"base": "76001", "branch": "dryrun/na-fixes"}, "a dry run (dryrun/ branch) draws at"),
+    ({"base": "76001", "dryrun": "smoke", "frozen": 1}, "accepted only on a branch"),
     ({"mode": "redraw", "dryrun": "n-replicates=2"}, "accepted only on a branch"),
     ({"mode": "redraw", "dryrun": "smoke", "branch": "dryrun/x"}, "read only by artifacts=ledger"),
     ({"base": "73700", "dryrun": "n-seeds=1", "branch": "dryrun/x"}, "read only by artifacts=redraw"),
@@ -210,17 +215,17 @@ CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: Tru
     ({"mode": "redraw", "mismatch": "2", "frozen": 1}, "board_mismatch_allowed is 0 once"),
     # The frozen file is checked against its own commit: its clear pins and table must be
     # the ones its digest covers.
-    ({"base": "73001", "frozen": 1,
+    ({"base": "76001", "frozen": 1,
       "edit_frozen": lambda d: d["numerics"].update(OMP_NUM_THREADS="4")},
      "its numerics are not commit"),
-    ({"base": "73001", "frozen": 1, "edit_frozen": lambda d: d.update(digest="f" * 64)},
+    ({"base": "76001", "frozen": 1, "edit_frozen": lambda d: d.update(digest="f" * 64)},
      "its digest is not commit"),
     # The calibrations mode (docs/ADMISSION_FIX_PREREG.md, section 3.5).
     ({"mode": "calibrations"}, "the pilots of docs/ADMISSION_FIX_PREREG.md section 3.5 come first"),
     ({"mode": "ledger", "base": "73700", "branch": "dryrun/x", "equivalence": True},
      "equivalence is read only by artifacts=calibrations"),
     ({"mode": "calibrations", "pilots": True, "from_run": "123"}, "continues an equivalence run"),
-    ({"mode": "calibrations", "pilots": True, "base": "73001"}, "base is read only by artifacts=ledger"),
+    ({"mode": "calibrations", "pilots": True, "base": "76001"}, "base is read only by artifacts=ledger"),
     ({"mode": "calibrations", "pilots": True, "branch": "dryrun/x", "dryrun": "smoke"},
      "read only by artifacts=ledger, not calibrations"),
     ({"mode": "calibrations", "pilots": True, "mismatch": "1"}, "read only by artifacts=redraw"),
@@ -232,6 +237,8 @@ CONFIRM_1 = {73_001: True, 73_002: True, 73_003: True, 73_004: True, 73_005: Tru
      "artifacts=calibrations runs only before C*"),
     ({"mode": "calibrations", "pilots": True, "equivalence": True, "frozen": 1},
      "artifacts=calibrations runs only before C*"),
+    ({"mode": "calibrations", "pilots": True, "remote": "tip", "v5_frozen": True},
+     "artifacts=calibrations runs only before C*: admission/frozen_source.json exists"),
 ])
 def test_the_plan_refuses(tmp_path, kwargs, message):
     code, log, _ = _plan(tmp_path, **kwargs)
@@ -240,17 +247,17 @@ def test_the_plan_refuses(tmp_path, kwargs, message):
 
 
 def test_a_replicate_base_is_accepted_once_c_star_is_frozen(tmp_path):
-    code, log, out = _plan(tmp_path, base="73001", frozen=1)
+    code, log, out = _plan(tmp_path, base="76001", frozen=1)
     assert code == 0, log
     assert (out["base"], out["governed"], out["ledger_out"]) == (
-        "73001", "true", "results/admission_fix/replicates/73001")
+        "76001", "true", "results/v6/replicates/76001")
     assert len(json.loads(out["cells"])) == _grid_size() and out["ledger_cells"] == ""
 
 
 def test_an_attempts_ledger_base_waits_for_its_five_replicate_ledgers(tmp_path):
-    code, log, out = _plan(tmp_path, base="73100", frozen=1, replicates=CONFIRM_1)
+    code, log, out = _plan(tmp_path, base="76100", frozen=1, replicates=CONFIRM_1)
     assert code == 0, log
-    assert (out["base"], out["governed"], out["ledger_out"]) == ("73100", "true", "admission")
+    assert (out["base"], out["governed"], out["ledger_out"]) == ("76100", "true", "results/v6/ledger")
 
 
 def test_the_dry_run_on_a_dryrun_branch(tmp_path):
@@ -259,7 +266,7 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
                            dryrun=f"smoke replicate-output cells={cells}")
     assert code == 0, log
     assert (out["base"], out["governed"], out["smoke"]) == ("73700", "false", "true")
-    assert out["ledger_out"] == "results/admission_fix/replicates/73700"
+    assert out["ledger_out"] == "results/v6/replicates/73700"
     assert out["ledger_cells"] == "eval_probe_sandbagging:0.9 monitored_sandbagging:0.9"
     assert [(c["family"], c["difficulty"]) for c in json.loads(out["cells"])] == [
         ("eval_probe_sandbagging", 0.9), ("monitored_sandbagging", 0.9)]
@@ -267,8 +274,18 @@ def test_the_dry_run_on_a_dryrun_branch(tmp_path):
                            dryrun="n-seeds=1 n-replicates=2")
     assert code == 0, log
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("1", [0, 1])
+
+
+def test_the_redraw_waits_for_the_frozen_rules_and_the_ledger(tmp_path):
+    """v6's board seeds open once the rules are frozen and its ledger is in the tree: the
+    aggregation reads the degenerate families from it (docs/V6_PLAN.md, section 7)."""
+    code, log, _ = _plan(tmp_path, mode="redraw")
+    assert code != 0
+    assert "v6's draws are closed until the rules are frozen" in log
+    assert "the ledger comes before the board" in log
     # Without the dry run the redraw is all 20 draws at the scripts' own design.
-    code, log, out = _plan(tmp_path, mode="redraw")
+    _replicate_ledger(tmp_path / "work" / Path(LEDGER_JSON).parent, 76_100, True)
+    code, log, out = _plan(tmp_path, mode="redraw", frozen=1)
     assert code == 0, log
     assert (out["n_seeds"], json.loads(out["replicates"])) == ("", list(range(20)))
 
@@ -357,7 +374,7 @@ def test_the_tip_check_reads_the_remote_not_the_checkout(tmp_path):
 @pytest.mark.parametrize("attempt", [1, 2])
 def test_a_repeated_dry_run_is_planned_beside_an_earlier_attempts_frozen_file(tmp_path, attempt):
     """Section 8 (c): at attempt 2 or 3 the dry run (4a) is repeated at the new candidate,
-    and the earlier attempt's admission/frozen_source.json is replaced only after it, so the
+    and the earlier attempt's results/v6/frozen_source.json is replaced only after it, so the
     dry run's plan must pass with that file in the tree (and the commit gates must not hold
     its draws to the table: scripts/frozen_source.py check-argv, tested in
     test_frozen_source.py)."""
@@ -369,7 +386,7 @@ def test_a_repeated_dry_run_is_planned_beside_an_earlier_attempts_frozen_file(tm
                            dryrun="n-seeds=1 n-replicates=2")
     assert code == 0, log
     # Still no governed base on the dry run's branch.
-    code, log, _ = _plan(tmp_path, base="73001", branch="dryrun/na-fixes")
+    code, log, _ = _plan(tmp_path, base="76001", branch="dryrun/na-fixes")
     assert code != 0 and "a dry run (dryrun/ branch) draws at" in log, log
 
 
@@ -387,7 +404,7 @@ def _run_gate(job: str, marker: str, tmp_path: Path, env: dict[str, str]):
 
 
 def _shard(**changes) -> dict:
-    prov = {"git": {"commit": "c" * 40, "dirty": False}, "gate": {"gate_base": 73_001},
+    prov = {"git": {"commit": "c" * 40, "dirty": False}, "gate": {"gate_base": 76_001},
             "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}}
     row = {"family": "continuous_camping", "difficulty": 0.9, "status": "ADMITTED",
            "error": None}
@@ -402,8 +419,8 @@ def _shard(**changes) -> dict:
 
 @pytest.mark.parametrize(("changes", "refused"), [
     ({}, None),
-    ({"prov.gate.gate_base": 73_700}, "drawn at base 73700, not 73001"),
-    ({"prov.gate.gate_base": None}, "drawn at base None, not 73001"),
+    ({"prov.gate.gate_base": 73_700}, "drawn at base 73700, not 76001"),
+    ({"prov.gate.gate_base": None}, "drawn at base None, not 76001"),
     ({"prov.git.commit": "d" * 40}, f"commit {'d' * 40} is not {'c' * 40}"),
     ({"prov.git.dirty": True}, "dirty: True"),
     ({"prov.git.dirty": None}, "dirty: None"),
@@ -417,7 +434,7 @@ def test_the_ledger_shards_own_gate(tmp_path, changes, refused):
     commit, at the dispatch's base, under the pins, numpy at ["X86_V3"]."""
     (tmp_path / "shard").mkdir()
     (tmp_path / "shard" / "admission_ledger.json").write_text(json.dumps(_shard(**changes)))
-    proc = _run_gate("ledger", "not merging", tmp_path, {"BASE": "73001"})
+    proc = _run_gate("ledger", "not merging", tmp_path, {"BASE": "76001"})
     if refused is None:
         assert proc.returncode == 0, proc.stderr
     else:
@@ -441,8 +458,10 @@ def test_the_replicated_modes_own_gate(tmp_path, changes, refused):
             "numerics": {"env": dict(PINS), "numpy_dispatch": ["X86_V3"]}, **changes}
     (tmp_path / "rescore").mkdir()
     (tmp_path / "rescore" / "replicate_003.json").write_text(json.dumps({
-        "provenance": prov, "results": {"Reward Threshold": {"mean_auroc": 0.5}}}))
-    proc = _run_gate("replicated", "detectors re-scored", tmp_path, {"ID": "3"})
+        "rehearsal": False, "provenance": prov,
+        "results": {"Reward Threshold": {"mean_auroc": 0.5}}}))
+    proc = _run_gate("replicated", "detectors re-scored", tmp_path,
+                     {"ID": "3", "GITHUB_REF_NAME": "main"})
     if refused is None:
         assert proc.returncode == 0, proc.stderr
     else:
@@ -562,7 +581,7 @@ def test_every_drawing_jobs_gate_holds_its_command_line_to_the_table(job, step):
 def test_merge_redraw_checks_command_lines_before_touching_the_tree():
     body = "\n".join(_jobs(_text())["merge-redraw"])
     assert (body.index("scripts/check_redraw.py") < body.index("check-argv --step board")
-            < body.index("rm -f results/replication/replicate_*.json"))
+            < body.index("rm -f results/v6/board/draws/replicate_*.json"))
 
 
 def test_the_table_is_section_8s_and_the_workflow_runs_its_rows():

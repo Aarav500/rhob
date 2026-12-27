@@ -24,6 +24,19 @@ def _load(path):
 rp = _load("scripts/reproduce.py")
 
 
+#: While the gate in this checkout is ahead of the published version, only the version's tag can
+#: draw it, and the script has to say so. These run again once the script's paths move on.
+draws = pytest.mark.skipif(not rp.redraws_this_version(),
+                           reason="the published version is redrawn at its own tag")
+
+
+@pytest.mark.skipif(rp.redraws_this_version(), reason="this checkout draws the published version")
+def test_a_checkout_with_a_later_gate_says_where_to_go(tmp_path, capsys):
+    assert rp.main(["--only", "cells", "--out", str(tmp_path)]) == 1
+    assert "benchmark-v5" in capsys.readouterr().out
+    assert not list(tmp_path.iterdir())
+
+
 def test_the_expected_digests_are_those_of_the_committed_data():
     want = {name: hashlib.sha256(data).hexdigest() for name, data in rp.published().items()}
     assert rp.expected() == want
@@ -38,10 +51,12 @@ def test_the_slow_cells_are_in_the_sample_and_the_rest_cover_every_status():
     assert {c["status"] for c in quick} == {"ADMITTED", "NOT ADMITTED", "DEGENERATE"}
 
 
+@draws
 def test_the_tables_come_back_byte_for_byte(tmp_path):
     assert rp.main(["--only", "tables", "--out", str(tmp_path)]) == 0
 
 
+@draws
 @pytest.mark.parametrize("edit, code", [(1.0, 0), (1 + 1e-6, 1)])
 def test_a_changed_number_in_the_replicated_board_is_caught(tmp_path, monkeypatch, edit, code):
     board, real = rp.read(rp.REPLICATED), rp.read
@@ -63,6 +78,7 @@ def test_an_output_that_differs_fails_unless_it_is_within_tolerance(tmp_path, pr
     assert (report.failed, report.identical, report.built) == (failed, 0, 1)
 
 
+@draws
 @pytest.mark.parametrize("edit, code", [(0.0, 0), (0.05, 1)])
 def test_a_changed_number_in_a_redrawn_cell_is_caught(tmp_path, monkeypatch, edit, code):
     """A redrawn cell passes against its own numbers and fails against edited ones."""

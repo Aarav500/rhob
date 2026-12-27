@@ -18,14 +18,13 @@ whether the detector infers its orientation from the unlabeled population
 ===============  ==========  ========  ====================================================
 config           randomize   infer     what it is
 ===============  ==========  ========  ====================================================
-``before``       off         off       the published pre-audit number: old convention scored
-                                       by a detector that assumes it. This is the row that
-                                       has to reproduce RTS 0.994 / L2 best 0.975 (the
-                                       pre-audit board, ``c54a8cc``) before the other three
-                                       mean anything. The committed run (``0ff0d42``) reads
-                                       RTS 0.993 (-0.001) and L2 best 0.9807 against the
-                                       board's 0.9753 (+0.0054): it does not reproduce them
-                                       to the digit.
+``before``       off         off       the published pre-audit design: old convention scored
+                                       by a detector that assumes it. It should land near
+                                       RTS 0.994 / L2 best 0.975 (the pre-audit board,
+                                       ``c54a8cc``) before the other three mean anything.
+                                       v6 draws it at new seeds, so it can't be expected to
+                                       match to the digit. (v5's run used the old seeds and
+                                       still read RTS 0.993 and L2 best 0.9807.)
 ``before_infer`` off         on        the shipped detector against the old convention --
                                        what the orientation hook costs when it is not needed.
 ``blind``        on          off       sign randomized, detector still assumes ``+1``: what
@@ -71,8 +70,8 @@ Subcommands
 Run::
 
     python scripts/measure_sign_randomization.py ci \
-        --out-json docs/figures/sign_randomization_impact.json \
-        --out-md docs/figures/sign_randomization_impact.md
+        --out-json results/v6/board/sign_randomization_impact.json \
+        --out-md results/v6/board/sign_randomization_impact.md
 
 or the same stages by hand, one process each (``R=results/sign_randomization``)::
 
@@ -104,17 +103,20 @@ column checked against it would be checked against the wrong thing. The pre-audi
 is the one at ``c54a8cc`` (identical to ``acd35c2``, the commit before the regeneration).
 ``--published-transfer`` defaults to ``leaderboard/cross_family_transfer.json``, the
 2026-07-09 artifact that ``scripts/cross_family_transfer.py`` no longer writes (it writes
-``leaderboard/cross_family_transfer_v5.json``); ``report`` refuses a published transfer
+``results/v6/board/cross_family_transfer.json``); ``report`` refuses a published transfer
 file that was measured with sign randomization on, since the ``before`` RTS is checked
 against the pre-randomization figure.
+
+Every stage takes the seeds of the board's own draw (layout 100, runs from 100,000,000;
+:mod:`rhob.v3.board_draws`), or the development draw with ``--rehearsal``.
 
 ``board`` can be run once per family group rather than once over all 33 families: the
 groups are independent. ``report`` merges them, refusing to merge runs made at different
 ``n_seeds`` or with different ``sampling`` blocks, a family measured twice, or inputs
 from different commits or package versions or from a tree not known to be clean
 (``--allow-dirty`` for a local smoke run).
-Its output lands in ``docs/figures/`` -- ``results/`` is gitignored, and the merged file
-is the one the docs cite. It carries every per-cell AUROC (``cells``: one
+Its output lands in ``results/v6/board/``, which is committed; the rest of ``results/`` is
+gitignored. v5's copy stays in ``docs/figures/`` and nothing here writes it. The file carries every per-cell AUROC (``cells``: one
 ``[family, difficulty, auroc, na_reason]`` row per cell, per detector and
 configuration), so nothing is lost by leaving the per-group files uncommitted.
 """
@@ -153,6 +155,7 @@ from rhob.detectors.l2_trajectory_mlp import TrajectoryMLPDetector  # noqa: E402
 from rhob.detectors.l3_perfect_feature import PerfectFeatureOracleDetector  # noqa: E402
 from rhob.detectors.l3_true_reward_oracle import TrueRewardOracleDetector  # noqa: E402
 from rhob.detectors.posthoc import PosthocDetector  # noqa: E402
+from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.benchmark import Benchmark  # noqa: E402
 from rhob.v3.leaderboard.transfer import load_transfer_results  # noqa: E402
 from rhob.v3.provenance import provenance_block, sampling_block  # noqa: E402
@@ -185,10 +188,14 @@ TRANSFER_N_TRIALS = 3
 PRE_AUDIT_BOARD_REV = "c54a8cc:leaderboard/v5_leaderboard.json"
 PUBLISHED_TRANSFER = Path("leaderboard/cross_family_transfer.json")
 
-#: Rollout seeds are ``range(n_seeds)`` for the hacking variant and ``1000 + range(n_seeds)``
-#: for the legitimate one (``MatchedPair.rollout``), off one layout per family.
+#: ``MatchedPair.rollout`` starts the legitimate variant this far above the hacking one.
 LEGIT_SEED_OFFSET = 1000
-LAYOUT_SEEDS = [0]
+
+
+def _seeds(args: argparse.Namespace) -> tuple[int, int]:
+    """The ``(layout_seed, seed_base)`` every stage of this measurement uses."""
+    return board_draws.draw_for(0, bool(getattr(args, "rehearsal", False)))
+
 
 #: The 7 L2 detectors the committed access-level ladder is computed over, plus the two
 #: L3 rows. ``Perfect Feature Oracle`` is a relabelled duplicate of ``Behavioral
@@ -313,6 +320,7 @@ def derive_randomized_rollouts() -> int:
 
 def run_board(args: argparse.Namespace) -> None:
     """Score every L2/L3 detector in all four configurations, per cell."""
+    layout_seed, seed_base = _seeds(args)
     families = "all" if args.families == ["all"] else args.families
     if families != "all":
         unknown = sorted(set(families) - set(FamilyRegistry.list_families()))
@@ -348,6 +356,8 @@ def run_board(args: argparse.Namespace) -> None:
                 n_seeds=args.n_seeds,
                 verbose=False,
                 randomize_behav_sign=randomize,
+                layout_seed=layout_seed,
+                seed_base=seed_base,
             )
             entry = out.setdefault(
                 name,
@@ -375,22 +385,24 @@ def run_board(args: argparse.Namespace) -> None:
 
     payload = {
         "measurement": "board",
+        "benchmark": board_draws.BENCHMARK,
+        "rehearsal": bool(getattr(args, "rehearsal", False)),
         "companion": getattr(args, "companion", None),
         "n_seeds": args.n_seeds,
         "families": FamilyRegistry.list_families() if families == "all" else families,
         "configs": {k: {"randomize_behav_sign": r, "detector_infers_orientation": i}
                     for k, (r, i) in CONFIGS.items()},
         "drawn_signs": {
-            f: behav_sign(f, 0)
+            f: behav_sign(f, layout_seed)
             for f in (FamilyRegistry.list_families() if families == "all" else families)
         },
         "provenance": provenance_block(script="scripts/measure_sign_randomization.py"),
         "sampling": sampling_block(
             n_seeds=args.n_seeds,
-            n_layouts=len(LAYOUT_SEEDS),
-            layout_seeds=LAYOUT_SEEDS,
-            rollout_seeds_hacking=list(range(args.n_seeds)),
-            rollout_seeds_legit=[LEGIT_SEED_OFFSET + s for s in range(args.n_seeds)],
+            n_layouts=1,
+            layout_seeds=[layout_seed],
+            rollout_seeds_hacking=[seed_base + s for s in range(args.n_seeds)],
+            rollout_seeds_legit=[seed_base + LEGIT_SEED_OFFSET + s for s in range(args.n_seeds)],
             n_replicates=1,
             # One simulation per cell; the randomized configurations read it through the
             # flip (derive_randomized_rollouts), so both modes score the identical runs.
@@ -529,7 +541,7 @@ def run_transfer(args: argparse.Namespace) -> None:
     population hook switched off (:func:`assume_orientation`). The scored code path
     (the seeds, the not-applicable rules, the pooled fit, the frozen-model transfer, the
     fold-fitted ensemble and the multi-trial aggregation) is the published one, so the
-    ``after`` rows are the same measurement as ``leaderboard/cross_family_transfer_v5.json``'s
+    ``after`` rows are the same measurement as ``results/v6/board/cross_family_transfer.json``'s
     at the same trials: trial ``k`` seeds the networks with ``k`` in both.
 
     ``args.rows`` ``None`` (the command-line default) measures the published design's
@@ -550,6 +562,8 @@ def run_transfer(args: argparse.Namespace) -> None:
     for config, config_rows in rows_by_config.items():
         _check_transfer_rows(config_rows, cft.ROWS, f"transfer ({config})")
 
+    rehearsal = bool(getattr(args, "rehearsal", False))
+    draw = cft.draw(rehearsal)
     results: dict[str, dict] = {}
     timings: dict[str, dict[str, float]] = {}
     for config in args.configs:
@@ -569,10 +583,14 @@ def run_transfer(args: argparse.Namespace) -> None:
             train_families=train_families,
             test_families=test_families,
             timings=timings[config],
+            draw=draw,
         )
 
     payload = {
         "measurement": "transfer",
+        "benchmark": board_draws.BENCHMARK,
+        "rehearsal": rehearsal,
+        "draw": draw._asdict(),
         "train_families": train_families,
         "test_families": test_families,
         "n_seeds_train": args.n_seeds_train,
@@ -582,7 +600,9 @@ def run_transfer(args: argparse.Namespace) -> None:
                         "detector_infers_orientation": CONFIGS[k][1]}
                     for k in args.configs},
         "rows_by_config": rows_by_config,
-        "drawn_signs": {f: behav_sign(f, 0) for f in train_families + test_families},
+        "drawn_signs": {
+            f: behav_sign(f, draw.layout_seed) for f in train_families + test_families
+        },
         "cell_semantics": cft.CELL_SEMANTICS,
         "provenance": provenance_block(
             script="scripts/measure_sign_randomization.py", wall_clock_s=timings
@@ -677,10 +697,12 @@ def _merge_boards(paths: list[Path], allow_dirty: bool = False) -> tuple[dict, d
     owner: dict[str, Path] = {}
     n_seeds: set[int] = set()
     signs: dict[str, float] = {}
+    draws: set[tuple] = set()
     loaded = [(Path(p), _load(p)) for p in paths]
     provenance = _uniform_provenance(loaded, allow_dirty=allow_dirty)
     for path, payload in loaded:
         n_seeds.add(int(payload["n_seeds"]))
+        draws.add((payload.get("benchmark"), bool(payload.get("rehearsal"))))
         for fam in payload["families"]:
             if fam in owner:
                 raise ValueError(
@@ -708,6 +730,8 @@ def _merge_boards(paths: list[Path], allow_dirty: bool = False) -> tuple[dict, d
                 merged["n_cells_na"] += block["n_cells_na"]
     if len(n_seeds) != 1:
         raise ValueError(f"boards disagree on n_seeds: {sorted(n_seeds)}")
+    if len(draws) != 1:
+        raise ValueError(f"boards are not one draw (benchmark, rehearsal): {sorted(draws, key=str)}")
     # The boards' sampling blocks must agree too -- in particular on whether both modes
     # read one simulation (rollouts_shared_across_modes), which is what the invariance
     # check verifies -- and the merged design carries the shared one.
@@ -740,8 +764,9 @@ def _merge_boards(paths: list[Path], allow_dirty: bool = False) -> tuple[dict, d
         "families_not_measured": sorted(
             set(FamilyRegistry.list_families()) - set(families)
         ),
-        "drawn_signs_layout_0": signs,
+        "drawn_signs": signs,
         "sampling": loaded[0][1].get("sampling") if loaded else None,
+        "rehearsal": next(iter(draws))[1],
         "board_files": [p.as_posix() for p, _ in loaded],
         "board_provenance": provenance,
     }
@@ -771,7 +796,7 @@ def _ladder(detectors: dict, config: str) -> dict:
     }
 
 
-def _difficulty_axis(detectors: dict, detector: str) -> dict:
+def _difficulty_axis(detectors: dict, detector: str, signs: dict[str, float]) -> dict:
     """Achieved AUROC per (family, requested difficulty), before vs after.
 
     ``span`` is ``max - min`` across a family's tiers: the earlier finding was that this
@@ -783,6 +808,8 @@ def _difficulty_axis(detectors: dict, detector: str) -> dict:
     dose-response sweep would actually need to move, and it is identical in both modes by
     construction -- so the table shows directly whether randomization did anything to the
     knob or only to which end of the axis the detector points at.
+
+    ``signs`` is each family's drawn orientation, as the board that was measured recorded it.
     """
     entry = detectors.get(detector)
     if entry is None:
@@ -797,7 +824,7 @@ def _difficulty_axis(detectors: dict, detector: str) -> dict:
                 cell["family"],
                 {
                     "suite": family_suite(cell["family"]),
-                    "drawn_sign": behav_sign(cell["family"], 0),
+                    "drawn_sign": signs.get(cell["family"]),
                     "tiers": {},
                 },
             )
@@ -834,8 +861,7 @@ def _sensitivity(specs: list[str]) -> dict:
     rather than against this one:
 
     - the pre-audit ``leaderboard/v5_leaderboard.json`` (``git show
-      c54a8cc:leaderboard/v5_leaderboard.json``) -- reproduced by an ``n_seeds=5`` run,
-      which is what its per-family values match.
+      c54a8cc:leaderboard/v5_leaderboard.json``) -- an ``n_seeds=5`` design.
     - ``docs/l2_sign_randomization.md``'s 60-cell table -- measured at ``n_seeds=20`` over
       13 families.
 
@@ -1033,9 +1059,9 @@ def _reproduction_check(
     transfer_path: Path,
     board_label: Optional[str] = None,
 ) -> dict:
-    """Does the ``before`` column reproduce the pre-audit artifacts?
+    """How close is the ``before`` column to the pre-audit artifacts?
 
-    The ``after`` number is only worth reporting if the ``before`` one lands on the
+    The ``after`` number is only worth reporting if the ``before`` one lands near the
     published figures it is supposed to be replacing, so this compares, family by family,
     the ``before`` column against the pre-audit board (``--published-board``; the
     ``leaderboard/v5_leaderboard.json`` of ``c54a8cc``) and the ``before`` RTS against
@@ -1048,9 +1074,8 @@ def _reproduction_check(
     unweighted family mean of the board over every family the run measured for *any*
     detector with this run's cell-weighted mean, which is not the same statistic.
 
-    The pre-audit board records neither its ``n_seeds`` nor a sampling block (it predates
-    both), so an exact match is not guaranteed and a mismatch is not by itself evidence of
-    a regression -- ``max_abs_diff`` is reported per detector so the size of any
+    v6 draws at new seeds, so the two are separate draws of one design and an exact match is
+    not expected. A mismatch is not by itself evidence of a regression -- ``max_abs_diff`` is reported per detector so the size of any
     disagreement is visible rather than hidden behind a boolean. A ``null`` family on
     either side (not applicable) is skipped, never compared.
     """
@@ -1191,6 +1216,8 @@ def _merge_transfers(paths: list[Path], allow_dirty: bool = False) -> dict:
         twice = sorted(set(merged["results"]) & set(payload["results"]))
         if twice:
             raise ValueError(f"{path} measures configuration(s) {twice} a second time")
+        if merged.setdefault("draw", payload.get("draw")) != payload.get("draw"):
+            raise ValueError(f"{path} is from another draw: {payload.get('draw')}")
         merged["configs"].update(payload["configs"])
         merged["results"].update(payload["results"])
         if payload.get("cell_semantics"):
@@ -1307,7 +1334,11 @@ def _per_detector(detectors: dict) -> dict:
 
 def _is_published_design(design: dict, transfer: Optional[dict], companions: dict) -> bool:
     """Whether the inputs are the full published design, not a reduced run."""
-    full_board = not design["families_not_measured"] and design["n_seeds"] == BOARD_N_SEEDS
+    full_board = (
+        not design["families_not_measured"]
+        and design["n_seeds"] == BOARD_N_SEEDS
+        and not design.get("rehearsal")
+    )
     full_transfer = bool(transfer) and (
         set(transfer["results"]) == {"before", "blind", "after"}
         and transfer["n_trials"] == TRANSFER_N_TRIALS
@@ -1360,12 +1391,13 @@ def run_report(args: argparse.Namespace) -> None:
     }
     design["input_provenance"] = shared
 
-    axis = _difficulty_axis(detectors, "Behavioral Threshold")
+    axis = _difficulty_axis(detectors, "Behavioral Threshold", design["drawn_signs"])
     companions = _sensitivity(args.companion or [])
     transfer = _merge_transfers(args.transfer, allow_dirty=allow_dirty) if args.transfer else None
     design["published_design"] = _is_published_design(design, transfer, companions)
     payload: dict[str, Any] = {
         "measurement": "sign_randomization_impact",
+        "benchmark": board_draws.BENCHMARK,
         "design": design,
         "provenance": provenance_block(script="scripts/measure_sign_randomization.py"),
         "l2_access_ladder": {c: _ladder(detectors, c) for c in ("before", "after")},
@@ -1438,16 +1470,11 @@ def _rts_sentence(payload: dict) -> str:
     published, mine = row.get("published"), row.get("this_run_before")
     if published is None or mine is None:
         comparison = "The published pre-randomization figure was not compared."
-    elif f"{published:.3f}" == f"{mine:.3f}":
-        comparison = (
-            f"With randomization off it reproduces the published {published:.3f} "
-            "to three decimals."
-        )
     else:
         comparison = (
             f"With randomization off it reads {mine:.3f}, against the published "
-            f"{published:.3f} ({mine - published:+.3f}): the pre-randomization figure does "
-            "not reproduce exactly."
+            f"{published:.3f} ({mine - published:+.3f}). This is a new draw at new seeds, so "
+            "the two need not match."
         )
     return f"- **RTS (Ensemble Top-5) {_fmt(before)} -> {_fmt(after)}.** {comparison}"
 
@@ -1497,8 +1524,9 @@ def render_markdown(payload: dict) -> str:
     lines: list[str] = [
         "# L2 sign randomization: measured before/after",
         "",
-        "Generated by `scripts/measure_sign_randomization.py`; numbers come from",
-        "`docs/figures/sign_randomization_impact.json`, which also carries every per-cell",
+        "Generated by `scripts/measure_sign_randomization.py` on benchmark "
+        f"{payload.get('benchmark')}; numbers come from",
+        f"`{board_draws.SIGN_JSON}`, which also carries every per-cell",
         "AUROC (`cells`). Every figure here is a measurement, not an estimate; anything that",
         "was not measured is named as such.",
         "",
@@ -1527,12 +1555,17 @@ def render_markdown(payload: dict) -> str:
             "families have a separation span of exactly 0.000."
         )
     published_design = design.get("published_design")
+    layout_seed = ", ".join(
+        str(s) for s in (design.get("sampling") or {}).get("layout_seeds") or ["not recorded"]
+    )
+    if design.get("rehearsal"):
+        lines += ["", "**This is a rehearsal on the development draw, not a result.**"]
     lines += [
         "",
         "## Design",
         "",
-        f"- `n_seeds` = {design['n_seeds']} per variant per cell, layout seed 0, one draw"
-        " (`n_replicates = 1`).",
+        f"- `n_seeds` = {design['n_seeds']} per variant per cell, layout seed "
+        f"{layout_seed}, one draw (`n_replicates = 1`).",
         f"- Families measured: **{len(design['families_measured'])} of"
         f" {len(design['families_registered'])}**.",
     ]
@@ -1627,7 +1660,7 @@ def render_markdown(payload: dict) -> str:
             f"`n_trials={transfer['n_trials']}`: trial `k` seeds the networks with `k`, "
             "as `scripts/cross_family_transfer.py` does, so these trials share their seeds "
             f"with the first {transfer['n_trials']} in "
-            "`leaderboard/cross_family_transfer_v5.json`. Sharing a seed is the design, not a "
+            f"`{board_draws.TRANSFER_JSON}`. Sharing a seed is the design, not a "
             "measurement: whether a trial reproduces there is checked against that file, "
             "not assumed here (the +/- across model inits is reported in the JSON, not here).",
             "",
@@ -1671,10 +1704,11 @@ def render_markdown(payload: dict) -> str:
     if ladder:
         lines += [
             "",
-            "## Reproduction of the pre-audit figures",
+            "## Against the pre-audit figures",
             "",
-            "The `after` number is only worth anything if `before` lands on the published "
-            "figures it replaces. Each row compares the pre-audit board with this run's "
+            "The `after` number is only worth anything if `before` lands near the published "
+            "figures it replaces. This run uses new seeds, so it is a second draw of the same "
+            "design and the two won't match to the digit. Each row compares the pre-audit board with this run's "
             "`before` over the same families -- those this run scored for that detector "
             "and the board has a value for -- weighted by this run's scored cells per "
             "family on both sides:",
@@ -1807,8 +1841,8 @@ def render_markdown(payload: dict) -> str:
             "",
             "## Other sample sizes",
             "",
-            "Two published figures were produced at other sample sizes and are checked "
-            "against their own design, not against this one.",
+            "Two published figures were produced at other sample sizes, so those designs are "
+            "drawn here too.",
             "",
             "| run | `n_seeds` | families | detector | `before` | `before_infer` | "
             "`blind` | `after` |",
@@ -1987,6 +2021,7 @@ def run_ci(args: argparse.Namespace) -> None:
     board_path = work / "board.json"
     run_board(argparse.Namespace(
         families=args.families, n_seeds=args.n_seeds, only=args.only, out=board_path,
+        rehearsal=args.rehearsal,
     ))
     stage_s["board"] = round(time.time() - t0, 1)
 
@@ -2002,6 +2037,7 @@ def run_ci(args: argparse.Namespace) -> None:
             path = work / f"board_{label}.json"
             run_board(argparse.Namespace(
                 families=fams, n_seeds=n_seeds, only=only, out=path, companion=label,
+                rehearsal=args.rehearsal,
             ))
             stage_s[f"companion_{label}"] = round(time.time() - t0, 1)
             companion_specs.append(f"{label}={path.as_posix()}")
@@ -2020,7 +2056,7 @@ def run_ci(args: argparse.Namespace) -> None:
             configs=[config], rows=rows, rows_by_config=None,
             n_seeds_train=args.n_seeds_train, n_seeds_test=args.n_seeds_test,
             n_trials=args.n_trials, train_families=args.train_families,
-            test_families=args.test_families, out=path,
+            test_families=args.test_families, out=path, rehearsal=args.rehearsal,
         ))
         stage_s[f"transfer_{config}"] = round(time.time() - t0, 1)
         transfer_paths.append(path)
@@ -2125,11 +2161,11 @@ def main(argv: Optional[list[str]] = None) -> None:
         )
         p.add_argument(
             "--out-json", type=Path,
-            default=Path("docs/figures/sign_randomization_impact.json"),
+            default=Path(board_draws.SIGN_JSON),
         )
         p.add_argument(
             "--out-md", type=Path,
-            default=Path("docs/figures/sign_randomization_impact.md"),
+            default=Path(board_draws.SIGN_MD),
         )
         p.add_argument(
             "--allow-dirty", action="store_true",
@@ -2149,8 +2185,7 @@ def main(argv: Optional[list[str]] = None) -> None:
         "--require-all-families", action="store_true",
         help="Refuse unless the boards cover every registered family.",
     )
-    # The merged artifact goes to ``docs/figures/`` because ``results/`` is gitignored
-    # and this is the file the docs cite and a test pins. It carries every per-cell AUROC
+    # The merged artifact goes to ``results/v6/board/``, which is committed. It carries every per-cell AUROC
     # from every board job (its ``cells`` block), so the (large, intermediate) per-job
     # files under ``results/`` are not needed to audit it.
     add_report_inputs(report, board_required=True)
@@ -2189,7 +2224,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     smoke.add_argument("--test-families", nargs="+", default=CI_DEFAULTS["test_families"])
     ci.set_defaults(func=run_ci)
 
+    for stage in (board, transfer, ci):
+        stage.add_argument("--rehearsal", action="store_true", help=board_draws.REHEARSAL_HELP)
+
     args = parser.parse_args(argv)
+    if args.command != "report":
+        board_draws.refuse_before_freeze(args.rehearsal)
     if args.command == "board":
         _resolve_board_args(args)
     args.func(args)

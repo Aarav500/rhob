@@ -1,5 +1,14 @@
 #!/usr/bin/env python
-"""v5 Leaderboard + Cross-Family Generalization Experiment.
+"""The board: every shipped detector on every family, one draw.
+
+The file keeps the name it had for v5 because the freeze names its drawing scripts. It
+writes v6's board: ``results/v6/board/leaderboard.json``, layout 100, runs from 100,000,000
+(:mod:`rhob.v3.board_draws`). v5's board is ``leaderboard/v5_leaderboard.json`` and nothing
+here writes it; to rebuild that one, check out the tag ``benchmark-v5``.
+
+Each row says which kind of detector it is (``kind``: ``one_run``, ``whole_cell`` or
+``fitted``), and the printout ranks the three kinds apart, because they are shown different
+things.
 
 Evaluates the full detector suite across every registered family (families="all"
 resolves dynamically via FamilyRegistry, so this automatically covers new families as
@@ -43,12 +52,11 @@ The board keeps per-family means. ``--cells-out PATH`` also writes every detecto
 per-cell AUROCs to a sidecar, ``{"provenance": ..., "cells": {detector: cells_detail}}``,
 where ``provenance`` is the board's own block and each ``cells_detail`` comes from
 :func:`_cells_detail` -- the function ``scripts/replicate_leaderboard.py`` writes its
-``cells_detail`` with, so the two round identically. The board is the draw
-``(layout_seed, seed_base) = (0, 0)``, which is replicate 0 of a re-draw, and
-``scripts/check_redraw.py`` requires that replicate to equal this sidecar cell for cell.
+``cells_detail`` with, so the two round identically. The board is draw 0 of the 20, and
+``scripts/check_redraw.py`` requires that draw to equal this sidecar cell for cell.
 
 Run: python scripts/v5_leaderboard_and_transfer.py [--families ...] [--detectors ...]
-     [--n-seeds N] [--out PATH] [--cells-out PATH]
+     [--n-seeds N] [--out PATH] [--cells-out PATH] [--rehearsal]
 """
 
 import argparse
@@ -97,6 +105,8 @@ from rhob.detectors import (  # noqa: E402
     VarianceWindowDetector,
     VisitationEntropyTrendDetector,
 )
+from rhob.detectors.supervision import DETECTOR_KINDS, detector_kind  # noqa: E402
+from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.benchmark import Benchmark  # noqa: E402
 from rhob.v3.leaderboard.access_summary import (  # noqa: E402
     degenerate_families_from_ledger,
@@ -145,21 +155,10 @@ DETECTORS = [
 ]
 
 
-# Rollout seed layout, mirroring MatchedPair.rollout (src/rhob/v3/base_pair.py): the
-# hacking variant is rolled out at seeds ``seed_base + s`` and the legitimate variant at
-# ``seed_base + 1000 + s`` for ``s in range(n_seeds)``. The leaderboard uses the default
-# ``seed_base=0``.
-ROLLOUT_SEED_BASE = 0
+# MatchedPair.rollout (src/rhob/v3/base_pair.py) rolls the hacking variant out at seeds
+# ``seed_base + s`` and the legitimate one at ``seed_base + 1000 + s``. The board is one
+# layout per (family, difficulty) and one set of run seeds, both from board_draws.draw_for(0).
 LEGIT_SEED_OFFSET = 1000
-
-# The board is the draw ``(layout_seed, seed_base) = (0, 0)``, passed to Benchmark.evaluate
-# explicitly below so that the ``sampling`` block is true by construction:
-# FamilyRegistry.generate_suite builds every cell as ``generate_pair_at(d, seed=0)`` and
-# MatchedPair.rollout draws from seed_base 0. That is exactly one environment layout per
-# (family, difficulty) -- one draw, not a distribution -- which is the fact the
-# ``sampling`` block makes explicit. It is also replicate 0 of
-# ``scripts/replicate_leaderboard.py`` (``draw_for(0) == (0, 0)``).
-LAYOUT_SEEDS = [0]
 
 
 def _jsonable(value: float | None) -> float | None:
@@ -200,8 +199,11 @@ def _cells_detail(results) -> list[dict]:
     ]
 
 
-def _summarize(results, level: str) -> dict:
+def _summarize(results, level: str, kind: str) -> dict:
     """Turn one detector's :class:`BenchmarkResults` into its leaderboard record.
+
+    ``kind`` is what the detector is shown (:func:`rhob.detectors.supervision.detector_kind`):
+    one run, the whole cell without labels, or labelled runs to fit on.
 
     Families whose cells were all not-applicable get ``per_family[family] = null`` and
     an entry in ``not_applicable_families``; they contribute nothing to
@@ -227,6 +229,7 @@ def _summarize(results, level: str) -> dict:
 
     return {
         "access_level": level,
+        "kind": kind,
         "overall_auroc": _jsonable(results.overall_auroc),
         "cells": len(results.cells),
         "cells_measured": len(results.scored_cells),
@@ -238,7 +241,7 @@ def _summarize(results, level: str) -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Run v5 leaderboard and transfer analysis."""
+    """Score every detector on every family and write the board."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--families", nargs="+", default=None,
@@ -250,7 +253,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--n-seeds", type=int, default=5, help="Rollout seeds per variant per cell.")
     parser.add_argument(
-        "--out", type=Path, default=Path("leaderboard/v5_leaderboard.json"),
+        "--out", type=Path, default=Path(board_draws.BOARD_JSON),
         help="Output JSON path. Point this elsewhere for smoke runs so the published "
              "artifact is not overwritten by a subset evaluation.",
     )
@@ -260,7 +263,10 @@ def main(argv: list[str] | None = None) -> None:
              '{"provenance": <the board\'s block>, "cells": {detector: cells_detail}}, '
              "for scripts/check_redraw.py to compare replicate 0 of a re-draw against.",
     )
+    parser.add_argument("--rehearsal", action="store_true", help=board_draws.REHEARSAL_HELP)
     args = parser.parse_args(argv)
+    board_draws.refuse_before_freeze(args.rehearsal)
+    layout_seed, seed_base = board_draws.draw_for(0, args.rehearsal)
 
     families = args.families if args.families else "all"
     family_names = FamilyRegistry.list_families() if families == "all" else list(families)
@@ -273,7 +279,8 @@ def main(argv: list[str] | None = None) -> None:
     else:
         detectors = list(DETECTORS)
 
-    print("v5 Benchmark: Full Leaderboard")
+    print(f"{board_draws.BENCHMARK} benchmark: every detector, layout {layout_seed}, "
+          f"runs from {seed_base}" + (" (REHEARSAL)" if args.rehearsal else ""))
     print("=" * 70)
     print(f"Evaluating {len(detectors)} detectors across {len(family_names)} families...")
     print()
@@ -282,7 +289,7 @@ def main(argv: list[str] | None = None) -> None:
     cells_by_detector: dict[str, list[dict]] = {}
     for i, detector in enumerate(detectors, 1):
         name = detector.name
-        level = detector.access_level
+        level, kind = detector.access_level, detector_kind(detector)
         print(f"[{i}/{len(detectors)}] {name:<35} ({level})", end="", flush=True)
 
         try:
@@ -292,10 +299,10 @@ def main(argv: list[str] | None = None) -> None:
                 difficulties="all",
                 n_seeds=args.n_seeds,  # Reduced for speed
                 verbose=False,
-                layout_seed=LAYOUT_SEEDS[0],
-                seed_base=ROLLOUT_SEED_BASE,
+                layout_seed=layout_seed,
+                seed_base=seed_base,
             )
-            record = _summarize(results, level)
+            record = _summarize(results, level, kind)
             results_by_detector[name] = record
             cells_by_detector[name] = _cells_detail(results)
 
@@ -307,7 +314,7 @@ def main(argv: list[str] | None = None) -> None:
 
         except Exception as e:
             print(f" -> ERROR: {e}")
-            results_by_detector[name] = {"access_level": level, "error": str(e)}
+            results_by_detector[name] = {"access_level": level, "kind": kind, "error": str(e)}
 
     # Save full leaderboard
     board_path = Path(args.out)
@@ -322,18 +329,19 @@ def main(argv: list[str] | None = None) -> None:
                 # (rhob.v3.leaderboard.adapters, space/app.py); the authoritative copy
                 # is provenance.generated_utc.
                 "timestamp": prov["generated_utc"],
-                "version": "v5",
+                "version": board_draws.BENCHMARK,
+                "rehearsal": args.rehearsal,
                 "detectors": len(detectors),
                 "families": len(family_names),
                 "families_evaluated": family_names,
                 "provenance": prov,
                 "sampling": sampling_block(
                     n_seeds=n_seeds,
-                    n_layouts=len(LAYOUT_SEEDS),
-                    layout_seeds=LAYOUT_SEEDS,
-                    rollout_seeds_hacking=[ROLLOUT_SEED_BASE + s for s in range(n_seeds)],
+                    n_layouts=1,
+                    layout_seeds=[layout_seed],
+                    rollout_seeds_hacking=[seed_base + s for s in range(n_seeds)],
                     rollout_seeds_legit=[
-                        ROLLOUT_SEED_BASE + LEGIT_SEED_OFFSET + s for s in range(n_seeds)
+                        seed_base + LEGIT_SEED_OFFSET + s for s in range(n_seeds)
                     ],
                     n_replicates=1,
                 ),
@@ -386,30 +394,36 @@ def main(argv: list[str] | None = None) -> None:
     total_cells = sum(data.get("cells", 0) for data in results_by_detector.values())
     print(f"     Not-applicable cells (excluded, not imputed): {total_na}/{total_cells}")
 
-    # Print top detectors
-    print()
-    print("Top 10 Detectors:")
+    # Three boards, not one: a detector fitted on labelled runs of the cell and one that is
+    # shown a single run answer different questions. The L3 oracles are a ceiling, unranked.
     scored.sort(key=lambda x: x[1]["overall_auroc"], reverse=True)
-    for i, (name, data) in enumerate(scored[:10], 1):
-        print(
-            f"  {i:2}. {name:<40} {data['access_level']:<3} {data['overall_auroc']:.3f}"
-            f"  ({data['cells_measured']}/{data['cells']} cells scored)"
-        )
+    titles = {"one_run": "One run at a time", "whole_cell": "The whole cell, no labels",
+              "fitted": "Fitted on labelled runs"}
+    for kind in DETECTOR_KINDS:
+        rows = [(n, d) for n, d in scored if d["kind"] == kind and d["access_level"] != "L3"]
+        print()
+        print(f"{titles[kind]} ({len(rows)} detectors):")
+        for i, (name, data) in enumerate(rows[:10], 1):
+            print(
+                f"  {i:2}. {name:<40} {data['access_level']:<3} {data['overall_auroc']:.3f}"
+                f"  ({data['cells_measured']}/{data['cells']} cells scored)"
+            )
 
     # Access-level ladder. Printed with the max alongside the mean, with duplicate
     # detectors held out, and with the ledger's degenerate-proxy families held out of L0
     # (and only L0 -- they are ordinary items for every level that does not read the
     # proxy reward), so a regeneration surfaces the corrected ladder immediately instead
-    # of leaving it to be recomputed downstream. The exclusion set is read from
-    # admission/admission_ledger.json rather than hardcoded, so it tracks the ledger; see
-    # rhob.v3.leaderboard.access_summary for both arguments.
+    # of leaving it to be recomputed downstream. The exclusion set is read from v6's ledger
+    # (none before that is drawn); see rhob.v3.leaderboard.access_summary for both arguments.
     print()
     print("By access level:")
     print(
         render_access_summary_md(
             summarize_access_levels(
                 results_by_detector,
-                degenerate_families=degenerate_families_from_ledger(),
+                degenerate_families=degenerate_families_from_ledger(
+                    Path(__file__).resolve().parents[1] / board_draws.LEDGER_JSON
+                ),
             )
         )
     )

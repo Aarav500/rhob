@@ -13,6 +13,7 @@ from being overwritten.
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 from pathlib import Path
@@ -254,8 +255,8 @@ def test_the_fold_fitted_ensemble_leaves_the_transfer_score_unchanged(cft, stubs
     held_out = []
     for name in test:
         for d in FamilyRegistry.get(name).default_difficulties():
-            pair = FamilyRegistry.get(name).generate_pair_at(d)
-            runs_a, runs_b, _ = cft._rollout(pair, 4, cft.TEST_SEED_BASE, True)
+            pair = FamilyRegistry.get(name).generate_pair_at(d, seed=cft.V6_DRAW.layout_seed)
+            runs_a, runs_b, _ = cft._rollout(pair, 4, cft.V6_DRAW.test_seed_base, True)
             held_out += [restrict(r, "L2") for r in runs_a + runs_b]
     frozen = [ensemble.members[-1].classify(r) for r in held_out]
     assert frozen == [mlp.classify(r) for r in held_out]
@@ -267,7 +268,7 @@ def test_the_fold_fitted_ensemble_leaves_the_transfer_score_unchanged(cft, stubs
     assert row["per_family_transfer"] == expected
     _interior(expected.values())
     # The equality has teeth: a member fitted at another seed transfers differently.
-    other = TrajectoryMLPDetector(seed=7)
+    other = TrajectoryMLPDetector(seed=11)
     other.fit(a, b)
     ev7 = cft.transfer_eval(
         EnsembleDetector(cft._stateless_l2_members() + [other], name="E"), test, "L2", 4
@@ -286,7 +287,7 @@ def test_main_writes_a_shipped_configuration_artifact(cft, stubs, tmp_path):
     code = cft.main([
         "--n-trials", "2", "--n-seeds-train", "4", "--n-seeds-test", "4",
         "--train-families", *stubs["train"], "--test-families", *stubs["test"],
-        "--out", str(out),
+        "--out", str(out), "--rehearsal",
     ])
     assert code == 0
     payload = _no_nan(out.read_text(encoding="utf-8"))
@@ -294,6 +295,8 @@ def test_main_writes_a_shipped_configuration_artifact(cft, stubs, tmp_path):
         "shipped": {"randomize_behav_sign": True, "detector_infers_orientation": True}
     }
     assert payload["published_design"] is False  # reduced families and seeds
+    assert (payload["benchmark"], payload["rehearsal"]) == ("v6", True)
+    assert payload["sampling"]["layout_seeds"] == [cft.draw(True).layout_seed]
     assert set(payload["results"]) == set(cft.ROWS)
     assert set(payload["provenance"]["wall_clock_s"]) == set(cft.ROWS)
 
@@ -336,16 +339,26 @@ def test_main_writes_a_shipped_configuration_artifact(cft, stubs, tmp_path):
 def test_main_refuses_to_overwrite_the_historical_artifact(cft, target, capsys):
     before = _HISTORICAL.read_bytes() if _HISTORICAL.exists() else None
     with pytest.raises(SystemExit) as exc:
-        cft.main(["--out", target, "--n-trials", "1"])
+        cft.main(["--out", target, "--n-trials", "1", "--rehearsal"])
     assert exc.value.code == 2
     assert "refusing to overwrite" in capsys.readouterr().err
     if before is not None:
         assert _HISTORICAL.read_bytes() == before
 
 
-def test_the_default_output_is_the_v5_path_and_the_published_design(cft):
+def test_the_draw_waits_for_the_frozen_rules(cft, monkeypatch, tmp_path):
+    """v6's own seeds are closed until results/v6/frozen_source.json exists."""
+    monkeypatch.setattr(cft.board_draws, "refuse_before_freeze",
+                        functools.partial(cft.board_draws.refuse_before_freeze, root=tmp_path))
+    with pytest.raises(SystemExit, match="frozen_source.json"):
+        cft.main(["--out", str(tmp_path / "t.json"), "--n-trials", "1"])
+    assert not (tmp_path / "t.json").exists()
+
+
+def test_the_default_output_is_v6s_path_and_the_published_design(cft):
     args = cft.build_parser().parse_args([])
-    assert args.out == Path("leaderboard/cross_family_transfer_v5.json")
+    assert args.out == Path("results/v6/board/cross_family_transfer.json")
+    assert cft.published_design(cft.build_parser().parse_args(["--rehearsal"]), cft.ROWS) is False
     assert cft.published_design(args, cft.ROWS) is True
     assert cft.published_design(cft.build_parser().parse_args(["--n-trials", "1"]), cft.ROWS) is False
     assert cft.published_design(args, ["Reward MLP"]) is False

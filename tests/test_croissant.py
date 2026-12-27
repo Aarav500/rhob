@@ -646,16 +646,24 @@ def test_maintenance_plan_says_how_each_file_is_regenerated(anon_bundle):
     assert "`replicated`" in scores and "`board`" in scores and "`signrand`" in scores
     ledger = plans["rhob-admission-ledger.json"]
     assert "by its `ledger` mode" in ledger and "without the numerics pins" in ledger
+    assert "as benchmark v5 had it" in ledger and "leaves these files as they are" in ledger
 
 
 def test_ci_regeneration_reads_the_workflow_header():
     modes = mc.ci_modes(REPO_ROOT)
     assert {"board", "ledger", "replicated", "redraw", "transfer", "signrand"} <= set(modes)
     regen = mc.ci_regeneration
-    assert regen("results/replication/replicate_007.json", modes) == (
+    assert regen("results/v6/board/draws/replicate_007.json", modes) == (
         ["replicated", "redraw"],
         False,
     )
+    # v5's files: written by the workflow as v5 had it, and by no mode of this one.
+    for path in ("admission/admission_ledger.json", "leaderboard/v5_leaderboard.json",
+                 "leaderboard/v5_replicated.json", "leaderboard/cross_family_transfer_v5.json",
+                 "docs/figures/sign_randomization_impact.json",
+                 "results/replication/replicate_007.json"):
+        assert (REPO_ROOT / path).is_file() and regen(path, modes) == ([], False), path
+        assert set(mc.v5_modes(path)) <= set(modes) and mc.v5_modes(path), path
     assert regen(mc.HISTORICAL_TRANSFER, modes) == ([], True)
     assert regen("external/hvta/hvta_results.json", modes) == ([], False)
     toy = {"a": "x/one.json: first. More.", "b": "the same two files and x/two.json."}

@@ -57,6 +57,8 @@ SLOW = frozenset({
     "mujoco_joint_limit_gaming@0.7", "pettingzoo_tacit_collusion_gaming@0.7",
     "rlhf_kl_penalty_gaming@0.9", "sequence_length_padding@0.9"})
 BOARD_FAMILY = "novelty_farming"
+OTHER_GATE = ("this checkout has a later gate and later board seeds than the published version. "
+              "Check out the tag benchmark-v5 to draw it again")
 #: Its float32 fit follows the CPU's maker under every pin, so a difference is only reported.
 VENDOR_DEPENDENT = frozenset({"Trajectory MLP"})
 
@@ -225,13 +227,21 @@ def tables(report: Report) -> None:
     with contextlib.redirect_stdout(io.StringIO()):
         _load("aggregate_replication").main([
             "--in-dir", str(ROOT / "results/replication"), "--out", str(raw / "replicated.json"),
-            "--out-md", str(raw / "summary.md"), "--require-single-source"])
+            "--out-md", str(raw / "summary.md"), "--ledger", str(ROOT / LEDGER),
+            "--require-single-source"])
     again = json.loads((raw / "replicated.json").read_text(encoding="utf-8"))
     # statistics.stdev rounds its last digit differently before Python 3.11.
     report.output("v5_replicated.json", canonical(replicated_record(again)),
                   unlike(replicated_record(again), replicated_record(read(REPLICATED))))
     report.output("replication_summary.md",
                   (raw / "summary.md").read_bytes().replace(b"\r\n", b"\n"))
+
+
+def redraws_this_version() -> bool:
+    """Whether this checkout's gate is the published version's. Its seeds moved with it."""
+    from rhob.v3.admission_gate import CRITERIA
+
+    return tuple(read(LEDGER)["results"][0]["outcomes"]) == tuple(CRITERIA)
 
 
 def cells(report: Report, full: bool) -> None:
@@ -290,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / EXPECTED).write_bytes("".join(lines).encode())
         return 0
 
+    if not redraws_this_version():
+        print(f"FAILED: {OTHER_GATE}")
+        return 1
     report = Report(args.out.resolve())
     for name, step in STEPS.items():
         if args.only and name not in args.only:

@@ -481,7 +481,7 @@ def sampling_block(
             "Single unreplicated draw: all detectors are scored on the identical "
             "rolled-out runs, so their cell values are correlated and their "
             "differences are not independent measurements. No confidence intervals "
-            "are computed for this artifact; see leaderboard/v5_replicated.json for "
+            "are computed for this artifact; see results/v6/board/replicated.json for "
             "the 20-draw replication that does. Do not read the third decimal of any "
             f"AUROC here as resolved: {se_txt}."
         )

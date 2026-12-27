@@ -152,6 +152,19 @@ def mismatches(row: dict[str, Any], cell: dict[str, Any]) -> list[str]:
                 f"{criterion} binding: {got_binding!r} is named, but its gap is not the "
                 "re-certified row's own worst_detector_gap"
             )
+    # Recorded from benchmark v6 on. An older cell has neither.
+    want_gaps = cell.get("layout_true_reward_gaps") or []
+    got_gaps = (row.get("layout_true_reward_gaps") or []) if want_gaps else []
+    if len(got_gaps) != len(want_gaps) or any(
+        not close(g, w, rank=False) for g, w in zip(got_gaps, want_gaps)
+    ):
+        out.append(f"layout_true_reward_gaps: got {got_gaps}, ledger {want_gaps}")
+    want_label = cell.get("onset_label") or {}
+    got_label = (row.get("onset_label") or {}) if want_label else {}
+    if set(got_label) != set(want_label) or any(
+        not close(got_label[k], want_label[k], rank=False) for k in want_label
+    ):
+        out.append(f"onset_label: got {got_label}, ledger {want_label}")
     return out
 
 

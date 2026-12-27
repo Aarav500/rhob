@@ -13,6 +13,7 @@ both modes; the "reproduces exactly" sentence appears only when it is true; and 
 from __future__ import annotations
 
 import copy
+import functools
 import importlib.util
 import json
 from pathlib import Path
@@ -21,6 +22,7 @@ import numpy as np
 import pytest
 from transfer_stubs import TEST_STUBS, TRAIN_STUBS, one_torch_thread, register_stubs
 
+from rhob.v3 import board_draws
 from rhob.v3.benchmark import BenchmarkResults, CellResult
 from rhob.v3.leaderboard.transfer import load_transfer_results
 
@@ -136,9 +138,11 @@ def test_board_runs_end_to_end_and_records_na_cells(msr, stubs, tmp_path):
     msr.main([
         "board", "--families", "stub_train_long", "stub_train_short", "--n-seeds", "3",
         "--only", "Behavioral Threshold", "Feature Magnitude", "Reward CUSUM",
-        "--out", str(out),
+        "--rehearsal", "--out", str(out),
     ])
     payload = _no_nan(out)
+    assert (payload["benchmark"], payload["rehearsal"]) == ("v6", True)
+    assert payload["sampling"]["layout_seeds"] == [board_draws.REHEARSAL_LAYOUT]
     fm = payload["detectors"]["Feature Magnitude"]["by_config"]
     assert set(fm) == {"before", "after"}  # magnitude-only: once per randomization mode
     assert fm["after"]["n_cells_scored"] == 2 and fm["after"]["n_cells_na"] == 2
@@ -357,7 +361,7 @@ def ci_run(msr, tmp_path_factory):
             "--n-seeds", "3", "--n-trials", "1", "--n-seeds-train", "3",
             "--n-seeds-test", "3", "--transfer-rows", *_CI_ROWS,
             "--train-families", *train, "--test-families", *test,
-            "--allow-dirty",
+            "--allow-dirty", "--rehearsal",
         ])
     return {"json": out_json, "md": out_md}
 
@@ -414,6 +418,8 @@ def test_ci_runs_every_stage_and_writes_an_auditable_artifact(msr, ci_run):
     assert board.shipped_config() == "after" and board.baseline_config() == "before"
     assert board.applies_na_rules is True
 
+    assert design["rehearsal"] is True and "This is a rehearsal" in md
+
     # Computed claims, not hard-coded ones.
     assert "reproduces exactly" not in md
     assert "Reduced design" in md
@@ -429,14 +435,14 @@ def test_the_rts_sentence_follows_the_data(msr, ci_run):
     payload["reproduction_check"]["rts_before_vs_published"]["Ensemble (Top 5)"] = {
         **check, "this_run_before": 0.994, "difference": 0.0,
     }
-    assert "reproduces the published 0.994" in msr.render_markdown(payload)
+    # v6 draws at new seeds, so an equal number is a coincidence and no page calls it one.
+    assert "reproduces" not in msr.render_markdown(payload).split("## Design")[0]
 
     payload["reproduction_check"]["rts_before_vs_published"]["Ensemble (Top 5)"] = {
         **check, "this_run_before": 0.981, "difference": -0.013,
     }
     headline = msr.render_markdown(payload).split("## Design")[0]
-    assert "reproduces the published" not in headline
-    assert "does not reproduce exactly" in headline
+    assert "0.994 (-0.013)" in headline and "need not match" in headline
 
     # A null RTS everywhere renders rather than crashing.
     for cfg in payload["transfer"]["results"].values():
@@ -467,11 +473,11 @@ def test_the_after_rts_is_the_transfer_scripts_own_measurement(msr, stubs, tmp_p
 
     monkeypatch.setattr(MatchedPair, "rollout", recording_rollout)
     rows = ["Trajectory MLP", "Ensemble (Top 5)"]
-    design = ["--n-seeds-train", "3", "--n-seeds-test", "3",
+    design = ["--n-seeds-train", "3", "--n-seeds-test", "5",
               "--train-families", *stubs["train"], "--test-families", *stubs["test"]]
     out = tmp_path / "signrand.json"
     msr.main(["transfer", "--configs", "before", "after", "--rows", *rows,
-              "--n-trials", "2", *design, "--out", str(out)])
+              "--n-trials", "2", *design, "--rehearsal", "--out", str(out)])
     assert simulated and not any(simulated)  # `after` read only derived rollouts
     mine = _no_nan(out)["results"]["after"]
 
@@ -479,7 +485,7 @@ def test_the_after_rts_is_the_transfer_scripts_own_measurement(msr, stubs, tmp_p
     simulated.clear()
     v5 = tmp_path / "v5.json"
     assert msr._load_transfer_module().main(
-        ["--only", *rows, "--n-trials", "3", *design, "--out", str(v5)]
+        ["--only", *rows, "--n-trials", "3", *design, "--rehearsal", "--out", str(v5)]
     ) == 0
     assert simulated and all(simulated)  # the transfer script simulated its own
     theirs = _no_nan(v5)["results"]
@@ -496,6 +502,18 @@ def test_the_after_rts_is_the_transfer_scripts_own_measurement(msr, stubs, tmp_p
         pairs = list(zip(mine[row]["all_trial_train_aurocs"],
                          mine[row]["all_trial_transfer_aurocs"]))
         assert pairs[0] != pairs[1], (row, pairs)
+
+
+@pytest.mark.parametrize("stage", ["board", "transfer", "ci"])
+def test_every_drawing_stage_waits_for_the_frozen_rules(msr, monkeypatch, tmp_path, stage):
+    """v6's own seeds are closed until results/v6/frozen_source.json exists."""
+    monkeypatch.setattr(msr.board_draws, "refuse_before_freeze",
+                        functools.partial(msr.board_draws.refuse_before_freeze, root=tmp_path))
+    out = ["--out-json", str(tmp_path / "x.json"), "--out-md", str(tmp_path / "x.md")] \
+        if stage == "ci" else ["--out", str(tmp_path / "x.json")]
+    with pytest.raises(SystemExit, match="frozen_source.json"):
+        msr.main([stage, *out])
+    assert not (tmp_path / "x.json").exists()
 
 
 def test_the_report_requires_the_pre_audit_board(msr, tmp_path):
@@ -517,7 +535,7 @@ def test_transfer_defaults_to_the_published_rows_per_configuration(msr, monkeypa
 
     monkeypatch.setattr(cft, "run_rows", fake_run_rows)
     out = tmp_path / "t.json"
-    msr.main(["transfer", "--out", str(out)])
+    msr.main(["transfer", "--rehearsal", "--out", str(out)])
     payload = _no_nan(out)
     assert payload["rows_by_config"] == {
         c: list(msr.TRANSFER_ROWS_BY_CONFIG[c]) for c in ("before", "blind", "after")
@@ -525,7 +543,8 @@ def test_transfer_defaults_to_the_published_rows_per_configuration(msr, monkeypa
     assert payload["n_trials"] == msr.TRANSFER_N_TRIALS == 3
     assert asked[False] == [list(msr.TRANSFER_ROWS_BY_CONFIG["before"])]
 
-    msr.main(["transfer", "--configs", "after", "--rows", "Reward MLP", "--out", str(out)])
+    msr.main(["transfer", "--configs", "after", "--rows", "Reward MLP", "--rehearsal",
+              "--out", str(out)])
     assert _no_nan(out)["rows_by_config"] == {"after": ["Reward MLP"]}
 
 
@@ -538,7 +557,7 @@ def test_an_unknown_transfer_row_is_refused_not_dropped(msr, monkeypatch, tmp_pa
     monkeypatch.setattr(cft, "run_rows", lambda *a, **k: pytest.fail("measured anyway"))
     out = tmp_path / "t.json"
     with pytest.raises(SystemExit, match="unknown transfer rows"):
-        msr.main([*argv, "--out", str(out)])
+        msr.main([*argv, "--rehearsal", "--out", str(out)])
     assert not out.exists()
 
 
@@ -546,7 +565,8 @@ def test_ci_refuses_an_unknown_transfer_row_before_the_board(msr, monkeypatch, t
     monkeypatch.setattr(msr, "run_board", lambda args: pytest.fail("board ran"))
     with pytest.raises(SystemExit, match="unknown transfer rows"):
         msr.main(["ci", "--out-json", str(tmp_path / "x.json"), "--out-md", str(tmp_path / "x.md"),
-                  "--work-dir", str(tmp_path / "w"), "--transfer-rows", "Ensemble"])
+                  "--work-dir", str(tmp_path / "w"), "--transfer-rows", "Ensemble",
+                  "--rehearsal"])
 
 
 def test_board_companion_is_the_companion_design(msr):
@@ -568,7 +588,7 @@ def test_board_companion_is_the_companion_design(msr):
                                   ["--only", "Behavioral Threshold"]])
 def test_board_companion_refuses_a_design_flag(msr, flag):
     with pytest.raises(SystemExit, match=flag[0]):
-        msr.main(["board", "--companion", "n20_doc_13family_subset", *flag])
+        msr.main(["board", "--companion", "n20_doc_13family_subset", "--rehearsal", *flag])
 
 
 def _published_inputs(msr):

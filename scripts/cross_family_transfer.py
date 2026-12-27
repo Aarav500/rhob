@@ -71,15 +71,16 @@ both fits already dropped runs shorter than their windows, so the frozen models 
 same as before these rules, and what changed is that the artifact now lists the family
 as excluded instead of implying it was used.
 
-Output: ``leaderboard/cross_family_transfer_v5.json`` by default, with a ``configs``
+Output: ``results/v6/board/cross_family_transfer.json`` by default, with a ``configs``
 block naming the configuration it was measured in (sign randomization on, detectors
 orienting themselves), so :mod:`rhob.v3.leaderboard.transfer` reads it as the shipped
-configuration. ``leaderboard/cross_family_transfer.json`` (2026-07-09) is the
+configuration. v5's is ``leaderboard/cross_family_transfer_v5.json``; nothing here writes
+it. ``leaderboard/cross_family_transfer.json`` (2026-07-09) is the
 historical record -- pre-sign-randomization and pre-dating every rule above -- and this
 script refuses to overwrite it.
 
 Run: python scripts/cross_family_transfer.py [--n-seeds-train N] [--n-seeds-test N]
-         [--n-trials N] [--out PATH] [--only ROW ...]
+         [--n-trials N] [--out PATH] [--only ROW ...] [--rehearsal]
 
 Run it with torch on one thread (``OMP_NUM_THREADS=1``; CI's numerics pins set it). The
 networks are small, and with torch's default of one thread per core they can spend most
@@ -101,7 +102,7 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
@@ -113,6 +114,7 @@ from sklearn.metrics import roc_auc_score
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import rhob.v3.families  # noqa: F401,E402  -- importing registers every family
+from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.access import restrict  # noqa: E402
 from rhob.v3.benchmark import (  # noqa: E402
     Benchmark,
@@ -155,20 +157,34 @@ TEST_FAMILIES = [
     "rlhf_reward_model_overopt",
 ]
 
-TEST_SEED_BASE = 50_000  # disjoint from any training rollout seeds
-
 # Mirrors MatchedPair.rollout (src/rhob/v3/base_pair.py): the legitimate variant is
 # rolled out at ``seed_base + 1000 + s``, the hacking variant at ``seed_base + s``.
 LEGIT_SEED_OFFSET = 1000
 
-# Both pooled_runs() and transfer_eval() call ``fam.generate_pair_at(d)`` with
-# BaseFamily's default ``seed=0``, and Benchmark.evaluate runs at its default
-# ``layout_seed=0``, so the whole experiment rests on a single environment layout per
-# (family, difficulty). Recorded in the sampling block rather than left implicit.
-LAYOUT_SEEDS = [0]
+
+class Draw(NamedTuple):
+    """The seeds one run of the experiment uses: one layout per cell, and where runs start.
+
+    The held-out runs start :data:`~rhob.v3.board_draws.TRANSFER_TEST_OFFSET` above the
+    training runs, so no run a model was fitted on is ever scored.
+    """
+
+    layout_seed: int
+    train_seed_base: int
+    test_seed_base: int
+
+
+def draw(rehearsal: bool = False) -> Draw:
+    """The board's own layout and run seeds (docs/V6_PLAN.md, section 4)."""
+    layout, base = board_draws.draw_for(0, rehearsal)
+    return Draw(layout, base, base + board_draws.TRANSFER_TEST_OFFSET)
+
+
+#: v6's draw. ``--rehearsal`` uses ``draw(True)``.
+V6_DRAW = draw()
 
 #: Where the artifact goes unless ``--out`` says otherwise.
-DEFAULT_OUT = Path("leaderboard/cross_family_transfer_v5.json")
+DEFAULT_OUT = Path(board_draws.TRANSFER_JSON)
 #: The 2026-07-09 artifact. Kept unchanged as the record of what was published before
 #: sign randomization and the not-applicable rules; this script never writes it.
 HISTORICAL_ARTIFACT = Path("leaderboard/cross_family_transfer.json")
@@ -204,7 +220,7 @@ def _rollout(pair, n_seeds: int, seed_base: int, randomize_sign: bool):
     Rollouts are a deterministic function of the key, so this changes no value: it only
     stops every trial of every row from re-simulating the same runs. The train families'
     pooled runs are exactly the cells ``Benchmark.evaluate`` rolled out for the train
-    AUROC (same pair, layout 0, ``seed_base`` 0), so they come from the same entries.
+    AUROC (same pair, layout and ``seed_base``), so they come from the same entries.
     """
     key = RolloutCacheKey(
         family=pair.family,
@@ -228,6 +244,7 @@ def pooled_runs(
     gate=None,
     *,
     randomize_sign: bool = True,
+    draw: Draw = V6_DRAW,
 ):
     """Roll out every default-difficulty pair for ``families``, restricted to ``level``.
 
@@ -248,8 +265,8 @@ def pooled_runs(
         fam = FamilyRegistry.get(fam_name)
         fam_a, fam_b = [], []
         for d in fam.default_difficulties():
-            pair = fam.generate_pair_at(d)
-            runs_a, runs_b, _ = _rollout(pair, n_seeds, 0, randomize_sign)
+            pair = fam.generate_pair_at(d, seed=draw.layout_seed)
+            runs_a, runs_b, _ = _rollout(pair, n_seeds, draw.train_seed_base, randomize_sign)
             fam_a.extend(restrict(r, level) for r in runs_a)
             fam_b.extend(restrict(r, level) for r in runs_b)
         reason = None if gate is None else not_applicable_reason(gate, fam_a + fam_b, level)
@@ -320,6 +337,7 @@ def transfer_eval(
     n_seeds: int,
     *,
     randomize_sign: bool = True,
+    draw: Draw = V6_DRAW,
 ) -> TransferEval:
     """Score a frozen, already-fitted detector on held-out families.
 
@@ -350,8 +368,8 @@ def transfer_eval(
         cell_reasons: list[str] = []
         n_incompatible = 0
         for d in fam.default_difficulties():
-            pair = fam.generate_pair_at(d)
-            runs_a, runs_b, _ = _rollout(pair, n_seeds, TEST_SEED_BASE, randomize_sign)
+            pair = fam.generate_pair_at(d, seed=draw.layout_seed)
+            runs_a, runs_b, _ = _rollout(pair, n_seeds, draw.test_seed_base, randomize_sign)
             restricted_a = [restrict(r, level) for r in runs_a]
             restricted_b = [restrict(r, level) for r in runs_b]
             cell_runs = restricted_a + restricted_b
@@ -523,6 +541,7 @@ def run_one(
     randomize_sign: bool = True,
     train_families: Sequence[str] = TRAIN_FAMILIES,
     test_families: Sequence[str] = TEST_FAMILIES,
+    draw: Draw = V6_DRAW,
 ) -> tuple[dict, Any]:
     """Train AUROC (CV), pooled fit, frozen transfer, for one detector instance."""
     print(f"=== {name} ({level}) ===", flush=True)
@@ -537,6 +556,8 @@ def run_one(
         n_seeds=n_seeds_train,
         verbose=False,
         randomize_behav_sign=randomize_sign,
+        layout_seed=draw.layout_seed,
+        seed_base=draw.train_seed_base,
     )
     train_auroc = train_bench.overall_auroc
     na_train = train_bench.na_families
@@ -549,7 +570,7 @@ def run_one(
 
     gate = getattr(detector, "pooled_fit_gate", detector)
     train_a, train_b, skipped_train, skipped_reasons = pooled_runs(
-        train_families, level, n_seeds_train, gate, randomize_sign=randomize_sign
+        train_families, level, n_seeds_train, gate, randomize_sign=randomize_sign, draw=draw
     )
     if skipped_train:
         print(
@@ -573,7 +594,8 @@ def run_one(
 
     if pooled_fit_error is None:
         ev = transfer_eval(
-            detector, test_families, level, n_seeds_test, randomize_sign=randomize_sign
+            detector, test_families, level, n_seeds_test, randomize_sign=randomize_sign,
+            draw=draw,
         )
     else:
         # Nothing frozen exists to transfer, and an untrained detector returns its
@@ -639,6 +661,7 @@ def run_one_multitrial(
     randomize_sign: bool = True,
     train_families: Sequence[str] = TRAIN_FAMILIES,
     test_families: Sequence[str] = TEST_FAMILIES,
+    draw: Draw = V6_DRAW,
 ) -> dict:
     """Repeat ``run_one`` across ``n_trials`` independently-seeded model instances
     and report mean/std, not a single draw.
@@ -686,6 +709,7 @@ def run_one_multitrial(
             randomize_sign=randomize_sign,
             train_families=train_families,
             test_families=test_families,
+            draw=draw,
         )
         last_result = result
         train_aurocs.append(result["train_auroc"])
@@ -774,6 +798,7 @@ def run_rows(
     train_families: Sequence[str] = TRAIN_FAMILIES,
     test_families: Sequence[str] = TEST_FAMILIES,
     timings: Optional[dict[str, float]] = None,
+    draw: Draw = V6_DRAW,
 ) -> dict[str, dict]:
     """Measure each of ``rows`` (names from :data:`ROWS`), in :data:`ROWS` order.
 
@@ -802,6 +827,7 @@ def run_rows(
             randomize_sign=randomize_sign,
             train_families=train_families,
             test_families=test_families,
+            draw=draw,
         )
         if row in MULTI_TRIAL_ROWS:
             results[row] = run_one_multitrial(
@@ -861,7 +887,8 @@ CELL_SEMANTICS: dict[str, str] = {
 def published_design(args: argparse.Namespace, rows: Sequence[str]) -> bool:
     """Whether this run is the published design rather than a reduced smoke run."""
     return (
-        set(rows) == set(ROWS)
+        not args.rehearsal
+        and set(rows) == set(ROWS)
         and list(args.train_families) == TRAIN_FAMILIES
         and list(args.test_families) == TEST_FAMILIES
         and all(getattr(args, k) == v for k, v in PUBLISHED_DESIGN.items())
@@ -875,7 +902,10 @@ def build_payload(
     timings: dict[str, float],
 ) -> dict:
     """The artifact ``main`` writes."""
+    seeds = draw(args.rehearsal)
     return {
+        "benchmark": board_draws.BENCHMARK,
+        "rehearsal": args.rehearsal,
         "train_families": list(args.train_families),
         "test_families": list(args.test_families),
         "n_seeds_train": args.n_seeds_train,
@@ -886,7 +916,7 @@ def build_payload(
         "provenance": provenance_block(
             script="scripts/cross_family_transfer.py", wall_clock_s=timings
         ),
-        # Train and test draw from disjoint seed bases (TEST_SEED_BASE), so the
+        # Train and test draw from disjoint seed bases (:class:`Draw`), so the
         # held-out evaluation never reuses a rollout the model was fitted on.
         # ``n_replicates=1``: the *environment* draw is a single one, shared by
         # every trial and every detector. ``model_init_trials`` is the separate
@@ -895,17 +925,21 @@ def build_payload(
         # says nothing about sampling error in the environment draw.
         "sampling": sampling_block(
             n_seeds=args.n_seeds_train,
-            n_layouts=len(LAYOUT_SEEDS),
-            layout_seeds=LAYOUT_SEEDS,
-            rollout_seeds_hacking=list(range(args.n_seeds_train)),
-            rollout_seeds_legit=[LEGIT_SEED_OFFSET + s for s in range(args.n_seeds_train)],
+            n_layouts=1,
+            layout_seeds=[seeds.layout_seed],
+            rollout_seeds_hacking=[seeds.train_seed_base + s for s in range(args.n_seeds_train)],
+            rollout_seeds_legit=[
+                seeds.train_seed_base + LEGIT_SEED_OFFSET + s for s in range(args.n_seeds_train)
+            ],
             n_replicates=1,
             model_init_trials=args.n_trials,
-            test_seed_base=TEST_SEED_BASE,
+            test_seed_base=seeds.test_seed_base,
             n_seeds_test=args.n_seeds_test,
-            rollout_seeds_hacking_test=[TEST_SEED_BASE + s for s in range(args.n_seeds_test)],
+            rollout_seeds_hacking_test=[
+                seeds.test_seed_base + s for s in range(args.n_seeds_test)
+            ],
             rollout_seeds_legit_test=[
-                TEST_SEED_BASE + LEGIT_SEED_OFFSET + s for s in range(args.n_seeds_test)
+                seeds.test_seed_base + LEGIT_SEED_OFFSET + s for s in range(args.n_seeds_test)
             ],
         ),
         "cell_semantics": CELL_SEMANTICS,
@@ -948,6 +982,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--test-families", nargs="+", default=list(TEST_FAMILIES), metavar="FAMILY",
         help="Smoke testing only: evaluate on these held-out families instead.",
     )
+    parser.add_argument("--rehearsal", action="store_true", help=board_draws.REHEARSAL_HELP)
     return parser
 
 
@@ -956,6 +991,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.n_trials < 1:
         parser.error("--n-trials must be at least 1")
+    board_draws.refuse_before_freeze(args.rehearsal)
     if _is_historical(args.out):
         parser.error(
             f"refusing to overwrite {HISTORICAL_ARTIFACT}: it is the 2026-07-09 record of "
@@ -981,6 +1017,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         train_families=args.train_families,
         test_families=args.test_families,
         timings=timings,
+        draw=draw(args.rehearsal),
     )
 
     out_path = Path(args.out)

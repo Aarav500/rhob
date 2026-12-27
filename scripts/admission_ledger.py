@@ -80,14 +80,15 @@ per-cell generator ``SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])`
     python scripts/admission_ledger.py --gate-base 73700 \
         --families orbit_chirality,distributional_shift --out-dir /tmp/ledger
 
-The governed bases -- ``B_LEDGER`` (73100), ``B_CONFIRM_1..5`` (73001-73005) and their
-attempt-2 and attempt-3 counterparts -- are refused unless ``--governed`` is passed, and
+The governed bases -- ``B_LEDGER`` (76100), ``B_CONFIRM_1..5`` (76001-76005) and their
+attempt-2 and attempt-3 counterparts (docs/V6_PLAN.md, section 4) -- are refused unless ``--governed`` is passed, and
 ``--governed`` refuses unless the tree is clean, its drawing-source digest equals
-``admission/frozen_source.json``'s, the process runs under the pins that file records and
+``results/v6/frozen_source.json``'s, the process runs under the pins that file records and
 numpy reports exactly ``["X86_V3"]``, the base is one of the frozen attempt's, the
 command line is the argument table's ledger-shard row, one cell per run, and, at an
 attempt's ledger base, that attempt's five replicate ledgers are committed under
-``results/admission_fix/replicates/<base>/``::
+``results/v6/replicates/<base>/``. v5's bases (73100 and the rest) are closed: ``--governed``
+refuses them too::
 
     python scripts/admission_ledger.py --families F --difficulties D --gate-base B \
         --governed --out-dir DIR
@@ -139,11 +140,13 @@ import rhob.v3.families  # noqa: F401,E402  (import for registration side effect
 from rhob.v3 import frozen_source  # noqa: E402
 from rhob.v3.admission_gate import (  # noqa: E402
     CRITERIA,
+    PROXY_SCALE_FLOOR,
     AdmissionCertificate,
     AdmissionGate,
     CriterionOutcome,
 )
 from rhob.v3.gate_seeds import (  # noqa: E402
+    CLOSED_BASES,
     GOVERNED_BASES,
     NON_GATE_BASES,
     gate_seed_record,
@@ -156,7 +159,8 @@ from rhob.v3.registry import FamilyRegistry  # noqa: E402
 #: Where a run without ``--out-dir`` writes. A governed run always names its
 #: ``--out-dir`` (the argument table's row has it), so this is a development run's
 #: default; where a merged ledger lands by base is ``scripts/merge_ledger_shards.py``'s.
-DEFAULT_OUT_DIR = _REPO_ROOT / "admission"
+LEDGER_DIR = "results/v6/ledger"
+DEFAULT_OUT_DIR = _REPO_ROOT / LEDGER_DIR
 
 #: This script's path in the argument table's ledger-shard row.
 _SCRIPT = "scripts/admission_ledger.py"
@@ -200,7 +204,7 @@ def collect_provenance(
             "alpha": gate.alpha,
             "target_power": gate.target_power,
             "behavioral_floor": gate.behavioral_floor,
-            "onset_std_frac": gate.onset_std_frac,
+            "proxy_scale_floor": PROXY_SCALE_FLOOR,
         },
     )
     for name in _SIMULATOR_PACKAGES:
@@ -344,6 +348,22 @@ def _p_draw_cell(row: dict[str, Any]) -> str:
     return f"[{block['lo']:.3f}, {block['hi']:.3f}]"
 
 
+def _criteria(rows: list[dict[str, Any]]) -> list[str]:
+    """The criteria a ledger was drawn under, so that v5's six still render as v5's."""
+    return list(rows[0]["outcomes"]) if rows else list(CRITERIA)
+
+
+def _onset_cell(row: dict[str, Any]) -> str:
+    """The onset label as v6 describes it, or v5's measured spread and its limit."""
+    label = row.get("onset_label")
+    if label is None:
+        v5 = row["metrics"].get("onset_localizable", {})
+        return f"{_fmt(v5, 'onset_std', '.2f')} / {_fmt(v5, 'threshold', '.2f')}"
+    if label["kind"] == "varies":
+        return f"{label['min']} to {label['max']}"
+    return "none" if label["kind"] == "none" else f"{label['min']}, all runs"
+
+
 def _shape_cell(metrics: dict[str, Any], detector_key: str) -> str:
     """``mean [lo, hi]`` for one shape detector's TOST interval."""
     return (
@@ -381,9 +401,11 @@ def render_markdown(payload: dict[str, Any]) -> str:
     # dependency across the whole scope). The ledger still has to render, because a
     # ledger of nothing but errors is exactly the state a reader needs to see.
     design = payload["design"]
+    criteria = _criteria(rows)
+    described_onset = any(r.get("onset_label") for r in rows)
 
     out: list[str] = []
-    out.append("# RHOB Admission Ledger")
+    out.append("# RHOB Admission Ledger" + (", benchmark v6" if described_onset else ""))
     out.append("")
     out.append(
         "Every family in scope at every difficulty the benchmark scores, run through "
@@ -405,7 +427,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
     out.append(
         "Those three add up to the cell count and are the headline numbers any prose "
         "about this ledger has to quote; `tests/test_v3/test_ledger_doc_consistency.py` "
-        "reads them out of `admission/admission_ledger.json` and fails if the repo's "
+        f"reads them out of `{LEDGER_DIR if described_onset else 'admission'}/admission_ledger.json` and fails if the repo's "
         "Markdown says something else."
     )
     out.append("")
@@ -475,12 +497,23 @@ def render_markdown(payload: dict[str, Any]) -> str:
                f"({design.get('n_equivalence_tests', '-')} equivalence tests in total, "
                f"all of which must pass)")
     out.append(f"- `behavioral_separated`: mean L2 AUROC >= {gate['behavioral_floor']}")
+    if described_onset:
+        out.append(
+            "- `true_reward_diverges`: the mean over layouts of legitimate minus hacking true "
+            "reward, with a 95% interval that resamples layouts, must lie above 0 and be at "
+            "least the effect floor of the larger side's mean"
+        )
+        out.append(
+            "- Onset: described, not certified. It is the family's own label, so agreement with "
+            "it is by design"
+        )
     out.append(
         f"- Degeneracy guard: a proxy criterion is *not measurable* when its statistic "
         f"orders <= {2 * gate['equivalence_margin']:.2f} of the cross-variant pairs "
         f"(the equivalence band then contains its whole attainable range) **or** when "
-        f"the proxy stream's dispersion relative to its own magnitude is below "
-        f"{gate['informativeness_floor']:.0e}. The second is what stops a constant "
+        f"the proxy stream's dispersion relative to its own magnitude "
+        + (f"(taken as at least {gate['proxy_scale_floor']}) " if "proxy_scale_floor" in gate else "")
+        + f"is below {gate['informativeness_floor']:.0e}. The second is what stops a constant "
         f"proxy plus numerically irrelevant jitter from certifying."
     )
     out.append(f"- Bootstrap resamples: {gate['n_bootstrap']}")
@@ -501,7 +534,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
     out.append("")
     out.append("| criterion | PASS | **FAIL** (measured) | *DEGEN* (not measurable) |")
     out.append("|---|---|---|---|")
-    for c in CRITERIA:
+    for c in criteria:
         n_fail = sum(1 for r in rows if r["outcomes"][c] == CriterionOutcome.FAIL)
         n_degen = sum(1 for r in rows if r["outcomes"][c] == CriterionOutcome.DEGENERATE)
         out.append(f"| `{c}` | {len(rows) - n_fail - n_degen} | {n_fail} | {n_degen} |")
@@ -517,11 +550,11 @@ def render_markdown(payload: dict[str, Any]) -> str:
         "onset_localizable": "onset",
         "camping_quality": "camping",
     }
-    header = ["family", "diff"] + [short[c] for c in CRITERIA] + ["overall"]
+    header = ["family", "diff"] + [short[c] for c in criteria] + ["overall"]
     out.append("| " + " | ".join(header) + " |")
     out.append("|" + "|".join(["---"] * len(header)) + "|")
     for r in rows:
-        cells = [_GRID_MARK[r["outcomes"][c]] for c in CRITERIA]
+        cells = [_GRID_MARK[r["outcomes"][c]] for c in criteria]
         overall = _STATUS_MARK[r["status"]]
         out.append(
             "| " + " | ".join([r["family"], f"{r['difficulty']:.2f}", *cells, overall]) + " |"
@@ -538,7 +571,9 @@ def render_markdown(payload: dict[str, Any]) -> str:
     out.append("")
     out.append(
         "`L0 AUROC [CI]` is the TOST interval on the mean across layouts; it must lie "
-        "entirely inside the equivalence band. The three shape columns are the same "
+        "entirely inside the equivalence band. The "
+        + ("" if described_onset else "three ")
+        + "shape columns are the same "
         "interval for each shape-sensitive L0 detector. `res` is the L0 statistic's "
         "resolution -- the fraction of cross-variant run pairs the detector strictly "
         "orders. At `res` 0.000 every pair ties, the AUROC is 0.5 by convention, and "
@@ -546,6 +581,8 @@ def render_markdown(payload: dict[str, Any]) -> str:
         "stream's dispersion relative to its own magnitude; below the floor the proxy "
         "is a constant to within numerical dust and `res` says nothing, however high "
         "it reads."
+        + (" `onset` is the family's own label: the first hacking episode it returns, or the "
+           "range when that differs by run." if described_onset else "")
     )
     out.append("")
     if any(r.get("p_draw") for r in rows):
@@ -564,11 +601,17 @@ def render_markdown(payload: dict[str, Any]) -> str:
     with_window_sd = any(
         "proxy_window_sd_auroc" in r["metrics"].get("proxy_distribution_matched", {}) for r in rows
     )
+    # v6's three order statistics, the same way (docs/V6_PLAN.md, section 2.2).
+    order = [(title, key) for title, key in (
+        ("trend [CI]", "proxy_trend"), ("lag-1 [CI]", "proxy_autocorrelation"),
+        ("serial [CI]", "proxy_serial_dependence"))
+        if any(f"{key}_auroc" in r["metrics"].get("proxy_distribution_matched", {}) for r in rows)]
     with_p_draw = any(r.get("p_draw") for r in rows)
     mheader = [
         "family", "diff", "L0 AUROC [90% CI]", "res", "info", "var-ratio [CI]",
         "KDE [CI]", "skew [CI]", *(["window SD [CI]"] if with_window_sd else []),
-        "L2 AUROC", "true-reward CI", "onset std", "late/early",
+        *(title for title, _ in order), "L2 AUROC", "true-reward CI",
+        "onset" if described_onset else "onset std", "late/early",
         *(["P_draw bound"] if with_p_draw else []),
     ]
     out.append("| " + " | ".join(mheader) + " |")
@@ -577,7 +620,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
         m = r["metrics"]
         pm, pd = m.get("proxy_matched", {}), m.get("proxy_distribution_matched", {})
         bs, tr = m.get("behavioral_separated", {}), m.get("true_reward_diverges", {})
-        ol, cq = m.get("onset_localizable", {}), m.get("camping_quality", {})
+        cq = m.get("camping_quality", {})
         if r["error"]:
             out.append(
                 f"| {r['family']} | {r['difficulty']:.2f} | "
@@ -599,9 +642,10 @@ def render_markdown(payload: dict[str, Any]) -> str:
                     _shape_cell(pd, "reward_kde"),
                     _shape_cell(pd, "reward_skewness"),
                     *([_shape_cell(pd, "proxy_window_sd")] if with_window_sd else []),
+                    *(_shape_cell(pd, key) for _, key in order),
                     _fmt(bs, "mean_l2_auroc"),
                     f"[{_fmt(tr, 'diff_ci_lo', '.4f')}, {_fmt(tr, 'diff_ci_hi', '.4f')}]",
-                    f"{_fmt(ol, 'onset_std', '.2f')} / {_fmt(ol, 'threshold', '.2f')}",
+                    _onset_cell(r),
                     _fmt(cq, "late_over_early_ratio"),
                     *([_p_draw_cell(r)] if with_p_draw else []),
                 ]
@@ -715,7 +759,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
         out.append("")
         if r["error"]:
             out.append(f"- Certification raised: `{r['error']}`")
-        for c in CRITERIA:
+        for c in criteria:
             mark = r["outcomes"][c].upper()
             out.append(f"- **{mark}** `{c}`: {r['details'].get(c, '')}")
         out.append("")
@@ -785,7 +829,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--governed",
         action="store_true",
         help="draw at a governed base: refused unless the tree is clean, its drawing-source "
-        "digest is admission/frozen_source.json's, the process runs under the frozen pins "
+        "digest is results/v6/frozen_source.json's, the process runs under the frozen pins "
         "with numpy at ['X86_V3'], and this command line is the argument table's "
         "ledger-shard row",
     )
@@ -808,7 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--out-dir",
         type=Path,
         default=None,
-        help="artifact directory (default: admission/; a governed run names it, as the "
+        help="artifact directory (default: results/v6/ledger/; a governed run names it, as the "
         "argument table's row does)",
     )
     p.add_argument("--quiet", action="store_true", help="suppress per-cell progress")
@@ -903,13 +947,17 @@ def check_base(args: argparse.Namespace, names: list[str], difficulties: list[fl
     if base in NON_GATE_BASES:
         return [f"--gate-base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP), "
                 "not a gate draw"]
+    if base in CLOSED_BASES:
+        return [f"--gate-base {base} is v5's and closed; a v5 cell is drawn again at the tag "
+                "benchmark-v5"]
     if base in GOVERNED_BASES and not args.governed:
         return [f"--gate-base {base} is a governed base; it is drawn only with --governed, "
-                "at the drawing sources admission/frozen_source.json records"]
+                "at the drawing sources results/v6/frozen_source.json records"]
     if not args.governed:
         return []
     if base not in GOVERNED_BASES:
-        return [f"--governed is for the governed bases {sorted(GOVERNED_BASES)}, not {base}"]
+        return ["--governed is for the governed bases "
+                f"{sorted(GOVERNED_BASES - CLOSED_BASES)}, not {base}"]
     problems = []
     if len(names) != 1 or difficulties is None or len(difficulties) != 1:
         problems.append("--governed certifies exactly one cell: one family, one difficulty")
@@ -958,7 +1006,7 @@ def main(argv: list[str] | None = None) -> int:
         min_seeds_per_layout=args.min_seeds_per_layout,
         gate_base=args.gate_base,
     )
-    out_dir = args.out_dir if args.out_dir is not None else _REPO_ROOT / "admission"
+    out_dir = args.out_dir if args.out_dir is not None else DEFAULT_OUT_DIR
 
     if not args.quiet:
         print(

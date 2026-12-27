@@ -17,6 +17,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from v5_history import v5_module
+
 _FIG = Path(__file__).resolve().parents[2] / "docs" / "figures"
 _JSON = _FIG / "sign_randomization_impact.json"
 _MD = _FIG / "sign_randomization_impact.md"
@@ -113,8 +115,12 @@ def test_the_committed_markdown_is_what_the_generator_renders_from_the_json(payl
     hand edit of the prose, or a generator change committed without re-rendering, fails
     here. (On 2026-11-27 the report was re-rendered from the unchanged ``0ff0d42`` JSON
     after its transfer sentence and its orientation ratio were corrected in the generator.)
+
+    This is v5's report, so the generator is v5's (``tests/v5_history.py``). The one in
+    ``scripts/`` now writes v6's to ``results/v6/board/``.
     """
-    assert _generator().render_markdown(payload) == md, (
+    generator = v5_module("scripts/measure_sign_randomization.py")
+    assert generator.render_markdown(payload) == md, (
         f"{_MD.name} is not what scripts/measure_sign_randomization.py renders from "
         f"{_JSON.name}; re-render it with render_markdown rather than editing it by hand"
     )
