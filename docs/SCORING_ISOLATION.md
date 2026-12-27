@@ -1,8 +1,9 @@
 # What a detector can learn from the way it is scored
 
-A detector should see the runs and nothing else. In `src/rhob/v3` two other things reach it. **Neither is fixed yet.**
-`src/rhob` is what `benchmark-v5` was drawn from, so the fix waits for the next benchmark version. Both are in the repository as
-tests that are expected to fail ([test_scoring_isolation.py](../tests/test_v3/test_scoring_isolation.py)).
+A detector should see the runs and nothing else. In benchmark v5 two other things reached it. **Both are fixed in the code for
+v6** ([plan, section 2.1](V6_PLAN.md#21-how-a-detector-is-scored)), and the tests that used to fail now pass
+([test_scoring_isolation.py](../tests/test_v3/test_scoring_isolation.py)). Sections 1 and 2 describe v5, whose numbers were drawn
+with the old harness.
 
 **No published number is affected.** No shipped detector uses either one. How we checked is below.
 
@@ -53,7 +54,7 @@ go through this harness. They compute their scores from arrays they draw themsel
 
 No outside detector has been submitted, so there is no outside score to doubt.
 
-## Until the fix
+## Somebody else's detector
 
 Check a detector you didn't write before you believe its AUROC:
 
@@ -63,9 +64,9 @@ It scores one cell per family and names what it finds. It catches a detector tha
 that means to cheat, because the code runs in the same process as the labels. Someone else's code needs its own process, with only
 the permitted channels sent to it.
 
-## What the fix will be
+## The fix
 
-- Score a cell's runs in a shuffled order, with the labels kept outside the call.
-- Ask for onsets after all the scores are in.
-- Give each cell a fresh copy of the detector.
-- Hand out read-only copies.
+- A cell's runs are scored in a shuffled order, with the labels kept outside the call.
+- Onsets are asked for after all the scores are in.
+- Each cell gets a fresh copy of the detector.
+- Every call gets its own read-only copy of the run.

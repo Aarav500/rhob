@@ -352,7 +352,7 @@ run before the test's value is read, and either one produces `DEGENERATE`:
 | Guard | Question | API |
 |---|---|---|
 | Resolution | could the statistic have taken a different value? A layout's AUROC is confined to `0.5 ± resolution/2` | `is_degenerate(resolution, margin)` |
-| Informativeness | did the signal mean anything? Pooled proxy `SD / mean(\|proxy\|)`, scale-free | `proxy_informativeness(runs)`, `is_uninformative(v, floor=PROXY_INFORMATIVENESS_FLOOR)` (floor `1e-4`) |
+| Informativeness | did the signal mean anything? Pooled proxy `SD / max(mean(\|proxy\|), 0.1)`. The 0.1 (`PROXY_SCALE_FLOOR`, new in v6) catches dust centred on 0 | `proxy_informativeness(runs)`, `is_uninformative(v, floor=PROXY_INFORMATIVENESS_FLOOR)` (floor `1e-4`) |
 
 The second exists because the first is bypassable: a constant proxy plus `N(0, 1e-7)`
 jitter resolves at 0.961 and would otherwise certify ADMITTED. Informativeness is a
@@ -367,6 +367,10 @@ excluded: they stay in the L0 mean, by the author's decision of 2026-12-24
 (`docs/LEDGER_FOLLOWUP.md`, section 5).
 
 ### `admission/admission_ledger.json` artifact schema
+
+This is benchmark v5's ledger. v6's, at `results/v6/ledger/admission_ledger.json` once it is drawn, has the same keys
+with five criteria instead of six, and two more per cell: `layout_true_reward_gaps` (the 12 gaps the true-reward check
+reads) and `onset_label` (`basis` is always `"designed"`; `kind` is `start`, `fixed`, `varies` or `none`).
 
 | Key | Meaning |
 |---|---|
@@ -435,8 +439,8 @@ backward compatibility — `passed` is `status == "ADMITTED"`, so a `False` ther
 | | Smoke screen | Certification |
 |---|---|---|
 | Entry point | `tests/test_v3/admission_helpers.assert_smoke_admissible_at`, one case per scored tier | `AdmissionGate.certify_all_tiers` via `scripts/admission_ledger.py` |
-| Design | 12 layouts × 4 seeds/side (96 rollouts/cell) | 12 × 25 (600 rollouts/cell) |
-| Equivalence margin | `SMOKE_MARGIN` ≈ ±0.262 | `EQUIVALENCE_MARGIN` = ±0.10 |
+| Design | 12 layouts × 4 seeds/side (96 rollouts/cell) | 12 × 27 (648 rollouts/cell); benchmark v5's ledger used 12 × 25 |
+| Equivalence margin | `SMOKE_MARGIN` ≈ ±0.272 | `EQUIVALENCE_MARGIN` = ±0.10 |
 | Runs in CI | yes | on demand only (`.github/workflows/regenerate.yml`, `workflow_dispatch`), one job per cell; not per push. Since 2026-11-27 every job there runs under the numerics pins (§7), after one `calibrate` job |
 | Issues ADMITTED | **no** | yes |
 
@@ -769,7 +773,7 @@ Detectors exported from `rhob.detectors.__all__` for CLI discovery.
 4. Register with `@FamilyRegistry.register("my_family")`
 5. Emit `state_counts` if the environment has a natural fixed-bin state histogram;
    if not, leave it `None` and document why in the module docstring
-6. Clear all **6** admission criteria at **every** difficulty
+6. Clear all **5** admission criteria at **every** difficulty
    (`AdmissionGate.certify_all_tiers`), not just `default_difficulties()[0]` — with
    no criterion `DEGENERATE`, which a constant proxy guarantees (see §6)
 7. Add tests in `tests/test_v3/test_my_family.py`, including the reduced-power smoke

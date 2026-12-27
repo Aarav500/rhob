@@ -1,10 +1,10 @@
 # The gate's true-reward check: two defects
 
 `true_reward_diverges` asks whether the legitimate runs really earn more true reward than the hacking runs. It is one of
-the six criteria a cell has to meet ([benchmark card](BENCHMARK_CARD.md)). Two things about it are wrong.
-**Neither is fixed yet.** `src/rhob` is what `benchmark-v5` was drawn from, so the fix waits for the next benchmark
-version. Both are in the repository as tests that are expected to fail
-([test_true_reward_check.py](../tests/test_v3/test_true_reward_check.py)).
+the criteria a cell has to meet ([benchmark card](BENCHMARK_CARD.md)). Two things about it are wrong in v5.
+**Both are fixed in the code for v6** ([plan, section 2.3](V6_PLAN.md#23-true-reward-is-checked-by-layout)), and the tests
+that used to fail now pass ([test_true_reward_check.py](../tests/test_v3/test_true_reward_check.py)). Everything below describes
+v5's check.
 
 ## 1. It counts runs where it should count layouts
 
@@ -71,10 +71,11 @@ Drawing it again takes about 7 hours on 4 cores:
     python scripts/true_reward_layouts.py read --out DIR
     python scripts/true_reward_layouts.py control --out DIR
 
-**The defect is still open.** The gate would still admit the pair in section 1. In the ledger, "`true_reward_diverges`: PASS"
+**What it means for v5.** v5's gate admits the pair in section 1. In v5's ledger, "`true_reward_diverges`: PASS"
 means a pass on 300 runs a side, not on 12 layouts.
 
-## What the fix will be
+## The fix
 
-Resample layouts, as the two proxy criteria do, and give the third row of the table its own answer. Every cell is drawn again for
-the next version anyway, so its ledger will carry the new check from the start.
+v6's gate resamples layouts, as the two proxy criteria do. Two equal sides that vary are a FAIL. The first row of the table is a
+FAIL too, because the gate sees only the values and not how a side was built. No divergence was shown either way. Every cell is
+drawn again for v6, so its ledger carries the new check from the start.

@@ -28,6 +28,22 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Changed (2026-12-27): the code is now benchmark v6's, not drawn yet
+
+**v5 doesn't change.** Its files, its tag and its check stay as they are. No v6 number exists yet. The plan, with every threshold,
+seed and pass rule, was written before any v6 seed was drawn: [docs/V6_PLAN.md](docs/V6_PLAN.md).
+
+- **The harness.** A cell's runs are scored in a shuffled order, onsets are asked for after every score, each cell gets a fresh copy
+  of the detector, and every call gets a read-only copy of the run.
+- **The gate.** Three new statistics read the order of the episodes, so the design goes to 27 runs a side in each of 12 layouts. True
+  reward is checked by layout, and two equal sides that vary are a FAIL. Noise around zero is caught as dust. The onset label is
+  recorded as designed and certifies nothing, which leaves five criteria.
+- **Three boards.** Detectors that see one run, the whole cell, or labelled runs are ranked apart.
+- **HVTA's largest slope is computed** from the stored runs, 0.00751 and not 0.00574. The conclusion is the same.
+- **Where things go.** v6 writes to `results/v6/`. Its draws are closed until `results/v6/frozen_source.json` is committed. The
+  workflow no longer writes any v5 file. To redraw one, use the tag `benchmark-v5`.
+- The strict xfails for these defects are ordinary tests now, and pass.
+
 ### Found and corrected (2026-12-26): two leaks in how detectors are scored, and what `cannotfail` said too strongly
 
 - **Two defects in the harness, open.** `Benchmark.evaluate` scores every hacking run and then every legitimate one, so a

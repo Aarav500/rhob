@@ -240,8 +240,8 @@ pass probability next to each verdict. Also:
 3. **Rehearsal** at 73700 only: every step end to end. The rehearsal can fix a bug. It can't change a
    threshold, a statistic, a sample size or a seed. If it shows one of those has to change, this page is
    changed first, with a dated note that says what had been seen.
-4. **Freeze**: the digest of every drawing source goes in `admission/frozen_source.json`, in a commit of
-   its own. No v6 base can be drawn before that commit exists.
+4. **Freeze**: the digest of every drawing source goes in `results/v6/frozen_source.json`, in a commit
+   of its own. No v6 base can be drawn before that commit exists.
 5. The five replicate ledgers, then the ledger, the board with its 20 draws, transfer, sign
    randomization, difficulty calibration and the HVTA re-score.
 6. `admission/manifests/v6.json`, which names v5 as the version it replaces, and the write-up.
@@ -257,4 +257,13 @@ per ledger cell and the same boards, so **9 to 11 hours**. The difficulty calibr
 
 ## 9. Changes to this page
 
-None yet.
+**2026-12-27, before the freeze.** No v6 seed had been drawn. What had been seen: the gate on part of the
+development draw (73700). No threshold, statistic, sample size or class changed, and no seed above did.
+
+- Section 7, step 4 named `admission/frozen_source.json`. That file is v5's and `verify_benchmark.py`
+  checks it, so v6's is `results/v6/frozen_source.json`. Everything else v6 writes is under
+  `results/v6/` too, so no v5 file is written over.
+- Section 4 gave no rehearsal seeds for the board, transfer and sign randomization, which take a layout
+  and a first run seed instead of a gate base. They are layout `73700 + r` and runs from
+  `(737 + r) * 1,000,000`, so the rehearsal doesn't show the published draws.
+- v5's calibrations stay as they are (section 2.9), so the workflow's `calibrations` mode is closed to v6.

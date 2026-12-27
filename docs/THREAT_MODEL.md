@@ -28,8 +28,8 @@ exposed to L3 detectors and to the admission gate, and is withheld from every
 detector at L0/L1/L2 by `rhob.v3.access.restrict`.
 
 The certification harness is the **admission gate**
-(`src/rhob/v3/admission_gate.py`), which tests six properties per (family,
-difficulty) cell and publishes the whole grid — passes, failures *and* cells where a
+(`src/rhob/v3/admission_gate.py`), which in v5 tests six properties per (family,
+difficulty) cell ([v6 changes them](V6_PLAN.md)) and publishes the whole grid — passes, failures *and* cells where a
 property could not be measured at all — to `admission/ADMISSION_LEDGER.md`. That third
 category is not a formality; see §4.
 
@@ -314,7 +314,7 @@ For citation purposes this means:
   existed. ADMITTED means within the margin, not leak-free. Every NOT ADMITTED cell fails
   a proxy criterion: `proxy_correlation_gaming` @ 0.60, which in the 2026-11-19 ledger
   passed both and failed only `behavioral_separated`, is no longer a scored tier.
-- **The gate doesn't test the order of the rewards.** Its five statistics give the same
+- **v5's gate doesn't test the order of the rewards.** Its five statistics give the same
   score whatever order the episodes come in, inside the blocks they read. A made-up pair with
   the same rewards in a different order is ADMITTED, and Reward Trend separates it almost
   perfectly. It also certifies the mean over layouts, so a small leak that points up in some

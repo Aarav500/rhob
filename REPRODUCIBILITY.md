@@ -82,6 +82,10 @@ This document explains how to reproduce every result RHOB publishes.
 > with the 21 files the merge job had just replaced. The grid has 122 cells, not 123:
 > `proxy_correlation_gaming` @ 0.60 is gone.
 
+> **Which version this page rebuilds.** Everything below is about benchmark v5. Check out the tag `benchmark-v5` before
+> you run a command that draws. On this branch the drawing scripts are v6's: other rules, other seeds, and output under
+> `results/v6/` ([plan](docs/V6_PLAN.md)). `python scripts/verify_benchmark.py check --version v5` works on both.
+
 ## One command
 
 ```bash

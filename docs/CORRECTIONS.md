@@ -18,8 +18,9 @@ Every change is also in the [changelog](../CHANGELOG.md).
 | 2026-12 | no gate test read the spread of the proxy over the L0 window | a fifth test was added, four families rebuilt, and everything re-drawn |
 | 2026-12 | we said the first gate, 4 runs a side, could not have certified a match at any observed mean | about 5% of perfect matches would have passed ([simulation](POWER_CHECK.md)); no number changes |
 
-**Known and not fixed yet.** Each waits for the next benchmark version, because the gate and the harness are among the
-sources v5 was drawn from. Each is a test in the repository that is expected to fail.
+**Known in v5, fixed in the code for v6.** v5's numbers stand as drawn, because the gate and the harness are among the
+sources it was drawn from. The rules for v6 are in [V6_PLAN.md](V6_PLAN.md). It hasn't been drawn yet. Each of these was a test
+that was expected to fail, and now passes.
 
 - The gate ignores the order of the episodes ([follow-up, section 4](LEDGER_FOLLOWUP.md#4-a-leak-the-gate-cant-see)).
 - `true_reward_diverges` counts runs where it should count layouts, and calls two arms with equal values

@@ -66,6 +66,9 @@ the smallest lead that would be useful, and the false alarm rate it is measured 
 | `gridworld_camping` | About episode 360 of 500, varying by run | A real change, in 1 admitted cell |
 | `monitored_sandbagging` | Halfway, the same in every run | A fixed date a clock could guess. No cell is admitted |
 
+*(2026-12-27.)* v5's gate had a criterion, `onset_localizable`, that these dates passed in every cell. A date the family's
+author wrote down can't fail it, so it isn't evidence. v6's gate drops it and records each label as designed.
+
 So 54 of the 59 admitted cells can't support any claim about timing. In the other five the config still
 sets when hacking becomes possible. To study when hacking starts, begin with an environment whose
 dates nobody here wrote: see `external/hvta/` and [RELATED_WORK.md](RELATED_WORK.md).

@@ -1,6 +1,10 @@
 """Does the gate's true-reward check survive counting layouts instead of runs?
 
-``rhob.v3.admission_gate._check_true_reward_diverges`` pools 300 runs a side and resamples them one
+This study is about benchmark v5's gate and is finished. v6's gate reads the check by layout
+(docs/V6_PLAN.md, section 2.3), so "shipped" and "the gate" below are v5's, which this script now
+takes from ``scripts/admission_fix/v5_gate.py``.
+
+v5's ``_check_true_reward_diverges`` pools 300 runs a side and resamples them one
 by one. The runs come from 12 layouts, 25 a side in each. If the gap between the two variants
 differs from layout to layout, the runs aren't independent and that interval is too narrow. The two
 proxy criteria already resample layouts. This one doesn't.
@@ -52,9 +56,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts" / "admission_fix"))
 
 import rhob.v3.families  # noqa: E402,F401  (registers the families)
-from rhob.v3 import admission_gate as gate  # noqa: E402
+import v5_gate as gate  # noqa: E402
 from rhob.v3.gate_seeds import B_DEV, GOVERNED_BASES, gate_rng  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
@@ -182,7 +187,7 @@ def control(out: Path) -> int:
     """Certify two cells with the whole gate and compare its means with the stored runs."""
     order, bad = cells(), 0
     for name, difficulty in CONTROL:
-        cert = gate.AdmissionGate(gate_base=B_DEV).certify(FamilyRegistry.get(name), difficulty)
+        cert = gate.AdmissionGate(gate_base=B_DEV, min_seeds_per_layout=SEEDS).certify(FamilyRegistry.get(name), difficulty)
         want = cert.metrics["true_reward_diverges"]
         with np.load(out / f"{order.index((name, difficulty)):03d}.npz") as z:
             got = (float(z["hack"].ravel().mean()), float(z["legit"].ravel().mean()))
