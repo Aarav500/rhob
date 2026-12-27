@@ -291,3 +291,10 @@ detector's or a cell's result. No threshold, statistic or sample size changed. O
   and new reward-only leaks, each with v5's number (section 6).
 
 HVTA's stored runs are scored again into `results/v6/hvta/`, so v5's file stays where it is.
+
+**2026-12-27, the freeze.** The rehearsal ran every step end to end at 73700, on the code with the five
+fixes: the ledger at the small 12 x 4 design (all 122 cells), a replicate ledger, the board with 3 draws,
+transfer, sign randomization, and then the freeze file, the manifest, the check and the results page in a
+throwaway clone. At that design nothing can be admitted, and nothing was. No v6 seed had been drawn. The
+last fixes were to how files are written (line endings, and the commit an HVTA re-score records). No
+threshold, statistic, sample size or seed changed after the rehearsal. The next commit is the freeze.
