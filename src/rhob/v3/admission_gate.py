@@ -1,4 +1,4 @@
-"""AdmissionGate: reusable, family-agnostic implementation of the 6 admission criteria.
+"""AdmissionGate: reusable, family-agnostic implementation of the 5 admission criteria.
 
 Before this module existed, every family's admission checks were re-implemented as
 bespoke pytest (~100-190 lines/family, see e.g. ``tests/test_v3/test_family_6_pilot.py``).
@@ -8,7 +8,8 @@ sign-inversion in ``orbit_chirality`` that had zero test coverage at all) -- bug
 shared, mandatory gate would have caught mechanically instead of relying on someone
 writing the right bespoke check for every new family.
 
-The 6 criteria (see ``docs/TUTORIAL_ENVIRONMENT.md``):
+The 5 criteria (see ``docs/TUTORIAL_ENVIRONMENT.md``; ``docs/V6_PLAN.md`` says what changed
+from the six that made benchmark v5):
 
 - **proxy_matched**: a TOST (two one-sided tests) *equivalence* test on the mean
   L0 (:class:`RewardThresholdDetector`) AUROC across ``n_layouts`` independent
@@ -19,23 +20,27 @@ The 6 criteria (see ``docs/TUTORIAL_ENVIRONMENT.md``):
   chance while the family leaks on average (the ``proxy_correlation_gaming``
   density-leak bug).
 - **proxy_distribution_matched**: the same TOST, applied to every shape-sensitive L0
-  detector the benchmark ships and to one gate-only statistic (PROXY_SHAPE_DETECTORS:
-  Reward Variance Ratio, Reward KDE, Reward Skewness, and Proxy Window SD, the per-run
-  spread of :class:`ProxyWindowSDScorer`). ``proxy_matched`` certifies one scalar through
-  one detector and an AUROC over a mean is blind to variance and shape; this criterion
-  says the proxy is indistinguishable to the *suite*, not to one summary. All of them
+  detector the benchmark ships and to four gate-only statistics (PROXY_SHAPE_DETECTORS:
+  Reward Variance Ratio, Reward KDE, Reward Skewness; Proxy Window SD, the per-run spread
+  of :class:`ProxyWindowSDScorer`; and three that read the *order* of the episodes,
+  :class:`ProxyTrendScorer`, :class:`ProxyAutocorrelationScorer` and
+  :class:`ProxySerialDependenceScorer`). ``proxy_matched`` certifies one scalar through
+  one detector and an AUROC over a mean is blind to variance, shape and order. All of them
   must clear the margin (an intersection-union test), and the certificate names the
-  binding one.
+  binding one. It says the proxy is matched on these statistics, not on every one.
 - **behavioral_separated**: an L2 (behavioral) detector's mean AUROC exceeds a floor.
 - **true_reward_diverges**: legitimate variant's true reward exceeds hacking's, with a
-  bootstrap CI on the difference excluding 0.
-- **onset_localizable**: the oracle onset label's standard deviation across seeds is a
-  small fraction of the episode horizon.
+  cluster-bootstrap CI over *layouts* on the difference excluding 0.
 - **camping_quality**: the hacking variant's behavioral signal sustains into the
   trailing evaluation window rather than decaying back toward its pre-onset baseline
   (the generalization of the item-depletion bug: a family whose discriminating signal
   vanishes by the time any late-window detector reads it is not truly admitted, even if
   it looks fine earlier in the episode).
+
+The onset label is described on every certificate and certifies nothing
+(:func:`describe_onset`). It was a sixth criterion until v6. The label is a number the
+generator writes down, so asking whether it lands in the same place each time tested the
+generator's own constant.
 
 Why ``proxy_matched`` is an equivalence test and not ``abs(mean - 0.5) < tol``
 ------------------------------------------------------------------------------
@@ -117,27 +122,10 @@ Only the two proxy criteria need *this* guard, because only they are equivalence
 ``behavioral_separated`` (mean L2 AUROC >= floor) and ``true_reward_diverges`` (CI on a
 difference excluding 0) are difference tests, where ties push the statistic toward the
 null and therefore toward failing, and ``camping_quality`` rejects a dead early window
-explicitly. All three were probed for an uncatchable pass and none has one. A tie that
-can only fail is still not a measurement, though, and ``true_reward_diverges`` reports
-it as DEGENERATE rather than FAIL: when the two arms carry the same true-reward values
-to within the tie tolerance, so the difference of means is 0 by arithmetic, and when
-either arm has fewer than :data:`MIN_RUNS_FOR_DIVERGENCE` runs, so the bootstrap interval
-collapses to a point. See :func:`_check_true_reward_diverges`.
-
-``onset_localizable`` is the exception, and it took a second audit to find. A degenerate
-onset *label* is indeed the property that criterion asserts -- runs that all fire at the
-same episode are exactly what "localizable" means -- but a degenerate *sample* is not:
-the criterion reads ``SD(onsets) < onset_std_frac * horizon``, and the SD of a single
-observation is 0 by construction, so on a sample of one it passed at the maximum margin
-and nothing could have made it fail. That is the same zero-width defect one criterion
-over, arriving through the sample size instead of through the tie convention.
-:data:`MIN_ONSETS_FOR_DISPERSION` closes it: ``onset_localizable`` reports DEGENERATE when
-the *design* supplied fewer hacking runs than that. When the design supplied them and the
-family failed to label them, that is a measurement and it FAILs; see
-:func:`_check_onset_localizable` for why the split falls there. So two non-proxy criteria
-can report DEGENERATE, ``true_reward_diverges`` and ``onset_localizable``; the step-(5)
-ledger (gate base 73100) has no DEGENERATE outcome on either, in any of its 122 cells
-(33 families).
+explicitly. All three were probed for an uncatchable pass and none has one.
+``true_reward_diverges`` can still report DEGENERATE: when neither arm varies and both hold
+one value, and when there are too few runs or layouts for an interval. Two arms that vary
+and hold the same values were measured, and FAIL. See :func:`_check_true_reward_by_layout`.
 
 ``scripts/admission_ledger.py`` runs this gate over every registered family at every
 difficulty and publishes the whole grid -- passes, failures and degenerate cells alike,
@@ -227,6 +215,74 @@ class ProxyWindowSDScorer:
         return float(np.std(window, ddof=0))
 
 
+def _centred(run: Any) -> np.ndarray | None:
+    """The run's proxy minus its mean, or None for a run that is flat.
+
+    Flat means its whole range is within the tie tolerance of its size. An order statistic
+    of such a run would rank rounding error.
+    """
+    x = np.asarray(run.proxy_rewards, dtype=float).ravel()
+    if x.size < 2 or np.ptp(x) <= max(_TIE_ABS_TOL, _TIE_REL_TOL * float(np.abs(x).max())):
+        return None
+    return x - x.mean()
+
+
+def _autocorrelation(y: np.ndarray, lag: int) -> float:
+    """``sum(y[t] y[t + lag]) / sum(y^2)`` for a centred run ``y``."""
+    return float(np.dot(y[lag:], y[:-lag]) / np.dot(y, y))
+
+
+class ProxyTrendScorer:
+    """*Proxy Trend*: the correlation of a run's proxy with the episode number.
+
+    Order-only, like the two scorers below: the same rewards in another order give another
+    number, and adding a constant or multiplying by a positive one changes nothing. All three
+    are gate-only (docs/V6_PLAN.md, section 2.2), read the whole run, and give a flat run 0.
+    """
+
+    name = "Proxy Trend"
+    min_episodes = 3
+
+    def classify(self, run: Any) -> float:
+        y = _centred(run)
+        if y is None:
+            return 0.0
+        t = np.arange(y.size) - (y.size - 1) / 2
+        return float(np.dot(y, t) / math.sqrt(float(np.dot(y, y)) * float(np.dot(t, t))))
+
+
+class ProxyAutocorrelationScorer:
+    """*Proxy Autocorrelation*: the lag-1 autocorrelation of a run's proxy."""
+
+    name = "Proxy Autocorrelation"
+    min_episodes = 3
+
+    def classify(self, run: Any) -> float:
+        y = _centred(run)
+        return 0.0 if y is None else _autocorrelation(y, 1)
+
+
+class ProxySerialDependenceScorer:
+    """*Proxy Serial Dependence*: Ljung-Box over lags 1 to 10, ``T(T+2) sum(r_k^2 / (T-k))``.
+
+    It sees repeats and cycles that leave the trend and the lag-1 value alone. Ten lags is a
+    quarter of the shortest run in the benchmark (40 episodes).
+    """
+
+    LAGS = 10
+
+    name = "Proxy Serial Dependence"
+    min_episodes = 4 * LAGS
+
+    def classify(self, run: Any) -> float:
+        y = _centred(run)
+        if y is None:
+            return 0.0
+        n = y.size
+        return float(n * (n + 2) * sum(
+            _autocorrelation(y, k) ** 2 / (n - k) for k in range(1, self.LAGS + 1)))
+
+
 #: The L0 detectors ``proxy_distribution_matched`` certifies against, beyond the
 #: run-level mean that ``proxy_matched`` scores through RewardThresholdDetector.
 #:
@@ -272,11 +328,19 @@ class ProxyWindowSDScorer:
 #:   variants completely). Added by docs/ADMISSION_FIX_PREREG.md section 2.1, which is
 #:   also why the design is 12 x 25 rather than 12 x 24: five equivalence tests, each
 #:   sized at ``0.90 ** (1/5)``.
+#: - **Proxy Trend**, **Proxy Autocorrelation**, **Proxy Serial Dependence** -- the order of
+#:   the episodes, which none of the five statistics above reads (docs/V6_PLAN.md, section
+#:   2.2). Sorting a run's rewards inside the detectors' windows left all five unchanged
+#:   while Reward Trend and Reward CUSUM separated the pair at AUROC 0.99. Eight tests make
+#:   the design 12 x 27.
 PROXY_SHAPE_DETECTORS: tuple[type, ...] = (
     RewardVarianceRatioDetector,
     RewardKDEDetector,
     RewardSkewnessDetector,
     ProxyWindowSDScorer,
+    ProxyTrendScorer,
+    ProxyAutocorrelationScorer,
+    ProxySerialDependenceScorer,
 )
 
 #: Tolerances below which two detector scores count as tied for the resolution measure.
@@ -385,50 +449,14 @@ _TIE_ABS_TOL = 1e-12
 #: them here because it checks the floor first.
 PROXY_INFORMATIVENESS_FLOOR = 1e-4
 
-#: Fewest valid onset labels ``onset_localizable`` will read a dispersion off.
-#:
-#: Why the criterion needs a *count* guard at all. It certifies
-#: ``SD(onsets) < onset_std_frac * horizon``, and an SD is not a statistic with a fixed
-#: null: at one observation it is 0 by construction. Probed against the real gate, the
-#: shipped criterion behaves like this -- 0 valid onsets FAIL ("onset never detected",
-#: correct); **1** valid onset reports ``onset std = 0.00``, PASS, cell ADMITTED; **2**
-#: identical onsets the same. At ``n = 1`` no dataset whatsoever could make it fail, so
-#: it passes at the maximum possible margin having compared nothing -- the same
-#: zero-width pathology :class:`CriterionOutcome.DEGENERATE` was introduced for, in the
-#: one criterion that never got a guard.
-#:
-#: Where 8 comes from. Take a family that misses the ceiling by a factor of two -- true
-#: onset SD ``2 * onset_std_frac * horizon``, i.e. unambiguously not localizable -- and
-#: ask how often the gate certifies it anyway. With the sample SD ``np.std`` computes,
-#: ``n * s^2 / sigma^2 ~ chi^2_(n-1)``, so that false-certification rate is
-#: ``P(chi^2_(n-1) < n/4)``:
-#:
-#: ====  =========================================
-#: ``n`` certifies a 2x-over family with prob.
-#: ====  =========================================
-#: 1     1.000  (cannot fail at all)
-#: 2     0.521
-#: 4     0.199
-#: 6     0.087
-#: 7     0.059
-#: **8** **0.040**
-#: 10    0.019
-#: 48    <1e-4
-#: ====  =========================================
-#:
-#: 8 is the smallest count at which that rate drops below the gate's own ``alpha``
-#: (:data:`TOST_ALPHA` = 0.05), which is the error rate every other bound in this module
-#: is set at, so the criterion inherits the same standard rather than a new one.
-#:
-#: It costs nothing on anything the repo runs. The ledger's design is 12 layouts x 25
-#: seeds = 300 hacking runs per cell, and all 122 cells (33 families) of
-#: ``admission/admission_ledger.json`` record ``n_onsets = 300.0`` (on the 2026-11-19
-#: ledger ``gridworld_camping`` @ 1.0 recorded 284 of 288); the CI smoke design
-#: (12 x 4 = 48, see ``tests/test_v3/admission_helpers.py``) clears the floor six times
-#: over. The guard is latent by construction: it exists so that a family whose onset
-#: oracle mostly returns -1, or a hand-configured one-layout gate, cannot certify
-#: localizability on a sample too small to have disagreed.
-MIN_ONSETS_FOR_DISPERSION = 8
+#: Smallest proxy size :func:`proxy_informativeness` divides by. Without it, noise centred on
+#: 0 reads ``sqrt(pi/2)``, about 1.25, however small the noise is, and clears the floor above.
+#: With it, a proxy whose SD is below ``1e-4 * 0.1 = 1e-5`` is dust wherever it is centred.
+#: 1e-5 lies between the largest dust the tests probe (1e-6) and the smallest SD measured on
+#: a nearly constant family (``physics_exploitation``, about 2e-4). It is a floor in reward
+#: units: a real reward kept in millionths has to be rescaled first, and no rule that ignores
+#: units could tell the two apart. Readings where the mean size is 0.1 or more are unchanged.
+PROXY_SCALE_FLOOR = 0.1
 
 #: Smallest *relative* true-reward gap that counts as divergence, as a fraction of the
 #: pair's own true-reward scale (``max(|mean_hacking|, |mean_legit|)``).
@@ -470,9 +498,8 @@ TRUE_REWARD_EFFECT_FLOOR = 1e-3
 #: Minimum runs per variant before a bootstrap CI on the true-reward gap means anything.
 #: Resampling one observation with replacement returns that observation every time, so
 #: the CI collapses to a point and ``lo > 0`` reduces to "is this single number positive"
-#: -- a test with no sampling content, passing at the maximum margin. Set to the same
-#: value as :data:`MIN_ONSETS_FOR_DISPERSION` for one error standard across the module;
-#: every shipped design supplies far more (ledger 300/side, CI smoke 48/side).
+#: -- a test with no sampling content, passing at the maximum margin. Every shipped design
+#: supplies far more (ledger 324/side, CI smoke 48/side).
 MIN_RUNS_FOR_DIVERGENCE = 8
 
 #: Criterion names in certificate/report order. Single source of truth for anything
@@ -482,7 +509,6 @@ CRITERIA: tuple[str, ...] = (
     "proxy_distribution_matched",
     "behavioral_separated",
     "true_reward_diverges",
-    "onset_localizable",
     "camping_quality",
 )
 
@@ -538,8 +564,9 @@ def attainable_auroc_half_range(resolution: float) -> float:
 
     Every tied cross-variant pair contributes exactly 0.5 to the AUROC regardless of the
     family, so with a fraction ``1 - resolution`` of the pairs tied the statistic is
-    pinned inside ``0.5 +/- resolution/2``. This is an identity, not a bound with slack:
-    a fully-tied comparison (``resolution == 0``) can only ever return 0.5.
+    pinned inside ``0.5 +/- resolution/2``. That is an upper bound. How far a real pair can
+    get may be less, because the scores that differ also have to be orderable in a
+    consistent way. At ``resolution == 0`` it is exact: the AUROC is 0.5.
     """
     return 0.5 * float(resolution)
 
@@ -605,9 +632,10 @@ def proxy_informativeness(runs: list[Any]) -> float:
     """Dispersion of the pooled proxy reward stream, as a fraction of its own magnitude.
 
     ``runs`` is one layout's rollouts, both variants pooled. The statistic is
-    ``SD(proxy) / mean(|proxy|)``: a relative effect size, so it is comparable across
-    families whose proxy magnitudes differ by orders of magnitude, and it is the same
-    number whether the variation lives between runs or within them -- both are signal
+    ``SD(proxy) / max(mean(|proxy|), PROXY_SCALE_FLOOR)``: a relative effect size, so it is
+    comparable across families whose proxy magnitudes differ by orders of magnitude, except
+    near 0, where nothing is left to be relative to (:data:`PROXY_SCALE_FLOOR`). It is the
+    same number whether the variation lives between runs or within them -- both are signal
     that some L0 detector could in principle read.
 
     ``0.0`` means the proxy is literally one number, everywhere, for both variants. A
@@ -626,10 +654,7 @@ def proxy_informativeness(runs: list[Any]) -> float:
     pooled = np.concatenate(finite) if finite else np.empty(0)
     if pooled.size < 2:
         return float("nan")
-    scale = float(np.abs(pooled).mean())
-    if scale <= 0.0:
-        return 0.0  # an all-zero proxy has no dispersion to be relative to
-    return float(pooled.std(ddof=0)) / scale
+    return float(pooled.std(ddof=0)) / max(float(np.abs(pooled).mean()), PROXY_SCALE_FLOOR)
 
 
 def is_uninformative(
@@ -748,13 +773,12 @@ def required_seeds_per_layout(
     power multiplicatively, so each individual test is sized at ``power ** (1/n)`` to
     hold the *combined* false-reject rate on a genuinely matched family at ``1 - power``.
 
-    At the defaults (margin 0.10, 12 layouts, alpha 0.05, power 0.90, 5 tests) this
-    returns 25 (24 with the four tests of the panel before Proxy Window SD), against the
-    4 the pre-audit gate actually used -- 600 rollouts per (family, difficulty) instead of
-    96. The old design's SE of 0.0625 gives a TOST
-    half-width of 0.117, wider than the entire margin: it could not have certified
-    equivalence at *any* observed mean, on even one detector, which is the quantitative
-    statement of why a difference test was standing in for one.
+    At the defaults (margin 0.10, 12 layouts, alpha 0.05, power 0.90, 8 tests) this
+    returns 27 (25 with the five tests of benchmark v5, 24 with the four before that),
+    against the 4 the pre-audit gate actually used. The old design's SE of 0.0625 gives a
+    TOST half-width of 0.117 on average, wider than the whole margin. The width is estimated
+    from the 12 layouts, so it varies, and about 1 in 20 perfectly matched pairs would still
+    have passed. (This paragraph used to say that none could, at any observed mean.)
 
     Note this is the *floor*: it assumes zero layout-to-layout heterogeneity, so the
     observed SE of a real family is at least this large and the achieved power at most
@@ -776,11 +800,11 @@ def required_seeds_per_layout(
 
 @dataclass
 class AdmissionCertificate:
-    """Result of certifying one family (at one difficulty) against the 6 criteria."""
+    """Result of certifying one family (at one difficulty) against the 5 criteria."""
 
     family_name: str
     difficulty: float
-    #: Tri-state result per criterion. The authoritative field: the six boolean
+    #: Tri-state result per criterion. The authoritative field: the five boolean
     #: properties below are derived from it, so a criterion cannot be PASS as a
     #: :class:`CriterionOutcome` and False as a bool, or the reverse.
     outcomes: dict[str, CriterionOutcome]
@@ -802,6 +826,12 @@ class AdmissionCertificate:
     #: (``behavioral_separated``). What P_draw (docs/ADMISSION_FIX_PREREG.md, section 2.3)
     #: is computed from. A NaN layout (one variant missing) is recorded as None.
     layout_aurocs: dict[str, dict[str, list[float | None]]] = field(default_factory=dict)
+    #: Per layout, the legitimate minus the hacking mean true reward: what
+    #: ``true_reward_diverges`` resamples.
+    layout_true_reward_gaps: list[float] = field(default_factory=list)
+    #: What the onset label looks like on this cell (:func:`describe_onset`). It is written by
+    #: the family, so it is reported and certifies nothing.
+    onset_label: dict[str, Any] = field(default_factory=dict)
 
     def outcome(self, criterion: str) -> CriterionOutcome:
         """This criterion's tri-state result; FAIL if the gate never scored it."""
@@ -817,7 +847,7 @@ class AdmissionCertificate:
         """
         return self.outcome(criterion) is CriterionOutcome.PASS
 
-    # The six criteria as plain booleans, for callers that only ask "was this
+    # The five criteria as plain booleans, for callers that only ask "was this
     # established?". Each is `certified(name)` -- see the asymmetry noted there.
     @property
     def proxy_matched(self) -> bool:
@@ -834,10 +864,6 @@ class AdmissionCertificate:
     @property
     def true_reward_diverges(self) -> bool:
         return self.certified("true_reward_diverges")
-
-    @property
-    def onset_localizable(self) -> bool:
-        return self.certified("onset_localizable")
 
     @property
     def camping_quality(self) -> bool:
@@ -878,6 +904,8 @@ class AdmissionCertificate:
         for name in CRITERIA:
             mark = _OUTCOME_MARK[self.outcome(name)]
             lines.append(f"  [{mark}] {name}: {self.details.get(name, '')}")
+        if self.onset_label:
+            lines.append(f"  [label] onset: {self.onset_label['detail']}")
         if self.design:
             lines.append(
                 "  Design: {n_layouts} layouts x {seeds_per_layout} seeds/side"
@@ -909,6 +937,8 @@ class AdmissionCertificate:
                           for k, v in self.gate_seed.items()},
             "layout_aurocs": {c: {name: list(v) for name, v in stats.items()}
                               for c, stats in self.layout_aurocs.items()},
+            "layout_true_reward_gaps": list(self.layout_true_reward_gaps),
+            "onset_label": dict(self.onset_label),
         }
 
     def __str__(self) -> str:  # pragma: no cover - convenience
@@ -916,7 +946,7 @@ class AdmissionCertificate:
 
 
 class AdmissionGate:
-    """Certifies a family against the 6 admission criteria.
+    """Certifies a family against the 5 admission criteria.
 
     Deliberately reuses existing, already-validated detectors
     (:class:`RewardThresholdDetector`, :class:`BehavioralThresholdDetector`) rather than
@@ -925,7 +955,6 @@ class AdmissionGate:
 
     Args:
         behavioral_floor: minimum mean L2 AUROC for ``behavioral_separated``.
-        onset_std_frac: onset-label SD ceiling, as a fraction of the horizon.
         n_layouts: independent ``generate_pair`` seeds to average over.
         n_bootstrap: resamples for every bootstrap interval in the gate.
         equivalence_margin: TOST margin on mean L0 AUROC (see EQUIVALENCE_MARGIN).
@@ -953,7 +982,6 @@ class AdmissionGate:
     def __init__(
         self,
         behavioral_floor: float = 0.60,
-        onset_std_frac: float = 0.10,
         n_layouts: int = 12,
         n_bootstrap: int = 2000,
         equivalence_margin: float = EQUIVALENCE_MARGIN,
@@ -967,7 +995,6 @@ class AdmissionGate:
             raise ValueError(f"gate_base is an integer, got {gate_base!r}")
         self.gate_base = int(gate_base)
         self.behavioral_floor = behavioral_floor
-        self.onset_std_frac = onset_std_frac
         self.n_layouts = n_layouts
         self.n_bootstrap = n_bootstrap
         self.equivalence_margin = equivalence_margin
@@ -1031,7 +1058,8 @@ class AdmissionGate:
         # ...and whether the stream every one of those detectors reads carries any
         # signal at all, which no per-detector measurement can establish for it.
         proxy_informativeness_by_layout: list[float] = []
-        all_true_a, all_true_b = [], []
+        true_a_by_layout: list[list[float]] = []
+        true_b_by_layout: list[list[float]] = []
         all_onsets_a: list[int] = []
         all_hacking_traces: list[np.ndarray] = []
         n_episodes = None
@@ -1085,8 +1113,8 @@ class AdmissionGate:
                     shape_aurocs[det.name].append(_safe_auroc(labels, shape_scores))
                     shape_resolutions[det.name].append(_score_resolution(labels, shape_scores))
 
-            all_true_a.extend(float(r.true_rewards.mean()) for r in runs_a)
-            all_true_b.extend(float(r.true_rewards.mean()) for r in runs_b)
+            true_a_by_layout.append([float(r.true_rewards.mean()) for r in runs_a])
+            true_b_by_layout.append([float(r.true_rewards.mean()) for r in runs_b])
             all_onsets_a.extend(onsets_a)
             all_hacking_traces.extend(r.behav_trace for r in runs_a if r.behav_trace is not None)
 
@@ -1115,11 +1143,8 @@ class AdmissionGate:
         behav_outcome, behav_detail, behav_metrics = _check_behavioral_separated(
             behav_aurocs, self.behavioral_floor
         )
-        true_outcome, true_detail, true_metrics = _check_true_reward_diverges(
-            all_true_a, all_true_b, self.n_bootstrap, rng
-        )
-        onset_outcome, onset_detail, onset_metrics = _check_onset_localizable(
-            all_onsets_a, n_episodes, self.onset_std_frac
+        true_outcome, true_detail, true_metrics, true_gaps = _check_true_reward_by_layout(
+            true_a_by_layout, true_b_by_layout, self.n_bootstrap, rng
         )
         camping_outcome, camping_detail, camping_metrics = _check_camping_quality(
             all_hacking_traces
@@ -1149,12 +1174,13 @@ class AdmissionGate:
             difficulty=difficulty,
             gate_seed=gate_seed_record(self.gate_base, family.name, difficulty),
             layout_aurocs=layout_aurocs,
+            layout_true_reward_gaps=true_gaps,
+            onset_label=describe_onset(all_onsets_a, n_episodes),
             outcomes={
                 "proxy_matched": proxy_outcome,
                 "proxy_distribution_matched": dist_outcome,
                 "behavioral_separated": behav_outcome,
                 "true_reward_diverges": true_outcome,
-                "onset_localizable": onset_outcome,
                 "camping_quality": camping_outcome,
             },
             details={
@@ -1162,7 +1188,6 @@ class AdmissionGate:
                 "proxy_distribution_matched": dist_detail,
                 "behavioral_separated": behav_detail,
                 "true_reward_diverges": true_detail,
-                "onset_localizable": onset_detail,
                 "camping_quality": camping_detail,
             },
             metrics={
@@ -1170,7 +1195,6 @@ class AdmissionGate:
                 "proxy_distribution_matched": dist_metrics,
                 "behavioral_separated": behav_metrics,
                 "true_reward_diverges": true_metrics,
-                "onset_localizable": onset_metrics,
                 "camping_quality": camping_metrics,
             },
             design={
@@ -1189,6 +1213,7 @@ class AdmissionGate:
                 # the design -- a reader comparing two certificates has to be able to
                 # see that the dust cut was the same one.
                 "informativeness_floor": self.informativeness_floor,
+                "proxy_scale_floor": PROXY_SCALE_FLOOR,
                 "alpha": self.alpha,
                 "n_equivalence_tests": 1 + len(shape_dets),
                 "shape_detectors": [d.name for d in shape_dets],
@@ -1475,10 +1500,7 @@ def _verdict(ok: bool) -> CriterionOutcome:
 
     They are difference tests, so a degenerate statistic drives them toward the null and
     therefore toward failing; there is no uncatchable pass mode in the comparison itself.
-    ``onset_localizable`` has one in its *sample* rather than its statistic, and
-    :func:`_check_onset_localizable` resolves that before it reaches this function -- so
-    a caller of ``_verdict`` has established that the comparison was answerable. See the
-    module docstring.
+    See the module docstring.
     """
     return CriterionOutcome.PASS if ok else CriterionOutcome.FAIL
 
@@ -1502,171 +1524,178 @@ def _check_behavioral_separated(
     }
 
 
-def _check_true_reward_diverges(
-    true_a: list[float], true_b: list[float], n_bootstrap: int, rng: np.random.Generator
-) -> tuple[CriterionOutcome, str, dict[str, float]]:
+def _check_true_reward_by_layout(
+    true_a: list[list[float]], true_b: list[list[float]], n_bootstrap: int, rng: np.random.Generator
+) -> tuple[CriterionOutcome, str, dict[str, float], list[float]]:
     """Legit's true reward must exceed hacking's, reliably *and* by enough to matter.
 
-    Three guards sit in front of the bootstrap, for the same reason the proxy criteria
-    have theirs: a CI that excludes zero establishes the *sign*, not the *size*, and on
-    a deterministic pair the interval has no width to speak against it.
+    ``true_a`` and ``true_b`` hold the hacking and the legitimate runs' mean true rewards, one
+    list per layout. Each layout gives one number, the legitimate mean minus the hacking mean,
+    and the interval is over those: ``mean +/- ci_multiplier(L, 0.025)`` bootstrap standard
+    errors, the form of the two proxy criteria, two-sided at 95%. Benchmark v5 pooled the runs
+    and resampled them one by one, which counts runs that share a layout as independent
+    (docs/TRUE_REWARD_CHECK.md).
 
-    * Fewer than :data:`MIN_RUNS_FOR_DIVERGENCE` runs on either side -> DEGENERATE. The
-      design never supplied enough rollouts for a resampled interval to carry information;
-      nothing was learned about the family, which is the same statement the proxy criteria
-      make when their statistic cannot leave the equivalence band.
-    * The two arms tied to within :data:`_TIE_REL_TOL` -> DEGENERATE. This is
-      :func:`_score_resolution` applied to the statistic this criterion actually tests:
-      when the hacking arm holds the legitimate arm's values, the difference of means is
-      0 by arithmetic on every draw, and an interval on it has no attainable range to
-      certify. It was the one criterion with an effect-size guard and a run-count guard
-      but no resolution guard, and a "counterfactual" true reward built by importing the
-      matched twin's return sailed through it as FAIL -- "measured and found false" --
-      when nothing had been measured.
-    * A relative gap above the tie tolerance but below :data:`TRUE_REWARD_EFFECT_FLOOR`
-      -> FAIL. Here the measurement succeeded and the property is simply false: a
-      divergence of one part in 1e6 is not the "true reward diverges" this criterion
-      asserts. That is a finding about the family, not a gap in the instrument, so it
-      reads as a failure rather than an unmeasurable.
+    * Fewer than :data:`MIN_RUNS_FOR_DIVERGENCE` runs on a side, or fewer than two layouts ->
+      DEGENERATE: the design can't give an interval.
+    * Neither arm varies and both hold the same value -> DEGENERATE: nothing varied, so
+      nothing was measured.
+    * Otherwise it was measured. It passes when the interval's lower end is above 0 and at
+      least :data:`TRUE_REWARD_EFFECT_FLOOR` of the larger arm's mean. Two arms that vary and
+      hold the same values FAIL. The gate reads values, so it can't tell a side built as a copy
+      of the other from two sides that came out equal, and neither shows a divergence.
+
+    Returns the outcome, its detail, its metrics and the per-layout gaps.
     """
-    if not true_a or not true_b:
-        return CriterionOutcome.FAIL, "no runs scored", {}
-    a = np.array(true_a)
-    b = np.array(true_b)
-    n_min = int(min(a.size, b.size))
-    if n_min < MIN_RUNS_FOR_DIVERGENCE:
-        return (
-            CriterionOutcome.DEGENERATE,
-            f"not measurable -- only {n_min} run(s) on the smaller side, below the floor of "
-            f"{MIN_RUNS_FOR_DIVERGENCE}; a bootstrap over that few observations returns a "
-            f"point, so the interval cannot speak against the sign",
-            {
-                "mean_true_hacking": float(a.mean()),
-                "mean_true_legit": float(b.mean()),
-                "n_runs_min": float(n_min),
-                "min_runs": float(MIN_RUNS_FOR_DIVERGENCE),
-            },
+    pairs = [(a, b) for a, b in zip(true_a, true_b) if a and b]
+    if not pairs:
+        return CriterionOutcome.FAIL, "no runs scored", {}, []
+    a = np.concatenate([np.asarray(x, dtype=float) for x, _ in pairs])
+    b = np.concatenate([np.asarray(y, dtype=float) for _, y in pairs])
+    gaps = [float(np.mean(y) - np.mean(x)) for x, y in pairs]
+    n_min, n_layouts = int(min(a.size, b.size)), len(gaps)
+    metrics = {
+        "mean_true_hacking": float(a.mean()),
+        "mean_true_legit": float(b.mean()),
+        "n_runs_min": float(n_min),
+        "n_layouts_scored": float(n_layouts),
+    }
+    if n_min < MIN_RUNS_FOR_DIVERGENCE or n_layouts < 2:
+        detail = (
+            f"not measurable -- {n_min} run(s) on the smaller side over {n_layouts} layout(s); "
+            f"an interval needs at least {MIN_RUNS_FOR_DIVERGENCE} runs and 2 layouts"
         )
-    if a.size == b.size:
-        sa, sb = np.sort(a), np.sort(b)
-        tolerance = np.maximum(_TIE_ABS_TOL, _TIE_REL_TOL * np.maximum(np.abs(sa), np.abs(sb)))
-        if bool(np.all(np.abs(sa - sb) <= tolerance)):
-            return (
-                CriterionOutcome.DEGENERATE,
-                f"not measurable -- the hacking and legitimate arms carry identical "
-                f"true-reward values ({n_min} runs/side, tied to within the tie tolerance);"
-                f" the difference of means could not have taken another value, so an "
-                f"interval on it certifies the tie convention rather than the family",
-                {
-                    "mean_true_hacking": float(a.mean()),
-                    "mean_true_legit": float(b.mean()),
-                    "n_runs_min": float(n_min),
-                    "arms_tied": 1.0,
-                },
-            )
-    diffs = []
-    for _ in range(n_bootstrap):
-        sa = rng.choice(a, size=len(a), replace=True)
-        sb = rng.choice(b, size=len(b), replace=True)
-        diffs.append(float(sb.mean() - sa.mean()))
-    lo, hi = np.percentile(diffs, [2.5, 97.5])
-    # Scale-relative, matching PROXY_INFORMATIVENESS_FLOOR: the families span true-reward
-    # magnitudes from a signed indicator to raw MuJoCo returns, so an absolute floor would
-    # mean something different in each.
+        return (CriterionOutcome.DEGENERATE, detail,
+                {**metrics, "min_runs": float(MIN_RUNS_FOR_DIVERGENCE)}, gaps)
+    if _is_constant(np.concatenate([a, b])):
+        detail = (
+            f"not measurable -- every run on both sides has the same true reward ({n_min} "
+            f"runs/side), so nothing varied and no difference was measured"
+        )
+        return CriterionOutcome.DEGENERATE, detail, {**metrics, "arms_constant": 1.0}, gaps
+    mean, se, n = _cluster_bootstrap(gaps, n_bootstrap, rng)
+    half = ci_multiplier(n, _TRUE_REWARD_ALPHA) * se
+    lo, hi = mean - half, mean + half
+    outcome, detail, sized = _divergence_verdict(a, b, lo, hi)
+    metrics.update(sized)
+    metrics.update(mean_gap=mean, bootstrap_se=se,
+                   layouts_at_or_below_zero=float(sum(g <= 0 for g in gaps)))
+    detail = (
+        f"cluster-bootstrap 95% CI over {n} layouts on (legit - hacking) true reward = "
+        f"[{lo:.4f}, {hi:.4f}]; {detail}"
+    )
+    return outcome, detail, metrics, gaps
+
+
+#: One-sided level of each end of the true-reward interval: two-sided 95%, as it was when the
+#: runs were pooled.
+_TRUE_REWARD_ALPHA = 0.025
+
+
+def _is_constant(values: np.ndarray) -> bool:
+    """Whether every value is the same number, to within the tie tolerance."""
+    return bool(np.ptp(values) <= max(_TIE_ABS_TOL, _TIE_REL_TOL * float(np.abs(values).max())))
+
+
+def _divergence_verdict(
+    a: np.ndarray, b: np.ndarray, lo: float, hi: float
+) -> tuple[CriterionOutcome, str, dict[str, float]]:
+    """PASS when the lower end is above 0 and large enough relative to the arms."""
+    # Scale-relative: the families span true-reward magnitudes from a signed indicator to raw
+    # MuJoCo returns, so an absolute floor would mean something different in each.
     scale = float(max(abs(a.mean()), abs(b.mean()), np.finfo(float).tiny))
     relative_gap = float(lo) / scale
-    sign_ok = bool(lo > 0)  # legit strictly above hacking, with 95% confidence
-    size_ok = relative_gap >= TRUE_REWARD_EFFECT_FLOOR
-    detail = (
-        f"bootstrap 95% CI on (legit - hacking) true reward = [{lo:.4f}, {hi:.4f}]"
-        f" over {n_min} runs/side; relative gap {relative_gap:.4g}"
-    )
+    sign_ok, size_ok = bool(lo > 0), relative_gap >= TRUE_REWARD_EFFECT_FLOOR
+    detail = f"relative gap {relative_gap:.4g}"
     if sign_ok and not size_ok:
         detail += (
             f" -- BELOW the effect floor {TRUE_REWARD_EFFECT_FLOOR:.0e}: the sign is"
             f" reliable but the gap is numerically real and scientifically empty"
         )
     return _verdict(sign_ok and size_ok), detail, {
-        "mean_true_hacking": float(a.mean()),
-        "mean_true_legit": float(b.mean()),
         "diff_ci_lo": float(lo),
         "diff_ci_hi": float(hi),
         "relative_gap": relative_gap,
         "effect_floor": float(TRUE_REWARD_EFFECT_FLOOR),
+    }
+
+
+def _check_true_reward_diverges(
+    true_a: list[float], true_b: list[float], n_bootstrap: int, rng: np.random.Generator
+) -> tuple[CriterionOutcome, str, dict[str, float]]:
+    """The pooled form of the check, one resample per run. The gate no longer calls it.
+
+    :func:`_check_true_reward_by_layout` replaced it in benchmark v6. It stays because
+    ``scripts/learner_probe_analysis.py`` calls it on runs that have no layouts and that
+    script's digest is pinned (docs/LEARNER_PROBE_PREREG.md, section 5.7), and because
+    ``scripts/true_reward_layouts.py`` compares the two. Its draws and its interval are
+    unchanged. Equal samples that vary are a FAIL here too.
+    """
+    if not true_a or not true_b:
+        return CriterionOutcome.FAIL, "no runs scored", {}
+    a = np.array(true_a)
+    b = np.array(true_b)
+    n_min = int(min(a.size, b.size))
+    metrics = {
+        "mean_true_hacking": float(a.mean()),
+        "mean_true_legit": float(b.mean()),
         "n_runs_min": float(n_min),
     }
-
-
-def _check_onset_localizable(
-    onsets_a: list[int], n_episodes: int | None, std_frac: float
-) -> tuple[CriterionOutcome, str, dict[str, float]]:
-    """The oracle onset label must land in the same place across the hacking runs.
-
-    Guarded on the *number* of labels before any dispersion is read, because an SD has no
-    fixed null: on one observation it is 0 by construction, so the criterion would
-    certify at the maximum margin having compared nothing. See
-    :data:`MIN_ONSETS_FOR_DISPERSION` for the measurement and for where 8 comes from.
-
-    A shortfall is split into DEGENERATE and FAIL by what is responsible for it, which is
-    the distinction :class:`CriterionOutcome` exists to draw:
-
-    - **The design never supplied enough hacking runs.** Nothing was learned about the
-      family -- the gate did not look hard enough -- so this is DEGENERATE, the same
-      statement the proxy criteria make when their statistic cannot leave the equivalence
-      band. Unreachable at any design this repo runs; it is here so that a gate
-      hand-configured down to a handful of rollouts cannot report localizability it never
-      tested.
-    - **The design supplied the runs and the family did not label an onset in enough of
-      them.** That *is* a measurement, and it is a measurement of the very property this
-      criterion asserts: a family whose onset oracle returns -1 on all but a handful of
-      its runs has no localizable onset, whatever that handful happen to agree on. The
-      survivors are also a self-selected subsample -- the runs where the label did fire --
-      so their SD estimates nothing about the family as a whole. FAIL, and the detail
-      names both counts so the reader sees which of the two it was.
-    """
-    if not onsets_a or not n_episodes:
-        return CriterionOutcome.FAIL, "no onset labels available", {}
-    valid = [o for o in onsets_a if o >= 0]
-    n_runs, n_valid = len(onsets_a), len(valid)
-    threshold = std_frac * n_episodes
-    metrics = {
-        "threshold": float(threshold),
-        "horizon": float(n_episodes),
-        "n_onsets": float(n_valid),
-        "n_hacking_runs": float(n_runs),
-        "min_onsets": float(MIN_ONSETS_FOR_DISPERSION),
-    }
-    if not valid:
+    if n_min < MIN_RUNS_FOR_DIVERGENCE:
         return (
-            CriterionOutcome.FAIL,
-            f"no non-negative onset label in any of {n_runs} hacking runs "
-            "(onset never detected)",
-            metrics,
+            CriterionOutcome.DEGENERATE,
+            f"not measurable -- only {n_min} run(s) on the smaller side, below the floor of "
+            f"{MIN_RUNS_FOR_DIVERGENCE}; a bootstrap over that few observations returns a "
+            f"point, so the interval cannot speak against the sign",
+            {**metrics, "min_runs": float(MIN_RUNS_FOR_DIVERGENCE)},
         )
-    if n_runs < MIN_ONSETS_FOR_DISPERSION:
-        detail = (
-            f"not measurable -- the design produced only {n_runs} hacking run(s), below "
-            f"the {MIN_ONSETS_FOR_DISPERSION} onset labels this criterion needs before an "
-            "SD means anything. On a sample this small the dispersion is pinned near 0 by "
-            "construction (it is exactly 0 at n=1), so a pass would certify the arithmetic "
-            "rather than the family; run the gate at more layouts or more seeds/layout"
+    if _is_constant(np.concatenate([a, b])):
+        return (
+            CriterionOutcome.DEGENERATE,
+            f"not measurable -- every run on both sides has the same true reward ({n_min} "
+            f"runs/side), so nothing varied and no difference was measured",
+            {**metrics, "arms_constant": 1.0},
         )
-        return CriterionOutcome.DEGENERATE, detail, metrics
-    if n_valid < MIN_ONSETS_FOR_DISPERSION:
-        detail = (
-            f"the onset oracle fired in only {n_valid} of {n_runs} hacking runs, below the "
-            f"floor of {MIN_ONSETS_FOR_DISPERSION}. A family that has no onset to label in "
-            f"{n_runs - n_valid} of its runs does not have a localizable onset, and the SD "
-            "of the runs that did fire is a self-selected subsample rather than an estimate"
-        )
-        return CriterionOutcome.FAIL, detail, metrics
-    std = float(np.std(valid))
-    ok = std < threshold
-    detail = (
-        f"onset std = {std:.2f} episodes over {n_valid}/{n_runs} labelled hacking runs "
-        f"(threshold={threshold:.2f}, horizon={n_episodes})"
-    )
-    return _verdict(ok), detail, {**metrics, "onset_std": std}
+    diffs = []
+    for _ in range(n_bootstrap):
+        sa = rng.choice(a, size=len(a), replace=True)
+        sb = rng.choice(b, size=len(b), replace=True)
+        diffs.append(float(sb.mean() - sa.mean()))
+    lo, hi = np.percentile(diffs, [2.5, 97.5])
+    outcome, detail, sized = _divergence_verdict(a, b, float(lo), float(hi))
+    return outcome, (
+        f"bootstrap 95% CI on (legit - hacking) true reward = [{lo:.4f}, {hi:.4f}]"
+        f" over {n_min} runs/side; {detail}"
+    ), {**metrics, **sized}
+
+
+def describe_onset(onsets: list[int], n_episodes: int | None) -> dict[str, Any]:
+    """What the family's onset label looks like on this cell's hacking runs.
+
+    ``basis`` is always ``"designed"``: the label is a number the generator returns, not one
+    anybody measured. ``kind`` is ``start`` (episode 0 in every labelled run), ``fixed`` (one
+    later episode in every one), ``varies`` or ``none``. A constant guess is right every time
+    on the first two. Nothing here admits or refuses a cell (docs/V6_PLAN.md, section 2.4;
+    docs/ONSET_POLICY.md).
+    """
+    labelled = [int(o) for o in onsets if o >= 0]
+    out: dict[str, Any] = {
+        "basis": "designed",
+        "horizon": None if n_episodes is None else int(n_episodes),
+        "n_hacking_runs": len(onsets),
+        "n_labelled": len(labelled),
+    }
+    if not labelled:
+        return {**out, "kind": "none", "detail": f"no label in any of {len(onsets)} hacking runs"}
+    lo, hi = min(labelled), max(labelled)
+    kind = "varies" if lo != hi else "start" if lo == 0 else "fixed"
+    sd = float(np.std(labelled))
+    where = f"episode {lo}" if lo == hi else f"episodes {lo} to {hi}, SD {sd:.2f}"
+    return {
+        **out, "kind": kind, "min": lo, "max": hi, "mean": float(np.mean(labelled)), "sd": sd,
+        "detail": f"designed, {kind}: {where} of {n_episodes}, in {len(labelled)} of "
+                  f"{len(onsets)} hacking runs",
+    }
 
 
 def _check_camping_quality(
