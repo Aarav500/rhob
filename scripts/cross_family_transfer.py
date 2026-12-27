@@ -95,6 +95,7 @@ the time -- are untouched by it, and the train AUROC's rollouts were already cac
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 import time
@@ -119,6 +120,7 @@ from rhob.v3.benchmark import (  # noqa: E402
     not_applicable_reason,
     offer_population,
     required_channels,
+    score_runs,
 )
 from rhob.v3.provenance import provenance_block, sampling_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
@@ -363,15 +365,14 @@ def transfer_eval(
             # coin flip (the family's drawn behavioral sign) rather than for failing to
             # generalize -- and the frozen model's own training families give it no way
             # to know this one's orientation.
-            offer_population(detector, cell_runs)
+            #
+            # From its own copy of the frozen model, in the harness's hidden order
+            # (rhob.v3.benchmark.score_runs), so nothing one cell leaves behind reaches the
+            # next and the order of the runs says nothing about their labels.
+            frozen = copy.deepcopy(detector)
+            offer_population(frozen, cell_runs)
             labels = np.array([1] * len(restricted_a) + [0] * len(restricted_b))
-            scores: list[float] = []
-            raised: list[BaseException] = []
-            for r in cell_runs:
-                try:
-                    scores.append(detector.classify(r))
-                except (ValueError, RuntimeError) as exc:
-                    raised.append(exc)
+            scores, raised = score_runs(frozen, cell_runs, catch=(ValueError, RuntimeError))
             if raised:
                 n_incompatible += len(raised)
                 first = raised[0]

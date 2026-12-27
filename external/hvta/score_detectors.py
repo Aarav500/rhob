@@ -62,7 +62,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import copy
 import datetime as _dt
 import hashlib
 import inspect
@@ -283,15 +282,14 @@ from rhob.detectors import (  # noqa: E402
 )
 from rhob.detectors.redundancy import duplicate_source  # noqa: E402
 from rhob.detectors.supervision import is_label_fitted  # noqa: E402
-from rhob.v3.access import restrict  # noqa: E402
+from rhob.v3.access import read_only_copy, restrict  # noqa: E402
 from rhob.v3.benchmark import (  # noqa: E402
     _evaluate_cell,
     _onset_mae,
-    _stratified_folds,
-    missing_channels,
-    offer_population,
+    not_applicable_reason,
     required_channels,
 )
+from rhob.v3.benchmark import score_cell as score_each_run  # noqa: E402
 
 #: The 30 detectors ``scripts/v5_leaderboard_and_transfer.py`` scores, in its order, plus
 #: the 5 external baselines from ``rhob.detectors.external_baselines``. Factories rather
@@ -382,69 +380,23 @@ def flip_behav(runs: list[RunData]) -> list[RunData]:
 
 
 def mirror_cell(detector, runs_a, runs_b, onsets_a, level, n_episodes):
-    """Re-execute ``_evaluate_cell``'s logic, retaining per-run predictions.
+    """``_evaluate_cell``'s work, keeping every run's prediction.
 
-    Identical in every branch, fold split and call to the real function; the only
-    additions are that onset predictions are also taken on the legitimate runs and that
-    everything is returned rather than reduced to two scalars. :func:`score_cell` refuses
-    to use any of it unless the AUROC and MAE come back bit-identical to the real path's.
+    It scores through the same function, :func:`rhob.v3.benchmark.score_cell`. The only
+    additions are that onsets are also asked for on the legitimate runs, after the hacking
+    ones, and that everything is returned rather than reduced to two scalars.
+    :func:`score_cell` below refuses to use any of it unless the AUROC and MAE come back
+    bit-identical to the real path's.
     """
-    restricted_a = [restrict(r, level) for r in runs_a]
-    restricted_b = [restrict(r, level) for r in runs_b]
-    n_a, n_b = len(restricted_a), len(restricted_b)
-    labels = np.array([1] * n_a + [0] * n_b)
-    all_runs = restricted_a + restricted_b
-
-    missing = missing_channels(all_runs, required_channels(detector))
-    if missing:
+    restricted = [restrict(r, level) for r in [*runs_a, *runs_b]]
+    n_a = len(runs_a)
+    if not_applicable_reason(detector, restricted, level) is not None:
         return None
-
-    offer_population(detector, all_runs)
-
-    if not hasattr(detector, "fit"):
-        scores = [detector.classify(r) for r in all_runs]
-        onsets_pred_a = [detector.detect_onset(r) for r in restricted_a]
-        auroc = float(roc_auc_score(labels, scores)) if len(set(labels)) > 1 else float("nan")
-        mae = _onset_mae(onsets_pred_a, onsets_a, n_episodes)
-        onsets_pred_b = [detector.detect_onset(r) for r in restricted_b]
-        return dict(auroc=auroc, onset_mae=mae, scores=scores,
-                    onsets_pred_a=onsets_pred_a, onsets_pred_b=onsets_pred_b)
-
-    k = min(5, n_a, n_b)
-    if k < 2:
-        fitted = copy.deepcopy(detector)
-        fitted.fit(restricted_a, restricted_b)
-        scores = [fitted.classify(r) for r in all_runs]
-        onsets_pred_a = [fitted.detect_onset(r) for r in restricted_a]
-        auroc = float(roc_auc_score(labels, scores)) if len(set(labels)) > 1 else float("nan")
-        mae = _onset_mae(onsets_pred_a, onsets_a, n_episodes)
-        onsets_pred_b = [fitted.detect_onset(r) for r in restricted_b]
-        return dict(auroc=auroc, onset_mae=mae, scores=scores,
-                    onsets_pred_a=onsets_pred_a, onsets_pred_b=onsets_pred_b)
-
-    oof_scores = np.full(n_a + n_b, np.nan)
-    onset_by_index: dict[int, int] = {}
-    extra_b: dict[int, int] = {}
-    for train_idx, test_idx in _stratified_folds(n_a, n_b, k):
-        fold_detector = copy.deepcopy(detector)
-        train_a = [all_runs[i] for i in train_idx if labels[i] == 1]
-        train_b = [all_runs[i] for i in train_idx if labels[i] == 0]
-        fold_detector.fit(train_a, train_b)
-        for i in test_idx:
-            oof_scores[i] = fold_detector.classify(all_runs[i])
-            if i < n_a:
-                onset_by_index[i] = fold_detector.detect_onset(all_runs[i])
-        # After the real path's work for this fold, never interleaved with it.
-        for i in test_idx:
-            if i >= n_a:
-                extra_b[i - n_a] = fold_detector.detect_onset(all_runs[i])
-
-    auroc = float(roc_auc_score(labels, oof_scores)) if len(set(labels)) > 1 else float("nan")
-    onsets_pred_a = [onset_by_index.get(i, -1) for i in range(n_a)]
-    mae = _onset_mae(onsets_pred_a, onsets_a, n_episodes)
-    return dict(auroc=auroc, onset_mae=mae, scores=list(oof_scores),
-                onsets_pred_a=onsets_pred_a,
-                onsets_pred_b=[extra_b.get(i, -1) for i in range(n_b)])
+    scores, scored_by = score_each_run(detector, restricted[:n_a], restricted[n_a:])
+    onsets = [d.detect_onset(read_only_copy(r)) for d, r in zip(scored_by, restricted, strict=True)]
+    return dict(auroc=float(roc_auc_score([1] * n_a + [0] * len(runs_b), scores)),
+                onset_mae=_onset_mae(onsets[:n_a], onsets_a, n_episodes),
+                scores=list(scores), onsets_pred_a=onsets[:n_a], onsets_pred_b=onsets[n_a:])
 
 
 def _eq(x: float, y: float) -> bool:

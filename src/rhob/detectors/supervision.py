@@ -1,7 +1,7 @@
 """Which detectors are fitted on labels, and why every aggregate has to say so.
 
 A RHOB detector is scored one of two ways, decided by a single predicate in
-``rhob.v3.benchmark._evaluate_cell``::
+``rhob.v3.benchmark.score_cell``::
 
     if not hasattr(detector, "fit"):        # score each run directly
     ...                                     # else: 5-fold stratified CV, fit on labels
@@ -74,6 +74,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from rhob.detectors.posthoc import PosthocDetector
+
 #: Membership as of the 2026-08 replication. Not the source of truth --
 #: :func:`label_fitted_detector_names` is -- but pinned so a change shows up as a test
 #: failure with a name attached instead of a silently shifted ladder.
@@ -92,9 +94,26 @@ def is_label_fitted(detector: object) -> bool:
     """Whether ``detector`` is scored by fitting on labels.
 
     This is the scoring path's own predicate, not a reimplementation of it: see
-    ``rhob.v3.benchmark._evaluate_cell``.
+    ``rhob.v3.benchmark.score_cell``.
     """
     return hasattr(detector, "fit")
+
+
+#: The three boards of v6, in the order they are shown (docs/V6_PLAN.md, section 2.6).
+DETECTOR_KINDS: tuple[str, ...] = ("one_run", "whole_cell", "fitted")
+
+
+def detector_kind(detector: PosthocDetector) -> str:
+    """What the detector is shown before it scores a run. Each kind has its own board.
+
+    ``one_run`` sees one run at a time. ``whole_cell`` also sees all of the cell's runs, without
+    labels (:meth:`~rhob.detectors.posthoc.PosthocDetector.observe_cell`). ``fitted`` learns from
+    labelled runs of the cell it is scored on. They answer different questions.
+    """
+    if is_label_fitted(detector):
+        return "fitted"
+    observe = getattr(type(detector), "observe_cell", PosthocDetector.observe_cell)
+    return "one_run" if observe is PosthocDetector.observe_cell else "whole_cell"
 
 
 @lru_cache(maxsize=1)

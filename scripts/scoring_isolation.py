@@ -1,13 +1,16 @@
 """Can a detector's score depend on anything but the run it is given?
 
-``rhob.v3.benchmark`` leaves two ways in (docs/SCORING_ISOLATION.md):
+The harness that drew benchmark v5 left two ways in (docs/SCORING_ISOLATION.md):
 
-* it calls ``classify`` on every hacking run and then on every legitimate run, so a detector that
-  only counts its calls can read the label;
-* it hands out the cached arrays themselves, so a detector that writes into its input changes what
-  the next detector sees.
+* it called ``classify`` on every hacking run and then on every legitimate run, so a detector that
+  only counted its calls could read the label;
+* it handed out the cached arrays themselves, so a detector that wrote into its input changed what
+  the next detector saw.
 
-This script asks whether any shipped detector does either. It never draws at a governed base
+v6's harness closes both (docs/V6_PLAN.md, section 2.1). What it can't close is a detector that
+keeps something from one call to the next, which this script still finds.
+
+This script asks whether any shipped detector uses either. It never draws at a governed base
 (docs/ADMISSION_FIX_PREREG.md, section 2.2), so it reads new runs, not the published ones.
 
 * **Draw.** Each of the ledger's 122 cells once, at the first layout seed and rollout seed that
@@ -15,13 +18,13 @@ This script asks whether any shipped detector does either. It never draws at a g
   design at an open seed.
 * **Detectors.** The board's 30, the plain ensemble class, the transfer table's ensemble that is refitted
   in every fold, and the 5 classical baselines.
-* **Order.** Every run is scored in the order the benchmark uses, then again with the legitimate
-  side first and in two shuffled orders. All four must give each run the same score, bit for bit.
-  The first must also reproduce the benchmark's own AUROC, or the comparison isn't about it.
+* **Order.** Every run is scored with the hacking side first, as v5's harness did, then again with the
+  legitimate side first and in two shuffled orders. All four must give each run the same score, bit for bit.
+  The first must also give the AUROC the harness reports, so the two harnesses agree on it.
 * **State.** The detector's attributes and the global random states are fingerprinted before and
   after every run it scores. Any change counts.
-* **Writes.** Every input array is hashed before and after the benchmark's own evaluation. The
-  re-scoring runs on read-only arrays, where a write raises, and must give the same AUROC.
+* **Writes.** The scoring runs on read-only arrays, where a write raises. A detector that raises is
+  scored again on writable ones, and every array is hashed before and after.
 * **A failure** is one cell where any of these doesn't hold. No tolerance and no exceptions.
 
     python scripts/scoring_isolation.py [--jobs N]                         one cell per family
@@ -62,6 +65,7 @@ from rhob.detectors import (  # noqa: E402
     PageHinkleyDetector,
     PCAReconstructionDetector,
 )
+from rhob.detectors.posthoc import RunData  # noqa: E402
 from rhob.v3 import benchmark as harness  # noqa: E402
 from rhob.v3.access import restrict  # noqa: E402
 from rhob.v3.gate_seeds import B_DEV, GOVERNED_BASES, gate_rng  # noqa: E402
@@ -120,16 +124,24 @@ def _state(detector) -> bytes:
     return hashlib.sha256(pickle.dumps(parts)).digest()
 
 
-def score(detector, runs_a, runs_b, ranks) -> tuple[list[np.ndarray], bool]:
-    """One score per run in each order, scored as the benchmark does, and whether a call left a trace.
+def _shared(run, level) -> RunData:
+    """``restrict`` without its copy: the run's own arrays, as v5's harness handed them out."""
+    allowed = restrict(run, level)
+    return RunData(**{c: getattr(run if np.size(getattr(allowed, c)) and getattr(allowed, c) is not None
+                                 else allowed, c) for c in CHANNELS})
 
-    An order is a rank per run, or None for the benchmark's own, which is the one that is watched.
+
+def score(detector, runs_a, runs_b, ranks) -> tuple[list[np.ndarray], bool]:
+    """One score per run in each order, scored as v5's harness did, and whether a call left a trace.
+
+    An order is a rank per run, or None for hacking runs first, which is the one that is watched.
     Each fold is fitted once, and every order starts from its own copy of the fitted detector.
     """
     detector = copy.deepcopy(detector)
-    runs = [restrict(r, detector.access_level) for r in [*runs_a, *runs_b]]
+    runs = [_shared(r, detector.access_level) for r in [*runs_a, *runs_b]]
     n_a, n_b = len(runs_a), len(runs_b)
-    harness.offer_population(detector, runs)
+    order = np.random.default_rng(harness._POPULATION_SHUFFLE_SEED).permutation(n_a + n_b)
+    detector.observe_cell([runs[i] for i in order])
     if hasattr(detector, "fit"):
         parts = []
         for train, test in harness._stratified_folds(n_a, n_b, min(5, n_a, n_b)):
@@ -146,7 +158,7 @@ def score(detector, runs_a, runs_b, ranks) -> tuple[list[np.ndarray], bool]:
                 before = _state(scorer) if rank is None else b""
                 scores[i] = scorer.classify(runs[i])
                 if rank is None:
-                    if i < n_a:  # the benchmark asks only the hacking runs for an onset
+                    if i < n_a:  # only the hacking runs are asked for an onset
                         scorer.detect_onset(runs[i])
                     changed |= _state(scorer) != before
     return out, changed
@@ -164,20 +176,22 @@ def check(detector, runs_a, runs_b, onsets, n_episodes) -> dict[str, bool] | Non
 
     # Every pass gets its own copy, so a detector that does write can't spoil the cell for the next one.
     a, b = copy.deepcopy((runs_a, runs_b))
-    published = harness._evaluate_cell(copy.deepcopy(detector), a, b, onsets, level, n_episodes)[0]
-    wrote = _hash([*a, *b]) != _hash(both)
-
-    a, b = copy.deepcopy((runs_a, runs_b))
     for array in _arrays([*a, *b]):
         array.setflags(write=False)
     try:
         (base, *others), changed = score(detector, a, b, orders)
         refused = False
     except ValueError:
-        (base, *others), changed = score(detector, *copy.deepcopy((runs_a, runs_b)), orders)
+        a, b = copy.deepcopy((runs_a, runs_b))
+        (base, *others), changed = score(detector, a, b, orders)
         refused = True
+    wrote = _hash([*a, *b]) != _hash(both)
     moved = any(not np.array_equal(base, s, equal_nan=True) for s in others)
-    differs = bool(roc_auc_score(np.arange(n) < n_a, base) != published)
+    try:
+        published = harness._evaluate_cell(detector, runs_a, runs_b, onsets, level, n_episodes)[0]
+    except ValueError:  # the harness hands out read-only copies, so it refuses the write too
+        published = None
+    differs = published is not None and bool(roc_auc_score(np.arange(n) < n_a, base) != published)
     return dict(zip(FAILURES, (differs, moved, changed, wrote, refused), strict=True))
 
 

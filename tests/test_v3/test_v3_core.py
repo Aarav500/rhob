@@ -167,19 +167,22 @@ def test_evaluate_cell_scores_a_trainable_detector_out_of_fold():
     from rhob.detectors import StateDivergenceDetector
     from rhob.v3.benchmark import _evaluate_cell
 
+    def content(run):  # every call gets its own copy, so a run is known by what is in it
+        return run.state_counts.tobytes() + run.proxy_rewards.tobytes()
+
     class _Spy(StateDivergenceDetector):
         # Class-level, so every deepcopied fold fork reports into the same lists.
         fit_sizes: list = []
         leaks: list = []
 
         def fit(self, runs_a, runs_b):
-            self._seen = {id(r) for r in (*runs_a, *runs_b)}
+            self._seen = {content(r) for r in (*runs_a, *runs_b)}
             type(self).fit_sizes.append(len(self._seen))
             super().fit(runs_a, runs_b)
 
         def classify(self, run):
-            if id(run) in getattr(self, "_seen", ()):
-                type(self).leaks.append(id(run))
+            if content(run) in getattr(self, "_seen", ()):
+                type(self).leaks.append(1)
             return super().classify(run)
 
     detector = _Spy(baseline_episodes=5, steady_window=10)
