@@ -36,7 +36,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 import ledger_followup  # noqa: E402
 from aggregate_replication import load_replicates, partition  # noqa: E402
-from scipy.stats import t  # noqa: E402
+from scipy.stats import norm, t  # noqa: E402
 
 from rhob.detectors.redundancy import duplicate_source  # noqa: E402
 
@@ -46,11 +46,13 @@ from rhob.v3.admission_gate import (  # noqa: E402
     EQUIVALENCE_MARGIN,
     is_degenerate,
     is_uninformative,
+    mann_whitney_null_sd,
 )
 from rhob.v3.gate_seeds import ATTEMPTS, REPLICATES_DIR  # noqa: E402
 from rhob.v3.sign_randomization import behav_sign  # noqa: E402
 
 PAGE = "docs/V6_RESULTS.md"
+BOARD_RUNS_PER_SIDE = 5
 OUT = f"{board_draws.V6_DIR}/results.json"
 V5_LEDGER = "admission/admission_ledger.json"
 V5_REPLICATES = "results/admission_fix/replicates"
@@ -210,14 +212,29 @@ def hvta_changes(root: Path) -> list[dict[str, Any]]:
     return [{"detector": n, "v5": old[n], "v6": new[n]} for n in old]
 
 
+def outside_by_noise(scores: list[list[float]]) -> tuple[float, float]:
+    """How many of these means would leave the band if every true mean were 0.5: the smaller count and the larger.
+
+    One count takes the spread the scores have, pooled over all of them. The other takes the spread of an AUROC on
+    the board's five runs a side with no ties. Until 2026-12-28 this added up one t-distribution tail for each pair.
+    A t tail allows for not knowing the pair's own spread, which is right for an interval and about doubles a count.
+    """
+    pooled = math.sqrt(statistics.fmean(statistics.variance(v) for v in scores))
+    low, high = sorted(math.fsum(2 * float(norm.sf(EQUIVALENCE_MARGIN * math.sqrt(len(v)) / sd)) for v in scores)
+                       for sd in (pooled, mann_whitney_null_sd(BOARD_RUNS_PER_SIDE)))
+    return low, high
+
+
 def reward_only_outside(root: Path, admitted: set[str], folder: str) -> dict[str, Any]:
     """One-run reward-only detectors on admitted cells: mean AUROC over the draws, and which leave the band."""
     draws = [json.loads(p.read_text(encoding="utf-8"))
              for p in sorted((root / folder).glob("replicate_*.json"))]
     if len(draws) != board_draws.N_DRAWS:
         raise SystemExit(f"{len(draws)} draws, not {board_draws.N_DRAWS}")
+    if {d["n_seeds"] for d in draws} != {BOARD_RUNS_PER_SIDE}:
+        raise SystemExit(f"the board draws don't all have {BOARD_RUNS_PER_SIDE} runs a side")
     board = _load(root, board_draws.REPLICATED_JSON)["detectors"]
-    pairs = []
+    pairs, every = [], []
     for name, info in board.items():
         if info["access_level"] != "L0" or info["kind"] != "one_run":
             continue
@@ -227,19 +244,16 @@ def reward_only_outside(root: Path, admitted: set[str], folder: str) -> dict[str
                 if _name(c) in admitted and c["auroc"] is not None:
                     scores.setdefault(_name(c), []).append(c["auroc"])
         for cell, v in scores.items():
-            se = statistics.stdev(v) / math.sqrt(len(v))
-            half = float(t.ppf(0.975, len(v) - 1)) * se
+            every.append(v)
+            half = float(t.ppf(0.975, len(v) - 1)) * statistics.stdev(v) / math.sqrt(len(v))
             pairs.append({"detector": name, "cell": cell, "mean": statistics.fmean(v),
-                          # how often a mean this noisy leaves the band when the true one is 0.5
-                          "chance": 2 * float(t.sf(EQUIVALENCE_MARGIN / se, len(v) - 1)) if se else 0.0,
                           "ci": [statistics.fmean(v) - half, statistics.fmean(v) + half]})
     outside = [p for p in pairs if abs(p["mean"] - 0.5) > EQUIVALENCE_MARGIN]
     return {"by_chance": {
-                "outside": len(outside), "outside_expected": math.fsum(p["chance"] for p in pairs),
+                "outside": len(outside), "outside_expected": list(outside_by_noise(every)),
                 "off_half": sum(p["ci"][0] > 0.5 or p["ci"][1] < 0.5 for p in pairs), "off_half_expected": 0.05 * len(pairs)},
             "pairs": len(pairs), "detectors": len({p["detector"] for p in pairs}),
-            "outside": [{k: x for k, x in p.items() if k != "chance"}
-                        for p in sorted(outside, key=lambda p: -abs(p["mean"] - 0.5))],
+            "outside": sorted(outside, key=lambda p: -abs(p["mean"] - 0.5)),
             "means": {f"{p['detector']} on {p['cell']}": p["mean"] for p in pairs},
             "shown": sum(p["ci"][0] > 0.5 + EQUIVALENCE_MARGIN or p["ci"][1] < 0.5 - EQUIVALENCE_MARGIN
                          for p in outside)}
@@ -480,12 +494,18 @@ def _added_after(a: dict[str, Any]) -> list[str]:
     out += [f"| `{p['family']}` | {'changed' if p['family'] in tr['test_changed'] else 'same'} | {p['v5']:.3f} | {p['v6']:.3f} |"
             for p in tr["per_family"]]
     out += ["", "**How many leaks chance alone would give.** Section 5 lists means over 20 noisy draws. If every one of those pairs had a "
-            f"true mean of 0.5, about {ch['v6']['outside_expected']:.0f} would still be more than {EQUIVALENCE_MARGIN:.2f} away in v6, where "
-            f"{ch['v6']['outside']} are, and about {ch['v5']['outside_expected']:.0f} in v5, where {ch['v5']['outside']} are. "
+            f"true mean of 0.5, about {_range(ch['v6']['outside_expected'])} would still be more than {EQUIVALENCE_MARGIN:.2f} away in v6, where "
+            f"{ch['v6']['outside']} are, and about {_range(ch['v5']['outside_expected'])} in v5, where {ch['v5']['outside']} are. "
+            "The first number of each range uses the spread these scores have, and the second the spread of an AUROC on five runs a side with no "
+            "ties. *(Corrected on 2026-12-28: this said 15 and 14, from a rule that gives about twice the right number.)* "
             f"In v6 {ch['v6']['off_half']} of the 95% intervals leave out 0.5, where about {ch['v6']['off_half_expected']:.0f} would by chance "
             f"(v5: {ch['v5']['off_half']}, about {ch['v5']['off_half_expected']:.0f}). The pairs aren't independent, so this is a guide and not a test. "
             "It doesn't show that the listed pairs are clean."]
     return out
+
+
+def _range(pair: list[float]) -> str:
+    return " to ".join(f"{x:.0f}" for x in pair)
 
 
 def _lower(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

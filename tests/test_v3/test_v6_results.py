@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import sys
 from pathlib import Path
+from statistics import NormalDist
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -232,7 +235,25 @@ def test_the_leaks_chance_alone_would_give_are_beside_the_count(tree):
     chance = r["added_after"]["leaks_by_chance"]
     assert chance["v5"] == chance["v6"]
     assert chance["v6"]["outside"] == len(r["reward_only"]["outside"])
-    assert 10 < chance["v6"]["outside_expected"] < 20
+    low, high = chance["v6"]["outside_expected"]
+    assert 0 < low <= high < chance["v6"]["off_half_expected"]
+
+
+@pytest.mark.parametrize("sd", [0.15, 0.18, 0.25])
+def test_the_count_noise_alone_gives_is_right_when_nothing_leaks(sd):
+    """Made-up scores whose true mean is 0.5: the rule has to give the number that really land outside the band.
+
+    Until 2026-12-28 it added up t-distribution tails, one per pair, which gives about twice that number.
+    """
+    rng = np.random.default_rng(0)
+    scores = rng.normal(0.5, sd, (400, 545, V.board_draws.N_DRAWS))
+    truly = float(np.mean(np.sum(np.abs(scores.mean(axis=2) - 0.5) > V.EQUIVALENCE_MARGIN, axis=1)))
+    got = V.outside_by_noise([list(v) for v in scores[0]])
+    untied = 545 * 2 * NormalDist().cdf(-0.1 / (math.sqrt(11 / 300) / math.sqrt(20)))      # five runs a side, no ties
+    assert list(got) == sorted(got)
+    own = got[1] if sd > 0.1915 else got[0]
+    assert {round(x, 6) for x in got} == {round(own, 6), round(untied, 6)}
+    assert own == pytest.approx(truly, rel=0.25, abs=0.5)
 
 
 def test_what_was_added_after_the_draw_says_so(tree):

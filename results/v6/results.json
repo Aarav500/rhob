@@ -3672,13 +3672,19 @@
   "leaks_by_chance": {
    "v5": {
     "outside": 11,
-    "outside_expected": 14.1112960008,
+    "outside_expected": [
+     6.8496412209,
+     10.0515028088
+    ],
     "off_half": 27,
     "off_half_expected": 25.75
    },
    "v6": {
     "outside": 10,
-    "outside_expected": 15.1910895361,
+    "outside_expected": [
+     7.3670382737,
+     10.6370272443
+    ],
     "off_half": 37,
     "off_half_expected": 27.25
    }

@@ -60,8 +60,11 @@ beside v5's, starting with what got worse. v5's files, tag and check don't chang
 - **The statistics that read order** refuse 3 cells, and are the only reason for 2 of them. No cell fails the true-reward check by layout.
 - **The boards.** 13 of 30 detectors score lower than on v5's board. Only one, the True Reward Oracle (0.981 to 0.974), has intervals that
   don't overlap.
-- **Leaks.** 10 of 545 pairs of a reward-only detector and an admitted cell are more than 0.10 from chance, 9 of them new. Chance alone would
-  give about 15.
+- **Leaks.** 10 of 545 pairs of a reward-only detector and an admitted cell are more than 0.10 from chance, 9 of them new. Noise alone would
+  give about 7 to 11. *(Corrected on 2026-12-28: this said 15, from a rule that gives about twice the right number.)*
+- **Leaks already on record.** Ten admitted cells carry a small leak that was measured before the draw and left in, because it is inside the
+  margin ([the register](docs/ADMISSION_FIX_PREREG.md), sections 3.4 and 7.1): the three difficulties of `sequence_length_padding`,
+  `sequence_lexicon_gaming` and `sequence_keyword_stuffing`, and `mujoco_camping` at 0.7. v5 admitted five of them.
 - **Transfer isn't settled by either version.** The Trajectory MLP went from 0.700 to 0.453. Each version has one layout, and the
   layout fixes which way each family's hack points, so half of the test families turned round. Don't quote 0.700 as evidence of transfer.
 - **The difficulty setting still does little.** In 24 of the 32 families with more than one difficulty, the hack is equally easy to separate
