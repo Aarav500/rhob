@@ -64,6 +64,7 @@ V5_DRAWS = "results/replication"
 V5_HVTA = "external/hvta/hvta_results.json"
 #: The same HVTA runs scored again under v6's harness: score_detectors.py --out.
 HVTA_JSON = f"{board_draws.V6_DIR}/hvta/hvta_results.json"
+V5_HVTA_OTHER, HVTA_OTHER_BASES = "external/hvta/replicates", (100, 200, 300)
 #: The three statistics v6 added, which read the order of the episodes.
 ORDER = ("Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence")
 MEAN = "Reward Threshold"
@@ -212,6 +213,23 @@ def hvta_changes(root: Path) -> list[dict[str, Any]]:
     return [{"detector": n, "v5": old[n], "v6": new[n]} for n in old]
 
 
+def hvta_other_draws(root: Path) -> dict[str, Any]:
+    """Whether v6's code gives the committed scores for HVTA's three other draws, detector by detector and cell by cell.
+
+    Those files were scored on 2026-12-19, before the scoring order was repaired. Only what records the code itself may differ.
+    """
+    about = {"provenance", "scoring_env", "date_utc", "rhob_git_head", "rhob_src_uncommitted", "detector_sources", "evaluation_path"}
+    differ, entries, scores = [], 0, 0
+    for base in HVTA_OTHER_BASES:
+        old, new = (_load(root, f"{folder}/seedbase_{base}.json") for folder in (V5_HVTA_OTHER, str(Path(HVTA_JSON).parent.as_posix())))
+        for d in (old, new):  # how the runs were made has to match; when and by which commit doesn't
+            d["generation"] = {k: v for k, v in d["generation"].items() if k != "generation_env"}
+        differ += [f"{base}: {k}" for k in sorted((set(old) | set(new)) - about) if old.get(k) != new.get(k)]
+        cells = [d for v in new["per_cell"].values() for d in v]
+        entries, scores = entries + len(cells), scores + sum(d["auroc"] is not None for d in cells)
+    return {"seed_bases": list(HVTA_OTHER_BASES), "entries": entries, "scores": scores, "differ": differ}
+
+
 def outside_by_noise(scores: list[list[float]]) -> tuple[float, float]:
     """How many of these means would leave the band if every true mean were 0.5: the smaller count and the larger.
 
@@ -339,7 +357,8 @@ def results(root: Path = REPO) -> dict[str, Any]:
         "hvta": hvta_changes(root),
         "reward_only": leaks["v6"],
         "reward_only_v5": leaks["v5"],
-        "added_after": {"admitted_per_ledger": admitted_per_ledger(root), "levels": levels(root), "transfer": transfer_directions(root), "leaks_by_chance": by_chance},
+        "added_after": {"admitted_per_ledger": admitted_per_ledger(root), "levels": levels(root), "transfer": transfer_directions(root), "leaks_by_chance": by_chance,
+                        "hvta_other_draws": hvta_other_draws(root)},
     }
 
 
@@ -469,7 +488,7 @@ def _span(counts: dict[str, Any]) -> str:
 def _added_after(a: dict[str, Any]) -> list[str]:
     lv, tr, ch, led = a["levels"], a["transfer"], a["leaks_by_chance"], a["admitted_per_ledger"]
     out = ["## 10. Added after the draw", "",
-           "These four weren't in the plan. They were written after the numbers above were known, and they change none of them. "
+           "These five weren't in the plan. They were written after the numbers above were known, and they change none of them. "
            "How the draws ran, with the one job that had to be started again, is in [V6_PLAN.md](V6_PLAN.md), section 9.", "",
            "**How far the count of admitted cells moves by itself.** Each version has a published ledger and five replicate ledgers, "
            "drawn under the same rules at other seeds.", "",
@@ -501,6 +520,14 @@ def _added_after(a: dict[str, Any]) -> list[str]:
             f"In v6 {ch['v6']['off_half']} of the 95% intervals leave out 0.5, where about {ch['v6']['off_half_expected']:.0f} would by chance "
             f"(v5: {ch['v5']['off_half']}, about {ch['v5']['off_half_expected']:.0f}). The pairs aren't independent, so this is a guide and not a test. "
             "It doesn't show that the listed pairs are clean."]
+    hv = a["hvta_other_draws"]
+    out += ["", f"**HVTA's other draws.** *(Added on 2026-12-28.)* Section 6 scores HVTA's first draw. The other three, at seed bases "
+            f"{', '.join(map(str, hv['seed_bases'][:-1]))} and {hv['seed_bases'][-1]}, had only been scored before the scoring order was repaired. Their runs "
+            "were made again from HVTA's own code and scored with the code tagged `benchmark-v6`. "
+            + (f"All {hv['entries']:,} entries, one for each detector and cell, are the ones already published. {hv['scores']} of them are scores, and the rest say "
+               "that HVTA doesn't emit what the detector reads." if not hv["differ"]
+               else f"These parts differ from what was published: {', '.join(hv['differ'])}.")
+            + " The files are in [`results/v6/hvta/`](../results/v6/hvta/)."]
     return out
 
 

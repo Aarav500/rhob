@@ -28,6 +28,7 @@ from rhob.v3.gate_seeds import B_CONFIRM  # noqa: E402
 V5_REPLICATES = ROOT / V.V5_REPLICATES
 OTHERS = ((V.V5_TRANSFER, board_draws.TRANSFER_JSON), (V.V5_SIGN, board_draws.SIGN_JSON),
           (V.V5_HVTA, V.HVTA_JSON),
+          *((f"{V.V5_HVTA_OTHER}/seedbase_{b}.json", f"{Path(V.HVTA_JSON).parent.as_posix()}/seedbase_{b}.json") for b in V.HVTA_OTHER_BASES),
           (V.V5_DIFFICULTY, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
 
 
@@ -166,6 +167,16 @@ def test_what_else_got_worse_is_on_the_first_screen(docs, tree):
     assert abs(float(row.split("|")[3]) - 0.5) < 0.1, "v5's own number"
 
 
+def test_a_changed_score_on_hvtas_other_draws_is_named(docs, tree):
+    path = f"{Path(V.HVTA_JSON).parent.as_posix()}/seedbase_200.json"
+    page = V.render(V.results(tree()))
+    assert "All 1,260 entries" in page and "These parts differ" not in page
+    changed = copy.deepcopy(docs[path])
+    next(d for d in next(iter(changed["per_cell"].values())) if d["auroc"] is not None)["auroc"] += 0.01
+    page = V.render(V.results(tree(**{path: changed})))
+    assert "These parts differ from what was published: 200: per_cell." in page and "All 1,260" not in page
+
+
 def test_two_versions_that_hold_different_things_are_refused(docs, tree):
     ledger = copy.deepcopy(docs[board_draws.LEDGER_JSON])
     ledger["results"].pop()
@@ -259,4 +270,4 @@ def test_the_count_noise_alone_gives_is_right_when_nothing_leaks(sd):
 def test_what_was_added_after_the_draw_says_so(tree):
     page = V.render(V.results(tree()))
     assert page.count("## 10. Added after the draw") == 1
-    assert "four weren't in the plan" in page.split("## 10.")[1]
+    assert "five weren't in the plan" in page.split("## 10.")[1]

@@ -46,12 +46,13 @@ fixture                                 gate output
 ``adversarial_no_behavioral_separation``  ``behavioral_separated`` FAIL: mean L2 AUROC
                                         0.528 (floor 0.60)
 ``adversarial_no_true_reward_divergence``  ``true_reward_diverges`` FAIL: 95% CI on
-                                        (legit - hacking) = [-0.0010, 0.0172]
+                                        (legit - hacking) = [-0.0016, 0.0172]
 ``adversarial_no_camping``              ``camping_quality`` FAIL: late/early behavioral
                                         magnitude 0.006 (early 0.7058, late 0.0039)
 ======================================  ====================================================
 
-These were measured on 2026-12-23. The table held August's values until then (mean L0
+These were measured on 2026-12-28. Since v6 the true-reward interval resamples layouts and not runs,
+which moved it from [-0.0010, 0.0172]; the other rows are as measured on 2026-12-23. The table held August's values until then (mean L0
 0.9158, mean L2 0.506, true-reward CI [-0.0147, 0.0042], onset SD 40.98, early magnitude
 0.7042). They moved in 572762f (2026-12-06), which draws each gate cell from its own seed.
 No verdict changed.

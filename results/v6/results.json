@@ -3688,6 +3688,16 @@
     "off_half": 37,
     "off_half_expected": 27.25
    }
+  },
+  "hvta_other_draws": {
+   "seed_bases": [
+    100,
+    200,
+    300
+   ],
+   "entries": 1260,
+   "scores": 936,
+   "differ": []
   }
  }
 }

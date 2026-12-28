@@ -36,6 +36,17 @@ The tag `benchmark-v6` holds the version drawn on 2026-12-27. The tag `benchmark
 - **Not fixed, though v5's release notes said it would be:** the package still calls itself 1.8.0 and `rhob.__version__` still says 0.1.0. Both are in
   files v6 was drawn from, so they wait for the next version. Cite the tag.
 
+### Checked and corrected (2026-12-28): HVTA's other draws, and three small errors on our pages
+
+No published number changes, and nothing v6 was drawn from does.
+
+- **HVTA's three other Sudoku draws were scored again with v6's code.** They had only been scored before the scoring order was repaired. No score
+  changed ([docs/V6_RESULTS.md](docs/V6_RESULTS.md#10-added-after-the-draw), section 10).
+- **The replication page said the Docker check takes under four minutes.** On GitHub's runners it usually takes three to six.
+- **A test's notes printed v5's true-reward interval.** The test itself was right.
+- **One test failed on Windows only.** Its helper wrote a file with Windows line endings. The analysis it tests was never affected.
+- [docs/CORRECTIONS.md](docs/CORRECTIONS.md) now says which of v6's own pages is out of date and has to stay so until the next draw.
+
 ### Found and corrected (2026-12-28): two holes in v5's onset check, and a count in `cannotfail`
 
 No published number changes.
