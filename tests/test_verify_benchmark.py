@@ -263,7 +263,11 @@ def _has_history(manifest) -> bool:
 
 @pytest.fixture
 def checkout(manifest, tmp_path):
-    """The watched folders of this commit, in a clone that shares this one's objects."""
+    """The watched folders of this commit, in a clone that shares this one's objects.
+
+    Later versions' manifests are left out, so VERSION is the newest one here, as it was when it
+    was published. A superseded version isn't compared with the working tree.
+    """
     if not _has_history(manifest):
         assert not os.environ.get("RHOB_REQUIRE_HISTORY"), "the version's commits are missing"
         pytest.skip("a commit the version names is not in this checkout (shallow clone?)")
@@ -277,6 +281,8 @@ def checkout(manifest, tmp_path):
     git("-C", str(where), "checkout", "--detach", "HEAD")
     folder = where / vb.MANIFESTS
     folder.mkdir(parents=True, exist_ok=True)
+    for name in folder.glob("*.json"):
+        name.unlink()
     (folder / f"{VERSION}.json").write_bytes((ROOT / vb.MANIFESTS / f"{VERSION}.json").read_bytes())
     return where
 
@@ -323,6 +329,11 @@ def test_lineage_holds_and_each_break_in_it_is_named(checkout, manifest):
     altered = copy.deepcopy(manifest)
     altered["numerics"]["OMP_NUM_THREADS"] = "4"
     assert len(_lineage(checkout, altered)) == drawn
+
+
+def test_the_committed_manifests_say_v6_supersedes_v5():
+    assert vb.superseded_by(ROOT, "v5") == "v6"
+    assert vb.superseded_by(ROOT, "v6") is None
 
 
 def test_a_superseded_version_is_checked_at_its_own_commits(checkout, manifest):
