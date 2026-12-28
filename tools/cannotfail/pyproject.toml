@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cannotfail"
 version = "0.1.0"
-description = "Find benchmark checks that cannot fail: D1 resolution and D2 power from 'Checks That Cannot Fail'"
+description = "Find benchmark checks that cannot fail: D1 resolution, D2 power and D3 channel digest from 'Checks That Cannot Fail'"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -20,6 +20,7 @@ keywords = [
     "tost",
     "statistical power",
     "mann-whitney",
+    "metamorphic testing",
     "parquet",
     "inspect",
 ]

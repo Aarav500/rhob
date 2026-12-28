@@ -8,9 +8,7 @@ arms are matched*, *this control is at chance* — and a check in the harness gu
 ships. Such a check is green in CI and looks exactly like one that was earned.
 
 It implements the three diagnostics from *Checks That Cannot Fail* (Shah, 2026,
-[doi:10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218); the Zenodo record's
-metadata currently shows an earlier title, *Detecting Reward Hacking Without an Oracle*,
-but the PDF it hosts is this paper):
+[doi:10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218)):
 
 - **D1, resolution.** What range could the statistic have taken? Run it on your own
   score vectors. Needs only NumPy.
@@ -476,6 +474,27 @@ cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can rejec
 - **That a silent setting is broken, or that one that reaches is right.** D3 compares outputs. `silent`
   tells you where to read the code. `reaches` says that something changed, not that the setting does what
   its name says: a setting that is applied in one place and forgotten in another still reaches.
+
+## What's borrowed
+
+None of these checks is a new method. What the package adds is where they're pointed: at the checks a
+benchmark runs on itself.
+
+- **D1** is the half-credit AUROC's own arithmetic under ties.
+  [Song and Lee 2026](https://arxiv.org/abs/2608.21244) print the same kind of bound for one evaluation.
+- **D2** is textbook power analysis and equivalence testing. The use of an equivalence test to check a design
+  is [Hartman and Hidalgo 2018](https://doi.org/10.1111/ajps.12387).
+- **D3** is a metamorphic test, where a relation between two runs stands in for a known right answer
+  ([survey, 2016](https://doi.org/10.1109/TSE.2016.2532875)). Finding settings that do nothing isn't new either:
+  [ConfigX](https://doi.org/10.1145/3485517) does it for server software by static analysis, and
+  [GateCheck](https://arxiv.org/abs/2612.04394) does it for the options of model components.
+- **`scoring_isolation`** makes two checks that
+  [Chen 2026](https://arxiv.org/abs/2610.16067) runs on an agent benchmark: scoring mustn't change what it
+  scores, and the order mustn't matter. Tests that pass or fail by run order are
+  [an old problem](https://doi.org/10.1109/ICST.2019.00038) in software testing.
+
+None of them looks for **data leakage**, where test information reaches training. That's a different fault, with
+[its own checklists](https://doi.org/10.1016/j.patter.2023.100804).
 
 ## Where it comes from, and how it is held to it
 
