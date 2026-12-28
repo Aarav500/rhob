@@ -42,7 +42,7 @@ def test_each_cell_gets_its_verdict(scores_csv, capsys):
     assert verdicts == {"constant": "fixed", "mostly_tied": "pinned", "separated": "ok"}
     assert payload["groups"]["constant"]["why"] == "one distinct value"
     assert payload["groups"]["mostly_tied"]["auroc_range"] == pytest.approx([0.45, 0.55])
-    assert payload["summary"] == {"n_groups": 3, "n_single_valued": 1, "by_verdict": {"fixed": 1, "ok": 1, "pinned": 1}}
+    assert payload["summary"] == {"n_groups": 3, "n_single_valued": 1, "n_undefined": 0, "by_verdict": {"fixed": 1, "ok": 1, "pinned": 1}}
 
 
 def test_the_text_report_explains_itself(scores_csv, capsys):
@@ -156,8 +156,24 @@ def test_a_group_with_one_class_is_not_said_to_have_an_auroc_of_a_half(tmp_path,
     assert main(["resolution", str(path), "--score", "score", "--label", "y", "--group", "g"]) == 0
     out = capsys.readouterr().out
     assert "undefined (a class has no finite score)" in out
-    assert "1 of 3 groups has at most one distinct value, so any rank statistic over it is fixed at 0.5." in out
+    assert "1 of 3 groups has one distinct value, so any rank statistic over it is fixed at 0.5." in out
     assert "1 of 3 groups is undefined: it has no AUROC to compute, which isn't the same as one of 0.5." in out
+
+
+def test_the_json_and_the_text_count_the_same_groups(tmp_path, capsys):
+    path = tmp_path / "scores.csv"
+    path.write_text("g,y,s\nblank,1,\nblank,0,\none class,1,0.3\none class,1,0.3\nstuck,1,0.5\nstuck,0,0.5\n"
+                    "free,1,0.9\nfree,0,0.1\n", encoding="utf-8")
+    args = ["resolution", str(path), "--score", "s", "--label", "y", "--group", "g"]
+    code, payload = _run_json(capsys, *args)
+    assert code == 0
+    assert payload["summary"] == {
+        "n_groups": 4, "n_single_valued": 1, "n_undefined": 2, "by_verdict": {"fixed": 1, "ok": 1, "undefined": 2},
+    }
+    assert main(args) == 0
+    out = capsys.readouterr().out
+    assert "1 of 4 groups has one distinct value, so any rank statistic over it is fixed at 0.5." in out
+    assert "2 of 4 groups are undefined" in out
 
 
 @pytest.mark.parametrize("flags,code", [(["fixed"], 1), (["undefined"], 1), (["fixed", "undefined"], 1), (["pinned"], 0)])

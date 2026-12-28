@@ -183,8 +183,10 @@ that a score file does not carry.</p>
 <table>
 <tr><th>Verdict</th><th>Meaning</th></tr>
 <tr><td><code>fixed</code></td><td>A standard AUROC over these scores is 0.5 whatever
-happens: at most one distinct value, no unequal pair across the classes, or a class with no
-finite score. Report the cell as not measured, never as a result.</td></tr>
+happens: one distinct value, or no unequal pair across the classes. Report the cell as not
+measured, never as a result.</td></tr>
+<tr><td><code>undefined</code></td><td>There is no AUROC to compute, because a class has no
+finite score. That isn't an AUROC of 0.5.</td></tr>
 <tr><td><code>pinned</code></td><td>A standard AUROC cannot get further from 0.5 than the
 margin (<code>--margin</code>, default 0.10), so its estimate can never leave an equivalence
 band of that width. A pass there is decided by the ties, not by the classes.</td></tr>

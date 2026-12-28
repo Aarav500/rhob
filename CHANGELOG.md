@@ -28,6 +28,18 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Found and corrected (2026-12-28): two holes in v5's onset check, and a count in `cannotfail`
+
+No published number changes.
+
+- **v5's `onset_localizable` passed two things it shouldn't have:** a cell with 8 dated hacking runs out of 300, and one whose dates
+  are all past the end of the run. No published cell was near either ([docs/ONSET_POLICY.md](docs/ONSET_POLICY.md#what-the-families-can-support)).
+  v6 had already dropped the criterion. A test now checks the share of dated runs in every published ledger, and the dates themselves in v6's.
+- **`cannotfail`'s `n_single_valued` counted groups that have no AUROC**, and its help called that the paper's class-B count. The
+  paper counts exactly one distinct value, and now the tool does too ([its changelog](tools/cannotfail/CHANGELOG.md)).
+- **The website and the roadmap were behind.** The site said a cell with a missing class is `fixed`, and the roadmap still listed three fixes
+  that v6 has.
+
 ### Added (2026-12-27): benchmark v6 is drawn
 
 Everything was drawn once, at new seeds, under rules frozen first in `582be0b`. [docs/V6_RESULTS.md](docs/V6_RESULTS.md) has every number

@@ -28,6 +28,12 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
   still stops on it, `--fail-on undefined` stops on it alone, and the pooling warning no longer counts it as a
   group that is fixed. The copy in the `benchmark-v5` release has the old wording.
 
+- `n_single_valued` in the JSON summary and in `summarize()` also counted groups that have no AUROC, because no score
+  at all counted as "at most one distinct value". The help called that the paper's class-B count, and it wasn't: the
+  paper counts vectors with exactly one distinct value. Now the tool does too, `n_undefined` counts the groups with no
+  AUROC, and `single_valued_rate` is taken over the groups that have one. The printed report had the right count. When
+  a group has no AUROC, that line now says "one distinct value" and not "at most one". The paper's 0.54% was never computed with this function, so it doesn't change.
+
 - `power equivalence` said a design whose half-width is at least the margin "cannot certify equivalence at any
   observed mean", and that a pass there "is not a test result". Both were too strong. That half-width is the one
   the design is expected to give, and the one in the data can be smaller: at 4 a side over 12 layouts, about 5% of

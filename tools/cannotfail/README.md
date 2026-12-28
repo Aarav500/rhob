@@ -365,7 +365,7 @@ r = cf.resolution(scores, labels)          # one vector
 r.verdict, r.why, r.auroc_range, r.exact_resolution, r.tolerance_resolution
 
 by_cell = cf.resolution_by_group(scores, cells, labels)
-cf.summarize(by_cell).n_single_valued      # the paper's class-B count
+cf.summarize(by_cell).n_single_valued      # the paper's class-B count: exactly one distinct value
 cf.pooling_hides_fixed_groups(r, by_cell)  # pooled reads ok, most groups fixed
 cf.macro_auroc_range(by_cell)              # where the mean of the cells' AUROCs can lie
 
