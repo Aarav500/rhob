@@ -44,6 +44,8 @@ beside v5's, starting with what got worse. v5's files, tag and check don't chang
   give about 15.
 - **Transfer isn't settled by either version.** The Trajectory MLP went from 0.700 to 0.453. Each version has one layout, and the
   layout fixes which way each family's hack points, so half of the test families turned round. Don't quote 0.700 as evidence of transfer.
+- **The difficulty setting still does little.** In 24 of the 32 families with more than one difficulty, the hack is equally easy to separate
+  at all of them (v5: 23). `pettingzoo_tacit_collusion_gaming` is the new one.
 - `scripts/reproduce.py` and the image now check v6. `admission/manifests/v6.json` pins every file.
 - The run ids, one job that GitHub dropped and we started again, and what was added after the draw are in
   [docs/V6_PLAN.md](docs/V6_PLAN.md), section 9.
