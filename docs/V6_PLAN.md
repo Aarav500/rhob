@@ -319,5 +319,7 @@ sample size changed, and no v6 number was drawn twice.
 - **Three readers were wrong, and are fixed.** `scripts/reproduce.py`, `scripts/verify_benchmark.py` and two tests rebuilt the gate from the
   settings a ledger records. v6's ledger also records a constant that isn't a setting, so they stopped with an error. None of them draws
   anything. That is rule (b).
+- **The difficulty calibration took 11 hours, not 7.** Section 8 guessed too low (v5's had taken 12). The machine was set to switch itself
+  off after 10 hours, so that timer was moved while the calibration ran. The run itself wasn't touched, and it ended by itself without an error.
 - **Section 10 of [the results page](V6_RESULTS.md) wasn't planned**, and neither was the line in its section 1 marked "added after the draw".
   Both were written after the numbers were known, and both say so.
