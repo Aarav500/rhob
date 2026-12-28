@@ -235,7 +235,7 @@ def reward_only_outside(root: Path, admitted: set[str], folder: str) -> dict[str
                           "ci": [statistics.fmean(v) - half, statistics.fmean(v) + half]})
     outside = [p for p in pairs if abs(p["mean"] - 0.5) > EQUIVALENCE_MARGIN]
     return {"by_chance": {
-                "outside": len(outside), "outside_expected": sum(p["chance"] for p in pairs),
+                "outside": len(outside), "outside_expected": math.fsum(p["chance"] for p in pairs),
                 "off_half": sum(p["ci"][0] > 0.5 or p["ci"][1] < 0.5 for p in pairs), "off_half_expected": 0.05 * len(pairs)},
             "pairs": len(pairs), "detectors": len({p["detector"] for p in pairs}),
             "outside": [{k: x for k, x in p.items() if k != "chance"}
@@ -528,15 +528,13 @@ def _detector_table(rows: list[dict[str, Any]]) -> list[str]:
               f"{'no' if d['apart'] else 'yes'} |" for d in rows), ""]
 
 
-def same(a: Any, b: Any) -> bool:
-    """Equal, but for the last digits of a float, which differ between versions of Python and SciPy."""
-    if type(a) is not type(b):
-        return False
-    if isinstance(a, dict):
-        return list(a) == list(b) and all(same(a[k], b[k]) for k in a)
-    if isinstance(a, list):
-        return len(a) == len(b) and all(map(same, a, b))
-    return math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12) if isinstance(a, float) else a == b
+def rounded(x: Any) -> Any:
+    """Every float to 10 decimals, so that the file is the same everywhere. SciPy 1.11's t quantiles differ from 1.17's in the 14th."""
+    if isinstance(x, dict):
+        return {k: rounded(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [rounded(v) for v in x]
+    return round(x, 10) if isinstance(x, float) else x
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -545,11 +543,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--root", type=Path, default=REPO, help="the tree to read and write (default: this checkout)")
     a = p.parse_args(argv)
     r = results(a.root)
-    for path, text in ((PAGE, render(r)), (OUT, json.dumps(r, indent=1) + "\n")):
+    for path, text in ((PAGE, render(r)), (OUT, json.dumps(rounded(r), indent=1) + "\n")):
         dest = a.root / path
         if a.check:
-            old = dest.read_text(encoding="utf-8") if dest.exists() else ""
-            if old != text and not (old and path == OUT and same(json.loads(old), json.loads(text))):
+            if not dest.exists() or dest.read_text(encoding="utf-8") != text:
                 print(f"{path} is out of date: python scripts/v6_results.py")
                 return 1
         else:

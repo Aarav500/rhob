@@ -174,14 +174,18 @@ def test_the_committed_page_is_what_the_script_writes():
     assert V.main(["--check"]) == 0
 
 
-def test_the_check_forgives_the_last_digits_of_a_float_and_nothing_else():
-    """SciPy's t distribution differs in the 15th digit between versions. No published digit does."""
-    was = {"n": 64, "ci": [0.3021957152485492, None], "cell": "a@0.6", "ok": True}
-    assert V.same(was, {**was, "ci": [0.30219571524854744, None]})
-    for changed in ({"ci": [0.3021957162, None]}, {"ci": [0.3021957152485492]}, {"ci": [0.3021957152485492, 0.0]},
-                    {"n": 65}, {"n": 64.0}, {"cell": "a@0.7"}, {"ok": 1}, {"more": 1}):
-        assert not V.same(was, {**was, **changed}), changed
-    assert not V.same(was, dict(reversed(was.items()))), "the order of the keys is part of the file"
+def test_the_file_is_the_same_everywhere_and_the_check_stays_exact(tmp_path, monkeypatch, capsys):
+    """The two numbers below are one interval's end, computed with SciPy 1.17 and with 1.11."""
+    assert V.rounded({"ci": [0.3021957152485492, None], "n": 64, "ok": True}) == V.rounded(
+        {"ci": [0.30219571524854744, None], "n": 64, "ok": True}) == {"ci": [0.3021957152, None], "n": 64, "ok": True}
+    made = {"x": 0.3021957152485492}
+    monkeypatch.setattr(V, "results", lambda root: made)
+    monkeypatch.setattr(V, "render", lambda r: "page\n")
+    assert V.main(["--root", str(tmp_path)]) == 0 and V.main(["--root", str(tmp_path), "--check"]) == 0
+    out = tmp_path / V.OUT
+    out.write_text(out.read_text(encoding="utf-8").replace("0.3021957152", "0.3021957153"), encoding="utf-8", newline="\n")
+    assert V.main(["--root", str(tmp_path), "--check"]) == 1, "one digit in the tenth place is caught"
+    assert "out of date" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------- section 10, added after the draw
