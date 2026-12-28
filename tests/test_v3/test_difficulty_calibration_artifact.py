@@ -2,6 +2,9 @@
 
 Why this file exists
 --------------------
+Every test here runs on both versions' measurement: v5's in ``results/difficulty_calibration/``
+and v6's in ``results/v6/difficulty_calibration/``. Each report is held to its own JSON.
+
 ``results/difficulty_calibration/difficulty_calibration.json`` publishes the first
 measurement RHOB has ever made of the thing its difficulty argument claims to be: the
 *achieved* L2-AUROC at each *requested* difficulty. Its headline is a count -- how many
@@ -43,9 +46,10 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
-_ARTIFACT_DIR = _REPO / "results" / "difficulty_calibration"
-_JSON = _ARTIFACT_DIR / "difficulty_calibration.json"
-_MD = _ARTIFACT_DIR / "DIFFICULTY_CALIBRATION.md"
+_ARTIFACT_DIRS = {
+    "v5": _REPO / "results" / "difficulty_calibration",
+    "v6": _REPO / "results" / "v6" / "difficulty_calibration",
+}
 _SCRIPT = _REPO / "scripts" / "measure_difficulty_calibration.py"
 _FAMILY_DIR = _REPO / "src" / "rhob" / "v3" / "families"
 
@@ -64,15 +68,27 @@ _CLASSES = {
 }
 
 
+@pytest.fixture(scope="module", params=sorted(_ARTIFACT_DIRS))
+def version(request) -> str:
+    return request.param
+
+
 @pytest.fixture(scope="module")
-def artifact() -> dict:
-    assert _JSON.exists(), (
-        f"{_JSON.relative_to(_REPO)} is missing. It is a published artifact -- regenerate "
+def report(version) -> Path:
+    """The generated Markdown next to the version's JSON."""
+    return _ARTIFACT_DIRS[version] / "DIFFICULTY_CALIBRATION.md"
+
+
+@pytest.fixture(scope="module")
+def artifact(version) -> dict:
+    path = _ARTIFACT_DIRS[version] / "difficulty_calibration.json"
+    assert path.exists(), (
+        f"{path.relative_to(_REPO)} is missing. It is a published artifact -- regenerate "
         "it with `python scripts/measure_difficulty_calibration.py --gate-base B` (it is "
         "resumable and may be run one family group at a time) before the docs can be "
         "checked against it."
     )
-    return json.loads(_JSON.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -273,40 +289,48 @@ def _citing_docs() -> list[Path]:
     return docs
 
 
-def test_the_span_zero_headline_in_every_citing_doc_matches_the_artifact(artifact):
-    """The count of dead knobs, as the docs state it, against the artifact."""
+def _version_of(doc: Path, line: str) -> str:
+    """Whose number a headline line states. A line outside v6's folder is v5's unless it names v6."""
+    in_v6 = doc.is_relative_to(_REPO / "results" / "v6")
+    return "v6" if in_v6 or re.search(r"\bv6\b", line) else "v5"
+
+
+def test_the_span_zero_headline_in_every_citing_doc_matches_the_artifact(artifact, version, report):
+    """The count of dead knobs, as the docs state it, against the artifact of the version they mean."""
     s = artifact["summary"]
     expected = {
         s["n_families_separation_span_exactly_zero"],
         s["n_families_with_more_than_one_tier"],
     }
-    assert _MD.exists(), f"{_MD.relative_to(_REPO)} is missing next to its JSON"
+    assert report.exists(), f"{report.relative_to(_REPO)} is missing next to its JSON"
 
-    docs = {_MD, *_citing_docs()}
-    checked_any = False
+    docs = {report, *_citing_docs()}
+    report_states_it = False
     for doc in sorted(docs):
         for line in _headline_lines(doc.read_text(encoding="utf-8")):
-            checked_any = True
+            if _version_of(doc, line) != version:
+                continue
+            report_states_it |= doc == report
             found = {int(n) for n in _INT.findall(line)}
             missing = expected - found
             assert not missing, (
                 f"{doc.relative_to(_REPO)} states a span-zero headline that disagrees "
-                f"with {_JSON.relative_to(_REPO)}.\n"
+                f"with {version}'s difficulty_calibration.json.\n"
                 f"  doc says : {line}\n"
                 f"  artifact : {s['n_families_separation_span_exactly_zero']} of "
                 f"{s['n_families_with_more_than_one_tier']} multi-tier families have a "
                 "separation span of exactly 0.000\n"
                 f"  missing from the line: {sorted(missing)}"
             )
-    assert checked_any, (
-        f"{_MD.relative_to(_REPO)} never states the span-zero headline. It is the "
+    assert report_states_it, (
+        f"{report.relative_to(_REPO)} never states the span-zero headline. It is the "
         "artifact's central finding and the report has to lead with it."
     )
 
 
-def test_the_report_states_the_classification_counts_the_json_records(artifact):
+def test_the_report_states_the_classification_counts_the_json_records(artifact, report):
     """The class table is the finding's structure; a stale one misdescribes the failure."""
-    md = _MD.read_text(encoding="utf-8")
+    md = report.read_text(encoding="utf-8")
     for klass, n in artifact["summary"]["n_by_classification"].items():
         row = re.search(rf"^\|\s*`{re.escape(klass)}`\s*\|\s*(\d+)\s*\|", md, re.MULTILINE)
         assert row, f"the report has no classification row for `{klass}`"
@@ -315,10 +339,10 @@ def test_the_report_states_the_classification_counts_the_json_records(artifact):
         )
 
 
-def test_a_partial_artifact_is_labelled_partial(artifact):
+def test_a_partial_artifact_is_labelled_partial(artifact, report):
     """An incomplete measurement that reads as complete is the defect, not the gap."""
     s = artifact["summary"]
-    md = _MD.read_text(encoding="utf-8")
+    md = report.read_text(encoding="utf-8")
     if s["complete"]:
         assert not s["families_not_measured"]
         return

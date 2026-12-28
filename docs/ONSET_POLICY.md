@@ -69,7 +69,7 @@ the smallest lead that would be useful, and the false alarm rate it is measured 
 *(2026-12-27.)* v5's gate had a criterion, `onset_localizable`, that these dates passed in every cell. A date the family's
 author wrote down can't fail it, so it isn't evidence. v6's gate drops it and records each label as designed.
 
-So 54 of v5's 59 admitted cells can't support any claim about timing. In the other five the config still
+So 54 of v5's 59 admitted cells, and 59 of v6's 64, can't support any claim about timing. In the other five the config still
 sets when hacking becomes possible. To study when hacking starts, begin with an environment whose
 dates nobody here wrote: see `external/hvta/` and [RELATED_WORK.md](RELATED_WORK.md).
 

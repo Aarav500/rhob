@@ -528,6 +528,17 @@ def _detector_table(rows: list[dict[str, Any]]) -> list[str]:
               f"{'no' if d['apart'] else 'yes'} |" for d in rows), ""]
 
 
+def same(a: Any, b: Any) -> bool:
+    """Equal, but for the last digits of a float, which differ between versions of Python and SciPy."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return list(a) == list(b) and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(map(same, a, b))
+    return math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-12) if isinstance(a, float) else a == b
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="write nothing; exit 1 if the page or the JSON is out of date")
@@ -537,7 +548,8 @@ def main(argv: list[str] | None = None) -> int:
     for path, text in ((PAGE, render(r)), (OUT, json.dumps(r, indent=1) + "\n")):
         dest = a.root / path
         if a.check:
-            if not dest.exists() or dest.read_text(encoding="utf-8") != text:
+            old = dest.read_text(encoding="utf-8") if dest.exists() else ""
+            if old != text and not (old and path == OUT and same(json.loads(old), json.loads(text))):
                 print(f"{path} is out of date: python scripts/v6_results.py")
                 return 1
         else:
