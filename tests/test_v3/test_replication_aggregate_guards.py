@@ -65,6 +65,7 @@ def _run_aggregator(in_dir: Path, tmp_path: Path):
             "--in-dir", str(in_dir),
             "--out", str(tmp_path / "agg.json"),
             "--out-md", str(tmp_path / "agg.md"),
+            "--ledger", str(_REPO / "admission" / "admission_ledger.json"),
         ],
         capture_output=True, text=True, cwd=str(_REPO),
     )

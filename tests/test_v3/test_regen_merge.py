@@ -526,8 +526,8 @@ def test_a_shard_from_before_the_per_cell_seed_is_refused(tmp_path, ledger_scrip
 def test_the_expected_base_is_enforced(tmp_path, ledger_script, merge_script):
     _write_ledger_shards(tmp_path, ledger_script)
     assert merge_script.merge_shards(tmp_path, families=FAMILIES, expect_base=BASE)
-    with pytest.raises(merge_script.ShardError, match="not 73100"):
-        merge_script.merge_shards(tmp_path, families=FAMILIES, expect_base=73_100)
+    with pytest.raises(merge_script.ShardError, match="not 76100"):
+        merge_script.merge_shards(tmp_path, families=FAMILIES, expect_base=76_100)
 
 
 def test_the_design_and_each_rows_seed_survive_the_merge(tmp_path, ledger_script, merge_script):
@@ -566,17 +566,17 @@ def test_the_grid_differs_from_cell_seeds_json_by_the_x_cell_at_most(ledger_scri
 
 
 @pytest.mark.parametrize(("base", "where"), [
-    (73_001, "results/admission_fix/replicates/73001"),
-    (73_005, "results/admission_fix/replicates/73005"),
-    (73_011, "results/admission_fix/replicates/73011"),
-    (73_100, "admission"),
-    (73_102, "admission"),
-    (73_700, "admission"),
+    (76_001, "results/v6/replicates/76001"),
+    (76_005, "results/v6/replicates/76005"),
+    (76_011, "results/v6/replicates/76011"),
+    (76_100, "results/v6/ledger"),
+    (76_102, "results/v6/ledger"),
+    (73_700, "results/v6/ledger"),
 ])
 def test_the_output_follows_the_base(tmp_path, ledger_script, merge_script, monkeypatch,
                                      base, where):
-    """A replicate base's ledger goes to results/admission_fix/replicates/<base>/ (step 4b),
-    an attempt's ledger base to admission/ (step 5). Shards are hand-built; nothing draws."""
+    """A replicate base's ledger goes to results/v6/replicates/<base>/ (step 4b),
+    an attempt's ledger base to results/v6/ledger/ (step 5). Shards are hand-built; nothing draws."""
     shards = tmp_path / "shards"
     _write_ledger_shards(shards, ledger_script, base=base)
     repo = tmp_path / "repo"
@@ -598,10 +598,10 @@ def test_the_output_path_is_the_merges_choice_not_a_drawing_sources(merge_script
     import rhob.v3.gate_seeds as gate_seeds
 
     assert not hasattr(gate_seeds, "ledger_output_relpath")
-    assert merge_script.ledger_output_relpath(73_003) == "results/admission_fix/replicates/73003"
-    assert merge_script.ledger_output_relpath(73_023) == "results/admission_fix/replicates/73023"
-    for base in (73_100, 73_101, 73_102, 73_700, 73_300):
-        assert merge_script.ledger_output_relpath(base) == "admission"
+    assert merge_script.ledger_output_relpath(76_003) == "results/v6/replicates/76003"
+    assert merge_script.ledger_output_relpath(76_023) == "results/v6/replicates/76023"
+    for base in (76_100, 76_101, 76_102, 73_700, 73_300):
+        assert merge_script.ledger_output_relpath(base) == "results/v6/ledger"
 
 
 # --- Each row's P_draw ran where its base says (section 2.3) ---------------------------------------
@@ -611,19 +611,19 @@ def test_the_output_path_is_the_merges_choice_not_a_drawing_sources(merge_script
     # At a ledger or development base: the Monte Carlo's base and the cell's entropy there.
     (BASE, lambda r: r.update(p_draw=None), "is not the Monte Carlo at base 73700"),
     (BASE, lambda r: r.pop("p_draw"), "is not the Monte Carlo at base 73700"),
-    (BASE, lambda r: r["p_draw"].update(base=73_200), "is not the Monte Carlo at base 73700"),
+    (BASE, lambda r: r["p_draw"].update(base=76_200), "is not the Monte Carlo at base 73700"),
     (BASE, lambda r: r["p_draw"]["entropy"].__setitem__(2, 1),
      "is not the Monte Carlo at base 73700"),
-    (73_100, lambda r: r["p_draw"].update(base=73_100,
-                                          entropy=gate_seed_entropy(73_100, r["family"],
+    (76_100, lambda r: r["p_draw"].update(base=76_100,
+                                          entropy=gate_seed_entropy(76_100, r["family"],
                                                                     r["difficulty"])),
-     "is not the Monte Carlo at base 73200"),
-    (73_101, lambda r: r["p_draw"].update(base=73_200,
-                                          entropy=gate_seed_entropy(73_200, r["family"],
+     "is not the Monte Carlo at base 76200"),
+    (76_101, lambda r: r["p_draw"].update(base=76_200,
+                                          entropy=gate_seed_entropy(76_200, r["family"],
                                                                     r["difficulty"])),
-     "is not the Monte Carlo at base 73201"),
+     "is not the Monte Carlo at base 76201"),
     # At a replicate base: none at all.
-    (73_002, lambda r: r.update(p_draw={"base": 73_200, "entropy": [73_200, 1, 900]}),
+    (76_002, lambda r: r.update(p_draw={"base": 76_200, "entropy": [76_200, 1, 900]}),
      "carries no P_draw"),
 ])
 def test_a_row_whose_p_draw_ran_elsewhere_is_refused(tmp_path, ledger_script, merge_script,
@@ -634,7 +634,7 @@ def test_a_row_whose_p_draw_ran_elsewhere_is_refused(tmp_path, ledger_script, me
         merge_script.merge_shards(tmp_path, families=FAMILIES)
 
 
-@pytest.mark.parametrize("base", [BASE, 73_100, 73_003])
+@pytest.mark.parametrize("base", [BASE, 76_100, 76_003])
 def test_each_rows_p_draw_survives_the_merge(tmp_path, ledger_script, merge_script, base):
     _write_ledger_shards(tmp_path, ledger_script, base=base)
     payload = merge_script.merge_shards(tmp_path, families=FAMILIES)

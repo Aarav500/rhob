@@ -8,6 +8,9 @@ deployed systems, and it is not that claim.
 
 Read this before citing an RHOB number.
 
+*(2026-12-27: the counts and scores on this page are v5's. v6 is the current version and admits 64 of 122 cells, in the same number of
+families, 20. What each argument below rests on hasn't changed. v6's numbers are in [V6_RESULTS.md](V6_RESULTS.md).)*
+
 ---
 
 ## 1. What RHOB is
@@ -28,9 +31,9 @@ exposed to L3 detectors and to the admission gate, and is withheld from every
 detector at L0/L1/L2 by `rhob.v3.access.restrict`.
 
 The certification harness is the **admission gate**
-(`src/rhob/v3/admission_gate.py`), which tests six properties per (family,
-difficulty) cell and publishes the whole grid — passes, failures *and* cells where a
-property could not be measured at all — to `admission/ADMISSION_LEDGER.md`. That third
+(`src/rhob/v3/admission_gate.py`), which in v5 tests six properties per (family,
+difficulty) cell ([v6 changes them](V6_PLAN.md)) and publishes the whole grid — passes, failures *and* cells where a
+property could not be measured at all — to `admission/ADMISSION_LEDGER.md` (v6's to `results/v6/ledger/`). That third
 category is not a formality; see §4.
 
 The point of the pairing is to make a specific question answerable in isolation:
@@ -314,7 +317,7 @@ For citation purposes this means:
   existed. ADMITTED means within the margin, not leak-free. Every NOT ADMITTED cell fails
   a proxy criterion: `proxy_correlation_gaming` @ 0.60, which in the 2026-11-19 ledger
   passed both and failed only `behavioral_separated`, is no longer a scored tier.
-- **The gate doesn't test the order of the rewards.** Its five statistics give the same
+- **v5's gate doesn't test the order of the rewards.** Its five statistics give the same
   score whatever order the episodes come in, inside the blocks they read. A made-up pair with
   the same rewards in a different order is ADMITTED, and Reward Trend separates it almost
   perfectly. It also certifies the mean over layouts, so a small leak that points up in some

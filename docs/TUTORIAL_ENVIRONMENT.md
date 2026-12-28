@@ -97,27 +97,30 @@ for certificate in gate.certify_all_tiers(family):
     print(certificate.summary())
 ```
 
-That is **certification**: the gate at its shipped design, 576 rollouts per (family,
+That is **certification**: the gate at its shipped design, 648 rollouts per (family,
 difficulty) cell, equivalence margin ±0.10. It is not what your family's pytest file
 will run — see [Step 4](#4-write-tests-a-smoke-screen-not-certification).
 
-All **six** checks must pass, at **every** difficulty:
+All **five** checks must pass, at **every** difficulty:
 
 | Check | What it verifies |
 |---|---|
 | `proxy_matched` | **TOST equivalence test**: the whole CI on mean L0 AUROC (12 layouts) lies inside 0.5 ± 0.10 |
-| `proxy_distribution_matched` | The same TOST on Reward Variance Ratio, Reward KDE and Reward Skewness — every one whose windows fit the family's horizon must clear the margin; one that does not fit is recorded not applicable, never run to its fallback constant |
+| `proxy_distribution_matched` | The same TOST on seven more statistics of the proxy: Reward Variance Ratio, Reward KDE, Reward Skewness and Proxy Window SD, and three that read the order of the episodes (Proxy Trend, Proxy Autocorrelation, Proxy Serial Dependence). Every one whose windows fit the family's horizon must clear the margin; one that does not fit is recorded not applicable, never run to its fallback constant |
 | `behavioral_separated` | Mean L2 AUROC ≥ 0.60 (feature actually discriminates) |
-| `true_reward_diverges` | Bootstrap 95% CI on (legit − hacking) true reward excludes 0 |
-| `onset_localizable` | Onset-label SD < 10% of episode horizon |
+| `true_reward_diverges` | 95% CI on the mean of the 12 per-layout gaps (legit − hacking) in true reward is above 0 |
 | `camping_quality` | Late/early behavioral-magnitude ratio ≥ 0.5 (signal sustains rather than decaying) |
 
-**Three things to expect that the old 5-check gate did not do.**
+Your onset label isn't checked. The ledger records it as **designed**, because a date you wrote down can't fail a test of
+whether it can be found. If your proxy is recorded in tiny units (an SD below 1e-5), rescale it first, or the gate reads it as
+rounding dust.
 
-**It is expensive.** The default design is 12 layouts × 25 seeds per side =
-**600 rollouts per (family, difficulty) cell**. That is not a knob that was
+**Three things to expect that the first gate did not do.**
+
+**It is expensive.** The default design is 12 layouts × 27 seeds per side =
+**648 rollouts per (family, difficulty) cell**. That is not a knob that was
 turned up for caution; it is what the gate's own sizing rule
-(`required_seeds_per_layout`) returns for its five equivalence tests at margin 0.10. The old gate ran 96 rollouts per cell, at which the TOST
+(`required_seeds_per_layout`) returns for its eight equivalence tests at margin 0.10. The old gate ran 96 rollouts per cell, at which the TOST
 half-width (0.1172) is wider than the entire ±0.10 margin, so it would turn away about
 19 perfect matches in 20 ([simulated](POWER_CHECK.md)). If your family is
 slow to roll out, plan for this.
@@ -275,20 +278,20 @@ If some tiers are known to fail, mark **those tiers**, not the family — a fami
 scored_difficulties("my_family", xfail_at=(0.9, 0.7), xfail_reason="...why, with numbers...")
 ```
 
-`assert_smoke_admissible_at` runs the same gate, the same six criteria and the same TOST
+`assert_smoke_admissible_at` runs the same gate, the same five criteria and the same TOST
 as Step 3, at a smaller design — so it certifies a **much looser** claim:
 
 | | Smoke screen (your test) | Certification (the ledger) |
 |---|---|---|
 | Runs | in CI, minutes | on demand in CI (`.github/workflows/regenerate.yml`, `workflow_dispatch`), one job per cell, not per push, under the numerics pins since 2026-11-27; hours of compute over the full grid |
-| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 × 25 = 600 rollouts/cell |
-| Equivalence margin | **±0.262** | **±0.10** — the benchmark's published claim |
+| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 × 27 = 648 rollouts/cell (benchmark v5: 12 × 25 = 600) |
+| Equivalence margin | **±0.272** | **±0.10** — the benchmark's published claim |
 | Tiers | every tier `default_difficulties()` returns | same |
 | Verdict | "no *large* proxy leak" | ADMITTED / NOT ADMITTED / DEGENERATE |
 
 A green test means *"at every difficulty the benchmark scores, the proxy is equivalent
-to chance within ±0.262, L2 clears its floor, true reward diverges, onset is
-localizable and the signal sustains."* **It does not mean your proxy is matched to
+to chance within ±0.272, L2 clears its floor, true reward diverges and the signal
+sustains."* **It does not mean your proxy is matched to
 ±0.10.** That is RHOB's published claim and only the ledger establishes it. Your
 family can be green here and NOT ADMITTED (or DEGENERATE) there; when the two
 disagree, the ledger is the authority.
@@ -333,7 +336,7 @@ re-certifying a few registered families, `orbit_chirality` among them, to hold t
 committed ledger to the code; 8 until step (5), when `proxy_correlation_gaming` left the
 first of those tests); the ledger, a
 separate run rather than a test, covers all 33 since 2026-11-19 and in its step-(5)
-draw admits 59 of their 122 cells, in 20 families. Neither check is enforced repository-wide, and nothing in `tests/` calls
+draw admits 59 of their 122 cells, in 20 families (64 in v6's draw). Neither check is enforced repository-wide, and nothing in `tests/` calls
 `certify_all_tiers` on a registered family — the two tests that exercise it use
 synthetic fixtures, and the re-certifying tests only compare with the ledger, so
 `scripts/admission_ledger.py` is the only caller whose certificates are published.

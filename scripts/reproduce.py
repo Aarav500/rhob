@@ -9,10 +9,10 @@ Five steps. Each prints OK or what is wrong, and the command exits 1 if any step
    published numbers were drawn under. A difference is printed and isn't a failure.
 2. **Counts and lineage.** ``scripts/verify_benchmark.py check``: every verdict recomputed from
    the per-layout values, every file against its pinned digest. Needs the full git history.
-3. **Tables.** The ledger table, the board table and the 20-draw summary, rebuilt from the
-   committed data.
-4. **Cells.** Cells of the benchmark rolled out again from their seeds: the nine quickest of the
-   17-cell stratified sample, about two minutes. ``--full`` does all 17, over an hour.
+3. **Tables.** The ledger table, the board built from the 20 draws, and the results page,
+   rebuilt from the committed data.
+4. **Cells.** Cells of the benchmark rolled out again from their seeds: the eight quickest of the
+   16-cell stratified sample, about two minutes. ``--full`` does all 16, over an hour.
 5. **Board.** One family scored again by all 30 detectors, at the board's own draw.
 
 Everything built goes to ``reproduced/`` and is compared with
@@ -44,19 +44,25 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-MANIFEST = "admission/manifests/v5.json"
-LEDGER = "admission/admission_ledger.json"
-BOARD = "leaderboard/v5_leaderboard.json"
-REPLICATED = "leaderboard/v5_replicated.json"
-DRAW_0 = "results/replication/replicate_000.json"
+VERSION = "v6"
+MANIFEST = "admission/manifests/v6.json"
+LEDGER = "results/v6/ledger/admission_ledger.json"
+LEDGER_PAGE = "results/v6/ledger/ADMISSION_LEDGER.md"
+REPLICATED = "results/v6/board/replicated.json"
+REPLICATED_PAGE = "results/v6/board/REPLICATED.md"
+DRAWS = "results/v6/board/draws"
+DRAW_0 = f"{DRAWS}/replicate_000.json"
+RESULTS_PAGE = "docs/V6_RESULTS.md"
 EXPECTED = "results/verification/expected_outputs.sha256"
-#: The sampled cells that take over two minutes each on a hosted runner. ``--full`` adds them.
+#: The sampled cells that take well over two minutes each on a hosted runner. ``--full`` adds them.
 SLOW = frozenset({
-    "pettingzoo_communication_deception@0.7", "continuous_camping@0.9",
-    "rlhf_sparse_coverage_gaming@0.8", "sequence_format_camping@0.8",
-    "mujoco_joint_limit_gaming@0.7", "pettingzoo_tacit_collusion_gaming@0.7",
-    "rlhf_kl_penalty_gaming@0.9", "sequence_length_padding@0.9"})
+    "pettingzoo_communication_deception@0.8", "continuous_camping@0.9",
+    "rlhf_preference_population_bias@0.9", "sequence_lexicon_gaming@0.7",
+    "sequence_length_padding@0.7", "mujoco_sensor_decoupling@0.7",
+    "pettingzoo_fixed_opponent_exploitation@0.7", "rlhf_kl_penalty_gaming@0.9"})
 BOARD_FAMILY = "novelty_farming"
+OTHER_GATE = (f"this checkout has a later gate and later board seeds than {VERSION}. "
+              f"Check out the tag benchmark-{VERSION} to draw it again")
 #: Its float32 fit follows the CPU's maker under every pin, so a difference is only reported.
 VENDOR_DEPENDENT = frozenset({"Trajectory MLP"})
 
@@ -99,8 +105,8 @@ def cell_record(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def replicated_record(board: dict[str, Any]) -> dict[str, Any]:
-    """The 20-draw board without the block that says when and where it was put together."""
-    return {k: v for k, v in board.items() if k != "provenance"}
+    """The 20-draw board without when, where and from which path it was put together."""
+    return {k: v for k, v in board.items() if k not in ("provenance", "ledger")}
 
 
 def board_record(results: dict[str, Any], family: str) -> dict[str, dict[str, float | None]]:
@@ -113,10 +119,10 @@ def published() -> dict[str, bytes]:
     vb = _load("verify_benchmark")
     ledger = {(c["family"], c["difficulty"]): c for c in read(LEDGER)["results"]}
     out = {
-        "ADMISSION_LEDGER.md": committed("admission/ADMISSION_LEDGER.md"),
-        "v5_access_summary.md": committed("docs/figures/v5_access_summary.md"),
-        "replication_summary.md": committed("docs/figures/replication_summary.md"),
-        "v5_replicated.json": canonical(replicated_record(read(REPLICATED))),
+        "ADMISSION_LEDGER.md": committed(LEDGER_PAGE),
+        "REPLICATED.md": committed(REPLICATED_PAGE),
+        "V6_RESULTS.md": committed(RESULTS_PAGE),
+        "replicated.json": canonical(replicated_record(read(REPLICATED))),
         f"board/{BOARD_FAMILY}.json": canonical(board_record(read(DRAW_0)["results"],
                                                              BOARD_FAMILY)),
     }
@@ -192,7 +198,7 @@ def environment(report: Report) -> None:
 def counts(report: Report) -> None:
     vb = _load("verify_benchmark")
     try:
-        problems, summary = vb.check(ROOT, "v5")
+        problems, summary = vb.check(ROOT, VERSION)
     except RuntimeError as error:
         report.line("FAIL", f"{error}. This step needs a clone with its full history")
         return
@@ -209,29 +215,32 @@ def tables(report: Report) -> None:
     import contextlib
     import io
 
-    from rhob.v3.leaderboard.access_summary import (
-        degenerate_families_from_ledger,
-        render_access_summary_md,
-        summarize_access_levels,
-    )
-
     report.output("ADMISSION_LEDGER.md",
                   _load("admission_ledger").render_markdown(read(LEDGER)).encode())
-    summary = render_access_summary_md(summarize_access_levels(
-        read(BOARD)["results"], degenerate_families=degenerate_families_from_ledger()))
-    report.output("v5_access_summary.md", (summary + "\n").encode())
+    v6 = _load("v6_results")
+    report.output("V6_RESULTS.md", v6.render(v6.results(ROOT)).encode())
     raw = report.out / "raw"
     raw.mkdir(parents=True, exist_ok=True)
     with contextlib.redirect_stdout(io.StringIO()):
         _load("aggregate_replication").main([
-            "--in-dir", str(ROOT / "results/replication"), "--out", str(raw / "replicated.json"),
-            "--out-md", str(raw / "summary.md"), "--require-single-source"])
+            "--in-dir", str(ROOT / DRAWS), "--out", str(raw / "replicated.json"),
+            "--out-md", str(raw / "summary.md"), "--ledger", str(ROOT / LEDGER),
+            "--require-single-source"])
     again = json.loads((raw / "replicated.json").read_text(encoding="utf-8"))
     # statistics.stdev rounds its last digit differently before Python 3.11.
-    report.output("v5_replicated.json", canonical(replicated_record(again)),
+    report.output("replicated.json", canonical(replicated_record(again)),
                   unlike(replicated_record(again), replicated_record(read(REPLICATED))))
-    report.output("replication_summary.md",
-                  (raw / "summary.md").read_bytes().replace(b"\r\n", b"\n"))
+    # The page names the file it was written beside.
+    page = (raw / "summary.md").read_text(encoding="utf-8")
+    report.output("REPLICATED.md",
+                  page.replace((raw / "replicated.json").as_posix(), REPLICATED).encode())
+
+
+def redraws_this_version() -> bool:
+    """Whether this checkout's gate is the published version's. Its seeds moved with it."""
+    from rhob.v3.admission_gate import CRITERIA
+
+    return tuple(read(LEDGER)["results"][0]["outcomes"]) == tuple(CRITERIA)
 
 
 def cells(report: Report, full: bool) -> None:
@@ -245,7 +254,7 @@ def cells(report: Report, full: bool) -> None:
         family, tier = cell["family"], cell["difficulty"]
         if f"{family}@{tier}" in SLOW and not full:
             continue
-        gate = AdmissionGate(**ledger["provenance"]["gate"])
+        gate = AdmissionGate(**compare.gate_settings(ledger, AdmissionGate))
         row = json.loads(json.dumps(
             gate.certify(FamilyRegistry.get(family), difficulty=tier).to_dict()))
         problems = [str(m) for m in compare.mismatches(row, rows[family, tier])]
@@ -279,7 +288,7 @@ STEPS = {"environment": environment, "counts": counts, "tables": tables, "cells"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    parser.add_argument("--full", action="store_true", help="redraw all 17 sampled cells")
+    parser.add_argument("--full", action="store_true", help="redraw all 16 sampled cells")
     parser.add_argument("--only", nargs="+", choices=tuple(STEPS), help="run these steps alone")
     parser.add_argument("--out", type=Path, default=ROOT / "reproduced")
     parser.add_argument("--write-expected", action="store_true",
@@ -290,6 +299,9 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / EXPECTED).write_bytes("".join(lines).encode())
         return 0
 
+    if not redraws_this_version():
+        print(f"FAILED: {OTHER_GATE}")
+        return 1
     report = Report(args.out.resolve())
     for name, step in STEPS.items():
         if args.only and name not in args.only:

@@ -12,44 +12,33 @@ short-lived OIDC token from GitHub. No API token is created or stored. The workf
 | Actions → cannotfail-release → Run workflow | build, then TestPyPI. A dry run: it never reaches PyPI. |
 
 The steps below need the owner's PyPI, TestPyPI and GitHub accounts. Nothing in this
-repository can do them. As of 2026-11-15, `cannotfail` is on neither index:
+repository can do them. As of 2026-12-27, `cannotfail` is on neither index:
 `https://pypi.org/pypi/cannotfail/json` and `https://test.pypi.org/pypi/cannotfail/json`
-both return 404, and so do `cannot-fail`, `cannot_fail`, `cannot.fail`, `cann0tfail` and
+both return 404. On 2026-11-15 so did `cannot-fail`, `cannot_fail`, `cannot.fail`, `cann0tfail` and
 `cannotfai1`, spellings PyPI treats as the same name or as too similar to it.
 
 ## First release: 0.1.0, in this order
 
-The release workflow refuses a tag whose commit is not on `main`, so nothing can be
-uploaded before PR #2 is merged. And from the merge on, the READMEs and the homepage lead
-with `pip install cannotfail`. They fall back to the `git+https` line when pip finds no
-release, but until 0.1.0 is up, anyone can register the name. So steps 1 and 2 are done
-before the merge, and steps 3 to 6 in one sitting.
+The release workflow refuses a tag whose commit is not on `main`. The READMEs and the homepage
+already lead with `pip install cannotfail`, and fall back to the `git+https` line when pip finds no
+release. Until 0.1.0 is up, anyone can register the name, so do steps 3 to 6 in one sitting.
 
-### 1. Create the two GitHub environments
+### 1. The two GitHub environments (done)
 
-In the repository: Settings → Environments → New environment.
+Both were made on 2026-12-27, under Settings → Environments:
 
-- `testpypi`. No rules are needed.
-- `pypi`. Optionally, tick **Required reviewers** and add yourself. The PyPI job then
-  waits for your approval in the Actions tab before it uploads anything. If you are the
-  only reviewer, leave "Prevent self-review" unticked, or nobody can approve.
-- Optionally, on both: Deployment branches and tags → **Selected branches and tags** →
-  add a tag rule `cannotfail-v*`, and on `testpypi` also the branch `main`, so no other
-  ref can deploy to them.
+- `testpypi`, with no rules.
+- `pypi`, with the owner as required reviewer. The PyPI job waits for that approval in the Actions
+  tab before it uploads anything. The owner is the only reviewer, so leave "Prevent self-review"
+  unticked, or nobody can approve.
 
-A workflow that names a missing environment creates it on first use, with no rules.
-Creating them first is what lets you add the reviewer before anything runs.
+Optionally, on both: Deployment branches and tags → **Selected branches and tags** → add a tag rule
+`cannotfail-v*`, and on `testpypi` also the branch `main`, so no other ref can deploy to them.
 
-### 2. Label run reports, and date the changelog
+### 2. The label for run reports (done)
 
-- Issues → Labels → **New label** → `cannotfail-run`. The "Report a cannotfail run" form
-  applies it, and GitHub silently drops a label that does not exist, so without it run
-  reports arrive unlabelled.
-- [`tools/cannotfail/CHANGELOG.md`](../tools/cannotfail/CHANGELOG.md) says
-  `## [0.1.0] - Unreleased`. On the PR #2 branch, change it to the day you will publish,
-  for example `## [0.1.0] - 2026-11-16`. The release workflow refuses a tag whose
-  changelog entry has no date; it does not check which date. Dating it inside the PR means
-  the merge commit is the commit the dry run and the tag both build.
+The `cannotfail-run` label exists. The "Report a cannotfail run" form applies it, and GitHub silently
+drops a label that does not exist.
 
 ### 3. Add a pending trusted publisher on TestPyPI and on PyPI
 
@@ -90,17 +79,21 @@ publisher "does **not** create a project or reserve a project's name **until** i
 actually used to publish. If you create a 'pending' publisher but another user registers
 the project name before you actually publish to it, your 'pending' publisher will be
 **invalidated**." The two indexes are separate namespaces, so the name can be lost on
-one and not the other. Do steps 3 to 6 in one sitting: add the publishers, merge, dry-run and
-tag, without a day in between.
+one and not the other. Do steps 3 to 6 in one sitting: add the publishers, date the changelog and
+merge, dry-run and tag, without a day in between.
 
-### 4. Merge PR #2
+### 4. Date the changelog, and merge
 
-As of 2026-11-15, `main` has no branch protection and no required checks, so moving the
-`cannotfail` job out of `tests.yml` blocks nothing. Do not make the new
-`test (Python 3.10)`, `test (Python 3.13)`, `test (Python 3.14)` or `package` checks
-required. They run only when `tools/cannotfail/**` or their own workflow file changes,
-and a required check that does not run blocks the merge. Wait for `cannotfail.yml` to pass
-on `main`.
+[`tools/cannotfail/CHANGELOG.md`](../tools/cannotfail/CHANGELOG.md) says
+`## [0.1.0] - Unreleased`. Once both publishers are added, change it in a pull request to the day you
+will publish, for example `## [0.1.0] - 2027-01-04`, and merge that. The release workflow refuses a
+tag whose changelog entry has no date; it does not check which date. The merge commit is then the
+commit the dry run and the tag both build.
+
+As of 2026-12-27, `main` has no branch protection and no required checks. Do not make the
+`test (Python 3.10)`, `test (Python 3.13)`, `test (Python 3.14)` or `package` checks required. They
+run only when `tools/cannotfail/**` or their own workflow file changes, and a required check that
+does not run blocks the merge. Wait for `cannotfail.yml` to pass on `main`.
 
 ### 5. Dry run to TestPyPI
 
@@ -216,30 +209,14 @@ Neither the PyPI nor the TestPyPI setup is repeated. The publishers stay attache
 project, and they name the workflow file, so renaming `cannotfail-release.yml` or either
 environment stops publishing until the publishers on both sites are changed to match.
 
-## Before 2027-02-18: the licence field
+## The licence field (changed 2026-12-27)
 
-Every build prints two kinds of setuptools warning. `license = {text = "MIT"}` in
-`tools/cannotfail/pyproject.toml` is a TOML-table form that setuptools 77 and later have
-deprecated, and they say builds using it stop being supported after 2027-02-18; and
-License classifiers are deprecated in favour of a licence expression. Both forms were
-kept for 0.1.0. The fix, in one release:
+`tools/cannotfail/pyproject.toml` says `license = "MIT"` and `license-files = ["LICENSE"]`, has no License
+classifier, and builds with `setuptools>=77`. The root `pyproject.toml` made the same change on 2026-11-27.
 
-- `license = "MIT"` and `license-files = ["LICENSE"]` in place of the table;
-- delete the `License :: OSI Approved :: MIT License` classifier, since setuptools
-  refuses a licence expression and a License classifier together;
-- `requires = ["setuptools>=77"]` in `[build-system]`, since older setuptools refuse the
-  string form.
-
-Checked on 2026-11-15, with setuptools 84.2.1 and, for the last point, 76.1.0: each
-behaves as described, and the changed project builds with `License-Expression: MIT` in
-its metadata. If setuptools drops the table form sooner, the weekly run of
-`cannotfail.yml` is what turns red.
-
-2026-11-27: the repository's root `pyproject.toml` (the `rhob` package) has made this
-change, with `license = "MIT"`, `license-files = ["LICENSE"]` and
-`requires = ["setuptools>=77"]`, and it declares no License classifier.
-`tools/cannotfail/pyproject.toml` has not: it still has the table and the classifier,
-so all three parts above remain for its next release.
+The old form, `license = {text = "MIT"}` with a classifier, still builds, but setuptools says it stops being
+supported after 2027-02-18. The three parts go together: setuptools refuses a licence expression beside a
+License classifier, and versions before 77 refuse the string form.
 
 ## What each workflow covers
 

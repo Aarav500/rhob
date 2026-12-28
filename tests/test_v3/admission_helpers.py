@@ -1,8 +1,8 @@
 """Per-family admission SMOKE screen -- deliberately weaker than certification.
 
 These helpers do **not** certify a family, and nothing that calls them may say they do.
-Certification is ``AdmissionGate`` at its shipped design -- 12 layouts x 25 seeds/side,
-600 rollouts per (family, difficulty), sized by
+Certification is ``AdmissionGate`` at its shipped design -- 12 layouts x 27 seeds/side,
+648 rollouts per (family, difficulty), sized by
 :func:`rhob.v3.admission_gate.required_seeds_per_layout` to certify equivalence at
 ``EQUIVALENCE_MARGIN = 0.10`` with 90% power. That design is what
 ``scripts/admission_ledger.py`` runs and publishes to ``admission/``; over the whole
@@ -11,22 +11,22 @@ spends ~78s calibrating its proxy for *each* difficulty before the first rollout
 ``.github/workflows/regenerate.yml`` runs it on demand, one CI job per cell, and merges
 the shards.
 
-What runs here is the same gate, the same six criteria and the same TOST, at a smaller
+What runs here is the same gate, the same five criteria and the same TOST, at a smaller
 design and therefore at a **much looser equivalence margin**:
 
 ============================  ==================  ==========================
                               smoke (this file)   certification (the ledger)
 ============================  ==================  ==========================
-layouts x seeds/side          12 x 4              12 x 25
-rollouts per cell             96                  600
-equivalence margin            +/-0.262            +/-0.10
-gate base                     B_SMOKE (73300)     B_LEDGER (73100)
+layouts x seeds/side          12 x 4              12 x 27
+rollouts per cell             96                  648
+equivalence margin            +/-0.272            +/-0.10
+gate base                     B_SMOKE (73300)     B_LEDGER (76100)
 difficulties covered          all scored tiers    all scored tiers
 ============================  ==================  ==========================
 
 So a green family test means: *"at every difficulty the benchmark scores, the proxy is
-equivalent to chance within +/-0.262, the L2 detector clears its floor, true reward
-diverges, onset is localizable, and the behavioral signal sustains."* It does **not**
+equivalent to chance within +/-0.272, the L2 detector clears its floor, true reward
+diverges, and the behavioral signal sustains."* It does **not**
 mean the proxy is matched to +/-0.10 -- that is the benchmark's published claim, and
 only the ledger establishes it. A family can be green here and NOT ADMITTED there; when
 that happens the ledger is the authority.
@@ -52,8 +52,8 @@ Why 12 x 4 specifically
 -----------------------
 It is the sampling design the pre-audit gate actually used, so the comparison is
 legible: the old code ran these same 96 rollouts and reported "proxy matched" as if it
-meant +/-0.10, when the design could only ever support +/-0.256 (+/-0.262 with the five
-equivalence tests of docs/ADMISSION_FIX_PREREG.md section 2.1). Same rollouts, same cost,
+meant +/-0.10, when the design could only ever support +/-0.256 (+/-0.272 with the eight
+equivalence tests of docs/V6_PLAN.md). Same rollouts, same cost,
 honest label. :data:`SMOKE_MARGIN` is not a hand-picked number -- it is
 :func:`required_seeds_per_layout` inverted, the unique margin at which 4 seeds/layout is
 exactly sufficient at the gate's own alpha and target power, and
@@ -118,7 +118,7 @@ def smoke_equivalence_margin(
     equation solved the other way -- "given the seeds I can afford, what margin do I
     get?" -- so the smoke design is sized by the gate's own power calculation rather
     than by a tolerance somebody liked the look of. Asking for anything tighter than
-    what this returns would produce a design that cannot certify at any observed mean,
+    what this returns would produce a design that seldom certifies a matched family,
     which is the pre-audit failure mode.
     """
     se = mann_whitney_null_sd(seeds_per_layout) / math.sqrt(n_layouts)
@@ -127,8 +127,8 @@ def smoke_equivalence_margin(
     return se * (ci_multiplier(n_layouts, alpha) + z_power)
 
 
-#: Equivalence margin the smoke design can actually support: ~0.262 with five equivalence
-#: tests, i.e. the TOST certifies "mean L0 AUROC is within [0.238, 0.762]". Two and a half
+#: Equivalence margin the smoke design can actually support: ~0.272 with eight equivalence
+#: tests, i.e. the TOST certifies "mean L0 AUROC is within [0.228, 0.772]". Two and a half
 #: times looser than the shipped EQUIVALENCE_MARGIN of 0.10, which is the price of running
 #: in CI.
 SMOKE_MARGIN = smoke_equivalence_margin()
@@ -227,7 +227,7 @@ def assert_smoke_admissible_at(
     cert = gate.certify(family, difficulty=difficulty)
     _record(cert)
     # Guard the design as well as the result: if a future default made `certify`
-    # quietly fall back to the 600-rollout certification design, this suite would
+    # quietly fall back to the 648-rollout certification design, this suite would
     # go from minutes to hours and nobody would know why.
     assert cert.design["seeds_per_layout"] == SMOKE_SEEDS_PER_LAYOUT, (
         f"smoke design drifted: got {cert.design['seeds_per_layout']} seeds/layout, "

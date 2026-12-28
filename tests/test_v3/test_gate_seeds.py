@@ -1,4 +1,5 @@
-"""One gate seed per cell, and the fifth equivalence test (docs/ADMISSION_FIX_PREREG.md, §§2.1-2.2).
+"""One gate seed per cell, and the equivalence tests that size the design
+(docs/ADMISSION_FIX_PREREG.md, §§2.1-2.2; docs/V6_PLAN.md, sections 2.2 and 4).
 
 AT-G2 (section 3.3) is here: the derivation reproduces
 ``results/admission_fix/prereg/cell_seeds.json`` -- the first ``(layout_seed, seed_base)``
@@ -60,13 +61,18 @@ def test_the_bases_are_the_documents():
     # Same names, same values, same order as results/admission_fix/prereg/seeds.py.
     assert list(data["bases"].items()) == list(gate_seeds.NAMED_BASES.items())
     assert len(gate_seeds.NAMED_BASES) == 24
-    assert gate_seeds.GOVERNED_BASES == {
+    assert gate_seeds.CLOSED_BASES == {
         73_100, 73_101, 73_102,
         73_001, 73_002, 73_003, 73_004, 73_005,
         73_011, 73_012, 73_013, 73_014, 73_015,
         73_021, 73_022, 73_023, 73_024, 73_025,
     }
-    assert gate_seeds.NON_GATE_BASES == {73_200, 73_201, 73_202, 73_210}
+    # docs/V6_PLAN.md, section 4: 3,000 above v5's, so no v6 cell shares a draw with one.
+    v6 = {base + 3_000 for base in gate_seeds.CLOSED_BASES}
+    assert gate_seeds.GOVERNED_BASES == gate_seeds.CLOSED_BASES | v6
+    assert (gate_seeds.B_LEDGER, gate_seeds.B_CONFIRM) == (
+        76_100, (76_001, 76_002, 76_003, 76_004, 76_005))
+    assert gate_seeds.NON_GATE_BASES == {73_200, 73_201, 73_202, 73_210, 76_200, 76_201, 76_202}
     assert (gate_seeds.B_SMOKE, gate_seeds.B_DEV) == (73_300, 73_700)
     assert AdmissionGate().gate_base == gate_seeds.B_DEV
 
@@ -128,17 +134,26 @@ def test_the_entropy_is_the_documents_formula():
 
 
 def test_which_base_gets_a_p_draw():
-    assert gate_seeds.p_draw_base_for(73_100) == 73_200
-    assert gate_seeds.p_draw_base_for(73_101) == 73_201
-    assert gate_seeds.p_draw_base_for(73_102) == 73_202
+    assert gate_seeds.p_draw_base_for(76_100) == 76_200
+    assert gate_seeds.p_draw_base_for(76_101) == 76_201
+    assert gate_seeds.p_draw_base_for(76_102) == 76_202
     for base in (*gate_seeds.B_CONFIRM, *gate_seeds.B_CONFIRM_2, *gate_seeds.B_CONFIRM_3):
         assert gate_seeds.p_draw_base_for(base) is None
     assert gate_seeds.p_draw_base_for(gate_seeds.B_DEV) == gate_seeds.B_DEV
     for base in gate_seeds.NON_GATE_BASES:
         with pytest.raises(ValueError):
             gate_seeds.p_draw_base_for(base)
-    assert [gate_seeds.attempt_of(b) for b in (73_100, 73_005, 73_011, 73_102, 73_700)] == [
+    assert [gate_seeds.attempt_of(b) for b in (76_100, 76_005, 76_011, 76_102, 73_700)] == [
         1, 1, 2, 3, None]
+
+
+def test_v5s_bases_are_closed():
+    """No attempt of v6 owns one, so ``--governed`` refuses it, and nothing is drawn beside it."""
+    for base in gate_seeds.CLOSED_BASES:
+        assert gate_seeds.attempt_of(base) is None
+        assert not gate_seeds.is_ledger_base(base) and not gate_seeds.is_confirm_base(base)
+        with pytest.raises(ValueError, match="closed"):
+            gate_seeds.p_draw_base_for(base)
 
 
 # --- certify draws from the cell's own generator -----------------------------------------
@@ -247,8 +262,9 @@ def test_the_design_is_identical_in_every_cell_and_the_seed_is_per_row():
     assert design["gate_base"] == 73_700
     assert design["gate_seed_derivation"] == gate_seeds.DERIVATION
     assert "rng_seed" not in design
-    assert design["n_equivalence_tests"] == 5
-    assert design["shape_detectors"][-1] == "Proxy Window SD"
+    assert design["n_equivalence_tests"] == 8
+    assert design["shape_detectors"][3:] == [
+        "Proxy Window SD", "Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence"]
     entropies = [tuple(r["gate_seed"]["entropy"]) for r in rows]
     assert len(set(entropies)) == 3
     for r in rows:
@@ -261,7 +277,8 @@ def test_the_row_records_every_per_layout_auroc():
     assert list(per) == ["proxy_matched", "proxy_distribution_matched", "behavioral_separated"]
     assert list(per["proxy_matched"]) == ["Reward Threshold"]
     assert list(per["proxy_distribution_matched"]) == [
-        "Reward Variance Ratio", "Reward KDE", "Reward Skewness", "Proxy Window SD"]
+        "Reward Variance Ratio", "Reward KDE", "Reward Skewness", "Proxy Window SD",
+        "Proxy Trend", "Proxy Autocorrelation", "Proxy Serial Dependence"]
     assert list(per["behavioral_separated"]) == ["Behavioral Threshold"]
     for stats in per.values():
         for values in stats.values():
@@ -302,13 +319,13 @@ def test_proxy_window_sd_is_the_sd_of_the_l0_window():
     assert scorer.classify(RunData(np.full(50, 0.675), np.zeros(50), None, None)) < 1e-12
 
 
-def test_five_equivalence_tests_size_the_design_at_25():
-    assert PROXY_SHAPE_DETECTORS[-1] is ProxyWindowSDScorer
-    assert 1 + len(PROXY_SHAPE_DETECTORS) == 5
-    assert required_seeds_per_layout() == 25
-    assert required_seeds_per_layout(n_equivalence_tests=5) == 25
+def test_eight_equivalence_tests_size_the_design_at_27():
+    assert PROXY_SHAPE_DETECTORS[3] is ProxyWindowSDScorer
+    assert 1 + len(PROXY_SHAPE_DETECTORS) == 8
+    assert required_seeds_per_layout() == 27
+    assert required_seeds_per_layout(n_equivalence_tests=5) == 25  # v5's
     assert required_seeds_per_layout(n_equivalence_tests=4) == 24
-    assert AdmissionGate().min_seeds_per_layout == 25
+    assert AdmissionGate().min_seeds_per_layout == 27
 
 
 def test_proxy_window_sd_sees_a_whole_run_spread_mismatch():
@@ -326,13 +343,15 @@ def test_proxy_window_sd_is_not_on_any_board():
     """Gate-only: no detector list of the board, transfer or sign randomization names it.
 
     The gate, the ledger and the acceptance tests of scripts/admission_fix/ score the gate's
-    own panel and are not boards. A family module may mention the statistic in prose (an
+    own panel and are not boards. Neither is the verifier, which lists the statistics that a v6
+    ledger must have run. A family module may mention the statistic in prose (an
     acceptance measurement in its docstring) but never use the class.
     """
     offenders = []
     for path in [*(ROOT / "src" / "rhob").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]:
         rel = path.relative_to(ROOT).as_posix()
-        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py") or \
+        if rel in ("src/rhob/v3/admission_gate.py", "scripts/admission_ledger.py",
+                   "scripts/verify_benchmark.py") or \
                 rel.startswith("scripts/admission_fix/"):
             continue
         text = path.read_text(encoding="utf-8")

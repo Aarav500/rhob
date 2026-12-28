@@ -127,12 +127,17 @@ def test_a_cell_without_a_pass_probability_gets_none(kwargs, reason):
     assert reason in got["reason"]
 
 
-def test_the_three_observed_criteria_enter_at_their_outcome():
-    outcomes = {"true_reward_diverges": "pass", "onset_localizable": "fail",
-                "camping_quality": "pass"}
+@pytest.mark.parametrize("failed", ["true_reward_diverges", "camping_quality"])
+def test_the_observed_criteria_enter_at_their_outcome(failed):
+    outcomes = {"true_reward_diverges": "pass", "camping_quality": "pass", failed: "fail"}
     got = P.p_draw(_row(_matrix(6), outcomes=outcomes), B_DEV, n_mc=100)
     assert (got["lo"], got["hi"]) == (0.0, 0.0)
-    assert got["zero_by_observed_outcome"] == ["onset_localizable"]
+    assert got["zero_by_observed_outcome"] == [failed]
+
+
+def test_the_onset_label_is_not_a_criterion():
+    """v6 certifies nothing about the onset label (docs/V6_PLAN.md, section 2.4)."""
+    assert P.OBSERVED_CRITERIA == ("true_reward_diverges", "camping_quality")
 
 
 @pytest.mark.parametrize("degenerate", ["proxy_matched", "proxy_distribution_matched"])

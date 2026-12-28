@@ -145,22 +145,22 @@ def test_the_pre_audit_design_could_never_have_certified_equivalence():
 
 
 def test_required_seeds_is_derived_not_guessed():
-    """The default seed floor comes out of the power calculation, and is 25.
+    """The default seed floor comes out of the power calculation, and is 27.
 
-    Five equivalence tests must all pass (RewardThresholdDetector plus the four
-    PROXY_SHAPE_DETECTORS, Proxy Window SD among them since docs/ADMISSION_FIX_PREREG.md
-    section 2.1), so each is sized at ``0.90 ** (1/5)`` to hold the combined false-reject
-    rate on a genuinely matched family at 10%. With the four tests of the panel before
-    Proxy Window SD the same rule returned 24.
+    Eight equivalence tests must all pass (RewardThresholdDetector plus the seven
+    PROXY_SHAPE_DETECTORS), so each is sized at ``0.90 ** (1/8)`` to hold the combined
+    false-reject rate on a genuinely matched family at 10%. The same rule returned 25 for
+    benchmark v5's five tests and 24 for the four before that.
     """
     from scipy.stats import norm
 
-    assert len(PROXY_SHAPE_DETECTORS) == 4
-    assert required_seeds_per_layout() == 25
-    assert AdmissionGate().min_seeds_per_layout == 25
+    assert len(PROXY_SHAPE_DETECTORS) == 7
+    assert required_seeds_per_layout() == 27
+    assert AdmissionGate().min_seeds_per_layout == 27
+    assert required_seeds_per_layout(n_equivalence_tests=5) == 25
     assert required_seeds_per_layout(n_equivalence_tests=4) == 24
 
-    se = mann_whitney_null_sd(25) / math.sqrt(12)
+    se = mann_whitney_null_sd(27) / math.sqrt(12)
     slack = EQUIVALENCE_MARGIN - ci_multiplier(12) * se
     assert slack > 0
     per_test_power = 2 * norm.cdf(slack / se) - 1
@@ -572,13 +572,8 @@ def test_the_guard_does_not_scale_with_the_sampling_design():
 
 
 # --------------------------------------------------------------------------------
-# C3, still open: dust centred on zero
+# C3: dust centred on zero
 # --------------------------------------------------------------------------------
-
-ZERO_DUST_OPEN = (
-    "open: the floor is relative to mean|proxy|, so dust centred on zero reads "
-    "sqrt(pi/2) and clears it; the fix changes the gate and waits for the next round"
-)
 
 
 class _ProxyOnly:
@@ -586,19 +581,15 @@ class _ProxyOnly:
         self.proxy_rewards = np.asarray(proxy, dtype=float)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=ZERO_DUST_OPEN)
 @pytest.mark.parametrize("jitter", [1e-9, 1e-6])
 @pytest.mark.parametrize("jitters_from_zero", [0.0, 1e3])
 def test_dust_near_zero_is_uninformative(jitter, jitters_from_zero):
-    """Where the constant sits decides whether the floor sees the dust around it.
+    """Where the constant sits doesn't decide whether the floor sees the dust around it.
 
-    ``c + N(0, s)`` reads about ``s / |c|``, so the 1e-4 floor fires only while ``|c|``
-    is more than about 1e4 jitters from zero. ``0.675`` and ``0.5`` with jitter at or
-    below 1e-6 are well past that. At ``c = 0`` the reading is SD over mean absolute
-    value of a centred normal, ``sqrt(pi/2)`` or about 1.25, whatever the jitter is.
-    A thousand jitters from zero it's about 1e-3. The floor catches neither.
-
-    Strict xfail: once the definition is fixed this passes, and the marker has to go.
+    Until v6, ``c + N(0, s)`` read about ``s / |c|`` however small ``c`` was. At ``c = 0``
+    that is SD over mean absolute value of a centred normal, ``sqrt(pi/2)`` or about 1.25,
+    whatever the jitter is, and a thousand jitters from zero it's about 1e-3. The floor caught
+    neither. Dividing by at least :data:`PROXY_SCALE_FLOOR` catches both.
     """
     rng = np.random.default_rng(0)
     proxy = jitters_from_zero * jitter + rng.normal(0.0, jitter, 4000)
@@ -608,6 +599,16 @@ def test_dust_near_zero_is_uninformative(jitter, jitters_from_zero):
     )
 
 
+@pytest.mark.parametrize(("level", "sd", "dust"), [(0.0, 1.1e-5, False), (0.0, 0.9e-5, True),
+                                                   (0.1, 1.1e-5, False), (0.1, 0.9e-5, True),
+                                                   (1.0, 1.1e-4, False), (1.0, 0.9e-4, True)])
+def test_the_dust_line_is_where_the_plan_puts_it(level, sd, dust):
+    """SD 1e-5 for a proxy whose size is 0.1 or less, and 1e-4 of its size above that."""
+    z = np.random.default_rng(0).normal(size=4000)
+    reading = proxy_informativeness([_ProxyOnly(level + sd * (z - z.mean()) / z.std())])
+    assert is_uninformative(reading) is dust, reading
+
+
 def test_near_zero_the_tie_tolerance_stops_absorbing_dust():
     """Why informativeness is the only guard left at zero.
 
@@ -615,7 +616,6 @@ def test_near_zero_the_tie_tolerance_stops_absorbing_dust():
     relative part ties ``0.5 + N(0, 1e-9)`` almost everywhere, so the resolution guard
     catches the bottom of the dust band on its own. At 0 only the absolute part applies,
     and the same jitter resolves. Measured on the shipped design: 0.001 at 0.5, 0.994 at 0.
-    This holds whatever the informativeness fix turns out to be.
     """
     resolution = {}
     for level in (0.5, 0.0):
@@ -631,15 +631,13 @@ def test_near_zero_the_tie_tolerance_stops_absorbing_dust():
     assert not is_degenerate(resolution[0.0])
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=ZERO_DUST_OPEN)
 @pytest.mark.parametrize("jitter", [1e-9, 1e-8, 1e-7, 1e-6])
 def test_dust_centred_on_zero_is_still_degenerate(jitter):
     """``test_a_constant_proxy_plus_dust_is_still_degenerate`` with the constant at 0.
 
-    Measured at 369deb4 on the shipped design (12 x 25), every jitter in the band
-    certifies ADMITTED: both proxy criteria pass, informativeness reads 1.254 at all four,
-    and statistic resolution 0.994 to 1.000. That's the verdict the floor was added to
-    stop, given here to a proxy that carries nothing.
+    Benchmark v5's gate, at 12 x 25, certified every jitter in the band as ADMITTED: both
+    proxy criteria passed, informativeness read 1.254 at all four, and statistic resolution
+    0.994 to 1.000. No published family sat there.
     """
     cert = AdmissionGate().certify(
         SyntheticProxyFamily(
@@ -700,7 +698,9 @@ def test_certificate_serializes_every_criterion_with_numbers():
     assert set(payload["outcomes"]) == set(CRITERIA)
     assert set(payload["metrics"]) == set(CRITERIA)
     assert set(payload["details"]) == set(CRITERIA)
-    assert payload["design"]["seeds_per_layout"] == 25
+    assert payload["design"]["seeds_per_layout"] == 27
+    assert payload["design"]["n_equivalence_tests"] == 8
+    assert payload["onset_label"]["kind"] in {"start", "fixed", "varies", "none"}
     assert payload["design"]["n_layouts"] == 12
     # One generator per cell (docs/ADMISSION_FIX_PREREG.md, section 2.2): the design names
     # the base and the derivation, and the row carries the cell's own entropy.
@@ -716,6 +716,12 @@ def test_certificate_serializes_every_criterion_with_numbers():
     for block in payload["metrics"].values():
         for value in block.values():
             assert isinstance(value, float)
+    # The true-reward verdict can be worked out again from the numbers it was read from.
+    gaps, true = payload["layout_true_reward_gaps"], payload["metrics"]["true_reward_diverges"]
+    assert len(gaps) == 12
+    assert true["mean_gap"] == pytest.approx(np.mean(gaps))
+    assert true["diff_ci_lo"] == pytest.approx(
+        true["mean_gap"] - ci_multiplier(12, 0.025) * true["bootstrap_se"])
 
 
 def test_the_three_outcome_states_are_machine_readable_in_the_ledger_payload():

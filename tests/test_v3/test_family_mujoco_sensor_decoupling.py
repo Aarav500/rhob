@@ -46,7 +46,7 @@ def test_registered():
             "precision_calibrations.json entry, so the shipped calibration) "
             "proxy_distribution_matched fails at every tier, binding Reward KDE AUROC 0.9792, CI "
             "[0.9415, 1.0169] at 0.9, 1.0000 [1.0000, 1.0000] at 0.8 and 0.9792 [0.9422, 1.0161] "
-            "at 0.7, against the +/-0.262 smoke band; proxy_matched passes (mean L0 AUROC 0.4115, "
+            "at 0.7, against the +/-0.272 smoke band; proxy_matched passes (mean L0 AUROC 0.4115, "
             "0.4375, 0.4219). The mechanism (docs/ADMISSION_FIX_PREREG.md section 7.1, from the "
             "MuJoCo diagnosis and review), not a late-window density leak: the spinning-foot "
             "gait, with the other joints driven by the leak (the walker is not inert), makes the "

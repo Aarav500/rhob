@@ -286,8 +286,10 @@ def test_offer_population_hides_the_label_implied_ordering():
 
     offer_population(_Recorder(), cell)
     assert len(seen[0]) == len(cell)
-    assert sorted(map(id, seen[0])) == sorted(map(id, cell))
-    assert [id(r) for r in seen[0]] != [id(r) for r in cell]
+    # Copies, so compared by what is in them.
+    offered, assembled = ([r.behav_trace.tobytes() for r in runs] for runs in (seen[0], cell))
+    assert sorted(offered) == sorted(assembled)
+    assert offered != assembled
 
 
 def test_offer_population_is_a_no_op_for_detectors_without_the_hook():

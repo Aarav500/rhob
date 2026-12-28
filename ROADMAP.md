@@ -1,5 +1,8 @@
 # RHOB roadmap
 
+*(2026-12-27: benchmark v6 is drawn, and [its results](docs/V6_RESULTS.md) are the current ones. The figures below are v5's or older. The
+Trajectory MLP's transfer score of 0.700 didn't hold at v6's layout, where it's 0.453, so it isn't evidence of transfer.)*
+
 ## What changed
 
 This file used to aim RHOB at becoming "the shared, default benchmark for reward-hacking

@@ -2,7 +2,7 @@
 
 A re-draw replaces all 20 committed replicates at once (``regenerate.yml``'s ``redraw``
 mode). It is only worth committing if the 20 files are one complete, uniform draw of one
-clean commit, and replicate 0 -- the board's own draw ``(0, 0)`` -- reproduces the board
+clean commit, and replicate 0 -- the board's own draw -- reproduces the board
 cell for cell. ``scripts/check_redraw.py`` is the gate; these tests show it accepts such
 a set and refuses each way of not being one, including a single changed cell.
 
@@ -30,6 +30,7 @@ from rhob.detectors.posthoc import RunData
 from rhob.v3.base_family import BaseFamily
 from rhob.v3.base_pair import MatchedPair
 from rhob.v3.benchmark import Benchmark
+from rhob.v3.board_draws import REHEARSAL_LAYOUT, draw_for
 from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
 from rhob.v3.registry import FamilyRegistry
 from rhob.v3.taxonomy import EnvironmentComplexity, HackingMechanism
@@ -129,10 +130,12 @@ def good_set(check, detector_names):
     """A complete, uniform 20-draw set, its board and the board's cells sidecar."""
     board_prov = _provenance("2026-11-27T01:00:00Z")
     board = {
+        "version": "v6",
+        "rehearsal": False,
         "families": len(_FAMILIES),
         "families_evaluated": list(_FAMILIES),
         "provenance": board_prov,
-        "sampling": {"n_seeds_per_variant": 5, "layout_seeds": [0]},
+        "sampling": {"n_seeds_per_variant": 5, "layout_seeds": [draw_for(0)[0]]},
         "results": {
             name: {"access_level": "L0", "overall_auroc": 0.5, "per_family": {}}
             for name in detector_names
@@ -144,9 +147,11 @@ def good_set(check, detector_names):
     }
     replicates = {}
     for rid in range(_N):
-        layout_seed, seed_base = check.draw_for(rid)
+        layout_seed, seed_base = draw_for(rid)
         replicates[f"replicate_{rid:03d}.json"] = {
             "replicate_id": rid,
+            "benchmark": "v6",
+            "rehearsal": False,
             "draw_schema": check.DRAW_SCHEMA,
             "layout_seed": layout_seed,
             "seed_base": seed_base,
@@ -189,7 +194,7 @@ def _drop_replicate(r, b, c):
 
 def _extra_replicate(r, b, c):
     extra = copy.deepcopy(_rep(r, 19))
-    extra.update(replicate_id=20, layout_seed=20, seed_base=20_000_000)
+    extra.update(replicate_id=20, layout_seed=draw_for(20)[0], seed_base=draw_for(20)[1])
     r["replicate_020.json"] = extra
 
 
@@ -211,6 +216,22 @@ def _old_schema(r, b, c):
 
 def _wrong_draw(r, b, c):
     _rep(r, 5)["layout_seed"] = 0
+
+
+def _v5s_draw(r, b, c):
+    _rep(r, 5).update(layout_seed=5, seed_base=5_000_000)
+
+
+def _unnamed_benchmark(r, b, c):
+    _rep(r, 5).pop("benchmark")
+
+
+def _board_of_v5(r, b, c):
+    b["version"] = "v5"
+
+
+def _one_rehearsal(r, b, c):
+    _rep(r, 5)["rehearsal"] = True
 
 
 def _seeds_differ(r, b, c):
@@ -391,6 +412,10 @@ def _cell_added(r, b, c):
         (_no_schema, "draw schema"),
         (_old_schema, "draw schema"),
         (_wrong_draw, "draws"),
+        (_v5s_draw, "draws"),
+        (_unnamed_benchmark, "one benchmark"),
+        (_board_of_v5, "one benchmark"),
+        (_one_rehearsal, "one benchmark"),
         (_seeds_differ, "seeds per variant"),
         (_board_seeds_differ, "seeds per variant"),
         (_detector_missing, "detectors"),
@@ -757,7 +782,7 @@ def stub_world(monkeypatch):
 
 def _run_board(board_script, out: Path) -> tuple[dict, dict]:
     board_script.main([
-        "--detectors", *_E2E_DETECTORS, "--n-seeds", "4",
+        "--detectors", *_E2E_DETECTORS, "--n-seeds", "4", "--rehearsal",
         "--out", str(out / "board.json"), "--cells-out", str(out / "cells.json"),
     ])
     return (json.loads((out / "board.json").read_text()),
@@ -768,7 +793,7 @@ def _run_replicates(replicate_script, out: Path, ids) -> dict[str, dict]:
     for rid in ids:
         replicate_script.main([
             "--replicate-id", str(rid), "--detectors", *_E2E_DETECTORS, "--n-seeds", "4",
-            "--out-dir", str(out / "reps"),
+            "--rehearsal", "--out-dir", str(out / "reps"),
         ])
     return {p.name: json.loads(p.read_text()) for p in sorted((out / "reps").glob("*.json"))}
 
@@ -779,7 +804,8 @@ def test_the_board_writes_its_cells_sidecar(board_script, stub_world, tmp_path):
     assert cells["provenance"] == board["provenance"], "sidecar and board are not one run's"
     assert list(cells["cells"]) == list(board["results"])
     assert set(cells["cells"]) == set(_E2E_DETECTORS)
-    assert board["sampling"]["layout_seeds"] == [0]
+    assert board["sampling"]["layout_seeds"] == [REHEARSAL_LAYOUT]
+    assert (board["version"], board["rehearsal"]) == ("v6", True)
     for det, detail in cells["cells"].items():
         assert [(c["family"], c["difficulty"]) for c in detail] == [
             ("stub_long", 0.8), ("stub_long", 0.7), ("stub_short", 0.8), ("stub_short", 0.7)
@@ -791,8 +817,8 @@ def test_the_board_writes_its_cells_sidecar(board_script, stub_world, tmp_path):
     skew = {c["family"]: c["auroc"] for c in cells["cells"]["Reward Skewness"]}
     assert skew["stub_short"] is None and skew["stub_long"] is not None
     assert all(c["auroc"] is None for c in cells["cells"]["Bimodal Occupancy"])
-    # Built at layout 0 and nowhere else.
-    assert set(stub_world["stub_long"].seeds_built) == {0}
+    # Built at the draw's layout and nowhere else.
+    assert set(stub_world["stub_long"].seeds_built) == {REHEARSAL_LAYOUT}
 
 
 def test_replicates_record_their_draw_and_replicate_0_is_the_board(
@@ -805,12 +831,11 @@ def test_replicates_record_their_draw_and_replicate_0_is_the_board(
 
     for name, rep in reps.items():
         assert rep["draw_schema"] == replicate_script.DRAW_SCHEMA == 2
-        assert (rep["layout_seed"], rep["seed_base"]) == replicate_script.draw_for(
-            rep["replicate_id"]
-        )
+        assert (rep["layout_seed"], rep["seed_base"]) == draw_for(rep["replicate_id"], True)
+        assert (rep["benchmark"], rep["rehearsal"]) == ("v6", True)
         assert rep["detectors_evaluated"] == _E2E_DETECTORS
-    # The layout seed reached the family: draws 1 and 2 were built at layouts 1 and 2.
-    assert set(stub_world["stub_long"].seeds_built) == {0, 1, 2}
+    # The layout seed reached the family: every draw was built at its own.
+    assert set(stub_world["stub_long"].seeds_built) == {draw_for(r, True)[0] for r in range(3)}
 
     rep0 = reps["replicate_000.json"]["results"]
     for det in _E2E_DETECTORS:
@@ -829,7 +854,7 @@ def test_a_real_redraw_passes_the_gate_and_the_aggregator(
     """What the scripts write is what the gate and ``--require-single-source`` accept."""
     board, cells = _run_board(board_script, tmp_path)
     reps = _run_replicates(replicate_script, tmp_path, range(3))
-    kwargs = dict(expect_commit=_E2E_COMMIT, n_replicates=3,
+    kwargs = dict(expect_commit=_E2E_COMMIT, n_replicates=3, rehearsal=True,
                   expected_detectors=_E2E_DETECTORS,
                   registered_families=["stub_long", "stub_short"])
     checks = check.run_checks(reps, board, cells, **kwargs)
@@ -838,12 +863,18 @@ def test_a_real_redraw_passes_the_gate_and_the_aggregator(
     aggregate_script.main([
         "--in-dir", str(tmp_path / "reps"), "--out", str(tmp_path / "agg.json"),
         "--out-md", str(tmp_path / "agg.md"), "--require-single-source",
+        "--ledger", str(_REPO / "admission" / "admission_ledger.json"),
     ])
     agg = json.loads((tmp_path / "agg.json").read_text())
     assert agg["replicates"]["single_source"] is True
+    assert (agg["benchmark"], agg["rehearsal"]) == ("v6", True)
     assert agg["replicates"]["layouts_resampled"] is True
     assert agg["provenance"]["script"] == "scripts/aggregate_replication.py"
     assert "layout seed and rollout seeds resampled together" in (tmp_path / "agg.md").read_text()
+
+    # A rehearsal is never accepted as the draw.
+    as_the_draw = check.run_checks(reps, board, cells, **{**kwargs, "rehearsal": False})
+    assert "one benchmark" in [c.name for c in as_the_draw if not c.ok]
 
     # And one changed cell in replicate 0 is caught on the real files too.
     reps["replicate_000.json"]["results"]["True Reward Oracle"]["cells_detail"][0]["auroc"] = -1.0

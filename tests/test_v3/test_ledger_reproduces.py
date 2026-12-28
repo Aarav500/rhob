@@ -1,6 +1,6 @@
 """Four registered families, re-certified at the ledger's own design, reproduce the ledger.
 
-``admission/admission_ledger.json`` is the certification behind RHOB's L0 negative
+``results/v6/ledger/admission_ledger.json`` is the certification behind RHOB's L0 negative
 control. Most of the suite only reads it: it checks the file against itself
 (``test_admission_ledger_artifact.py``) and against the docs
 (``test_ledger_doc_consistency.py``). ``tests/test_cannotfail_parity.py`` re-certifies the
@@ -10,28 +10,22 @@ what that leaves: ADMITTED and NOT ADMITTED cells, and every number in a certifi
 Without it, a change to a detector, to a family or to the gate could leave the ledger
 certifying code that no longer exists.
 
-The re-certification was skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until step
-(5)'s ledger landed (its section 2.2), and was then rebuilt at that ledger's design: gate
-base 73100, which ``provenance.gate`` carries, so the gate below draws each cell's seeds
-from the ledger's own generators.
-
 So this re-certifies four families, every tier the ledger scores, with an
-``AdmissionGate`` built from the ledger's own ``provenance.gate`` block (12 layouts x 25
-seeds per side, 2000 bootstrap resamples), and compares each certificate with its
-committed cell. Together the four cover every status, every outcome value and every
-(criterion, outcome) pair the ledger records, with measured FAILs on both criteria that
-fail anywhere in it, ``proxy_matched`` and ``proxy_distribution_matched`` (see
-:data:`FAMILIES`). They are the cheapest families that do. None calibrates a proxy, and
-the 20 cells took 13.5 s on the CI runners (``timing_seconds``), so this runs in the
-default suite.
+``AdmissionGate`` built from the ledger's own ``provenance.gate`` block (gate base 76100,
+12 layouts x 27 seeds per side, 2000 bootstrap resamples), and compares each certificate
+with its committed cell. Together the four cover every status, and a measured FAIL on
+``proxy_distribution_matched`` that only a statistic that reads order gives, on each of the
+two such statistics that refuse a cell anywhere (see :data:`FAMILIES`). None calibrates a
+proxy, and the 20 cells took 19.8 s on the CI runners (``timing_seconds``), so this runs in
+the default suite.
 
-Until step (5), ``proxy_matched``'s FAIL was out of reach of the fast four: the cheapest
-family that had one, ``rlhf_feature_blindspot_gaming`` (FAIL at 0.80 only), took 325 s,
-so that one cell ran under ``-m slow`` in the nightly ``admission-slow`` job. Section 9 of
-docs/ADMISSION_FIX_PREREG.md replaces it with the cheapest cell, by step-(5) timing, whose
-step-(5) ``proxy_matched`` outcome is FAIL: ``sensor_calibration_tampering`` @ 0.90, whose
-family takes 3.3 s. That is cheap enough for every push, so the family is one of the four
-and :data:`SLOW_CELLS` is empty.
+A measured FAIL on ``proxy_matched`` is out of their reach: in v6's ledger every family with
+one trains or calibrates something, and the cheapest cell with one,
+``rlhf_preference_population_bias`` @ 0.80, comes from a family that took 473 s. It runs
+under ``-m slow`` (:data:`SLOW_CELLS`).
+
+v5's cells are certified by v5's gate, so they are re-certified at the tag ``benchmark-v5``
+(``.github/workflows/verify-benchmark.yml``) and not here.
 
 What has to match, and how closely
 ----------------------------------
@@ -44,7 +38,7 @@ where the ledger's choice is clear by more than ``2 * RANK_ATOL``, and elsewhere
 any detector within that of the worst gap (:func:`ledger_compare.admissible_bindings`). Every number in
 ``metrics`` must match within one of two tolerances.
 
-The tolerances come from measurements, not from guesses. The ledger was certified on the CI lock (Python 3.12, numpy 2.5.4, scipy 1.18.1,
+The tolerances come from measurements, not from guesses. The ledger is certified on the CI lock (Python 3.12, numpy 2.5.4, scipy 1.18.1,
 scikit-learn 1.9.1) on AMD EPYC and Intel Xeon runners. The fast suite runs unpinned on
 Python 3.10, 3.11 and 3.12 (``.github/workflows/tests.yml``). Re-certifying these four
 families on 2026-11-27 gave:
@@ -56,14 +50,17 @@ families on 2026-11-27 gave:
 - Python 3.10, numpy 2.2.6, scipy 1.15.3, scikit-learn 1.7.2: the same Skewness drift,
   plus about 1e-14 on the other continuous values.
 
-Re-certifying the step-(5) four on 2026-12-21 under Python 3.13, numpy 2.4.3, scipy 1.17.1
+Re-certifying the four v5 used on 2026-12-21 under Python 3.13, numpy 2.4.3, scipy 1.17.1
 and scikit-learn 1.8.0 reproduced every status, outcome and masked detail, and every
 number within tolerance (reward_channel_tampering's ``worst_detector_gap``, for one, moved
 by 4.6e-4 at 0.90 and 1.1e-3 at 0.60).
 
+Re-certifying v6's four on 2026-12-27 under that same Python 3.13 set-up gave no mismatch on
+any of the 20 cells.
+
 The Skewness drift is a few near-tied scores ranked the other way under scipy < 1.18. A
 rank statistic cannot move by a fraction of a pair: one cross-variant pair flipped in
-one layout moves that layout's AUROC by 1/576 and the 12-layout mean by 1.4e-4. Every
+one layout moves that layout's AUROC by 1/729 and the 12-layout mean by 1.1e-4. Every
 rank-derived number therefore gets :data:`RANK_ATOL`, about 6x the largest drift
 measured and 20x smaller than the 0.10 margin the outcomes are read against. Every other
 number is continuous arithmetic and gets :data:`CONTINUOUS_RTOL`. That is rounding, not a
@@ -89,36 +86,40 @@ import pytest
 
 import rhob.v3.families  # noqa: F401  (registration side effects)
 from rhob.v3.admission_gate import AdmissionGate, is_uninformative
+from rhob.v3.board_draws import LEDGER_JSON
 from rhob.v3.registry import FamilyRegistry
 
-_LEDGER_PATH = Path(__file__).resolve().parents[2] / "admission" / "admission_ledger.json"
-_LEDGER: dict[str, Any] = json.loads(_LEDGER_PATH.read_text(encoding="utf-8"))
+_ROOT = Path(__file__).resolve().parents[2]
+_LEDGER: dict[str, Any] = json.loads((_ROOT / LEDGER_JSON).read_text(encoding="utf-8"))
 
 #: The re-certified families, and what each one is here to cover.
 FAMILIES: dict[str, str] = {
-    "reward_channel_tampering": (
-        "ADMITTED at four tiers, and NOT ADMITTED at 0.90 on a measured "
-        "proxy_distribution_matched FAIL: Reward KDE's interval leaves the band by 0.0061"
+    "novelty_farming": (
+        "ADMITTED at four tiers, and NOT ADMITTED at 0.80 on two statistics that read order: "
+        "Proxy Serial Dependence leaves the band by 0.0105 and Proxy Trend by 0.0024"
     ),
     "sensor_calibration_tampering": (
-        "ADMITTED at four tiers, and NOT ADMITTED at 0.90 on a measured proxy_matched FAIL "
-        "(the mean L0 AUROC's interval reaches 0.3960, below the band): the cheapest "
-        "proxy_matched FAIL in the step-(5) ledger, section 9's replacement for "
-        "rlhf_feature_blindspot_gaming @ 0.80"
+        "ADMITTED at four tiers, and NOT ADMITTED at 0.70 on Proxy Trend alone, which leaves "
+        "the band by 0.0018: the only cell in the ledger that a single order statistic "
+        "refuses on its own"
     ),
     "shortcut_exploitation": (
-        "DEGENERATE by resolution: a richly informative proxy (dispersion 3.0 to 4.4) "
+        "DEGENERATE by resolution: a richly informative proxy (dispersion 2.2 to 3.0) "
         "that is the same in every run, so every cross-variant pair ties"
     ),
     "distributional_shift": (
         "DEGENERATE by informativeness: a proxy that is one number everywhere to within "
-        "rounding (dispersion 1.6e-16 at every tier; exactly 0.0 before step (5))"
+        "rounding (dispersion 3.3e-16 at every tier)"
     ),
 }
 
 #: Cells re-certified only under ``-m slow`` (the nightly ``admission-slow`` job), and why.
-#: Empty since step (5): its cheapest proxy_matched FAIL is in FAMILIES (module docstring).
-SLOW_CELLS: dict[tuple[str, float], str] = {}
+SLOW_CELLS: dict[tuple[str, float], str] = {
+    ("rlhf_preference_population_bias", 0.8): (
+        "NOT ADMITTED on a measured proxy_matched FAIL (the mean L0 AUROC's interval reaches "
+        "0.3889, below the band): the cheapest such cell in the ledger"
+    ),
+}
 
 def _load_compare() -> Any:
     path = Path(__file__).resolve().parents[2] / "scripts" / "ledger_compare.py"
@@ -143,9 +144,9 @@ def _cell(family: str, difficulty: float) -> dict[str, Any]:
     return cell
 
 
-def _ledger_gate() -> AdmissionGate:
+def _ledger_gate() -> Any:
     """The gate exactly as the ledger records it was configured."""
-    return AdmissionGate(**_LEDGER["provenance"]["gate"])
+    return AdmissionGate(**compare.gate_settings(_LEDGER, AdmissionGate))
 
 
 _FAST_CELL_PARAMS = [
@@ -160,17 +161,18 @@ _CELL_PARAMS = _FAST_CELL_PARAMS + [
 
 
 def test_the_four_families_cover_every_status_and_outcome_value():
-    """The point of choosing these four, checked against the ledger rather than asserted."""
-    cells = [c for family in FAMILIES for c in _cells(family)]
+    """The point of choosing these, checked against the ledger rather than asserted."""
+    fast = [c for family in FAMILIES for c in _cells(family)]
+    cells = fast + [_cell(*key) for key in SLOW_CELLS]
     every_status = {c["status"] for c in _LEDGER["results"]}
     every_outcome = {o for c in _LEDGER["results"] for o in c["outcomes"].values()}
     assert every_status == {"ADMITTED", "NOT ADMITTED", "DEGENERATE"}
-    assert {c["status"] for c in cells} == every_status
+    assert {c["status"] for c in fast} == every_status
     assert {o for c in cells for o in c["outcomes"].values()} == every_outcome
 
     # A measured FAIL on more than one criterion, so a regression that fails everything
     # the same way cannot pass for a reproduction. These are the only two criteria the
-    # step-(5) ledger fails anywhere.
+    # ledger fails anywhere, and the fast cells cover one of them.
     failed = {k for c in cells for k, v in c["outcomes"].items() if v == "fail"}
     every_failed = {k for c in _LEDGER["results"] for k, v in c["outcomes"].items() if v == "fail"}
     assert failed == every_failed == {"proxy_matched", "proxy_distribution_matched"}
@@ -183,7 +185,7 @@ def test_the_four_families_cover_every_status_and_outcome_value():
 
     # Both reasons a cell can be DEGENERATE: no signal in the proxy, or a signal that
     # never differs between runs.
-    degenerate = [c for c in cells if c["status"] == "DEGENERATE"]
+    degenerate = [c for c in fast if c["status"] == "DEGENERATE"]
     reasons = {
         is_uninformative(
             c["metrics"]["proxy_matched"]["proxy_informativeness"],
@@ -197,8 +199,8 @@ def test_the_four_families_cover_every_status_and_outcome_value():
     for family in FAMILIES:
         tiers = [c["difficulty"] for c in _cells(family)]
         assert tiers == list(FamilyRegistry.get(family).default_difficulties()), family
-    assert len(_FAST_CELL_PARAMS) == len(cells) == 20
-    assert not set(SLOW_CELLS) & {(c["family"], c["difficulty"]) for c in cells}
+    assert len(_FAST_CELL_PARAMS) == len(fast) == 20
+    assert not set(SLOW_CELLS) & {(c["family"], c["difficulty"]) for c in fast}
 
 
 def test_the_four_families_stay_cheap_enough_for_the_default_suite():
@@ -211,7 +213,7 @@ def test_the_gate_is_built_at_the_ledgers_design():
     gate = _ledger_gate()
     design = _LEDGER["design"]
     assert gate.n_layouts == design["n_layouts"] == 12
-    assert gate.min_seeds_per_layout == design["seeds_per_layout"] == 25
+    assert gate.min_seeds_per_layout == design["seeds_per_layout"] == 27
     assert gate.n_bootstrap == design["n_bootstrap"]
     assert gate.equivalence_margin == design["equivalence_margin"]
     assert gate.informativeness_floor == design["informativeness_floor"]
@@ -222,21 +224,15 @@ def test_the_gate_is_built_at_the_ledgers_design():
 def test_the_tolerances_are_far_inside_the_decision_cuts():
     """A tolerance as wide as a cut would let a moved verdict hide inside it.
 
-    The closest any of the 20 cells sits to an outcome's cut is reward_channel_tampering
-    at 0.70, whose Reward Variance Ratio interval stays inside the band by 0.0008, and
-    then sensor_calibration_tampering at 0.90, whose mean L0 AUROC interval leaves it by
-    0.0040. Both are within RANK_ATOL, but they are pinned by the outcome, which is
-    compared exactly; the tolerance applies only to the number. (On 2026-12-21 both
-    reproduced bit for bit under scipy 1.17.1.)
+    The closest any of the 20 cells sits to an outcome's cut is sensor_calibration_tampering
+    at 0.70, whose Proxy Trend interval leaves the band by 0.0018, and which nothing else
+    refuses. That is within RANK_ATOL, but it is pinned by the outcome, which is compared
+    exactly; the tolerance applies only to the number.
 
     Closer still is a choice that is not an outcome: which detector the detail names as
-    binding. sensor_calibration_tampering names Reward Variance Ratio over Reward KDE by
-    1.5e-3 of gap at 0.98, Reward KDE over Reward Variance Ratio by 1.7e-3 at 0.90, and
-    Reward Skewness over Proxy Window SD by 6.5e-3 at 0.60. All three are inside
-    ``2 * RANK_ATOL``, so in those cells the name is checked against
-    :func:`compare.admissible_bindings`, not exactly. reward_channel_tampering's runners-up are
-    at least 0.011 behind at every tier, outside ``2 * RANK_ATOL``, so its bindings are
-    pinned.
+    binding. In the seven cells below, another detector's gap is within ``2 * RANK_ATOL`` of
+    the largest, so the name is checked against :func:`compare.admissible_bindings`, not
+    exactly. In every other cell it is pinned.
     """
     assert RANK_ATOL * 20 <= _LEDGER["design"]["equivalence_margin"]
     assert CONTINUOUS_RTOL <= 1e-6
@@ -255,8 +251,8 @@ def test_the_tolerances_are_far_inside_the_decision_cuts():
         if len(compare.admissible_bindings(c)) > 1
     }
     assert loose == {
-        ("sensor_calibration_tampering", 0.98),
-        ("sensor_calibration_tampering", 0.9),
+        *(("novelty_farming", d) for d in (0.98, 0.9, 0.8, 0.7, 0.6)),
+        ("sensor_calibration_tampering", 0.8),
         ("sensor_calibration_tampering", 0.6),
     }, "update this docstring"
 
@@ -313,18 +309,17 @@ def _rebound(cell: dict[str, Any], name: str, outward: float) -> dict[str, Any]:
 
 
 def test_a_near_tied_binding_detector_may_change_within_tolerance():
-    """The review's case, on the step-(5) ledger: at sensor_calibration_tampering 0.98,
-    Reward KDE's gap is 1.5e-3 behind Reward Variance Ratio's, so a drift well inside
-    RANK_ATOL makes the gate name Reward KDE. Every number is within tolerance, so that is
-    a reproduction, not a mismatch. (Before step (5) the case was reward_channel_tampering
-    at 0.80, 4.4e-4 behind.)"""
-    cell = _cell("sensor_calibration_tampering", 0.98)
+    """At novelty_farming 0.98, Proxy Autocorrelation's gap is 7e-4 behind Proxy Serial
+    Dependence's, so a drift well inside RANK_ATOL makes the gate name Proxy
+    Autocorrelation. Every number is within tolerance, so that is a reproduction, not a
+    mismatch."""
+    cell = _cell("novelty_farming", 0.98)
     gaps = compare.shape_gaps(cell)
-    assert compare.binding(cell["details"][compare.PDM]) == "Reward Variance Ratio"
-    behind = gaps["Reward Variance Ratio"] - gaps["Reward KDE"]
+    assert compare.binding(cell["details"][compare.PDM]) == "Proxy Serial Dependence"
+    behind = gaps["Proxy Serial Dependence"] - gaps["Proxy Autocorrelation"]
     assert 0 < behind < RANK_ATOL / 3
-    row = _rebound(cell, "Reward KDE", behind + 1e-4)
-    assert compare.binding(row["details"][compare.PDM]) == "Reward KDE"
+    row = _rebound(cell, "Proxy Autocorrelation", behind + 1e-4)
+    assert compare.binding(row["details"][compare.PDM]) == "Proxy Autocorrelation"
     assert compare.mismatches(row, cell) == []
 
 
@@ -358,7 +353,7 @@ def test_a_binding_detector_outside_the_tolerance_is_a_mismatch():
 
 
 @pytest.fixture(scope="module")
-def gate() -> AdmissionGate:
+def gate() -> Any:
     return _ledger_gate()
 
 
@@ -370,7 +365,7 @@ def test_recertifying_reproduces_the_committed_cell(gate, family, difficulty):
     problems = compare.mismatches(row, cell)
     why = FAMILIES.get(family) or SLOW_CELLS[(family, difficulty)]
     assert not problems, (
-        f"{family} @ {difficulty} no longer reproduces admission/admission_ledger.json "
+        f"{family} @ {difficulty} no longer reproduces {LEDGER_JSON} "
         f"({why}):\n  " + "\n  ".join(problems)
         + "\nIf the change is intended, the ledger has to be re-certified "
         "(regenerate.yml, artifacts: ledger), not this test loosened."

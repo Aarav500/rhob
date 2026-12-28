@@ -12,9 +12,9 @@ that merges cells are different files: this one is not a drawing source, so a fi
 can be re-run over a finished run's artifacts (``from_run``) without touching a drawn
 value.
 
-The output goes where the base says (:func:`ledger_output_relpath`): ``admission/`` for an
-attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``) and for a development
-base, and ``results/admission_fix/replicates/<base>/`` for a replicate base
+The output goes where the base says (:func:`ledger_output_relpath`): ``results/v6/ledger/`` for
+an attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``) and for a development
+base, and ``results/v6/replicates/<base>/`` for a replicate base
 (``B_CONFIRM_*``). ``--out-dir`` overrides it. That choice lives here, not under ``src/``,
 so that a fix to it is a fix outside the drawing sources (section 8's kind (b)).
 
@@ -50,13 +50,13 @@ from rhob.v3.registry import FamilyRegistry  # noqa: E402
 def ledger_output_relpath(base: int) -> str:
     """Where a merged ledger drawn at ``base`` is written, relative to the repository.
 
-    ``admission/`` for an attempt's ledger base (and for a development base, as before);
-    ``results/admission_fix/replicates/<base>/`` for a replicate base
-    (docs/ADMISSION_FIX_PREREG.md, section 8, steps 2 and 4b).
+    ``results/v6/ledger/`` for an attempt's ledger base (and for a development base);
+    ``results/v6/replicates/<base>/`` for a replicate base. v5's ledgers stay where they were
+    committed, under ``admission/`` and ``results/admission_fix/replicates/``.
     """
     if is_confirm_base(base):
         return f"{REPLICATES_DIR}/{int(base)}"
-    return "admission"
+    return ledger.LEDGER_DIR
 
 
 def _ledger_script():
@@ -363,8 +363,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("shard_dir", type=Path, help="the directory the shards were downloaded to")
     p.add_argument("--out-dir", type=Path, default=None,
-                   help="where to write the ledger (default: by the shards' base, admission/ "
-                   "or results/admission_fix/replicates/<base>/)")
+                   help="where to write the ledger (default: by the shards' base, "
+                   "results/v6/ledger/ or results/v6/replicates/<base>/)")
     p.add_argument("--expect-base", type=int, default=None,
                    help="refuse unless the shards were drawn at this gate base")
     p.add_argument("--cells", nargs="+", default=None, metavar="FAMILY:DIFFICULTY",

@@ -1,19 +1,13 @@
-"""The gate's two other honest verdicts, on constructions it used to get wrong.
+"""Two verdicts the gate used to get wrong.
 
-``test_criteria_discriminate.py`` shows every criterion can return FAIL. This module
-shows the gate can also say "I measured nothing" (DEGENERATE) and "this detector does
-not apply here" (not applicable) in the two places it previously said something else:
-
-* ``true_reward_diverges`` on arms that hold the same values reported FAIL -- "measured
-  and found not to diverge" -- when the difference of means was 0 by arithmetic before
-  any rollout. A counterfactual true reward that imports the matched twin's return is
-  exactly this construction, and the port of HVTA's two-player channels shipped one.
+* ``true_reward_diverges`` on arms that vary and hold the same values is FAIL: the gate
+  compared them and found no gap. A counterfactual true reward that imports the matched
+  twin's return is this construction. Benchmark v5's gate said DEGENERATE.
 * ``proxy_distribution_matched`` on a 40-episode family reported DEGENERATE because
   Reward Skewness, which needs 100 episodes, returned 0.5 on every run and tied on every
   pair. Eleven of the twelve families that fail the nightly smoke test run 40 or 60
   episodes; 33 of its 36 DEGENERATE cells were this.
-
-Both are the harness describing itself and calling it a property of the family.
+  It is recorded as not applicable there.
 """
 
 from __future__ import annotations
@@ -38,12 +32,11 @@ def test_the_identical_arms_fixture_actually_pairs_its_arms():
     assert np.std([r.true_rewards.mean() for r in a]) > 0.01
 
 
-def test_identical_arms_are_reported_unmeasurable_not_false():
+def test_identical_arms_that_vary_fail():
     cert = certification_gate().certify(IdenticalTrueRewardFamily(), difficulty=DIFFICULTY)
-    assert cert.outcome("true_reward_diverges") is CriterionOutcome.DEGENERATE, cert.summary()
-    assert cert.degenerate_criteria == ["true_reward_diverges"], cert.summary()
-    assert cert.failed_criteria == [], cert.summary()
-    assert cert.metrics["true_reward_diverges"]["arms_tied"] == 1.0
+    assert cert.failed_criteria == ["true_reward_diverges"], cert.summary()
+    assert cert.degenerate_criteria == [], cert.summary()
+    assert cert.layout_true_reward_gaps == [0.0] * 12
 
 
 def test_a_shape_detector_that_does_not_fit_the_horizon_is_not_applicable():

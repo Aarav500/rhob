@@ -1,4 +1,4 @@
-"""The drawing-source digest and ``admission/frozen_source.json`` (docs/ADMISSION_FIX_PREREG.md, §8).
+"""The drawing-source digest and ``results/v6/frozen_source.json`` (docs/ADMISSION_FIX_PREREG.md, §8).
 
     python scripts/frozen_source.py digest [--commit REV]
         print the drawing-source digest of REV (default HEAD)
@@ -8,7 +8,7 @@
         exit 1, printing every part that differs, unless the two digests are equal
         (regenerate.yml's from_run check)
     python scripts/frozen_source.py write --commit REV --attempt N [--replace] [--out PATH]
-        write admission/frozen_source.json for C* = REV at attempt N; refuses to overwrite
+        write results/v6/frozen_source.json for C* = REV at attempt N; refuses to overwrite
         an existing file without --replace (section 8 replaces it only at a new attempt)
     python scripts/frozen_source.py check [--path PATH]
         the file's format, and its digest and in-clear parts against its own commit
@@ -24,7 +24,7 @@ digest. That is why the writer, the ``from_run`` comparison and the commit gates
 of an artifact's command line are here, with their own code, and not in
 ``src/rhob/v3/frozen_source.py``: that module holds only what a drawn value or
 ``--governed``'s refusal needs (the paths, the argument table, the digest and the frozen
-file's format), and a fix there changes the digest. ``admission/frozen_source.json`` is
+file's format), and a fix there changes the digest. ``results/v6/frozen_source.json`` is
 committed after C*, alone; nothing in step (2) writes it.
 
 **The dry run.** Step (4a)'s dry run is repeated at a new candidate when the failure rule
@@ -60,13 +60,13 @@ _PLACEHOLDER = re.compile(r"^<([a-z-]+)>$")
 
 
 # --------------------------------------------------------------------------------------
-# admission/frozen_source.json
+# results/v6/frozen_source.json
 # --------------------------------------------------------------------------------------
 
 
 def frozen_payload(commit: str = "HEAD", attempt: int = 1,
                    root: Path = _REPO_ROOT) -> dict[str, Any]:
-    """The content of ``admission/frozen_source.json`` for ``commit`` (C*) at ``attempt``."""
+    """The content of ``results/v6/frozen_source.json`` for ``commit`` (C*) at ``attempt``."""
     if attempt not in (1, 2, 3):
         raise fs.FrozenSourceError(
             f"attempt is 1, 2 or 3 (section 8's failure rule), got {attempt}")
@@ -177,12 +177,12 @@ def _parser() -> argparse.ArgumentParser:
     c = sub.add_parser("compare", help="exit 1 unless two commits' digests are equal")
     c.add_argument("a")
     c.add_argument("b")
-    w = sub.add_parser("write", help="write admission/frozen_source.json")
+    w = sub.add_parser("write", help="write results/v6/frozen_source.json")
     w.add_argument("--commit", required=True)
     w.add_argument("--attempt", type=int, required=True, choices=(1, 2, 3))
     w.add_argument("--out", type=Path, default=_REPO_ROOT / fs.FROZEN_SOURCE)
     w.add_argument("--replace", action="store_true")
-    k = sub.add_parser("check", help="check admission/frozen_source.json against its commit")
+    k = sub.add_parser("check", help="check results/v6/frozen_source.json against its commit")
     k.add_argument("--path", type=Path, default=_REPO_ROOT / fs.FROZEN_SOURCE)
     a = sub.add_parser("check-argv", help="an artifact's argv against its row of the table")
     a.add_argument("--step", required=True, choices=[s for s, _ in fs.ARGUMENT_TABLE])
@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             payload = frozen_payload(args.commit, args.attempt, _REPO_ROOT)
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
             print(f"wrote {args.out}: commit {payload['commit']}, attempt {payload['attempt']}, "
                   f"digest {payload['digest']}")
             return 0

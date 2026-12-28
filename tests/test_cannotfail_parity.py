@@ -10,7 +10,7 @@ admission ledger, which cells the gate marks degenerate.
 
 The ledger is checked twice. The first test feeds the gate's *measured* resolution and
 informativeness, as committed, into the tool's verdict rule for all 122 cells. Those values
-sit far from the cut (at most 0.0232, or at least 0.847), so on their own they check the
+sit far from the cut (at most 0.0155, or at least 0.838), so on their own they check the
 rule's direction, not where it cuts. The boundary tests below pin the cut. The second test
 does not take the gate's word for the numbers. The ledger stores aggregates, not score
 vectors, so it re-certifies each DEGENERATE family at the ledger's design and captures
@@ -24,7 +24,8 @@ CPUs: there only the verdict is held (:data:`_FAST_DEGENERATE_FAMILIES`). Two of
 families, one
 of each kind of degeneracy, run in the fast suite, and the other four under ``-m slow``.
 That re-certification was skipped from step (2) of docs/ADMISSION_FIX_PREREG.md until step
-(5)'s ledger landed (its section 2.2), and runs at that ledger's design, gate base 73100.
+(5)'s ledger landed (its section 2.2). It runs at the design of the newest ledger, v6's:
+gate base 76100.
 ``tests/test_v3/test_ledger_reproduces.py`` covers the ADMITTED and NOT ADMITTED cells,
 and every number in a certificate.
 
@@ -55,15 +56,20 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools" / "cannotfail" / "src"))
+sys.path.insert(0, str(REPO / "scripts"))
 
 import cannotfail  # noqa: E402
 import rhob.v3.families  # noqa: E402,F401  (registration side effects)
 from cannotfail.power import ci_multiplier as cf_ci_multiplier  # noqa: E402
 from cannotfail.resolution import ABS_TOL, REL_TOL, Resolution  # noqa: E402
+from ledger_compare import gate_settings  # noqa: E402
 from rhob.v3 import admission_gate as gate  # noqa: E402
+from rhob.v3.board_draws import LEDGER_JSON  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
-LEDGER = REPO / "admission" / "admission_ledger.json"
+LEDGER = REPO / LEDGER_JSON
+#: v5's, which certified the onset label. v6 records it as designed and certifies nothing.
+V5_LEDGER = REPO / "admission" / "admission_ledger.json"
 INSPECT_METRICS = REPO / "inspect_eval" / "hvtb_hack_detection" / "metrics.py"
 
 
@@ -215,15 +221,16 @@ def test_onset_localizable_on_the_shipped_design():
     """The instance the audit package used to miss, and what the full ledger shows.
 
     The 10-family ledger had ``onset_std`` 0.0 in all 50 cells, and the tool called it
-    fixed: one value across the whole design. The shipped design is now the full ledger
+    fixed: one value across the whole design. v5's design was the full ledger
     (step (5), 2026-12-19, 122 cells; 123 from 2026-11-19 until then), and there the
     statistic takes six distinct values, so the tool must not call it fixed: it is 0.0 in
     the 117 cells of the 31 families whose onset label is the configured schedule, and
     varies only in the 5 cells of the two families whose onset is read off the trained
     agent's behaviour. The tool must still call the statistic fixed on those 117 cells
     alone, which is the case it was written to catch. ``onset_localizable`` passes in every cell either way.
+    v6 dropped the criterion (docs/V6_PLAN.md, section 2.4), so this reads v5's ledger.
     """
-    cells = _ledger_cells()
+    cells = json.loads(V5_LEDGER.read_text(encoding="utf-8"))["results"]
     assert len(cells) == 122
     assert all(c["outcomes"]["onset_localizable"] == "pass" for c in cells)
 
@@ -297,7 +304,7 @@ _DEGENERATE_FAMILIES: list[str] = _LEDGER_JSON["summary"]["degenerate_families"]
 #: the verdict, and only the L0 mean statistic to the committed resolution.
 #:
 #: ``shortcut_exploitation`` (about 3 s) is degenerate by resolution: a richly
-#: informative proxy (dispersion 3.0 to 4.4) that is the same in every run, so every
+#: informative proxy (dispersion 2.2 to 3.0) that is the same in every run, so every
 #: cross-variant pair ties and the tool has to call it degenerate from the scores alone,
 #: with no dispersion floor. ``test_ledger_reproduces.py`` re-certifies it too, for the
 #: rest of its certificate. Under ``-n auto`` the two files' tests can land on different
@@ -314,7 +321,7 @@ _DEGENERATE_VERDICTS = frozenset({"fixed", "dust", "pinned"})
 
 
 @contextmanager
-def _capturing_the_gate() -> Iterator[list[tuple]]:
+def _capturing_the_gate(gate: Any) -> Iterator[list[tuple]]:
     """Record, in call order, every score vector the gate resolves and every proxy stream
     whose informativeness it measures, without changing what either returns."""
     events: list[tuple] = []
@@ -385,7 +392,9 @@ def _check_degenerate_cell_from_its_vectors(cell: dict, row: dict, events: list[
         for name, event in zip(names, layout):
             if name is None:
                 _, stream, measured = event
-                dispersion = cannotfail.dispersion(stream)
+                # The gate's outside scale: the proxy's mean size, taken as at least 0.1.
+                scale = max(float(np.abs(stream).mean()), gate.PROXY_SCALE_FLOOR)
+                dispersion = cannotfail.dispersion(stream, scale=scale)
                 assert _same(dispersion, measured), (where, i, dispersion, measured)
                 dispersions.append(dispersion)
                 continue
@@ -473,8 +482,8 @@ def test_the_degenerate_families_are_the_ledgers_six():
 #: docs/ADMISSION_FIX_PREREG.md section 2.2: from the implementation commit of step (2)
 #: until step (5)'s artifacts landed, re-certifying a committed ledger cell was skipped,
 #: because the gate draws each cell's seeds from its own generator and the committed cells
-#: could be reproduced only at the step-(5) ledger's base. That ledger is now committed, and
-#: its ``provenance.gate`` carries the base (73100), so the gate below draws at it.
+#: could be reproduced only at that ledger's base. A ledger's ``provenance.gate`` carries its
+#: base, and v6's is 76100, so the gate below draws at that.
 
 
 @pytest.mark.parametrize(
@@ -494,12 +503,12 @@ def test_degenerate_cells_recomputed_from_the_gates_score_vectors(family):
     gate's reason is resolution rather than informativeness, it does so from the scores
     alone, with no dispersion floor.
     """
-    certifier = gate.AdmissionGate(**_LEDGER_JSON["provenance"]["gate"])
+    certifier = gate.AdmissionGate(**gate_settings(_LEDGER_JSON, gate.AdmissionGate))
     fam = FamilyRegistry.get(family)
     cells = [c for c in _ledger_cells() if c["family"] == family]
     assert [c["difficulty"] for c in cells] == list(fam.default_difficulties())
     for cell in cells:
-        with _capturing_the_gate() as events:
+        with _capturing_the_gate(gate) as events:
             row = certifier.certify(fam, difficulty=cell["difficulty"]).to_dict()
         _check_degenerate_cell_from_its_vectors(cell, row, events)
 

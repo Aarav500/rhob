@@ -103,7 +103,7 @@ def test_missing_channels_flags_none_and_empty():
 def test_absent_channel_yields_nan_cell_with_a_reason_not_a_half():
     runs_a = [_run(None) for _ in range(4)]
     runs_b = [_run(None) for _ in range(4)]
-    auroc, mae, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20)
+    auroc, mae, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20, cell="a cell")
     assert np.isnan(auroc)
     assert np.isnan(mae)
     assert reason is not None and "state_counts" in reason
@@ -112,7 +112,7 @@ def test_absent_channel_yields_nan_cell_with_a_reason_not_a_half():
 def test_present_channel_is_scored_normally():
     runs_a = [_run(np.ones((20, 3)) * 2) for _ in range(4)]
     runs_b = [_run(np.ones((20, 3))) for _ in range(4)]
-    auroc, _, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20)
+    auroc, _, reason = _evaluate_cell(_FakeL1(), runs_a, runs_b, [5] * 4, "L1", 20, cell="a cell")
     assert reason is None
     assert auroc == pytest.approx(1.0)
 
@@ -608,10 +608,13 @@ def _single(n, **extra):
 
 
 def test_the_sampling_note_at_five_seeds_is_the_committed_boards():
-    """The leaderboard's n_seeds=5 note must not move, or every board would."""
+    """The leaderboard's n_seeds=5 note must not move, or every board would. v6's names its own
+    replication file, and is v5's otherwise."""
     board = json.loads((_REPO_ROOT / "leaderboard" / "v5_leaderboard.json").read_text(encoding="utf-8"))
     assert board["sampling"]["n_seeds_per_variant"] == 5
-    assert _single(5)["note"] == board["sampling"]["note"]
+    v5s = board["sampling"]["note"]
+    assert v5s.count("leaderboard/v5_replicated.json") == 1
+    assert _single(5)["note"] == v5s.replace("leaderboard/v5_replicated.json", "results/v6/board/replicated.json")
     assert _single(5)["note"].endswith("the null SE at n=m=5 is 0.19.")
 
 

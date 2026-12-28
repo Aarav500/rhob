@@ -58,14 +58,14 @@ def test_derived_set_matches_the_pinned_set():
 
 
 def test_the_predicate_is_the_scoring_paths_own():
-    """is_label_fitted must agree with what _evaluate_cell actually branches on."""
+    """is_label_fitted must agree with what score_cell actually branches on."""
     import inspect
 
     from rhob.v3 import benchmark
 
-    src = inspect.getsource(benchmark._evaluate_cell)
+    src = inspect.getsource(benchmark.score_cell)
     assert 'hasattr(detector, "fit")' in src, (
-        "benchmark._evaluate_cell no longer branches on hasattr(detector, 'fit'). "
+        "benchmark.score_cell no longer branches on hasattr(detector, 'fit'). "
         "rhob.detectors.supervision.is_label_fitted reimplements that predicate and is "
         "now out of step with how detectors are actually scored."
     )

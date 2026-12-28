@@ -40,12 +40,12 @@ the replicate's provenance.
 Every replicate is compared before any is written, and the report lists every cell that
 moved in every replicate, so one run shows the whole picture.
 
-Then run ``scripts/aggregate_replication.py`` to rebuild ``leaderboard/v5_replicated.json``.
+Then run ``scripts/aggregate_replication.py`` to rebuild ``results/v6/board/replicated.json``.
 
 Run::
 
     python scripts/merge_rescored_detector.py --detector "Reward Skewness" \
-        --from-dir results/replication_skewness_refit --into-dir results/replication
+        --from-dir results/replication_skewness_refit --into-dir results/v6/board/draws
 """
 
 from __future__ import annotations
@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--detector", required=True)
     ap.add_argument("--from-dir", type=Path, required=True)
-    ap.add_argument("--into-dir", type=Path, default=Path("results/replication"))
+    ap.add_argument("--into-dir", type=Path, default=Path("results/v6/board/draws"))
     ap.add_argument("--atol", type=float, default=1e-9)
     ap.add_argument(
         "--allow-changed",

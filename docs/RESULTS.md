@@ -1,4 +1,8 @@
-# Results
+# Results of v5
+
+**v6 is the current version, and its results are in [V6_RESULTS.md](V6_RESULTS.md).** This page keeps v5's, as they were published.
+One reading below has changed since. The Trajectory MLP's transfer score of 0.700 comes from one layout. v6 used another one, and the
+same experiment gave 0.453. Neither number shows that the network transfers ([why](V6_RESULTS.md#10-added-after-the-draw)).
 
 ## Access-level ladder
 

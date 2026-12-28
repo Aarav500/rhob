@@ -32,8 +32,8 @@ statistic with its own conventions:
   seed, because a single layout can separate by chance while the family does not on
   average (``admission_gate.py:863-866``).
 - ``seeds_per_layout`` rollout seeds per variant per layout, defaulting to the gate's own
-  power-derived floor (:func:`~rhob.v3.admission_gate.required_seeds_per_layout`, 25 at
-  the shipped margins and five equivalence tests).
+  power-derived floor (:func:`~rhob.v3.admission_gate.required_seeds_per_layout`, 27 at
+  the shipped margins and eight equivalence tests).
 - The layout seeds and rollout seed bases are drawn from the cell's own generator, the
   gate's: :func:`rhob.v3.gate_seeds.gate_rng` at ``--gate-base`` (required; there is no
   default seed), ``SeedSequence([base, sha256(family)[:8] LE, round(1000 d)])``
@@ -42,11 +42,11 @@ statistic with its own conventions:
   gate's draw exactly, so at the default design this script's ``achieved_l2_auroc`` must
   equal the ledger's ``behavioral_separated.mean_l2_auroc`` for the same cell. The
   ``gate_crosscheck`` block in the artifact checks that against
-  ``admission/admission_ledger.json`` (when that ledger was drawn at the same base)
+  ``results/v6/ledger/admission_ledger.json`` (when that ledger was drawn at the same base)
   rather than asserting it.
-- The governed run is step (5)'s, at ``B_LEDGER``, with ``--governed``: the same checks
+- The governed run is v6's, at ``B_LEDGER`` (76100), with ``--governed``: the same checks
   ``scripts/admission_ledger.py --governed`` makes (a clean tree, the drawing-source
-  digest equal to ``admission/frozen_source.json``'s, the frozen pins, numpy at
+  digest equal to ``results/v6/frozen_source.json``'s, the frozen pins, numpy at
   ``["X86_V3"]``, this command line equal to the argument table's
   ``difficulty-calibration`` row, and the attempt's five replicate ledgers committed, since
   at ``B_LEDGER`` this script draws the ledger's own layouts). Any governed base without
@@ -170,10 +170,10 @@ Usage
     python scripts/measure_difficulty_calibration.py --merge-from /tmp/rlhf/difficulty_calibration.json \
         --render-only --out-dir /tmp/calib
 
-    # step (5)'s governed run (docs/ADMISSION_FIX_PREREG.md, section 8): the argument
+    # v6's governed run (docs/V6_PLAN.md, section 7): the argument
     # table's row, nothing else, with an --out-dir outside the tree so that the artifact
     # it writes does not leave the tree dirty for the next provenance stamp
-    python scripts/measure_difficulty_calibration.py --gate-base 73100 --governed \
+    python scripts/measure_difficulty_calibration.py --gate-base 76100 --governed \
         --out-dir /tmp/difficulty-calibration
 
     # re-render the Markdown from the JSON without measuring anything
@@ -216,7 +216,9 @@ from rhob.v3.admission_gate import (  # noqa: E402
     required_seeds_per_layout,
 )
 from rhob.v3.base_family import BaseFamily  # noqa: E402
+from rhob.v3.board_draws import CALIBRATION_DIR, LEDGER_JSON  # noqa: E402
 from rhob.v3.gate_seeds import (  # noqa: E402
+    CLOSED_BASES,
     DERIVATION,
     GOVERNED_BASES,
     NON_GATE_BASES,
@@ -229,12 +231,12 @@ from rhob.v3.registry import FamilyRegistry  # noqa: E402
 #: This script's path in the argument table's difficulty-calibration row.
 _SCRIPT = "scripts/measure_difficulty_calibration.py"
 
-DEFAULT_OUT_DIR = _REPO_ROOT / "results" / "difficulty_calibration"
+DEFAULT_OUT_DIR = _REPO_ROOT / CALIBRATION_DIR
 
 #: Layouts per cell. The gate's default, so the draw and therefore the statistic match.
 DEFAULT_N_LAYOUTS = 12
 
-#: Rollout seeds per variant per layout. The gate's power-derived floor (25 at the
+#: Rollout seeds per variant per layout. The gate's power-derived floor (27 at the
 #: shipped margins) rather than a number chosen here, for the same comparability reason.
 DEFAULT_SEEDS_PER_LAYOUT = required_seeds_per_layout()
 
@@ -250,7 +252,7 @@ _GROUPS: dict[str, Callable[[str], bool]] = {
 _GROUPS["cheap"] = lambda n: not any(f(n) for k, f in _GROUPS.items() if k != "cheap")
 
 #: Widest separation span a family can show and still be called flat. Not a
-#: measurement-noise threshold in disguise. On the step-(5) calibration
+#: measurement-noise threshold in disguise. On v5's calibration
 #: (``results/difficulty_calibration/``, gate base 73100, the default 12 x 25 design), 23
 #: of the 32 families with more than one tier are **exactly** 0.000 apart across their
 #: tiers (the byte-identical case) and six are apart by 0.0245 or more, but three sit
@@ -575,7 +577,7 @@ def gate_crosscheck(families: dict[str, Any], design: dict[str, Any]) -> dict[st
     earlier commit and a family may legitimately have changed under it. The size of any
     disagreement is what the reader needs, not a crash.
     """
-    ledger_path = _REPO_ROOT / "admission" / "admission_ledger.json"
+    ledger_path = _REPO_ROOT / LEDGER_JSON
     if not ledger_path.exists():
         return {"checked": False, "reason": f"{ledger_path.name} not found"}
     if (
@@ -1081,12 +1083,15 @@ def check_base(base: int, governed: bool, argv: list[str]) -> list[str]:
     """
     if base in NON_GATE_BASES:
         return [f"--gate-base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP)"]
+    if base in CLOSED_BASES:
+        return [f"--gate-base {base} is v5's and closed; measure it again at the tag "
+                "benchmark-v5"]
     if base in GOVERNED_BASES and not governed:
         return [f"--gate-base {base} is a governed base; it is measured only with --governed"]
     if not governed:
         return []
     if not is_ledger_base(base):
-        return [f"--governed measures at an attempt's ledger base (73100, 73101, 73102), "
+        return [f"--governed measures at an attempt's ledger base (76100, 76101, 76102), "
                 f"not {base}"]
     # At an attempt's ledger base the governed check also waits for that attempt's five
     # replicate ledgers (section 2.2), each of which must hold the ledger's full grid.
@@ -1132,14 +1137,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="the base of every cell's generator, as the admission gate's "
         "(docs/ADMISSION_FIX_PREREG.md, section 2.2). Required to measure: there is no "
-        "default seed. 73700 (B_DEV) for development; the governed step-(5) run is at "
+        "default seed. 73700 (B_DEV) for development; the governed run is at "
         "B_LEDGER with --governed",
     )
     p.add_argument(
         "--governed",
         action="store_true",
         help="measure at an attempt's ledger base: refused unless the tree is clean, its "
-        "drawing-source digest is admission/frozen_source.json's, the process runs under "
+        "drawing-source digest is results/v6/frozen_source.json's, the process runs under "
         "the frozen pins with numpy at ['X86_V3'], and this command line is the argument "
         "table's difficulty-calibration row",
     )
@@ -1263,8 +1268,8 @@ def main(argv: list[str] | None = None) -> int:
             "gate_crosscheck": gate_crosscheck(ordered, design),
             "families": ordered,
         }
-        json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        md_path.write_text(render_markdown(payload), encoding="utf-8")
+        json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
+        md_path.write_text(render_markdown(payload), encoding="utf-8", newline="\n")
         return payload
 
     if args.render_only:

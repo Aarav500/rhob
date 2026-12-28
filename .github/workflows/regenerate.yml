@@ -1,30 +1,35 @@
 name: regenerate artifacts
 
+# Draws benchmark v6 (docs/V6_PLAN.md), into results/v6/. v5's files are left alone: they
+# were drawn by this workflow at their own commits, and the tag benchmark-v5 holds the
+# version of it that drew them. Section numbers below are docs/ADMISSION_FIX_PREREG.md's,
+# whose machinery and failure rule v6 keeps.
+#
 # Regenerates the artifacts that take hours, on the hashed lock the nightly physics screen
 # installs (requirements/ci-admission-linux-py312.txt), under the numerics pins below, and
 # commits each to the branch the run is on. One mode per dispatch (`artifacts`):
 #
-#   board       leaderboard/v5_leaderboard.json: one job, the script exactly as a person
+#   board       results/v6/board/leaderboard.json: one job, the script exactly as a person
 #               runs it.
 #   ledger      every cell of the grid at the gate base the dispatch names (`base`, no
 #               default; docs/ADMISSION_FIX_PREREG.md, section 2.2), one job per cell
 #               (`scripts/admission_ledger.py --gate-base B --governed`), merged by
-#               scripts/merge_ledger_shards.py into admission/admission_ledger.json and
-#               admission/ADMISSION_LEDGER.md at an attempt's ledger base (B_LEDGER and its
+#               scripts/merge_ledger_shards.py into results/v6/ledger/admission_ledger.json and
+#               results/v6/ledger/ADMISSION_LEDGER.md at an attempt's ledger base (B_LEDGER and its
 #               attempt-2 and attempt-3 counterparts), or into
-#               results/admission_fix/replicates/<base>/ at a replicate base (B_CONFIRM_*).
+#               results/v6/replicates/<base>/ at a replicate base (B_CONFIRM_*).
 #               On a branch whose name does not start dryrun/ only the governed bases are
 #               accepted, and an attempt's ledger base only once that attempt's five
 #               replicate ledgers are committed.
 #   both        board and ledger.
-#   replicated  results/replication/replicate_*.json, leaderboard/v5_replicated.json and
-#               docs/figures/replication_summary.md: re-scores the named detectors on each
+#   replicated  results/v6/board/draws/replicate_*.json, results/v6/board/replicated.json and
+#               results/v6/board/REPLICATED.md: re-scores the named detectors on each
 #               of the 20 committed draws, one job per draw, and merges each detector's rows
 #               with scripts/merge_rescored_detector.py, which refuses a scored cell whose
 #               value moved unless it is named in `allow_changed`, and refuses any draw made
 #               before layout_seed reached the families (no draw_schema); then
 #               re-aggregates.
-#   redraw      the same four files and leaderboard/v5_leaderboard.json, drawn whole: the
+#   redraw      the same four files and results/v6/board/leaderboard.json, drawn whole: the
 #               board (with its per-cell sidecar) in one job and the 20 draws in 20 more, all
 #               detectors, all at this run's commit. scripts/check_redraw.py refuses the set
 #               unless it is complete, uniform, one clean commit's, and replicate 0 equals
@@ -32,10 +37,10 @@ name: regenerate artifacts
 #               --require-single-source then rebuilds the intervals, and the board and the
 #               draws land in ONE commit, so the single draw and the 20 never disagree on the
 #               branch.
-#   transfer    leaderboard/cross_family_transfer_v5.json: one job, the published design
+#   transfer    results/v6/board/cross_family_transfer.json: one job, the published design
 #               (5 trials). leaderboard/cross_family_transfer.json is the 2026-07-09 record
 #               and is never written.
-#   signrand    docs/figures/sign_randomization_impact.json and .md: one job, the published
+#   signrand    results/v6/board/sign_randomization_impact.json and .md: one job, the published
 #               design end to end (`measure_sign_randomization.py ci`).
 #   numerics-check
 #               commits nothing: AT-NUM of docs/ADMISSION_FIX_PREREG.md (section 3.3). 16
@@ -67,7 +72,8 @@ name: regenerate artifacts
 #               if that commit is still the branch tip: a dispatch queued behind a running
 #               one is created before that one commits, and the plan job refuses it (nothing
 #               drawn; dispatch it again). The mode runs only before C*: the plan job
-#               refuses it once admission/frozen_source.json exists. The `equivalence` input runs
+#               refuses it once a frozen file exists, v5's (admission/) or v6's (results/v6/),
+#               so for v6 it is closed. The `equivalence` input runs
 #               section 3.5's equivalence derivation instead (one tier of
 #               rlhf_sparse_coverage_gaming at n = 64 on pilot-range pairs, k < 64), commits
 #               nothing and prints the value; when four rounds do not finish it, the next
@@ -88,6 +94,9 @@ name: regenerate artifacts
 # The dry run of docs/ADMISSION_FIX_PREREG.md step (4a) has its own input (`dryrun`),
 # accepted only on a branch whose name starts dryrun/: the ledger at the smoke design, on a
 # subset of cells, or into the replicate path; the redraw at fewer rollout seeds and draws.
+# On such a branch the board, redraw, transfer and signrand modes draw at the rehearsal's
+# seeds (`--rehearsal`), never at v6's, and on any other branch they refuse to run before
+# results/v6/frozen_source.json exists.
 #
 # Why the board is one job and the ledger is many. The board scores 30 detectors on the
 # SAME rollouts, shared in-process (Benchmark._rollout_cache), so its cost is the rollouts
@@ -120,7 +129,7 @@ name: regenerate artifacts
 # run's commit, the files the job commits set aside: the calibrations mode's
 # src/rhob/v3/precision_calibrations.json is an artifact under src/), checked again after
 # every rebase (regenerate-commit.sh), which also refuses any artifact under src/ once
-# admission/frozen_source.json is on the branch. The commits land
+# results/v6/frozen_source.json is on the branch. The commits land
 # the artifacts alone: the docs and tests that quote them (test_ledger_doc_consistency,
 # test_access_summary, test_transfer_loader) fail on the branch tip until a reviewed
 # follow-up updates them. So freeze those four paths on the branch while a run is in
@@ -155,7 +164,7 @@ on:
         type: string
         default: ""
       board_mismatch_allowed:
-        description: "redraw only: how many cells of replicate 0 may differ from the board (check_redraw.py --max-board-mismatch); each one is listed in the log. 0 once admission/frozen_source.json exists"
+        description: "redraw only: how many cells of replicate 0 may differ from the board (check_redraw.py --max-board-mismatch); each one is listed in the log. 0 once results/v6/frozen_source.json exists"
         type: string
         default: "0"
       base:
@@ -213,7 +222,7 @@ env:
 # share the board; replicated and redraw share the replicates, and redraw also writes the
 # board), so a second dispatch queues instead of computing for hours and then losing the
 # rebase to the first. The ledger mode queues per base: each base writes its own folder
-# (admission/, or results/admission_fix/replicates/<base>/), so the replicate ledgers of
+# (results/v6/ledger/, or results/v6/replicates/<base>/), so the replicate ledgers of
 # step (4b) can run side by side, and two dispatches at one base queue. transfer and
 # signrand write files nothing else writes, so each has its own queue and can run beside a
 # board or a redraw; numerics-check writes nothing and has its own queue too. calibrations
@@ -396,9 +405,12 @@ jobs:
           # From C* until step (5)'s last artifact no commit touches a drawing source, and
           # src/rhob/v3/precision_calibrations.json, which the calibrations mode writes, is one
           # (docs/ADMISSION_FIX_PREREG.md, sections 3.5 and 8). So the mode runs only before
-          # C*: step (4a)'s re-derivations come before the frozen file is committed.
-          if mode == "calibrations" and frozen_path.exists():
-              fail(f"artifacts=calibrations runs only before C*: {frozen_path} exists, and from C* "
+          # C*: step (4a)'s re-derivations come before the frozen file is committed. v6 keeps
+          # v5's file (docs/V6_PLAN.md, section 4), so v5's frozen file closes the mode too.
+          closed = [p for p in (pathlib.Path("admission/frozen_source.json"), frozen_path)
+                    if p.exists()]
+          if mode == "calibrations" and closed:
+              fail(f"artifacts=calibrations runs only before C*: {closed[0].as_posix()} exists, and from C* "
                    "until step (5) ends src/rhob/v3/precision_calibrations.json cannot change "
                    "(docs/ADMISSION_FIX_PREREG.md, section 3.5)")
 
@@ -412,6 +424,17 @@ jobs:
           # The dry run's options (step 4a) are accepted only on dryrun/ branches, and each
           # only by the mode that reads it.
           dryrun = env["BRANCH"].startswith("dryrun/")
+          # The board modes draw at v6's own seeds (rhob.v3.board_draws), or on a dryrun/
+          # branch at the rehearsal's. The scripts refuse v6's seeds before the freeze; this
+          # says so before the calibration job runs. The aggregation needs the ledger, so it is
+          # drawn first (docs/V6_PLAN.md, section 7, step 5).
+          if mode in ("board", "redraw", "transfer", "signrand") and frozen is None and not dryrun:
+              fail(f"no {frozen_path} at this commit: v6's draws are closed until the rules are "
+                   "frozen; rehearse on a branch whose name starts dryrun/")
+          if mode in ("redraw", "replicated") and not dryrun and not pathlib.Path(
+                  "results/v6/ledger/admission_ledger.json").exists():
+              fail("the ledger comes before the board: results/v6/ledger/admission_ledger.json is "
+                   "not at this commit, and the aggregation reads its degenerate families")
           options = env["DRYRUN"].split()
           if options and not dryrun:
               fail(f"dryrun is the dry run's input (docs/ADMISSION_FIX_PREREG.md, step 4a): "
@@ -462,10 +485,12 @@ jobs:
               if base in gate_seeds.NON_GATE_BASES:
                   fail(f"base {base} is reserved for a Monte Carlo (B_PPASS or B_PPOP), not a "
                        "gate draw")
+              elif base in gate_seeds.CLOSED_BASES:
+                  fail(f"base {base} is v5's and closed; v5 is drawn again at the tag benchmark-v5")
               elif not dryrun and not governed:
                   fail(f"on {env['BRANCH']!r} the ledger is drawn only at a governed base "
-                       f"{sorted(gate_seeds.GOVERNED_BASES)}; {base} is a dry run's, on a "
-                       "branch whose name starts dryrun/")
+                       f"{sorted(gate_seeds.GOVERNED_BASES - gate_seeds.CLOSED_BASES)}; {base} is "
+                       "a dry run's, on a branch whose name starts dryrun/")
               elif dryrun and governed:
                   fail(f"base {base} is governed; a dry run (dryrun/ branch) draws at "
                        "settings no governed draw uses (B_DEV, 73700)")
@@ -552,7 +577,7 @@ jobs:
               # twenty re-score jobs spend hours on draws the merge cannot take.
               merge = load("_merge_rescored", "scripts/merge_rescored_detector.py")
               stale = []
-              for path in sorted(pathlib.Path("results/replication").glob("replicate_*.json")):
+              for path in sorted(pathlib.Path("results/v6/board/draws").glob("replicate_*.json")):
                   schema = json.loads(path.read_text(encoding="utf-8")).get("draw_schema")
                   if (not isinstance(schema, int) or isinstance(schema, bool)
                           or schema < merge.MIN_DRAW_SCHEMA):
@@ -798,9 +823,11 @@ jobs:
       - name: Score 30 detectors on 33 families
         timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
         run: |
-          python -u scripts/v5_leaderboard_and_transfer.py --out leaderboard/v5_leaderboard.json \
-            --cells-out "$RUNNER_TEMP/board/v5_leaderboard_cells.json"
-          cp leaderboard/v5_leaderboard.json "$RUNNER_TEMP/board/"
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
+          python -u scripts/v5_leaderboard_and_transfer.py --out results/v6/board/leaderboard.json \
+            --cells-out "$RUNNER_TEMP/board/leaderboard_cells.json" "${rehearsal[@]}"
+          cp results/v6/board/leaderboard.json "$RUNNER_TEMP/board/"
       # Saved before anything can refuse it, so a failed check, a refused commit or a
       # rejected push still leaves hours of scoring downloadable from the run.
       - uses: actions/upload-artifact@v7
@@ -818,10 +845,12 @@ jobs:
           import json, os, sys
           from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
 
-          board = json.load(open("leaderboard/v5_leaderboard.json"))
+          board = json.load(open("results/v6/board/leaderboard.json"))
           prov = board["provenance"]
           errors = {n: r["error"] for n, r in board["results"].items() if "error" in r}
           problems = [f"errors: {errors}"] if errors else []
+          if board.get("rehearsal") is not os.environ["GITHUB_REF_NAME"].startswith("dryrun/"):
+              problems.append(f"rehearsal is {board.get('rehearsal')!r} on this branch")
           if prov["git"]["dirty"] is not False:
               problems.append(f"dirty: {prov['git']['dirty']!r}")
           if prov["git"]["commit"] != os.environ["GITHUB_SHA"]:
@@ -837,18 +866,18 @@ jobs:
               sys.exit("not committing: " + "; ".join(problems))
           print(len(board["results"]), "detectors,", board["families"], "families")
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
-            --artifact leaderboard/v5_leaderboard.json
+            --artifact results/v6/board/leaderboard.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          FILES: leaderboard/v5_leaderboard.json
-          WHAT: the v5 board
+          FILES: results/v6/board/leaderboard.json
+          WHAT: the v6 board
         run: bash .github/workflows/regenerate-commit.sh
 
   ledger:
@@ -943,7 +972,7 @@ jobs:
               sys.exit("not merging: " + "; ".join(problems))
           print(row["family"], row["difficulty"], row["status"])
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
@@ -1015,8 +1044,8 @@ jobs:
           run-id: ${{ inputs.from_run || github.run_id }}
           github-token: ${{ github.token }}
       # scripts/merge_ledger_shards.py, not the script that draws: one base (the dispatch's),
-      # each row's gate_seed its cell's, written where the base says (admission/ at an
-      # attempt's ledger base, results/admission_fix/replicates/<base>/ at a replicate base).
+      # each row's gate_seed its cell's, written where the base says (results/v6/ledger/ at an
+      # attempt's ledger base, results/v6/replicates/<base>/ at a replicate base).
       - name: Merge the ledger
         env:
           BASE: ${{ needs.plan.outputs.base }}
@@ -1112,8 +1141,10 @@ jobs:
           trimmed=()
           for n in "${names[@]}"; do n="${n#"${n%%[![:space:]]*}"}"; n="${n%"${n##*[![:space:]]}"}"; [ -n "$n" ] && trimmed+=("$n"); done
           if [ "${#trimmed[@]}" -eq 0 ]; then echo "no detectors given"; exit 1; fi
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python -u scripts/replicate_leaderboard.py --replicate-id "$ID" \
-            --detectors "${trimmed[@]}" --out-dir "$RUNNER_TEMP/rescore"
+            --detectors "${trimmed[@]}" --out-dir "$RUNNER_TEMP/rescore" "${rehearsal[@]}"
           # A re-score draws detector values as the other drawing jobs do, so it is held to
           # the same gate before it is uploaded: no detector raised, a clean tree at the
           # run's commit, the pins, and numpy's own report of its targets. Its command line
@@ -1128,6 +1159,8 @@ jobs:
           git = prov.get("git") or {}
           errors = {n: r["error"] for n, r in rep["results"].items() if "error" in r}
           problems = [f"errors: {errors}"] if errors else []
+          if rep.get("rehearsal") is not os.environ["GITHUB_REF_NAME"].startswith("dryrun/"):
+              problems.append(f"rehearsal is {rep.get('rehearsal')!r} on this branch")
           if git.get("dirty") is not False:
               problems.append(f"dirty: {git.get('dirty')!r}")
           if git.get("commit") != os.environ["GITHUB_SHA"]:
@@ -1219,7 +1252,7 @@ jobs:
             echo "::group::$n"
             # shellcheck disable=SC2086  # ALLOW and ALLOW_FAMILIES are space-separated lists
             python scripts/merge_rescored_detector.py --detector "$n" \
-              --from-dir "$RUNNER_TEMP/rescore" --into-dir results/replication \
+              --from-dir "$RUNNER_TEMP/rescore" --into-dir results/v6/board/draws \
               --source "$SOURCE" \
               ${ALLOW:+--allow-changed $ALLOW} \
               ${ALLOW_FAMILIES:+--allow-changed-family $ALLOW_FAMILIES} \
@@ -1234,7 +1267,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SOURCE_RUN_URL: ${{ needs.plan.outputs.source_run_url }}
           SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
-          FILES: results/replication leaderboard/v5_replicated.json docs/figures/replication_summary.md
+          FILES: results/v6/board/draws results/v6/board/replicated.json results/v6/board/REPLICATED.md
           WHAT: the replicated board (re-scored rows)
         run: bash .github/workflows/regenerate-commit.sh
 
@@ -1271,10 +1304,12 @@ jobs:
         env:
           N_SEEDS: ${{ needs.plan.outputs.n_seeds }}
         run: |
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python -u scripts/v5_leaderboard_and_transfer.py \
-            --out "$RUNNER_TEMP/board/v5_leaderboard.json" \
-            --cells-out "$RUNNER_TEMP/board/v5_leaderboard_cells.json" \
-            ${N_SEEDS:+--n-seeds "$N_SEEDS"}
+            --out "$RUNNER_TEMP/board/leaderboard.json" \
+            --cells-out "$RUNNER_TEMP/board/leaderboard_cells.json" \
+            ${N_SEEDS:+--n-seeds "$N_SEEDS"} "${rehearsal[@]}"
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
@@ -1289,11 +1324,13 @@ jobs:
           from rhob.v3.calibration_cache import NUMERICS_ENV_VARS
 
           root = os.path.join(os.environ["RUNNER_TEMP"], "board")
-          board = json.load(open(os.path.join(root, "v5_leaderboard.json")))
-          cells = json.load(open(os.path.join(root, "v5_leaderboard_cells.json")))
+          board = json.load(open(os.path.join(root, "leaderboard.json")))
+          cells = json.load(open(os.path.join(root, "leaderboard_cells.json")))
           prov = board["provenance"]
           errors = {n: r["error"] for n, r in board["results"].items() if "error" in r}
           problems = [f"errors: {errors}"] if errors else []
+          if board.get("rehearsal") is not os.environ["GITHUB_REF_NAME"].startswith("dryrun/"):
+              problems.append(f"rehearsal is {board.get('rehearsal')!r} on this branch")
           if prov["git"]["dirty"] is not False:
               problems.append(f"dirty: {prov['git']['dirty']!r}")
           if prov["git"]["commit"] != os.environ["GITHUB_SHA"]:
@@ -1311,12 +1348,12 @@ jobs:
               sys.exit("not merging: " + "; ".join(problems))
           print(len(board["results"]), "detectors,", board["families"], "families")
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
-            --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
+            --artifact "$RUNNER_TEMP/board/leaderboard.json"
 
   redraw-draw:
     needs: [plan, calibrate]
@@ -1354,8 +1391,10 @@ jobs:
           ID: ${{ matrix.replicate }}
           N_SEEDS: ${{ needs.plan.outputs.n_seeds }}
         run: |
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python -u scripts/replicate_leaderboard.py --replicate-id "$ID" --out-dir "$RUNNER_TEMP/redraw" \
-            ${N_SEEDS:+--n-seeds "$N_SEEDS"}
+            ${N_SEEDS:+--n-seeds "$N_SEEDS"} "${rehearsal[@]}"
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
@@ -1380,6 +1419,8 @@ jobs:
           git = prov.get("git") or {}
           errors = {n: r["error"] for n, r in rep["results"].items() if "error" in r}
           problems = [f"errors: {errors}"] if errors else []
+          if rep.get("rehearsal") is not os.environ["GITHUB_REF_NAME"].startswith("dryrun/"):
+              problems.append(f"rehearsal is {rep.get('rehearsal')!r} on this branch")
           if rep.get("draw_schema") != 2:
               problems.append(f"draw_schema is {rep.get('draw_schema')!r}, not 2")
           if git.get("dirty") is not False:
@@ -1397,7 +1438,7 @@ jobs:
               sys.exit("not merging: " + "; ".join(problems))
           print(len(rep["results"]), "detectors drawn at", rep.get("layout_seed"), rep.get("seed_base"))
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
@@ -1458,7 +1499,7 @@ jobs:
           draws = sorted(p.name for p in Path(tmp, "redraw").iterdir())
           board = sorted(p.name for p in Path(tmp, "board").iterdir())
           want_draws = [f"replicate_{i:03d}.json" for i in json.loads(os.environ["REPLICATES"])]
-          want_board = ["v5_leaderboard.json", "v5_leaderboard_cells.json"]
+          want_board = ["leaderboard.json", "leaderboard_cells.json"]
           problems = []
           if draws != want_draws:
               problems.append(f"draws: expected {want_draws}, got {draws}")
@@ -1481,10 +1522,13 @@ jobs:
           REPLICATES: ${{ needs.plan.outputs.replicates }}
         run: |
           n=$(python -c 'import json, os; print(len(json.loads(os.environ["REPLICATES"])))')
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python scripts/check_redraw.py --from-dir "$RUNNER_TEMP/redraw" \
-            --board "$RUNNER_TEMP/board/v5_leaderboard.json" \
-            --board-cells "$RUNNER_TEMP/board/v5_leaderboard_cells.json" \
-            --expect-commit "$SOURCE_SHA" --max-board-mismatch "$MISMATCH" --n-replicates "$n"
+            --board "$RUNNER_TEMP/board/leaderboard.json" \
+            --board-cells "$RUNNER_TEMP/board/leaderboard_cells.json" \
+            --expect-commit "$SOURCE_SHA" --max-board-mismatch "$MISMATCH" --n-replicates "$n" \
+            "${rehearsal[@]}"
       # The board jobs' and draw jobs' own gates hold each command line to the argument
       # table once C* is frozen; a from_run merge's ran in that other run, so they are
       # repeated here, as merge-ledger does for its shards (output paths set aside; passes,
@@ -1492,17 +1536,23 @@ jobs:
       - name: The board's and every draw's command line is its row of the argument table
         run: |
           python scripts/frozen_source.py check-argv --step board --branch "$GITHUB_REF_NAME" \
-            --artifact "$RUNNER_TEMP/board/v5_leaderboard.json"
+            --artifact "$RUNNER_TEMP/board/leaderboard.json"
           find "$RUNNER_TEMP/redraw" -name 'replicate_*.json' -print0 | sort -z |
             xargs -0 -r -n1 python scripts/frozen_source.py check-argv --step draw \
               --branch "$GITHUB_REF_NAME" --artifact
       - name: Replace the draws and the board, then re-aggregate
         run: |
-          rm -f results/replication/replicate_*.json
-          mkdir -p results/replication
-          cp "$RUNNER_TEMP"/redraw/replicate_*.json results/replication/
-          cp "$RUNNER_TEMP/board/v5_leaderboard.json" leaderboard/v5_leaderboard.json
-          python scripts/aggregate_replication.py --require-single-source
+          rm -f results/v6/board/draws/replicate_*.json
+          mkdir -p results/v6/board/draws
+          cp "$RUNNER_TEMP"/redraw/replicate_*.json results/v6/board/draws/
+          cp "$RUNNER_TEMP/board/leaderboard.json" results/v6/board/leaderboard.json
+          # A rehearsal may come before any v6 ledger exists; then v5's says which families'
+          # proxies are degenerate.
+          ledger=results/v6/ledger/admission_ledger.json
+          case "$GITHUB_REF_NAME" in
+            dryrun/*) [ -f "$ledger" ] || ledger=admission/admission_ledger.json ;;
+          esac
+          python scripts/aggregate_replication.py --require-single-source --ledger "$ledger"
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
@@ -1510,8 +1560,8 @@ jobs:
           SOURCE_RUN_URL: ${{ needs.plan.outputs.source_run_url }}
           SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
           FILES: >-
-            results/replication leaderboard/v5_replicated.json leaderboard/v5_leaderboard.json
-            docs/figures/replication_summary.md
+            results/v6/board/draws results/v6/board/replicated.json results/v6/board/leaderboard.json
+            results/v6/board/REPLICATED.md
           WHAT: the re-drawn boards (the single draw and all 20 draws)
         run: bash .github/workflows/regenerate-commit.sh
 
@@ -1555,13 +1605,15 @@ jobs:
       - name: Train on 6 families, test on 8 held out, 5 trials
         timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
         run: |
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python -u scripts/cross_family_transfer.py --n-seeds-train 10 --n-seeds-test 20 \
-            --n-trials 5 --out leaderboard/cross_family_transfer_v5.json
+            --n-trials 5 --out results/v6/board/cross_family_transfer.json "${rehearsal[@]}"
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
           name: transfer
-          path: leaderboard/cross_family_transfer_v5.json
+          path: results/v6/board/cross_family_transfer.json
           if-no-files-found: error
           retention-days: 14
       - name: The published design, shipped configuration, from a clean tree under the pins
@@ -1573,7 +1625,7 @@ jobs:
           def no_constant(token):
               raise ValueError(f"non-JSON token {token}")
 
-          path = "leaderboard/cross_family_transfer_v5.json"
+          path = "results/v6/board/cross_family_transfer.json"
           art = json.loads(open(path, encoding="utf-8").read(), parse_constant=no_constant)
           prov = art["provenance"]
           problems = []
@@ -1588,7 +1640,10 @@ jobs:
           dispatch = (prov.get("numerics") or {}).get("numpy_dispatch")
           if dispatch != ["X86_V3"]:
               problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
-          if art.get("published_design") is not True:
+          rehearsal = os.environ["GITHUB_REF_NAME"].startswith("dryrun/")
+          if art.get("rehearsal") is not rehearsal:
+              problems.append(f"rehearsal is {art.get('rehearsal')!r} on this branch")
+          if art.get("published_design") is rehearsal:
               problems.append(f"published_design is {art.get('published_design')!r}")
           if art.get("n_trials") != 5:
               problems.append(f"n_trials is {art.get('n_trials')!r}, not 5")
@@ -1609,17 +1664,17 @@ jobs:
               sys.exit("not committing: " + "; ".join(problems))
           print(len(rows), "rows,", art["n_trials"], "trials")
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step transfer --branch "$GITHUB_REF_NAME" \
-            --artifact leaderboard/cross_family_transfer_v5.json
+            --artifact results/v6/board/cross_family_transfer.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          FILES: leaderboard/cross_family_transfer_v5.json
+          FILES: results/v6/board/cross_family_transfer.json
           WHAT: the cross-family transfer artifact
         run: bash .github/workflows/regenerate-commit.sh
 
@@ -1668,11 +1723,13 @@ jobs:
       - name: Board, companions, transfer and report, the published design
         timeout-minutes: 330 # inside the job's 350, so the upload still runs (see the header)
         run: |
+          rehearsal=()
+          case "$GITHUB_REF_NAME" in dryrun/*) rehearsal=(--rehearsal) ;; esac
           python -u scripts/measure_sign_randomization.py ci \
-            --out-json docs/figures/sign_randomization_impact.json \
-            --out-md docs/figures/sign_randomization_impact.md \
-            --work-dir "$RUNNER_TEMP/signrand"
-          cp docs/figures/sign_randomization_impact.json docs/figures/sign_randomization_impact.md \
+            --out-json results/v6/board/sign_randomization_impact.json \
+            --out-md results/v6/board/sign_randomization_impact.md \
+            --work-dir "$RUNNER_TEMP/signrand" "${rehearsal[@]}"
+          cp results/v6/board/sign_randomization_impact.json results/v6/board/sign_randomization_impact.md \
             "$RUNNER_TEMP/signrand/"
       # The intermediates too, so a stage that finished is downloadable even if a later one
       # timed out or the gate refused.
@@ -1692,13 +1749,16 @@ jobs:
           def no_constant(token):
               raise ValueError(f"non-JSON token {token}")
 
-          path = "docs/figures/sign_randomization_impact.json"
+          path = "results/v6/board/sign_randomization_impact.json"
           art = json.loads(open(path, encoding="utf-8").read(), parse_constant=no_constant)
           prov, design = art["provenance"], art["design"]
           inputs = design.get("input_provenance") or {}
           sha = os.environ["GITHUB_SHA"]
           problems = []
-          if design.get("published_design") is not True:
+          rehearsal = os.environ["GITHUB_REF_NAME"].startswith("dryrun/")
+          if design.get("rehearsal") is not rehearsal:
+              problems.append(f"rehearsal is {design.get('rehearsal')!r} on this branch")
+          if design.get("published_design") is rehearsal:
               problems.append(f"published_design is {design.get('published_design')!r}"
                               f" (reduced: {design.get('ci_reduced_options')})")
           if prov["git"]["dirty"] is not False:
@@ -1716,23 +1776,23 @@ jobs:
               problems.append(f"numpy dispatched to {dispatch!r}, not ['X86_V3']")
           if "transfer" not in art:
               problems.append("no transfer block (the Space's transfer panel reads it)")
-          if not open("docs/figures/sign_randomization_impact.md", encoding="utf-8").read().strip():
+          if not open("results/v6/board/sign_randomization_impact.md", encoding="utf-8").read().strip():
               problems.append("the markdown is empty")
           if problems:
               sys.exit("not committing: " + "; ".join(problems))
           print("published design,", len(design.get("families_measured", [])), "families")
           EOF
-          # Once C* is frozen (admission/frozen_source.json), the artifact's command line must
+          # Once C* is frozen (results/v6/frozen_source.json), the artifact's command line must
           # be its row of the argument table, output paths set aside
           # (docs/ADMISSION_FIX_PREREG.md, section 8); before then, and on a dryrun/ branch (the
           # dry run draws at settings no governed draw uses), this says so and passes.
           python scripts/frozen_source.py check-argv --step sign-randomization \
-            --branch "$GITHUB_REF_NAME" --artifact docs/figures/sign_randomization_impact.json
+            --branch "$GITHUB_REF_NAME" --artifact results/v6/board/sign_randomization_impact.json
       - name: Commit to ${{ github.ref_name }}
         env:
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          FILES: docs/figures/sign_randomization_impact.json docs/figures/sign_randomization_impact.md
+          FILES: results/v6/board/sign_randomization_impact.json results/v6/board/sign_randomization_impact.md
           WHAT: the sign-randomization measurement
         run: bash .github/workflows/regenerate-commit.sh
 

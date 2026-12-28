@@ -22,11 +22,16 @@ No local install? Open [notebooks/rhob_quickstart.ipynb](../notebooks/rhob_quick
 
 ## Running Experiments
 
-### Regenerate the full v5 leaderboard (30 detectors × 33 families = 122 cells each)
+**Which version these commands draw.** The scripts here draw benchmark v6, at v6's own seeds, into `results/v6/`. Its rules are
+in [V6_PLAN.md](V6_PLAN.md), and its results in [V6_RESULTS.md](V6_RESULTS.md). With `--rehearsal` the scripts use development seeds, and
+what they write is not a result. To rebuild a v5 file, check out the tag `benchmark-v5` first and run the same script there. The dates,
+runs and commits quoted below are v5's.
+
+### Regenerate the full leaderboard (30 detectors × 33 families = 122 cells each)
 
 ```bash
 python scripts/v5_leaderboard_and_transfer.py
-# Outputs: leaderboard/v5_leaderboard.json
+# Outputs: results/v6/board/leaderboard.json
 ```
 
 Runtime: ~2–3 hours on a CPU. Emits `provenance`, `sampling` and `cell_semantics`
@@ -45,15 +50,15 @@ provenance, for `scripts/check_redraw.py` to compare with replicate 0 of a re-dr
 export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 MKL_CBWR=COMPATIBLE \
     MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ATEN_CPU_CAPABILITY=avx2 \
     NPY_ENABLE_CPU_FEATURES=X86_V3
-python scripts/v5_leaderboard_and_transfer.py --out OUT/board/v5_leaderboard.json \
-    --cells-out OUT/board/v5_leaderboard_cells.json
+python scripts/v5_leaderboard_and_transfer.py --out OUT/board/leaderboard.json \
+    --cells-out OUT/board/leaderboard_cells.json
 python scripts/replicate_leaderboard.py --replicate-id I --out-dir OUT/draws   # I = 0 .. 19
-python scripts/check_redraw.py --from-dir OUT/draws --board OUT/board/v5_leaderboard.json \
-    --board-cells OUT/board/v5_leaderboard_cells.json --expect-commit "$(git rev-parse HEAD)"
-# then replace results/replication/replicate_*.json with OUT/draws' files and
-# leaderboard/v5_leaderboard.json with OUT/board/v5_leaderboard.json, and:
+python scripts/check_redraw.py --from-dir OUT/draws --board OUT/board/leaderboard.json \
+    --board-cells OUT/board/leaderboard_cells.json --expect-commit "$(git rev-parse HEAD)"
+# then replace results/v6/board/draws/replicate_*.json with OUT/draws' files and
+# results/v6/board/leaderboard.json with OUT/board/leaderboard.json, and:
 python scripts/aggregate_replication.py --require-single-source
-# Outputs: leaderboard/v5_replicated.json, docs/figures/replication_summary.md
+# Outputs: results/v6/board/replicated.json, results/v6/board/REPLICATED.md
 ```
 
 `scripts/replicate_leaderboard.py` records `draw_schema` 2 in every file it writes,
@@ -96,7 +101,7 @@ runners; the family has loaded frozen weights since `ddc8ab5`.
 
 ```bash
 python scripts/cross_family_transfer.py
-# Outputs: leaderboard/cross_family_transfer_v5.json
+# Outputs: results/v6/board/cross_family_transfer.json
 ```
 
 With no arguments it runs the published design, `--n-seeds-train 10 --n-seeds-test 20
@@ -114,10 +119,10 @@ the fitted models' numbers, so an unpinned run does not reproduce the CI artifac
 
 ```bash
 python scripts/admission_ledger.py --gate-base 73700
-# Outputs: admission/admission_ledger.json, admission/ADMISSION_LEDGER.md
+# Outputs: results/v6/ledger/admission_ledger.json and ADMISSION_LEDGER.md beside it
 ```
 
-600 rollouts per (family, difficulty) cell (12 layouts × 25 seeds a side). Budget accordingly. Each cell comes back
+648 rollouts per (family, difficulty) cell (12 layouts × 27 seeds a side; v5 used 25). Budget accordingly. Each cell comes back
 ADMITTED, NOT ADMITTED, or DEGENERATE, and the three are counted separately in the
 ledger's `summary` block — a degenerate cell is not a failure and is not a pass.
 
@@ -227,15 +232,15 @@ class MyFamily(BaseFamily):
         ...
 ```
 
-**New families must clear all 6 criteria at every difficulty the benchmark scores, not
+**New families must clear all 5 criteria at every difficulty the benchmark scores, not
 just the first** — and there are two different checks that do this, at two different
 strengths. Do not mistake one for the other.
 
 | | **Smoke screen** (`tests/test_v3/`) | **Certification** (the ledger) |
 |---|---|---|
 | Where it runs | your family's pytest file, in CI | `python scripts/admission_ledger.py --gate-base B`, locally or in the `regenerate` workflow |
-| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 25 seeds/side = 600 rollouts/cell |
-| Equivalence margin | ±0.262 | **±0.10** — the benchmark's published claim |
+| Design | 12 layouts × 4 seeds/side = 96 rollouts/cell | 12 layouts × 27 seeds/side = 648 rollouts/cell |
+| Equivalence margin | ±0.272 | **±0.10** — the benchmark's published claim |
 | Cost | minutes | hours over the full grid; too slow for the per-PR suite, so the `regenerate` workflow runs it as one job per cell |
 | What it establishes | the family has no *large* proxy leak | the family is admitted |
 

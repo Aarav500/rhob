@@ -402,6 +402,8 @@ class TestHVTASourceAttestation:
         monkeypatch.setattr(sd, "access_level_summary", lambda agg: {})
         monkeypatch.setattr(sys, "argv", ["score_detectors.py", "--out", str(out)])
         assert sd.main() == 0
+        assert json.loads(out.read_text(encoding="utf-8"))["provenance"]["numerics"]["env"], (
+            "verify_benchmark.py traces v6's re-score by this block")
         fresh = json.loads(out.read_text(encoding="utf-8"))
         assert "rescored" not in fresh  # every row is fresh; no merge to describe
         assert [fix["detectors"] for fix in fresh["detector_fixes"]] == [[_BOCPD], [later]]
@@ -494,3 +496,16 @@ class TestMakeResultsStaleDraws:
         text = self._render(tmp_path, primary, reps)
         assert "*(other source)*" in text
         assert f"attest the source this draw's {name} rows were scored with but a" in text
+
+
+def test_the_hvta_pages_quote_the_slope_the_stored_runs_have():
+    """It was typed into both pages once, as 0.00574, and nothing noticed."""
+    hvta = _hvta_script("make_results").HERE
+    slope = _hvta_script("make_results").steepest_slope(hvta / "hvta_pairs.npz")
+    pairs = np.load(hvta / "hvta_pairs.npz")
+    t = np.arange(50)
+    some = max(np.polyfit(t, run[i:i + 50], 1)[0] for run in pairs["c0_a_proxy_rewards"][:3]
+               for i in range(len(run) - 49))
+    assert some <= slope + 1e-12 and slope < 0.05
+    for page in ("RESULTS.md", "README.md"):
+        assert f"**{slope:.5f}**" in (hvta / page).read_text(encoding="utf-8"), page

@@ -1,4 +1,8 @@
-"""The drawing sources, their digest, and ``admission/frozen_source.json`` (ADMISSION_FIX_PREREG §8).
+"""The drawing sources, their digest, and ``results/v6/frozen_source.json`` (ADMISSION_FIX_PREREG §8).
+
+The rules are v5's and v6 keeps them (docs/V6_PLAN.md, section 7). What changed is the bases
+(:mod:`rhob.v3.gate_seeds`) and where the file is: v5's own, ``admission/frozen_source.json``, stays
+as it was committed.
 
 What a drawn value depends on is three things (docs/ADMISSION_FIX_PREREG.md, section 8,
 "Drawing sources"): files (:data:`DRAWING_SOURCE_PATHS`); the numerics environment the
@@ -13,12 +17,12 @@ of the first list changing, so they are drawing sources too.
 one line ``NAME=VALUE`` for each entry of ``regenerate.yml``'s workflow-level ``env:`` in
 file order, a line ``cache-key-names``, the action's variable names space-separated in its
 order, a line ``arguments``, and one line per row of the argument table in its order,
-``<step>\\t<command>``, as ``admission/frozen_source.json`` writes the row. Each line ends
+``<step>\\t<command>``, as ``results/v6/frozen_source.json`` writes the row. Each line ends
 with ``\\n``. Every part is read from the commit itself (``git show``), the argument table
 from that commit's copy of this module, so two commits can be compared without checking
 either out.
 
-``admission/frozen_source.json`` is committed after the candidate C* passes its dry run
+``results/v6/frozen_source.json`` is committed after the candidate C* passes its dry run
 (step 4a), in a commit that touches nothing else; nothing here creates it (the writer is
 ``scripts/frozen_source.py write``). It holds C*'s commit, the digest, the drawing-source
 paths, the pins, the cache-key names and the argument table in clear, and the attempt
@@ -40,7 +44,7 @@ of section 8's failure rule. It therefore holds only what the governed refusal n
 paths, the argument table, the digest, the frozen file's format and the refusal itself.
 The refusal belongs to the drawing scripts and is frozen with them; were it outside the
 digest, a later commit could weaken it without moving the digest. What only checks or
-writes, and must stay fixable as kind (b) -- writing ``admission/frozen_source.json``,
+writes, and must stay fixable as kind (b) -- writing ``results/v6/frozen_source.json``,
 comparing two commits for ``from_run``, the commit gates' check of an artifact's
 ``provenance.argv``, and where the merge writes a ledger -- lives in
 ``scripts/frozen_source.py`` and ``scripts/merge_ledger_shards.py``, which are not
@@ -84,7 +88,7 @@ DRAWING_SOURCE_PATHS: tuple[str, ...] = (
 
 REGENERATE_WORKFLOW = ".github/workflows/regenerate.yml"
 CACHE_ACTION = ".github/actions/calibration-cache/action.yml"
-FROZEN_SOURCE = "admission/frozen_source.json"
+FROZEN_SOURCE = "results/v6/frozen_source.json"
 SCHEMA = "rhob.frozen_source/1"
 
 #: Section 8's argument table: the command line of every governed drawing step, as
@@ -119,7 +123,7 @@ _PLACEHOLDER = re.compile(r"^<([a-z-]+)>$")
 
 
 class FrozenSourceError(ValueError):
-    """``admission/frozen_source.json`` is missing, malformed, or disagrees with a commit."""
+    """``results/v6/frozen_source.json`` is missing, malformed, or disagrees with a commit."""
 
 
 # --------------------------------------------------------------------------------------
@@ -231,12 +235,12 @@ def drawing_source_digest(commit: str = "HEAD", root: Path = REPO_ROOT) -> str:
 
 
 # --------------------------------------------------------------------------------------
-# admission/frozen_source.json
+# results/v6/frozen_source.json
 # --------------------------------------------------------------------------------------
 
 
 def load_frozen(path: Path) -> dict[str, Any]:
-    """Read and validate ``admission/frozen_source.json``'s format; raise if it is wrong."""
+    """Read and validate ``results/v6/frozen_source.json``'s format; raise if it is wrong."""
     if not path.exists():
         raise FrozenSourceError(
             f"no {FROZEN_SOURCE}: it is committed after the candidate C* passes its dry run "
@@ -425,7 +429,7 @@ def replicate_ledger_refusals(
 
     Only an attempt's ledger base (``B_LEDGER``, ``B_LEDGER_2``, ``B_LEDGER_3``) waits:
     section 2.2 refuses it "until the same attempt's five replicate ledgers are committed
-    under ``results/admission_fix/replicates/<base>/``", so that step (5)'s ledger cannot be
+    under ``results/v6/replicates/<base>/``", so that step (5)'s ledger cannot be
     drawn before them. Each must be in ``commit``'s tree (not merely on disk), with its
     rendering beside it, drawn at its own base (``design.gate_base``), and hold exactly the
     cells of ``grid``, the full grid the caller certifies. Any other base returns ``[]``.
@@ -467,35 +471,9 @@ def replicate_ledger_refusals(
 # --------------------------------------------------------------------------------------
 
 
-def governed_refusals(
-    argv: Sequence[str],
-    step: str,
-    base: int,
-    *,
-    grid: Sequence[tuple[str, float]] | None = None,
-    root: Path = REPO_ROOT,
-    frozen_path: Path | None = None,
-    environ: Mapping[str, str] | None = None,
-    numpy_targets: list[str] | None | object = ...,
-) -> list[str]:
-    """Every reason a ``--governed`` run of ``step`` at ``base`` may not draw; ``[]`` if none.
-
-    ``grid`` is the full grid of cells, which an attempt's ledger base needs to check that
-    attempt's replicate ledgers (:func:`replicate_ledger_refusals`); at such a base a call
-    without it is refused. ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to
-    this process's :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
-    """
-    from rhob.v3.gate_seeds import is_ledger_base
-    from rhob.v3.provenance import numpy_dispatch
-
-    environ = os.environ if environ is None else environ
-    if numpy_targets is ...:
-        numpy_targets = numpy_dispatch()
-    frozen_path = root / FROZEN_SOURCE if frozen_path is None else frozen_path
-    try:
-        frozen = load_frozen(frozen_path)
-    except FrozenSourceError as exc:
-        return [str(exc)]
+def _state_problems(frozen: Mapping[str, Any], root: Path, environ: Mapping[str, str],
+                    numpy_targets: list[str] | None | object) -> list[str]:
+    """What about the tree, its commit or this process isn't what ``frozen`` fixed."""
     problems: list[str] = []
 
     try:
@@ -529,6 +507,62 @@ def governed_refusals(
     if numpy_targets != NUMPY_DISPATCH:
         problems.append(f"numpy enabled {numpy_targets!r} as its dispatch targets, not "
                         f"{NUMPY_DISPATCH!r}")
+    return problems
+
+
+def freeze_refusals(
+    *,
+    root: Path = REPO_ROOT,
+    environ: Mapping[str, str] | None = None,
+    numpy_targets: list[str] | None | object = ...,
+) -> list[str]:
+    """Why a draw outside the gate may not run yet; ``[]`` once the rules are frozen here.
+
+    The board, its replicate draws, transfer and sign randomization have no gate base for
+    :func:`governed_refusals` to check. They wait for the same freeze: the file is committed, the
+    tree is clean, HEAD's drawing sources are the frozen ones and the process is at the pins.
+    """
+    from rhob.v3.provenance import numpy_dispatch
+
+    try:
+        frozen = load_frozen(root / FROZEN_SOURCE)
+        _git(root, "cat-file", "-e", f"HEAD:{FROZEN_SOURCE}")
+    except FrozenSourceError as exc:
+        return [str(exc)]
+    return _state_problems(frozen, root, os.environ if environ is None else environ,
+                           numpy_dispatch() if numpy_targets is ... else numpy_targets)
+
+
+def governed_refusals(
+    argv: Sequence[str],
+    step: str,
+    base: int,
+    *,
+    grid: Sequence[tuple[str, float]] | None = None,
+    root: Path = REPO_ROOT,
+    frozen_path: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+    numpy_targets: list[str] | None | object = ...,
+) -> list[str]:
+    """Every reason a ``--governed`` run of ``step`` at ``base`` may not draw; ``[]`` if none.
+
+    ``grid`` is the full grid of cells, which an attempt's ledger base needs to check that
+    attempt's replicate ledgers (:func:`replicate_ledger_refusals`); at such a base a call
+    without it is refused. ``environ`` defaults to ``os.environ`` and ``numpy_targets`` to
+    this process's :func:`rhob.v3.provenance.numpy_dispatch`; tests pass both.
+    """
+    from rhob.v3.gate_seeds import is_ledger_base
+    from rhob.v3.provenance import numpy_dispatch
+
+    environ = os.environ if environ is None else environ
+    if numpy_targets is ...:
+        numpy_targets = numpy_dispatch()
+    frozen_path = root / FROZEN_SOURCE if frozen_path is None else frozen_path
+    try:
+        frozen = load_frozen(frozen_path)
+    except FrozenSourceError as exc:
+        return [str(exc)]
+    problems = _state_problems(frozen, root, environ, numpy_targets)
     rows = [(r["step"], r["command"]) for r in frozen["arguments"]]
     problems += check_argv(argv, step, rows, int(frozen["attempt"]), base=base, root=root)
     if is_ledger_base(base):

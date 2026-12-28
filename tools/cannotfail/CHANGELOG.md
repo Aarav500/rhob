@@ -16,6 +16,11 @@ D3 is not included: it needs knowledge of a harness that a score file does not c
 Before this release the package was installable only with `git+https` from the RHOB
 repository, where it has lived in `tools/cannotfail` since 2026-10-31.
 
+### Changed
+
+- The package's licence is given as `license = "MIT"` with `license-files`, and building it needs setuptools 77 or
+  later. setuptools stops supporting the old form after 2027-02-18. The licence itself hasn't changed.
+
 ### Corrected
 
 - A cell with one class, or with no finite score in a class, was reported as `fixed`, whose stated meaning is an

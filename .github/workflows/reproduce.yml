@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: "Redraw all 17 sampled cells (over an hour)"
+        description: "Redraw all 16 sampled cells (over an hour)"
         type: boolean
         default: false
 

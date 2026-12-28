@@ -1,7 +1,7 @@
 """Refuse a re-draw of the replicated board unless it is complete, uniform and one commit's.
 
-The 20-replicate board (``results/replication/replicate_*.json``, aggregated into
-``leaderboard/v5_replicated.json``) is re-drawn whole on CI: 20 jobs, one per draw, each
+The 20-replicate board (``results/v6/board/draws/replicate_*.json``, aggregated into
+``results/v6/board/replicated.json``) is re-drawn whole on CI: 20 jobs, one per draw, each
 running ``scripts/replicate_leaderboard.py --replicate-id i``, beside one job running the
 single-draw board with ``scripts/v5_leaderboard_and_transfer.py --cells-out``. Before the
 new files replace the committed set, this script checks them, and exits non-zero with a
@@ -60,7 +60,7 @@ report of every failed check, unless all of these hold:
 
 Run::
 
-    python scripts/check_redraw.py --from-dir DIR --board leaderboard/v5_leaderboard.json \\
+    python scripts/check_redraw.py --from-dir DIR --board results/v6/board/leaderboard.json \\
         --board-cells BOARD_CELLS_JSON --expect-commit "$GITHUB_SHA" \\
         [--max-board-mismatch N] [--n-replicates 20]
 """
@@ -83,10 +83,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from replicate_leaderboard import DRAW_SCHEMA, draw_for  # noqa: E402
 from v5_leaderboard_and_transfer import DETECTORS  # noqa: E402
 
+from rhob.v3.board_draws import BENCHMARK, N_DRAWS, REHEARSAL_HELP  # noqa: E402
 from rhob.v3.calibration_cache import NUMERICS_ENV_VARS  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
 
-N_REPLICATES = 20
+N_REPLICATES = N_DRAWS
 
 #: The portable-numerics pins, as ``regenerate.yml`` sets them workflow-wide. The names
 #: are ``NUMERICS_ENV_VARS``'s (the calibration cache and provenance read the same list);
@@ -252,6 +253,7 @@ def run_checks(
     n_replicates: int = N_REPLICATES,
     expected_detectors: list[str] | None = None,
     registered_families: list[str] | None = None,
+    rehearsal: bool = False,
 ) -> list[Check]:
     """Every check on one candidate re-draw. Pure: reads its arguments, writes nothing.
 
@@ -264,6 +266,8 @@ def run_checks(
         n_replicates: how many replicate files make a complete set.
         expected_detectors: the detector names, in order (default: the board script's).
         registered_families: every registered family (default: the registry's).
+        rehearsal: whether the set was drawn with ``--rehearsal``. A set of either kind is
+            refused as the other.
     """
     if expected_detectors is None:
         expected_detectors = [d.name for d in DETECTORS]
@@ -309,10 +313,19 @@ def run_checks(
         if not isinstance(rid, int) or isinstance(rid, bool) or rid < 0:
             c.fail(f"{name}: no usable replicate_id")
             continue
-        want = draw_for(rid)
+        want = draw_for(rid, rehearsal)
         got = (doc.get("layout_seed"), doc.get("seed_base"))
         if got != want:
             c.fail(f"{name}: (layout_seed, seed_base) = {got}, draw_for({rid}) = {want}")
+    checks.append(c)
+
+    # ---- one benchmark -----------------------------------------------------------
+    c = Check("one benchmark", f"every file and the board say {BENCHMARK}, rehearsal {rehearsal}")
+    for label, version, flag in [("board", board.get("version"), board.get("rehearsal"))] + [
+        (n, d.get("benchmark"), d.get("rehearsal")) for n, d in sorted(parsed.items())
+    ]:
+        if (version, flag) != (BENCHMARK, rehearsal):
+            c.fail(f"{label}: benchmark {version!r}, rehearsal {flag!r}")
     checks.append(c)
 
     # ---- seeds per variant -------------------------------------------------------
@@ -600,6 +613,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="Cells of replicate_000 allowed to differ from the board (default 0).")
     ap.add_argument("--n-replicates", type=int, default=N_REPLICATES,
                     help=f"Replicate files in a complete set (default {N_REPLICATES}).")
+    ap.add_argument("--rehearsal", action="store_true", help=REHEARSAL_HELP)
     args = ap.parse_args(argv)
     if args.max_board_mismatch < 0:
         ap.error("--max-board-mismatch must be >= 0")
@@ -620,6 +634,7 @@ def main(argv: list[str] | None = None) -> int:
         expect_commit=args.expect_commit,
         max_board_mismatch=args.max_board_mismatch,
         n_replicates=args.n_replicates,
+        rehearsal=args.rehearsal,
     )
     print(render(
         checks,

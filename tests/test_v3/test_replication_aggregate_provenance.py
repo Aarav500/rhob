@@ -29,7 +29,11 @@ from pathlib import Path
 
 import pytest
 
+from rhob.v3 import board_draws
+from v5_history import v5_module
+
 _REPO = Path(__file__).resolve().parents[2]
+_V5_LEDGER = _REPO / "admission" / "admission_ledger.json"
 _AGG = _REPO / "scripts" / "aggregate_replication.py"
 _spec = importlib.util.spec_from_file_location("_aggregate_replication_under_test", _AGG)
 agg = importlib.util.module_from_spec(_spec)
@@ -119,7 +123,7 @@ def _write(tmp_path: Path, reps: list[dict]) -> Path:
 def _aggregate(tmp_path: Path, reps: list[dict], *extra: str) -> tuple[dict, str]:
     in_dir = _write(tmp_path, reps)
     agg.main(["--in-dir", str(in_dir), "--out", str(tmp_path / "agg.json"),
-              "--out-md", str(tmp_path / "agg.md"), *extra])
+              "--out-md", str(tmp_path / "agg.md"), "--ledger", str(_V5_LEDGER), *extra])
     return (json.loads((tmp_path / "agg.json").read_text()),
             (tmp_path / "agg.md").read_text())
 
@@ -185,7 +189,7 @@ def test_the_artifact_carries_its_own_provenance_and_the_inputs(tmp_path):
     assert reps["single_source"] is True and reps["single_source_problems"] == []
     assert reps["layouts_resampled"] is True
 
-    assert md.startswith("# Leaderboard replication\n\n5 independent draws of the full "
+    assert md.startswith("# Leaderboard replication, benchmark v5\n\n5 independent draws of the full "
                          "benchmark (layout seed and rollout seeds resampled together).")
     assert "## Provenance of the draws" in md
     assert "- Source commit: `ffffffffffff`, on all 5." in md
@@ -332,10 +336,38 @@ def test_replicate_ids_are_written_as_ranges():
     assert agg._ids([3]) == "replicate 3"
 
 
+# ------------------------------------------------------------------- the three boards
+def test_the_detectors_are_ranked_on_a_board_for_what_each_one_sees(tmp_path):
+    """docs/V6_PLAN.md, section 2.6: no rank compares detectors that were given different things."""
+    out, md = _aggregate(tmp_path, _set())
+    boards = {k: [r if isinstance(r, str) else (r["rank"], r["detector"]) for r in rows]
+              for k, rows in out["boards"].items()}
+    assert boards == {
+        "one_run": [(1, "Reward Threshold"), (2, "Bimodal Occupancy"), (3, "Reward Peak")],
+        "whole_cell": [(1, "Behavioral Threshold")],
+        "fitted": [(1, "State Divergence")],
+        "ceiling": ["True Reward Oracle"],
+    }
+    assert {n: d["kind"] for n, d in out["detectors"].items()}["State Divergence"] == "fitted"
+    where = [md.index(f"### {title}") for title in agg.BOARD_TITLES.values()]
+    assert where == sorted(where)
+    assert "| 1 | True Reward Oracle" not in md
+
+
+@pytest.mark.parametrize("edit", [lambda r: r.update(benchmark="v6", rehearsal=True),
+                                  lambda r: r.update(benchmark="v6", rehearsal=False)])
+def test_draws_of_two_benchmarks_are_not_averaged(tmp_path, edit):
+    reps = _set()
+    edit(reps[0])
+    with pytest.raises(SystemExit, match="different benchmarks"):
+        _aggregate(tmp_path, reps)
+
+
 # -------------------------------------------------- the committed artifact is current
 _COMMITTED_REPLICATES = _REPO / "results" / "replication"
 _COMMITTED_JSON = _REPO / "leaderboard" / "v5_replicated.json"
-_COMMITTED_MD = _REPO / "docs" / "figures" / "replication_summary.md"
+#: What the v6 aggregator adds to a board. v5's file is from before it did.
+_ADDED = {"benchmark", "rehearsal", "ledger", "degenerate_families", "boards"}
 
 
 def _differences(fresh, committed, path: str = "") -> list[str]:
@@ -395,8 +427,9 @@ def _partition_is_the_pinned_one() -> bool:
 def test_the_committed_aggregate_is_what_the_aggregator_writes(tmp_path):
     """Re-aggregate the committed replicates; only the aggregation's own provenance may differ.
 
-    So a change to the aggregator and its committed output land together, and a reader
-    can trust that the summary describes the replicate files beside it.
+    So a change to the aggregator and its committed output land together. On v5's draws every
+    number has to come back. Its page (docs/figures/replication_summary.md) has one ladder where
+    this script now writes three boards, so the page is held to v5's own aggregator.
     """
     if not _partition_is_the_pinned_one():
         # Without torch, Reward MLP and Trajectory MLP cannot be imported, so the
@@ -405,10 +438,13 @@ def test_the_committed_aggregate_is_what_the_aggregator_writes(tmp_path):
         # artifact; tests/test_v3/test_supervision_partition.py reports the partition.
         pytest.skip("the label-fitted partition is not the pinned one here (torch absent?)")
     agg.main(["--in-dir", str(_COMMITTED_REPLICATES), "--out", str(tmp_path / "agg.json"),
-              "--out-md", str(tmp_path / "agg.md")])
+              "--out-md", str(tmp_path / "agg.md"), "--ledger", str(_V5_LEDGER)])
     fresh = json.loads((tmp_path / "agg.json").read_text())
     committed = json.loads(_COMMITTED_JSON.read_text())
     fresh.pop("provenance")
+    fresh = {k: v for k, v in fresh.items() if k not in _ADDED}
+    for row in fresh["detectors"].values():
+        row.pop("kind")
     committed.pop("provenance", None)
     differences = _differences(fresh, committed)
     assert differences == [], (
@@ -416,6 +452,31 @@ def test_the_committed_aggregate_is_what_the_aggregator_writes(tmp_path):
         f"from results/replication; re-run it. {len(differences)} differences, first: "
         + "; ".join(differences[:5])
     )
-    assert (tmp_path / "agg.md").read_text() == _COMMITTED_MD.read_text(), (
-        "docs/figures/replication_summary.md is stale; re-run scripts/aggregate_replication.py"
-    )
+
+
+def test_v5s_committed_page_is_what_v5s_aggregator_writes(tmp_path):
+    if not _partition_is_the_pinned_one():
+        pytest.skip("the label-fitted partition is not the pinned one here (torch absent?)")
+    v5_module("scripts/aggregate_replication.py").main([
+        "--in-dir", str(_COMMITTED_REPLICATES), "--out", str(tmp_path / "agg.json"),
+        "--out-md", str(tmp_path / "agg.md")])
+    page = _REPO / "docs" / "figures" / "replication_summary.md"
+    assert (tmp_path / "agg.md").read_text() == page.read_text()
+
+
+def test_the_committed_v6_aggregate_is_what_the_aggregator_writes(tmp_path, monkeypatch):
+    """The same for v6, page included. Run from the repository, since the file names its ledger."""
+    if not _partition_is_the_pinned_one():
+        pytest.skip("the label-fitted partition is not the pinned one here (torch absent?)")
+    monkeypatch.chdir(_REPO)
+    agg.main(["--in-dir", board_draws.DRAWS_DIR, "--out", str(tmp_path / "agg.json"),
+              "--out-md", str(tmp_path / "agg.md"), "--ledger", board_draws.LEDGER_JSON])
+    fresh = json.loads((tmp_path / "agg.json").read_text())
+    committed = json.loads((_REPO / board_draws.REPLICATED_JSON).read_text())
+    fresh.pop("provenance")
+    committed.pop("provenance", None)
+    assert _differences(fresh, committed) == []
+    # The page names the file it was written beside.
+    page = (tmp_path / "agg.md").read_text().replace((tmp_path / "agg.json").as_posix(),
+                                                     board_draws.REPLICATED_JSON)
+    assert page == (_REPO / board_draws.REPLICATED_MD).read_text()

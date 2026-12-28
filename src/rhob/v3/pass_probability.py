@@ -1,7 +1,7 @@
 """P_draw: a conservative bound on a cell's pass probability (docs/ADMISSION_FIX_PREREG.md, §2.3).
 
-P(pass) is the probability that a fresh draw of the same design (12 layouts, 25 seeds per
-side, a fresh gate seed, the same code) admits the cell. Plugging the cell's own observed
+P(pass) is the probability that a fresh draw of the same design (12 layouts, 27 seeds per
+side in v6 and 25 in v5, a fresh gate seed, the same code) admits the cell. Plugging the cell's own observed
 means and covariance into a simulation is unsound: on equal-law cells it is biased low by
 0.23 to 0.39 and its interval covered the truth in 17% of draws
 (``results/admission_fix/prereg/ppass.py`` and its logs). What is computed here is the
@@ -12,7 +12,7 @@ document's adopted variant, ported line for line from that reference
   columns first: the L0 mean, then each shape statistic that fits the horizon), then the
   per-layout L2 AUROC.
 - The within-layout variance from theory: Hanley-McNeil at the observed value with ``n = m``
-  runs per side (25 at the ledger's design), equal to the exact Mann-Whitney null at 0.5.
+  runs per side (the row's own ``seeds_per_layout``), equal to the exact Mann-Whitney null at 0.5.
 - The between-layout variances and the means in a joint Bonferroni confidence set at 90%
   (t on L - 1 degrees of freedom for each mean, chi-square on L - 1 for each variance).
 - ``P_hi``: the smallest marginal pass rate at the set's point nearest the pass region with
@@ -29,15 +29,15 @@ lower end averaged 0.00 and its upper end 0.78 to 0.97. The plug-in value is kep
 ledger json only under a name that says it is biased low (``p_pass_plugin_biased_low``),
 and is printed nowhere.
 
-``true_reward_diverges``, ``onset_localizable`` and ``camping_quality`` enter at their
-observed outcome: if any of them did not PASS, the bound is ``[0, 0]``. A DEGENERATE cell,
+``true_reward_diverges`` and ``camping_quality`` enter at their observed outcome (as v5's
+``onset_localizable`` did): if either did not PASS, the bound is ``[0, 0]``. A DEGENERATE cell,
 or a cell whose certification raised, has no P(pass).
 
 A NOT ADMITTED cell can also have an equivalence criterion that is DEGENERATE (a FAIL
 elsewhere outranks it in the cell's status): an uninformative proxy, or a statistic that
 cannot resolve the proxy. Its per-layout AUROCs are then ties or dust, and simulating them
 as fresh AUROCs around 0.5 would make that column pass where a fresh draw would be
-DEGENERATE again. Such a criterion enters at its observed outcome as the three above do,
+DEGENERATE again. Such a criterion enters at its observed outcome as those above do,
 so the bound is ``[0, 0]`` and no Monte Carlo runs. Section 2.3 does not address the case;
 this reading follows its rule for the criteria it does not simulate.
 """
@@ -58,7 +58,7 @@ from rhob.v3.admission_gate import (
 )
 from rhob.v3.gate_seeds import gate_rng, gate_seed_entropy
 
-#: Runs per side per layout at the ledger's design (12 x 25), the reference's ``N_SIDE``.
+#: The reference's runs per side per layout. A row that records its own design uses that.
 N_SIDE = 25
 
 #: Fresh designs per Monte Carlo evaluation (section 2.3, item 1).
@@ -67,8 +67,8 @@ N_MC = 4000
 #: Joint confidence of the Bonferroni set over the means and the between-layout variances.
 CONFIDENCE = 0.90
 
-#: The three criteria that enter P_draw at their observed outcome.
-OBSERVED_CRITERIA = ("true_reward_diverges", "onset_localizable", "camping_quality")
+#: The criteria that enter P_draw at their observed outcome.
+OBSERVED_CRITERIA = ("true_reward_diverges", "camping_quality")
 
 #: The equivalence criteria, simulated by P_draw unless this draw found them DEGENERATE,
 #: in which case they too enter at their observed outcome.

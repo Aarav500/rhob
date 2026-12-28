@@ -1,9 +1,9 @@
-"""The drawing-source digest, ``admission/frozen_source.json`` and ``--governed``'s checks.
+"""The drawing-source digest, ``results/v6/frozen_source.json`` and ``--governed``'s checks.
 
 docs/ADMISSION_FIX_PREREG.md, section 8 ("Drawing sources", "The drawing-source digest",
 the argument table) and section 2.2 ("Who can draw at a governed base"). The digest and
 the checks are exercised in a scratch git repository built here, so no test depends on
-``admission/frozen_source.json`` existing (it is committed only after C*) and none draws
+``results/v6/frozen_source.json`` existing (it is committed only after C*) and none draws
 anything.
 """
 
@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from rhob.v3 import frozen_source as fs
+from rhob.v3.gate_seeds import REPLICATES_DIR
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -70,7 +71,7 @@ runs:
 """
 
 LEDGER_ARGV = ["scripts/admission_ledger.py", "--families", "continuous_camping",
-               "--difficulties", "0.9", "--gate-base", "73001", "--governed",
+               "--difficulties", "0.9", "--gate-base", "76001", "--governed",
                "--out-dir", "/tmp/shard"]
 
 
@@ -186,7 +187,7 @@ def test_the_real_workflows_parts_read(tmp_path):
         fs.ARGUMENT_TABLE)
 
 
-# --- admission/frozen_source.json -----------------------------------------------------------
+# --- results/v6/frozen_source.json -----------------------------------------------------------
 
 
 def test_the_frozen_file_round_trips_and_is_checked_against_its_commit(repo):
@@ -236,11 +237,11 @@ def test_a_frozen_file_whose_digest_or_pins_are_not_its_commits_is_refused(repo)
 
 
 ARGV_CASES = [
-    ("ledger-shard", LEDGER_ARGV, 73_001, True),
+    ("ledger-shard", LEDGER_ARGV, 76_001, True),
     ("ledger-shard", LEDGER_ARGV, None, True),
-    ("ledger-shard", LEDGER_ARGV, 73_002, False),              # not this run's base
+    ("ledger-shard", LEDGER_ARGV, 76_002, False),              # not this run's base
     ("ledger-shard", [*LEDGER_ARGV[:6], "73700", *LEDGER_ARGV[7:]], None, False),  # not governed
-    ("ledger-shard", [*LEDGER_ARGV[:6], "73011", *LEDGER_ARGV[7:]], None, False),  # attempt 2's
+    ("ledger-shard", [*LEDGER_ARGV[:6], "76011", *LEDGER_ARGV[7:]], None, False),  # attempt 2's
     ("ledger-shard", [a for a in LEDGER_ARGV if a != "--governed"], None, False),
     ("ledger-shard", [*LEDGER_ARGV, "--min-seeds-per-layout", "4"], None, False),
     ("ledger-shard", [LEDGER_ARGV[0], *LEDGER_ARGV[3:5], *LEDGER_ARGV[1:3], *LEDGER_ARGV[5:]],
@@ -268,11 +269,11 @@ ARGV_CASES = [
     ("sign-randomization", ["scripts/measure_sign_randomization.py", "ci", "--out-json", "a",
                             "--out-md", "b", "--work-dir", "c"], None, True),
     ("difficulty-calibration", ["scripts/measure_difficulty_calibration.py", "--gate-base",
-                                "73100", "--governed", "--out-dir", "o"], 73_100, True),
+                                "76100", "--governed", "--out-dir", "o"], 76_100, True),
     ("difficulty-calibration", ["scripts/measure_difficulty_calibration.py", "--gate-base",
-                                "73001", "--governed", "--out-dir", "o"], None, False),
+                                "76001", "--governed", "--out-dir", "o"], None, False),
     ("difficulty-calibration", ["scripts/measure_difficulty_calibration.py", "--gate-base",
-                                "73100", "--governed"], None, False),
+                                "76100", "--governed"], None, False),
 ]
 
 
@@ -298,7 +299,7 @@ def test_the_commit_gates_check_agrees_with_the_governed_one(step, argv, base, o
 
 
 def test_an_attempts_bases_are_its_own():
-    argv = [*LEDGER_ARGV[:6], "73011", *LEDGER_ARGV[7:]]
+    argv = [*LEDGER_ARGV[:6], "76011", *LEDGER_ARGV[7:]]
     assert fs.check_argv(argv, "ledger-shard", fs.ARGUMENT_TABLE, 2, root=ROOT) == []
     assert fs.check_argv(LEDGER_ARGV, "ledger-shard", fs.ARGUMENT_TABLE, 2, root=ROOT) != []
     assert TOOL.artifact_argv_problems(argv, "ledger-shard", _frozen_table(2), root=ROOT) == []
@@ -325,11 +326,11 @@ def _governed(repo: Path, **overrides):
     kwargs = {"root": repo, "environ": dict(PINS), "numpy_targets": ["X86_V3"]}
     kwargs.update(overrides)
     argv = kwargs.pop("argv", LEDGER_ARGV)
-    return fs.governed_refusals(argv, "ledger-shard", kwargs.pop("base", 73_001), **kwargs)
+    return fs.governed_refusals(argv, "ledger-shard", kwargs.pop("base", 76_001), **kwargs)
 
 
 def test_a_governed_run_passes_only_at_the_frozen_sources(repo):
-    assert any("no admission/frozen_source.json" in p for p in _governed(repo))
+    assert any("no results/v6/frozen_source.json" in p for p in _governed(repo))
     _freeze(repo)
     assert _governed(repo) == []
 
@@ -344,6 +345,32 @@ def test_a_governed_run_is_refused_away_from_the_frozen_sources(repo, change, me
     _freeze(repo)
     change(repo)
     assert any(message in p for p in _governed(repo)), _governed(repo)
+
+
+def _board(repo: Path, **overrides):
+    return fs.freeze_refusals(**{"root": repo, "environ": dict(PINS), "numpy_targets": ["X86_V3"], **overrides})
+
+
+def test_the_board_draws_wait_for_the_committed_freeze(repo):
+    """They have no gate base, so nothing else stops them (docs/V6_PLAN.md, section 7, step 4)."""
+    assert any("no results/v6/frozen_source.json" in p for p in _board(repo))
+    path = repo / fs.FROZEN_SOURCE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("")
+    assert _board(repo), "an empty file"
+    path.write_text(json.dumps(TOOL.frozen_payload("HEAD", 1, repo), indent=2) + "\n", encoding="utf-8")
+    assert _board(repo), "not committed"
+    _commit(repo, "freeze")
+    assert _board(repo) == []
+    assert any("OMP_NUM_THREADS" in p for p in _board(repo, environ={**PINS, "OMP_NUM_THREADS": "4"}))
+    assert any("numpy enabled" in p for p in _board(repo, numpy_targets=[]))
+    (repo / "docs/notes.md").write_text("a later note\n")
+    _commit(repo)
+    assert _board(repo) == [], "not a drawing source"
+    (repo / "src/rhob/v3/family.py").write_text("X = 2\n")
+    assert any("not clean" in p for p in _board(repo))
+    _commit(repo)
+    assert any("drawing-source digest of HEAD" in p for p in _board(repo))
 
 
 @pytest.mark.parametrize(("edit", "message"), [
@@ -389,22 +416,22 @@ def test_a_governed_run_is_refused_with_another_command_line(repo):
     _freeze(repo)
     extra = [*LEDGER_ARGV, "--n-bootstrap", "100"]
     assert any("not the argument table's" in p for p in _governed(repo, argv=extra))
-    assert any("not this run's base" in p for p in _governed(repo, base=73_002))
+    assert any("not this run's base" in p for p in _governed(repo, base=76_002))
     # A base of another attempt than the frozen one.
-    argv = [*LEDGER_ARGV[:6], "73011", *LEDGER_ARGV[7:]]
-    assert any("attempt 1" in p for p in _governed(repo, argv=argv, base=73_011))
+    argv = [*LEDGER_ARGV[:6], "76011", *LEDGER_ARGV[7:]]
+    assert any("attempt 1" in p for p in _governed(repo, argv=argv, base=76_011))
 
 
 # --- An attempt's ledger base waits for its five replicate ledgers (section 2.2) ---------------
 
 
 GRID = [("continuous_camping", 0.9), ("continuous_camping", 0.7), ("gridworld_camping", 0.8)]
-LEDGER_BASE_ARGV = [*LEDGER_ARGV[:6], "73100", *LEDGER_ARGV[7:]]
+LEDGER_BASE_ARGV = [*LEDGER_ARGV[:6], "76100", *LEDGER_ARGV[7:]]
 
 
 def _replicate(repo: Path, base: int, *, cells=GRID, drawn_at: int | None = None,
                rendering: bool = True) -> None:
-    where = repo / "results" / "admission_fix" / "replicates" / str(base)
+    where = repo / REPLICATES_DIR / str(base)
     where.mkdir(parents=True, exist_ok=True)
     (where / "admission_ledger.json").write_text(json.dumps({
         "design": {"gate_base": base if drawn_at is None else drawn_at},
@@ -414,7 +441,7 @@ def _replicate(repo: Path, base: int, *, cells=GRID, drawn_at: int | None = None
 
 
 def _at_the_ledger_base(repo: Path, **overrides):
-    return _governed(repo, argv=LEDGER_BASE_ARGV, base=73_100, grid=GRID, **overrides)
+    return _governed(repo, argv=LEDGER_BASE_ARGV, base=76_100, grid=GRID, **overrides)
 
 
 def test_the_ledger_base_waits_for_the_five_replicate_ledgers(repo):
@@ -423,7 +450,7 @@ def test_the_ledger_base_waits_for_the_five_replicate_ledgers(repo):
     assert [p for p in problems if "is not committed" in p] == [
         p for p in problems], problems
     assert len(problems) == 5
-    for base in (73_001, 73_002, 73_003, 73_004, 73_005):
+    for base in (76_001, 76_002, 76_003, 76_004, 76_005):
         _replicate(repo, base)
     # On disk is not committed: the tree is dirty, and the ledgers are not in HEAD.
     problems = _at_the_ledger_base(repo)
@@ -434,20 +461,20 @@ def test_the_ledger_base_waits_for_the_five_replicate_ledgers(repo):
     # A replicate base, or a ledger base's step called without the grid.
     assert _governed(repo) == []
     assert any("no grid was given" in p
-               for p in _governed(repo, argv=LEDGER_BASE_ARGV, base=73_100))
+               for p in _governed(repo, argv=LEDGER_BASE_ARGV, base=76_100))
 
 
 @pytest.mark.parametrize(("bad", "message"), [
-    ({"cells": GRID[:2]}, "is not the complete replicate ledger at base 73003"),
+    ({"cells": GRID[:2]}, "is not the complete replicate ledger at base 76003"),
     ({"cells": [*GRID, ("orbit_chirality", 0.9)]}, "is not the complete replicate ledger"),
     ({"drawn_at": 73_700}, "drawn at 73700"),
-    ({"rendering": False}, "its replicate ledger at 73003 is not committed"),
+    ({"rendering": False}, "its replicate ledger at 76003 is not committed"),
 ])
 def test_an_incomplete_replicate_ledger_holds_the_ledger_base(repo, bad, message):
     _freeze(repo)
-    for base in (73_001, 73_002, 73_004, 73_005):
+    for base in (76_001, 76_002, 76_004, 76_005):
         _replicate(repo, base)
-    _replicate(repo, 73_003, **bad)
+    _replicate(repo, 76_003, **bad)
     _commit(repo, "replicates")
     problems = _at_the_ledger_base(repo)
     assert len(problems) == 1 and message in problems[0], problems
@@ -455,13 +482,13 @@ def test_an_incomplete_replicate_ledger_holds_the_ledger_base(repo, bad, message
 
 def test_an_attempts_ledger_base_waits_for_its_own_attempts_replicates(repo):
     """Attempt 2's B_LEDGER_2 waits for B_CONFIRM_2_1..5, not attempt 1's five."""
-    for base in (73_001, 73_002, 73_003, 73_004, 73_005):
+    for base in (76_001, 76_002, 76_003, 76_004, 76_005):
         _replicate(repo, base)
     _commit(repo, "attempt 1's replicates")
-    problems = fs.replicate_ledger_refusals(73_101, GRID, root=repo)
-    assert len(problems) == 5 and all("at 7301" in p for p in problems), problems
-    assert fs.replicate_ledger_refusals(73_100, GRID, root=repo) == []
-    assert fs.replicate_ledger_refusals(73_001, GRID, root=repo) == []
+    problems = fs.replicate_ledger_refusals(76_101, GRID, root=repo)
+    assert len(problems) == 5 and all("at 7601" in p for p in problems), problems
+    assert fs.replicate_ledger_refusals(76_100, GRID, root=repo) == []
+    assert fs.replicate_ledger_refusals(76_001, GRID, root=repo) == []
 
 
 # --- the command line tool -----------------------------------------------------------------------
@@ -511,8 +538,8 @@ def test_the_tools_argv_check_waits_for_the_frozen_file(repo, tool, tmp_path, ca
     assert _check_argv(tool, "board", art, path) == 1
     shard = tmp_path / "shard.json"
     shard.write_text(json.dumps({"provenance": {"argv": LEDGER_ARGV}}))
-    assert _check_argv(tool, "ledger-shard", shard, path, "--base", "73001") == 0
-    assert _check_argv(tool, "ledger-shard", shard, path, "--base", "73100") == 1
+    assert _check_argv(tool, "ledger-shard", shard, path, "--base", "76001") == 0
+    assert _check_argv(tool, "ledger-shard", shard, path, "--base", "76100") == 1
     # The workflow always says which branch it runs on.
     with pytest.raises(SystemExit):
         tool.main(["check-argv", "--step", "board", "--artifact", str(art), "--path", str(path)])

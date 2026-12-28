@@ -219,21 +219,22 @@ def test_the_commit_script_still_refuses_any_other_source_change(tmp_path):
     assert "sources on work changed" in proc.stdout + proc.stderr
 
 
-def test_the_commit_script_never_commits_a_src_artifact_once_c_star_is_frozen(tmp_path):
-    """From C* (admission/frozen_source.json) until step (5) ends no commit touches a drawing
+@pytest.mark.parametrize("frozen", ["admission/frozen_source.json", "results/v6/frozen_source.json"])
+def test_the_commit_script_never_commits_a_src_artifact_once_c_star_is_frozen(tmp_path, frozen):
+    """From C* (a frozen file, v5's or v6's) until step (5) ends no commit touches a drawing
     source: the calibrations file is refused, even when the frozen file landed during the run;
     evaluations under results/ alone are still committed."""
     remote, clone, sha = _scratch(tmp_path)
     other = tmp_path / "other"
     _git(tmp_path, "clone", "-q", "-b", "work", str(remote), str(other))
-    (other / "admission").mkdir()
-    (other / "admission" / "frozen_source.json").write_text("{}\n")
+    (other / frozen).parent.mkdir(parents=True, exist_ok=True)
+    (other / frozen).write_text("{}\n")
     _git(other, "add", "-A")
     _git(other, "commit", "-q", "-m", "C* frozen")
     _git(other, "push", "-q", "origin", "work")
     proc = _commit_script(clone, sha, _artifacts(clone))
     assert proc.returncode != 0
-    assert "cannot change from C*" in proc.stdout + proc.stderr
+    assert f"{frozen} is on work" in proc.stdout + proc.stderr
     # The same run's evaluations alone are not a drawing source.
     _git(clone, "reset", "-q", "--hard", sha)
     _artifacts(clone)

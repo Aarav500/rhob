@@ -610,8 +610,9 @@ def _render_blind_spot() -> list[str]:
         "**Order is a real gap.** All five gate statistics look at a set of episodes and ignore their order. Sorting "
         "the hacking side's rewards inside the blocks those statistics read leaves all five unchanged, so the gate "
         "certifies the pair, while Reward Trend and Reward CUSUM on the L0 board separate it with an AUROC above "
-        "0.99. Closing it takes a sixth test. That changes the design, so it waits for the next benchmark version, "
-        "and until then the case is kept as a test that is expected to fail.",
+        "0.99. Closing it takes more tests, which changes the design, so v5 can't be repaired. v6's gate adds three "
+        "statistics that read the order ([plan, section 2.2](V6_PLAN.md#22-the-gate-reads-the-order-of-the-episodes)) "
+        "and refuses this pair.",
         "",
         "**A small leak that cancels across layouts gets through.** The gate certifies the mean over layouts. In "
         "simulation, a pair at an AUROC of 0.60 in half its layouts and 0.40 in the rest passes the L0 test about "

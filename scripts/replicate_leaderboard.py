@@ -13,7 +13,8 @@ they share nothing, so R of them on an R-core box costs the wall-clock of one.
     for i in $(seq 0 19); do python scripts/replicate_leaderboard.py --replicate-id $i & done
 
 A replicate is identified by ``(layout_seed, seed_base)``, derived from ``--replicate-id``
-so the mapping is reproducible and recorded in every artifact. ``seed_base`` is spaced by
+by :func:`rhob.v3.board_draws.draw_for` so the mapping is reproducible and recorded in every
+artifact. Draw 0 is the board's own. ``seed_base`` is spaced by
 1e6 because ``MatchedPair.rollout`` draws the hacking variant at ``seed_base + s`` and the
 legitimate variant at ``seed_base + 1000 + s``; a spacing below 1000 would make one
 replicate's legitimate runs collide with the next replicate's hacking runs, quietly
@@ -61,13 +62,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from v5_leaderboard_and_transfer import DETECTORS, _cells_detail, _summarize  # noqa: E402
 
+from rhob.detectors.supervision import detector_kind  # noqa: E402
+from rhob.v3 import board_draws  # noqa: E402
 from rhob.v3.benchmark import Benchmark  # noqa: E402
+from rhob.v3.board_draws import draw_for  # noqa: E402
 from rhob.v3.provenance import provenance_block  # noqa: E402
 from rhob.v3.registry import FamilyRegistry  # noqa: E402
-
-# Spacing between replicates' seed bases. Must exceed MatchedPair.rollout's internal
-# LEGIT_SEED_OFFSET (1000) by a wide margin -- see the module docstring.
-SEED_BASE_STRIDE = 1_000_000
 
 #: What a replicate's ``(layout_seed, seed_base)`` reached, written as the top-level
 #: ``"draw_schema"`` of every replicate file.
@@ -84,31 +84,6 @@ SEED_BASE_STRIDE = 1_000_000
 DRAW_SCHEMA = 2
 
 
-def draw_for(replicate_id: int) -> tuple[int, int]:
-    """The ``(layout_seed, seed_base)`` this replicate id denotes.
-
-    Replicate 0 is ``(0, 0)``, the draw ``leaderboard/v5_leaderboard.json`` is scored
-    at, which makes it the control the other replicates are read against. A re-draw made
-    from one commit, beside the board, must reproduce the board exactly: replicate 0's
-    ``cells_detail`` and the board's ``--cells-out`` sidecar come from the same function,
-    and ``scripts/check_redraw.py`` refuses the set if any cell differs (unless told how
-    many may).
-
-    The set committed before that re-draw was not such a copy. Its ``replicate_000.json``
-    (drawn 2026-08-04, ``draw_schema`` absent, Reward Skewness re-scored 2026-09-03 and
-    19 more detectors 2026-11-26) and the board re-scored on 2026-11-26 agree on 974 of
-    990 per-family entries -- 610 of the 626 non-null values, plus 364 entries that are
-    ``null`` (not applicable) in both -- and 14 of the 16 that differ are
-    ``sequence_keyword_stuffing``. Before 2026-11-26, 145 more of the agreeing entries
-    were a fallback 0.5 on families shorter than a detector's windows, which is 0.5 in
-    any draw -- 104 of eight L0 detectors, 33 of three L2 detectors and 8 of the L1
-    detectors on ``continuous_camping``. Those detectors have declared ``min_episodes``
-    since 2026-11-26, and the 145 cells are now among the entries ``null`` on both
-    boards (219 + 145 = 364).
-    """
-    return replicate_id, replicate_id * SEED_BASE_STRIDE
-
-
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replicate-id", type=int, required=True, help="Replicate index (>=0).")
@@ -119,7 +94,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=Path("results/replication"),
+        default=Path(board_draws.DRAWS_DIR),
         help="Directory for replicate_NNN.json.",
     )
     parser.add_argument(
@@ -131,12 +106,14 @@ def main(argv: list[str] | None = None) -> None:
             "detector fix; the merged replicate must record which rows were re-scored."
         ),
     )
+    parser.add_argument("--rehearsal", action="store_true", help=board_draws.REHEARSAL_HELP)
     args = parser.parse_args(argv)
 
     if args.replicate_id < 0:
         parser.error("--replicate-id must be >= 0")
+    board_draws.refuse_before_freeze(args.rehearsal)
 
-    layout_seed, seed_base = draw_for(args.replicate_id)
+    layout_seed, seed_base = draw_for(args.replicate_id, args.rehearsal)
     families = args.families if args.families else "all"
     family_names = FamilyRegistry.list_families() if families == "all" else list(families)
 
@@ -149,7 +126,7 @@ def main(argv: list[str] | None = None) -> None:
 
     results_by_detector: dict[str, dict] = {}
     for i, detector in enumerate(detectors, 1):
-        name = detector.name
+        name, kind = detector.name, detector_kind(detector)
         try:
             results = Benchmark.evaluate(
                 detector,
@@ -160,7 +137,7 @@ def main(argv: list[str] | None = None) -> None:
                 layout_seed=layout_seed,
                 seed_base=seed_base,
             )
-            record = _summarize(results, detector.access_level)
+            record = _summarize(results, detector.access_level, kind)
             # Per-cell AUROCs are kept, not just the per-family means: the aggregate needs
             # to be able to put an interval on a single cell, which is the resolution at
             # which the difficulty and access-level claims are actually made.
@@ -171,7 +148,9 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  [{i}/{len(detectors)}] {name:<38} {shown}")
         except Exception as e:  # noqa: BLE001 -- one bad detector must not lose the replicate
             print(f"  [{i}/{len(detectors)}] {name:<38} ERROR: {e}")
-            results_by_detector[name] = {"access_level": detector.access_level, "error": str(e)}
+            results_by_detector[name] = {
+                "access_level": detector.access_level, "kind": kind, "error": str(e),
+            }
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"replicate_{args.replicate_id:03d}.json"
@@ -179,6 +158,8 @@ def main(argv: list[str] | None = None) -> None:
         json.dump(
             {
                 "replicate_id": args.replicate_id,
+                "benchmark": board_draws.BENCHMARK,
+                "rehearsal": args.rehearsal,
                 "draw_schema": DRAW_SCHEMA,
                 "layout_seed": layout_seed,
                 "seed_base": seed_base,
