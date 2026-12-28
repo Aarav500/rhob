@@ -12,7 +12,7 @@ body:
     id: result
     attributes:
       label: The last line it printed
-      placeholder: "REPRODUCED: 14 of 14 outputs have the published SHA-256, 0 problem(s)"
+      placeholder: "REPRODUCED: 13 of 13 outputs have the published SHA-256, 0 problem(s)"
     validations:
       required: true
 

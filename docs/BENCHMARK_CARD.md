@@ -5,7 +5,7 @@ What RHOB is built from, how each cell is checked, and what its numbers can't sa
 
 | | |
 |---|---|
-| Version | v6, pinned in [the manifest](../admission/manifests/v6.md), no tag yet. Before it: v5, tag `benchmark-v5`, [its manifest](../admission/manifests/v5.md) |
+| Version | v6, tag `benchmark-v6`, pinned in [the manifest](../admission/manifests/v6.md). Before it: v5, tag `benchmark-v5`, [its manifest](../admission/manifests/v5.md) |
 | Contents | 33 families, 122 cells, 30 detectors, 29 of them independent |
 | Ledger | 64 ADMITTED, 30 DEGENERATE and 28 NOT ADMITTED of 122 cells (v5: 59, 30 and 33). New seeds alone move the first number between 58 and 66 |
 | Who hacks | an authored policy in 27 families, a learner in 6 |

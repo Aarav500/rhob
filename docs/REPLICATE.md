@@ -9,13 +9,13 @@ You need Docker, git, an x86-64 machine with AVX2 (most Intel and AMD machines s
 2015) and a few minutes.
 
 ```bash
-git clone --branch benchmark-v5 https://github.com/Aarav500/rhob.git && cd rhob
+git clone --branch benchmark-v6 https://github.com/Aarav500/rhob.git && cd rhob
 docker build -t rhob .
 docker run --rm rhob
 ```
 
-On GitHub's runners the build takes about two minutes and the run about four. `benchmark-v5` is the
-released version, and git will say the clone is in a "detached HEAD" state, which is fine. Clone the
+On GitHub's runners the build and the run take under four minutes together. `benchmark-v6` is the
+current release, and git will say the clone is in a "detached HEAD" state, which is fine. Clone the
 whole history: with `--depth 1` the check fails, because it compares files with the commits that
 introduced them. A downloaded ZIP has no history and fails too. On an ARM machine, an Apple Silicon Mac for one, the image runs under
 emulation. Nobody has tried that, and it may stop for lack of AVX2.
@@ -25,16 +25,18 @@ emulation. Nobody has tried that, and it may stop for lack of AVX2.
 Five steps, then one line:
 
 ```
-REPRODUCED: 14 of 14 outputs have the published SHA-256, 0 problem(s)
+REPRODUCED: 13 of 13 outputs have the published SHA-256, 0 problem(s)
 ```
 
-- **REPRODUCED with fewer than 14** means some redrawn numbers differ in their last digits and
+- **REPRODUCED with fewer than 13** means some redrawn numbers differ in their last digits and
   are within tolerance. Please report it, with your CPU.
 - **FAILED** means something published doesn't come out of this code on your machine. That's
   the most useful report of all.
 
-`docker run --rm rhob python scripts/reproduce.py --full` redraws all 17 sampled cells instead
-of the nine quickest. It takes over an hour.
+`docker run --rm rhob python scripts/reproduce.py --full` redraws all 16 sampled cells instead
+of the eight quickest. It takes over an hour.
+
+The release before it, `benchmark-v5`, ends with `14 of 14`. A run of that one is still useful. Say which tag you ran.
 
 ## Without our script
 
@@ -66,6 +68,9 @@ SHA-256, builds the wheel, installs it into a new environment and compares 18 an
 PASSED: 18 of 18 cases as recorded, 0 problem(s). Record: SHA-256 b4de88bc3e9d26ff
 ```
 
+The record is still the v5 release's tool. The one in v6 words five of the 18 answers differently, and the only verdict
+that changes is a class with no scores, now `undefined` and not `fixed` ([its changelog](../tools/cannotfail/CHANGELOG.md)).
+
 The cases cover a score that can't move, one that can, designs with too little power and with enough,
 and nine where the test doesn't apply, such as a class with no scores. In those nine the tool has to
 say so, and never `ok`. A different answer prints `FAILED`, what was expected and what came out.
@@ -80,7 +85,7 @@ It shows that the published tables and the sampled cells come out of this code, 
 on a machine we don't control. It doesn't show that:
 
 - the design is right, or that a fresh draw would agree. For the second, see the five replicate
-  ledgers in [ADMISSION_LEDGER.md](../admission/ADMISSION_LEDGER.md);
+  ledgers in [V6_RESULTS.md](V6_RESULTS.md);
 - a detector works on one run by itself. On the training families none was shown to beat a score
   that needs no labels ([DETECTION_PREREG.md](DETECTION_PREREG.md), section 9). One that is given three
   known-good runs does better ([MONITOR_RESULTS.md](MONITOR_RESULTS.md)), and this check doesn't cover it;
