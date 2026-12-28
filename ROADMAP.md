@@ -561,6 +561,7 @@ v5 are done in v6 ([V6_PLAN.md](docs/V6_PLAN.md), sections 2.2, 2.3 and 2.7).
 
 - `describe_onset` should say when a hacking run's date is past the end of the run, and when few runs have one. Nothing is
   admitted on it, and no published label is affected ([ONSET_POLICY.md](docs/ONSET_POLICY.md#what-the-families-can-support)).
+- One version number. `pyproject.toml` says 1.8.0 and `src/rhob/_version.py` says 0.1.0, and neither is the benchmark's.
 
 ## Not planned
 

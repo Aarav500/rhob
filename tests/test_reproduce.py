@@ -126,3 +126,17 @@ def test_the_demo_says_what_its_numbers_show():
     assert abs(table["reward"] - 0.5) < 0.1
     assert abs(table["behaviour, one run"] - 0.5) < 0.1
     assert table["behaviour, 2 known-good runs"] > 0.95
+
+
+def test_the_page_for_outsiders_says_what_the_quick_check_prints():
+    """The count changes with the version, and a stranger compares their last line with this page."""
+    page = (ROOT / "docs/REPLICATE.md").read_text(encoding="utf-8")
+    quick = [name for name in rp.published() if not any(cell in name for cell in rp.SLOW)]
+    n, cells = len(quick), sum(name.startswith("cells/") for name in rp.published())
+    line = f"REPRODUCED: {n} of {n} outputs have the published SHA-256, 0 problem(s)"
+    assert line in page and f"**REPRODUCED with fewer than {n}**" in page
+    assert line in (ROOT / ".github/ISSUE_TEMPLATE/replication_report.yml").read_text(encoding="utf-8")
+    assert f"all {cells} sampled cells" in page
+    for path in ("docs/REPLICATE.md", "README.md"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert f"git clone --branch benchmark-{rp.VERSION} " in text, path

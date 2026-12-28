@@ -101,12 +101,12 @@ You need Docker, git and a few minutes. Nobody outside the project has done it y
 [a report](https://github.com/Aarav500/rhob/issues/17) either way would help.
 
 ```bash
-git clone --branch benchmark-v5 https://github.com/Aarav500/rhob.git && cd rhob
+git clone --branch benchmark-v6 https://github.com/Aarav500/rhob.git && cd rhob
 docker build -t rhob . && docker run --rm rhob    # rebuild and check the published version
 ```
 
 The second line prints what matches and exits 1 if anything doesn't. [docs/REPLICATE.md](docs/REPLICATE.md) says what you should see.
-This checks v5, the last version with a tag. v6 doesn't have one yet.
+This checks v6, the current version. For v5, clone the tag `benchmark-v5` and read this page there.
 
 ## Score a detector
 

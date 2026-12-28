@@ -28,6 +28,14 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Released (2026-12-28): `benchmark-v6`
+
+The tag `benchmark-v6` holds the version drawn on 2026-12-27. The tag `benchmark-v5` stays where it is.
+
+- The pages that say how to check the published version now clone v6. Its check ends with `13 of 13`, and v5's with `14 of 14`.
+- **Not fixed, though v5's release notes said it would be:** the package still calls itself 1.8.0 and `rhob.__version__` still says 0.1.0. Both are in
+  files v6 was drawn from, so they wait for the next version. Cite the tag.
+
 ### Found and corrected (2026-12-28): two holes in v5's onset check, and a count in `cannotfail`
 
 No published number changes.

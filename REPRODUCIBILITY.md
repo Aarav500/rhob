@@ -87,7 +87,7 @@ This document explains how to reproduce every result RHOB publishes.
 > `proxy_correlation_gaming` @ 0.60 is gone.
 
 > **Which version this page rebuilds.** Everything below "One command" is about benchmark v5. Check out the tag `benchmark-v5` before
-> you run a command that draws. On this branch the drawing scripts are v6's: other rules, other seeds, and output under
+> you run a command that draws. On `main` and at `benchmark-v6` the drawing scripts are v6's: other rules, other seeds, and output under
 > `results/v6/` ([plan](docs/V6_PLAN.md)). `python scripts/verify_benchmark.py check --version v5` works on both.
 
 ## One command
@@ -97,7 +97,7 @@ git clone https://github.com/Aarav500/rhob.git && cd rhob
 docker build -t rhob . && docker run --rm rhob
 ```
 
-On this branch the command checks v6. At the tag `benchmark-v5` it checks v5.
+On `main` and at the tag `benchmark-v6` the command checks v6. At the tag `benchmark-v5` it checks v5.
 
 This builds the pinned environment and runs `scripts/reproduce.py`, which takes a few minutes
 after the build. It recomputes every verdict from the raw values, rebuilds the ledger table,
@@ -110,7 +110,8 @@ The SHA-256 of every output is in
 taken from the committed data. The script also runs outside Docker. On other package versions
 the tables should still match to the byte, and a redrawn number may differ within tolerance.
 
-For v5, on 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
+For v6, on 2026-12-28 (UTC), CI run 52209999531 did this from a fresh clone of `eea6355`: all 13 outputs had the
+published SHA-256, and the build and the run took under four minutes together. For v5, on 2026-12-22 (UTC), CI run 50960570477 did this from a fresh clone at `f1182e1`: all 14
 outputs had the published SHA-256. The build took two minutes and the run three and a half.
 
 A pass shows that the published numbers come out of this code at these seeds. If you run it,
@@ -155,7 +156,7 @@ cd rhob
 ```
 
 Then pick one of the three installs below. Options 1 and 2 need a commit that has their
-file, such as `main` or the tag `benchmark-v5`. The `v1.x` tags have neither (`requirements-lock.txt`
+file, such as `main`, `benchmark-v6` or `benchmark-v5`. The `v1.x` tags have neither (`requirements-lock.txt`
 was added on 2026-07-29 and the CI lock on 2026-11-16, both after the last of them). At
 a tag such as `v1.0`, use option 3 and compare against the artifact's provenance block.
 None of the three is the environment of every
