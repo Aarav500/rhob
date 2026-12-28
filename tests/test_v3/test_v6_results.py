@@ -28,7 +28,7 @@ from rhob.v3.gate_seeds import B_CONFIRM  # noqa: E402
 V5_REPLICATES = ROOT / V.V5_REPLICATES
 OTHERS = ((V.V5_TRANSFER, board_draws.TRANSFER_JSON), (V.V5_SIGN, board_draws.SIGN_JSON),
           (V.V5_HVTA, V.HVTA_JSON),
-          *((f"{V.V5_HVTA_OTHER}/seedbase_{b}.json", f"{Path(V.HVTA_JSON).parent.as_posix()}/seedbase_{b}.json") for b in V.HVTA_OTHER_BASES),
+          *((f"{V.V5_HVTA_OTHER}/seedbase_{b}.json", f"{V.HVTA_OTHER}/seedbase_{b}.json") for b in V.HVTA_OTHER_BASES),
           (V.V5_DIFFICULTY, f"{board_draws.CALIBRATION_DIR}/difficulty_calibration.json"))
 
 
@@ -168,7 +168,7 @@ def test_what_else_got_worse_is_on_the_first_screen(docs, tree):
 
 
 def test_a_changed_score_on_hvtas_other_draws_is_named(docs, tree):
-    path = f"{Path(V.HVTA_JSON).parent.as_posix()}/seedbase_200.json"
+    path = f"{V.HVTA_OTHER}/seedbase_200.json"
     page = V.render(V.results(tree()))
     assert "All 1,260 entries" in page and "These parts differ" not in page
     changed = copy.deepcopy(docs[path])
