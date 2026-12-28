@@ -471,26 +471,40 @@ def pooling_hides_fixed_groups(
 
 @dataclass(frozen=True)
 class ResolutionSummary:
-    """Counts over groups, in the form the paper's survey reports them."""
+    """Counts over groups.
+
+    ``n_single_valued`` counts groups with exactly one distinct finite score and a statistic that exists, which is
+    then stuck at 0.5. Groups whose statistic is ``undefined`` are in ``n_undefined`` and in neither part of
+    ``single_valued_rate``: they are neither stuck nor free.
+    """
 
     n_groups: int
     n_single_valued: int
     by_verdict: dict[str, int] = field(default_factory=dict)
 
     @property
+    def n_undefined(self) -> int:
+        return self.by_verdict.get("undefined", 0)
+
+    @property
     def single_valued_rate(self) -> float:
-        return self.n_single_valued / self.n_groups if self.n_groups else float("nan")
+        """The single-valued share of the groups that have a statistic, ``nan`` when none has."""
+        n_defined = self.n_groups - self.n_undefined
+        return self.n_single_valued / n_defined if n_defined else float("nan")
 
 
 def summarize(results: dict[Hashable, Resolution] | Iterable[Resolution]) -> ResolutionSummary:
-    """Totals over groups. ``n_single_valued`` (at most one distinct value) is the paper's
-    class-B statistic."""
+    """Totals over groups. ``n_single_valued`` is the paper's class-B count: exactly one distinct value.
+
+    The paper's survey counted score vectors without looking at labels. Given labels, this also leaves out a
+    group with no finite score in one class, because it has no AUROC to be stuck.
+    """
     items = _items(results)
     verdicts: dict[str, int] = {}
     for r in items:
         verdicts[r.verdict] = verdicts.get(r.verdict, 0) + 1
     return ResolutionSummary(
         n_groups=len(items),
-        n_single_valued=sum(1 for r in items if r.single_valued),
+        n_single_valued=sum(1 for r in items if r.verdict == "fixed" and r.single_valued),
         by_verdict=dict(sorted(verdicts.items())),
     )

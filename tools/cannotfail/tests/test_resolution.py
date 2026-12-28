@@ -300,6 +300,28 @@ def test_pooling_hides_nothing_when_the_pooled_scores_are_fixed_too():
     assert not pooling_hides_fixed_groups(resolution(scores, labels), resolution_by_group(scores, groups, labels))
 
 
+def test_a_group_with_no_auroc_is_not_counted_as_single_valued():
+    """Two groups with nothing to compute, one of them down to a single value, one that is stuck and one that isn't.
+
+    The paper counts vectors with exactly one distinct value among those it could measure. A group that has no
+    AUROC is neither stuck nor free, so it belongs in neither the count nor the rate.
+    """
+    nan = float("nan")
+    scores = [nan, nan] + [0.3, 0.3, nan] + [0.5, 0.5] + [0.9, 0.1]
+    groups = ["blank"] * 2 + ["one class"] * 3 + ["stuck"] * 2 + ["free"] * 2
+    labels = [1, 0] + [1, 1, 0] + [1, 0] + [1, 0]
+    s = summarize(resolution_by_group(scores, groups, labels))
+    assert (s.n_groups, s.n_undefined, s.n_single_valued) == (4, 2, 1)
+    assert s.by_verdict == {"fixed": 1, "ok": 1, "undefined": 2}
+    assert s.single_valued_rate == pytest.approx(1 / 2)
+
+
+def test_there_is_no_rate_when_no_group_has_a_statistic():
+    s = summarize(resolution_by_group([float("nan")] * 2, ["a", "b"], [1, 0]))
+    assert (s.n_groups, s.n_undefined, s.n_single_valued) == (2, 2, 0)
+    assert s.single_valued_rate != s.single_valued_rate
+
+
 def test_grouped_summary_counts_the_class_b_statistic():
     scores = [1.0, 1.0, 1.0, 1.0] + [0.1, 0.2, 0.3, 0.4] + [5.0, 5.0]
     groups = ["a"] * 4 + ["b"] * 4 + ["c"] * 2

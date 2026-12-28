@@ -163,6 +163,7 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
         payload["summary"] = {
             "n_groups": summary.n_groups,
             "n_single_valued": summary.n_single_valued,
+            "n_undefined": summary.n_undefined,
             "by_verdict": summary.by_verdict,
         }
         if hidden:  # only then, so every other report prints as it did before
@@ -227,10 +228,12 @@ def _footer(results, summary, labelled: bool, args: argparse.Namespace) -> None:
     n = summary.n_groups
     groups = _plural(n, "group", "groups")
     by = summary.by_verdict
-    one_value = sum(1 for r in results.values() if r.verdict == "fixed" and r.single_valued)
+    one_value = summary.n_single_valued
+    # A group with no score at all also has "at most one" value. It isn't counted here, so the line says so.
+    at_most = "" if summary.n_undefined else "at most "
     print(
         f"{one_value} of {n} {groups} {_plural(one_value, 'has', 'have')} "
-        f"at most one distinct value, so any rank statistic over "
+        f"{at_most}one distinct value, so any rank statistic over "
         f"{_plural(one_value, 'it', 'them')} is fixed at 0.5."
     )
     other_fixed = by.get("fixed", 0) - one_value

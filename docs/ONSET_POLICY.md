@@ -73,6 +73,12 @@ So 54 of v5's 59 admitted cells, and 59 of v6's 64, can't support any claim abou
 sets when hacking becomes possible. To study when hacking starts, begin with an environment whose
 dates nobody here wrote: see `external/hvta/` and [RELATED_WORK.md](RELATED_WORK.md).
 
+*(2026-12-28.)* v5's `onset_localizable` had two more holes. It passed a cell when only 8 of its 300 hacking runs had a date at all,
+and when every date was past the end of the run, such as episode 500 of 100. No published cell was near either one. The
+lowest share of dated hacking runs is 297 of 300 in v5's six ledgers and 320 of 324 in v6's. Every date in v6's ledgers is
+inside its run. v5's ledgers didn't keep the dates, but the same family code wrote them. v6 certifies nothing on a date, so neither
+hole can admit a cell there. Its report still prints a date past the end of the run without a warning.
+
 ## How the earlier studies compare
 
 - [DETECTION_PREREG.md](DETECTION_PREREG.md), section 5, already follows these rules. This page takes

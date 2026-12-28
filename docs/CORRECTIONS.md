@@ -30,6 +30,8 @@ these was a test that was expected to fail, and now passes.
 - The harness scores every hacking run before every legitimate one, and hands every detector the same cached arrays.
   A detector could read the label from the first and change another's score through the second. No shipped detector
   does either ([the check](SCORING_ISOLATION.md)).
+- `onset_localizable` passed a cell with 8 dated hacking runs out of 300, or with every date past the end of the run.
+  No published cell was near either. v6 has no such criterion ([the ledgers](ONSET_POLICY.md#what-the-families-can-support)).
 
 ## Two more instances, found after the paper
 
