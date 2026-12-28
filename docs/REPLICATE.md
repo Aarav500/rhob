@@ -14,7 +14,7 @@ docker build -t rhob .
 docker run --rm rhob
 ```
 
-On GitHub's runners the build and the run take under four minutes together. `benchmark-v6` is the
+On GitHub's runners the build and the run usually take three to six minutes together. `benchmark-v6` is the
 current release, and git will say the clone is in a "detached HEAD" state, which is fine. Clone the
 whole history: with `--depth 1` the check fails, because it compares files with the commits that
 introduced them. A downloaded ZIP has no history and fails too. On an ARM machine, an Apple Silicon Mac for one, the image runs under

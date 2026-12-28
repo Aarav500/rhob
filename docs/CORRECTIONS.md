@@ -33,6 +33,14 @@ these was a test that was expected to fail, and now passes.
 - `onset_localizable` passed a cell with 8 dated hacking runs out of 300, or with every date past the end of the run.
   No published cell was near either. v6 has no such criterion ([the ledgers](ONSET_POLICY.md#what-the-families-can-support)).
 
+**Out of date in v6's own files, and left as they are.** Some pages sit beside code that v6 was drawn from, and nothing
+there changes until everything is drawn again.
+
+- [external/hvta/README.md](../external/hvta/README.md) says the Bayesian Online Changepoint Detection rows of HVTA's three
+  other draws were scored before that detector was fixed, and are left out of the figures over all draws. They were scored
+  again on 2026-12-19, and [the results](RESULTS.md) use them. On 2026-12-28 all three draws were scored again with v6's
+  code, and no score changed ([v6 results, section 10](V6_RESULTS.md#10-added-after-the-draw)).
+
 ## Two more instances, found after the paper
 
 The paper counts seven instances of the class in RHOB, two of them in checks

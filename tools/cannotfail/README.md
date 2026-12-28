@@ -7,7 +7,7 @@ arms are matched*, *this control is at chance* — and a check in the harness gu
 `cannotfail` finds guards that **cannot return a negative verdict** under the design that
 ships. Such a check is green in CI and looks exactly like one that was earned.
 
-It implements two of the three diagnostics from *Checks That Cannot Fail* (Shah, 2026,
+It implements the three diagnostics from *Checks That Cannot Fail* (Shah, 2026,
 [doi:10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218); the Zenodo record's
 metadata currently shows an earlier title, *Detecting Reward Hacking Without an Oracle*,
 but the PDF it hosts is this paper):
@@ -17,8 +17,11 @@ but the PDF it hosts is this paper):
 - **D2, power.** At the design you ship, could the precondition have failed? Needs SciPy
   for the equivalence half.
 
-D3 (does a parameter reach anything the evaluation reads?) is not included: answering it
-needs knowledge of your harness that a score file does not carry.
+- **D3, channel digest.** Did a setting reach anything the evaluation reads? A score file can't
+  answer that, so this one runs your code. Needs only NumPy.
+
+There's also a check for a harness that leaks: [can a score depend on anything but its
+item?](#can-a-score-depend-on-anything-but-its-item)
 
 ## Install
 
@@ -356,6 +359,81 @@ unit-variance normal scores in both classes and the positive class shifted by
 √2·Φ⁻¹(0.7) ≈ 0.74 so that the true AUROC is 0.7, it rejects about 12% of the time, so read
 0.156 as "about one in seven, perhaps less". The second is exact.
 
+## D3: did a setting reach the measurement?
+
+A benchmark sweeps a setting and reports that the results barely move. That's a finding if the setting reached the
+measurement, and nothing at all if it was dropped on the way. The scores look the same either way. So this check runs
+your code: it moves one setting at a time, on the same seeds, and compares everything that comes out, bit for bit.
+
+You write a short Python file that says how to run the benchmark once:
+
+```python
+DEFAULTS = {"mass": 1.0, "friction": 0.1, "wind": 0.5, "windy": False, "log_every": 10, "seed": 0}
+SETTINGS = {"seed": [0, 1, 2], "mass": [1.0, 0.5, 2.0], "friction": [0.1, 0.0, 0.9],
+            "wind": [0.5, 0.0, 1.0], "log_every": [10, 5]}        # the values your benchmark sweeps
+READ = ["position", "reward"]                                     # what the evaluation looks at
+PARTNERS = {"wind": {"windy on": {"windy": True}}}                # what may have to be on first
+KNOWN_LIVE = "seed"                                               # a setting you know works
+
+def run(config):
+    ...                                                           # build it anew, run it on fixed seeds
+    return {"position": positions, "reward": rewards, "log": log}
+```
+
+[`examples/walker_harness.py`](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/examples/walker_harness.py)
+is a whole one, for a made-up benchmark with a planted fault. The command runs the file you name, so
+only give it one you trust.
+
+```
+$ cannotfail settings walker_harness.py
+setting    values  different  verdict
+seed            3          3  reaches
+mass            3          3  reaches
+friction        3          1  silent (no value changed anything)
+wind            3          3  partner (needs windy on)
+log_every       2          1  unread (only what the evaluation doesn't read changed)
+
+2 of 5 settings changed nothing the evaluation reads.
+That isn't proof that they're broken. Each may need a longer run, another setting switched on, or inputs that get to the code that uses it. Name those as PARTNERS, and read the code for what's still silent.
+```
+
+| Verdict | Meaning |
+|---|---|
+| `reaches` | Every value gave different output. |
+| `partly` | Some values gave exactly the same output as each other. `--json` lists the groups. Often a limit that clips them. |
+| `partner` | It only matters once the partner you named is on. If your sweep ran without it, the sweep did nothing. |
+| `dust` | Something changed, but by less than 1e-9. |
+| `unread` | It only changed something the evaluation doesn't read. |
+| `silent` | No value changed anything. |
+| `untestable` | Fewer than two values ran. The errors are in `--json`. |
+
+**`silent` tells you where to read the code. It doesn't say the setting is broken.** The setting may need a longer run,
+a switch, or inputs that get to the code that uses it. Name those as `PARTNERS` before you look at the result, then
+read the code for whatever is still silent. If it's dead, a sweep over it isn't a result: say it wasn't measured.
+
+**It refuses rather than guess.** There are no verdicts at all when two runs at the defaults differ, when a channel you
+said is read is missing or empty, or when the setting in `KNOWN_LIVE` doesn't reach. That last one matters: a file
+that forgets to pass its settings on looks exactly like a benchmark where every setting is dead.
+
+`--fail-on silent` makes CI stop when a setting goes dead. From Python it's `cannotfail.channel_digest`.
+
+## Can a score depend on anything but its item?
+
+If a harness scores one class first and then the other, a scorer that only counts its calls gets a perfect AUROC on
+identical classes. If it hands every scorer the same stored item, one that writes into its input changes what the
+next one sees. `scoring_isolation` looks for both. It scores your items in several orders, each with a new scorer:
+
+```python
+from cannotfail import scoring_isolation
+
+r = scoring_isolation(lambda: MyDetector().score, items)
+r.isolated        # False if either was found
+r.order_changes   # the items whose score depends on the order
+r.writes          # the items the scorer wrote into
+```
+
+A pass isn't proof of good faith. The scorer runs with every right your process has.
+
 ## From Python
 
 ```python
@@ -395,7 +473,9 @@ cf.min_two_sided_p(3, 3)                   # 0.1: no test at this size can rejec
   ten are the same, the real power is much higher.
   [docs/POWER_CHECK.md](https://github.com/Aarav500/rhob/blob/main/docs/POWER_CHECK.md) has the sizes of
   both errors, by simulation.
-- **Anything about D3.** Whether a parameter is wired to anything the evaluation reads.
+- **That a silent setting is broken, or that one that reaches is right.** D3 compares outputs. `silent`
+  tells you where to read the code. `reaches` says that something changed, not that the setting does what
+  its name says: a setting that is applied in one place and forgotten in another still reaches.
 
 ## Where it comes from, and how it is held to it
 

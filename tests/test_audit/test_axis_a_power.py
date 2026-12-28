@@ -169,7 +169,7 @@ def _write_record(tmp_path: Path, rows, paper=None, expected="W=0 j=0", salt=SAL
         "paper_underpowered_bar: synthetic bar\n"
         f"expected: {expected}\n"
         "claims:\n" + buf.getvalue(),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",  # Windows would turn a CRLF inside a cell into CR CR LF
     )
     return path
 

@@ -551,8 +551,9 @@ decision.
   episodes, bimodal, and firing on all 40 legitimate twins. That shows authoring is what
   pins onset. It does not test the proxy, which the pilot keeps matched by construction;
   the outside probe asks that separate question.
-- **D3 in `cannotfail`** — only once a second benchmark's harness shows what a channel
-  digest would need to be told.
+- **D3 in `cannotfail`** — built (2026-12-28), in the unreleased 0.1.0 as `cannotfail settings`. You tell
+  it the settings and their values, which outputs the evaluation reads, which settings switch others on, and
+  one setting known to work.
 
 ## Waits for the next benchmark version
 

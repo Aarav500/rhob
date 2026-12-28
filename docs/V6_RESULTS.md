@@ -403,7 +403,7 @@ Mean AUROC over v6's 20 draws, with its 95% interval. Detectors on different boa
 
 ## 10. Added after the draw
 
-These four weren't in the plan. They were written after the numbers above were known, and they change none of them. How the draws ran, with the one job that had to be started again, is in [V6_PLAN.md](V6_PLAN.md), section 9.
+These five weren't in the plan. They were written after the numbers above were known, and they change none of them. How the draws ran, with the one job that had to be started again, is in [V6_PLAN.md](V6_PLAN.md), section 9.
 
 **How far the count of admitted cells moves by itself.** Each version has a published ledger and five replicate ledgers, drawn under the same rules at other seeds.
 
@@ -437,3 +437,5 @@ The two ranges cover each other, so the change in the total is no evidence that 
 | `rlhf_reward_model_overopt` | changed | 0.877 | 0.275 |
 
 **How many leaks chance alone would give.** Section 5 lists means over 20 noisy draws. If every one of those pairs had a true mean of 0.5, about 7 to 11 would still be more than 0.10 away in v6, where 10 are, and about 7 to 10 in v5, where 11 are. The first number of each range uses the spread these scores have, and the second the spread of an AUROC on five runs a side with no ties. *(Corrected on 2026-12-28: this said 15 and 14, from a rule that gives about twice the right number.)* In v6 37 of the 95% intervals leave out 0.5, where about 27 would by chance (v5: 27, about 26). The pairs aren't independent, so this is a guide and not a test. It doesn't show that the listed pairs are clean.
+
+**HVTA's other draws.** *(Added on 2026-12-28.)* Section 6 scores HVTA's first draw. The other three, at seed bases 100, 200 and 300, had only been scored before the scoring order was repaired. Their runs were made again from HVTA's own code and scored with the code tagged `benchmark-v6`. All 1,260 entries, one for each detector and cell, are the ones already published. 936 of them are scores, and the rest say that HVTA doesn't emit what the detector reads. The files are in [`results/verification/hvta_other_draws/`](../results/verification/hvta_other_draws/), outside what v6 pins.

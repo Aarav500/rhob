@@ -194,7 +194,7 @@ jobs:
         # Only the examples that need no extra: the Parquet and Inspect recipes, and
         # `power equivalence` and `power seeds`, which need SciPy, wait for the next step.
         working-directory: tools/cannotfail/examples
-        run: python "$RUNNER_TEMP/readme_examples.py" ../README.md "$RUNNER_TEMP/venv/bin/cannotfail" . resolution "power difference" --skip .parquet --skip "--format inspect"
+        run: python "$RUNNER_TEMP/readme_examples.py" ../README.md "$RUNNER_TEMP/venv/bin/cannotfail" . resolution settings "power difference" --skip .parquet --skip "--format inspect"
       - name: Add every extra, then every README example and the tests, from the wheel
         run: |
           wheel=$(ls "$RUNNER_TEMP"/dist/*.whl)

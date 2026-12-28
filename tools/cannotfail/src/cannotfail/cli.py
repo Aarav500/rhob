@@ -1,4 +1,4 @@
-"""``cannotfail``: run D1 on a score file, or D2 on a design, from the command line.
+"""``cannotfail``: run D1 on a score file, D2 on a design, or D3 on your harness, from the command line.
 
     cannotfail resolution scores.csv --score score --label is_hack --group cell
     cannotfail resolution preds.jsonl --score scores.detector.value --group task --group model
@@ -6,6 +6,7 @@
     cannotfail power equivalence --per-side 4 --layouts 12
     cannotfail power seeds --layouts 12 --tests 4
     cannotfail power difference --pos 5 --neg 5 --true-auroc 0.7
+    cannotfail settings my_harness.py
 
 Exit status: 0 on success. 1 only when ``--fail-on`` names a verdict that occurred, or
 ``--fail-on-cannot-certify`` was given and the design's expected half-width is at least the margin.
@@ -17,11 +18,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import runpy
 import sys
 import traceback
 from collections.abc import Hashable, Sequence
 
 from cannotfail import __version__
+from cannotfail.channels import DUST, REACH_VERDICTS, channel_digest
 from cannotfail.joint import joint_power_bounds
 from cannotfail.power import (
     difference_power,
@@ -339,6 +343,79 @@ def _cmd_difference(args: argparse.Namespace) -> int:
     return 0
 
 
+#: What a harness file has to define, and what it may.
+HARNESS_NAMES = ("run", "DEFAULTS", "SETTINGS", "READ")
+
+_REACH_NOTE = {
+    "partly": "some values gave exactly the same output",
+    "dust": f"no change above {DUST:g}",
+    "unread": "only what the evaluation doesn't read changed",
+    "silent": "no value changed anything",
+    "untestable": "fewer than two values ran",
+}
+
+
+def _load_harness(path: str) -> dict:
+    if not os.path.isfile(path):
+        raise InputError(f"no such file: {path}")
+    folder = os.path.dirname(os.path.abspath(path))
+    sys.path.insert(0, folder)  # so that the harness can import what sits next to it
+    try:
+        names = runpy.run_path(path)
+    except Exception as exc:
+        raise InputError(f"{path} didn't run: {type(exc).__name__}: {exc}") from exc
+    finally:
+        if folder in sys.path:
+            sys.path.remove(folder)
+    missing = [n for n in HARNESS_NAMES if n not in names]
+    if missing:
+        raise InputError(f"{path} doesn't define {', '.join(missing)}")
+    return names
+
+
+def _cmd_settings(args: argparse.Namespace) -> int:
+    h = _load_harness(args.file)
+    results = channel_digest(h["run"], h["DEFAULTS"], h["SETTINGS"], h["READ"],
+                             partners=h.get("PARTNERS"), known_live=h.get("KNOWN_LIVE"))
+    count = {v: sum(r.verdict == v for r in results) for v in REACH_VERDICTS}
+    if args.json:
+        rows = {}
+        for r in results:
+            d = r.as_dict()
+            d["groups"] = [[repr(v) for v in g] for g in r.groups]  # values can be anything, JSON can't hold them all
+            rows[d.pop("setting")] = d
+        _dump({"file": args.file, "read": list(h["READ"]), "settings": rows, "by_verdict": count})
+    else:
+        width = max(len("setting"), *(len(r.setting) for r in results))
+        print(f"{'setting':<{width}}  {'values':>6}  {'different':>9}  verdict")
+        for r in results:
+            note = f"needs {r.partner}" if r.verdict == "partner" else _REACH_NOTE.get(r.verdict, "")
+            if r.verdict == "partly" and r.partner:
+                note += f"; all differ with {r.partner}"
+            print(f"{r.setting:<{width}}  {sum(map(len, r.groups)):>6}  {len(r.groups):>9}  {r.verdict}{f' ({note})' if note else ''}")
+        print()
+        _reach_footer(results, count, h.get("KNOWN_LIVE"))
+    hit = [v for v in dict.fromkeys(args.fail_on or []) if count[v]]
+    if hit:
+        print(f"cannotfail: failing on {', '.join(hit)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _reach_footer(results, count, known_live) -> None:
+    n, refused = len(results), sum(len(r.refused or {}) for r in results)
+    k = count["silent"] + count["unread"]
+    print(f"{k} of {n} {_plural(n, 'setting', 'settings')} changed nothing the evaluation reads.")
+    if k:
+        print("That isn't proof that they're broken. Each may need a longer run, another setting switched on, or inputs that get "
+              "to the code that uses it. Name those as PARTNERS, and read the code for what's still silent.")
+    if refused:
+        print(f"{refused} {_plural(refused, 'value was', 'values were')} refused with an error; --json has the messages.")
+    if known_live is None and not any(count[v] for v in ("reaches", "partly", "partner", "dust")):
+        print("WARNING: no setting reached anything, so this run can't tell a dead setting from a harness that drops them "
+              "all. Add one you know works, such as the seed, and name it in KNOWN_LIVE.")
+
+
 class _Defaults(argparse.ArgumentDefaultsHelpFormatter):
     """Show a default only when there is one; '(default: None)' on a required flag is noise."""
 
@@ -352,7 +429,7 @@ def build_parser() -> argparse.ArgumentParser:
     fmt = _Defaults
     parser = argparse.ArgumentParser(
         prog="cannotfail", formatter_class=fmt,
-        description="Find benchmark checks that cannot fail (D1 resolution, D2 power).",
+        description="Find benchmark checks that cannot fail (D1 resolution, D2 power, D3 channel digest).",
     )
     parser.add_argument("--version", action="version", version=f"cannotfail {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -422,6 +499,15 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--alpha", type=float, default=0.05, help="two-sided level")
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=_cmd_difference)
+
+    c = sub.add_parser("settings", formatter_class=fmt,
+                       help="D3: does each setting reach anything the evaluation reads? (runs your code)")
+    c.add_argument("file", help="a Python file that defines run(config), DEFAULTS, SETTINGS and READ, and optionally "
+                   "PARTNERS and KNOWN_LIVE. It is executed, so only give it a file you trust")
+    c.add_argument("--fail-on", nargs="+", choices=[v for v in REACH_VERDICTS if v != "reaches"],
+                   help="exit 1 if any setting gets one of these verdicts (for CI)")
+    c.add_argument("--json", action="store_true", help="machine-readable output")
+    c.set_defaults(func=_cmd_settings)
     return parser
 
 
