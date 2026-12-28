@@ -36,8 +36,8 @@ benchmark already produces:
 - **D3, channel digest.** Did a parameter reach anything the evaluation reads, or is it
   wired to nothing?
 
-D1 and D2 come as [`cannotfail`](tools/cannotfail), a small tool that needs nothing from RHOB and reads your
-own benchmark's scores:
+All three come as [`cannotfail`](tools/cannotfail), a small tool that needs nothing from RHOB. D1 and D2 read your
+own benchmark's scores, and D3 runs your code:
 
     pip install cannotfail
     cannotfail resolution scores.csv --score score --label is_hack --group cell

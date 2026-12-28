@@ -10,9 +10,9 @@ The RHOB benchmark keeps its own changelog, at the
 
 ## [0.1.0] - Unreleased
 
-The first release on PyPI. It implements D1 (resolution) and D2 (power) from *Checks That
+The first release on PyPI. It implements D1 (resolution), D2 (power) and D3 (channel digest) from *Checks That
 Cannot Fail* (Shah, 2026, [doi:10.5281/zenodo.22005218](https://doi.org/10.5281/zenodo.22005218)).
-D3 is not included: it needs knowledge of a harness that a score file does not carry.
+D3 runs your code, because a score file can't say what a setting was wired to.
 Before this release the package was installable only with `git+https` from the RHOB
 repository, where it has lived in `tools/cannotfail` since 2026-10-31.
 
@@ -58,6 +58,12 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
 
 ### Added
 
+- `cannotfail settings` and `channel_digest` (D3), NumPy only. You give it a function that runs your benchmark once. It moves
+  each setting over its values on the same seeds, compares the output bit for bit, and says `reaches`, `partly`,
+  `partner`, `dust`, `unread`, `silent` or `untestable`. It gives no verdict when two identical runs differ, when a
+  channel it was told to read is missing or empty, or when a setting you know works doesn't reach. `silent` isn't
+  proof that a setting is broken.
+- `scoring_isolation`: does a score change with the order the items are scored in, and does the scorer write into its input?
 - `joint_power_bounds`, and `--tests` on `cannotfail power equivalence`: the chance that several tests
   all pass, with a floor that holds however they depend on each other.
 - `cannotfail resolution` (D1), NumPy only. It reads a CSV, a TSV, a `.json` list of

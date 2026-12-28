@@ -36,6 +36,13 @@ The tag `benchmark-v6` holds the version drawn on 2026-12-27. The tag `benchmark
 - **Not fixed, though v5's release notes said it would be:** the package still calls itself 1.8.0 and `rhob.__version__` still says 0.1.0. Both are in
   files v6 was drawn from, so they wait for the next version. Cite the tag.
 
+### Added (2026-12-28): the third diagnostic, D3, in `cannotfail`
+
+- **`cannotfail settings`** runs a benchmark at each value of a setting and hashes what the evaluation reads. A setting that never changes the
+  hash didn't reach the measurement. From Python it's `channel_digest`.
+- **`scoring_isolation`** checks that a score depends only on the item being scored, and not on the order or on what was scored before.
+- Neither is in a released package yet ([the tool's changelog](tools/cannotfail/CHANGELOG.md)).
+
 ### Checked and corrected (2026-12-28): HVTA's other draws, and three small errors on our pages
 
 No published number changes, and nothing v6 was drawn from does.
