@@ -1,0 +1,34 @@
+# Stops a pull request when your evaluation's scores can't move, or its design is too small to check a match.
+# Copy it to .github/workflows/eval-checks.yml and change the lines marked CHANGE.
+name: eval-checks
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  cannotfail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # If pip finds no release yet: "cannotfail[power] @ git+https://github.com/Aarav500/rhob#subdirectory=tools/cannotfail"
+      - run: pip install "cannotfail[power]==0.1.0"
+
+      # CHANGE: run your evaluation here. It has to leave a file with one row per scored item.
+      - run: python run_eval.py --out scores.csv
+
+      # CHANGE: the column names. Exit code 1 stops the build when any cell's scores are stuck.
+      - run: cannotfail resolution scores.csv --score score --label is_hack --group cell --fail-on fixed pinned
+
+      # CHANGE: your design. Only for a check that two sides match. Delete it if you have none.
+      - run: cannotfail power equivalence --per-side 24 --layouts 12 --fail-on-cannot-certify
+
+      # For lm-evaluation-harness, run it with --log_samples and give the samples file:
+      #   cannotfail resolution samples_<task>_<time>.jsonl --score exact_match --group filter --fail-on fixed
+      # For Inspect, install "cannotfail[power,inspect]==0.1.0" and give the log folder:
+      #   cannotfail resolution logs/ --format inspect --score score_<scorer> --group task_name --group model --fail-on fixed
