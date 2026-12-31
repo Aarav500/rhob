@@ -1,7 +1,8 @@
 # Check RHOB yourself
 
-So far only this project's own CI has run the whole check. A run by somebody else, on their
-own machine, is worth more than another one of ours, whether it passes or not.
+Our own CI runs the whole check. One report has come from outside it so far: an AI agent ran v6 in both modes, and all 21
+outputs matched ([issue 29](https://github.com/Aarav500/rhob/issues/29)). It doesn't say whether its sender has worked with us, so we don't count it as
+independent. A run by a person, on their own machine, is still what we're after, whether it passes or not.
 
 ## Run it
 

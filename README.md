@@ -37,7 +37,7 @@ benchmark already produces:
   wired to nothing?
 
 All three come as [`cannotfail`](tools/cannotfail), a small tool that needs nothing from RHOB. D1 and D2 read your
-own benchmark's scores, and D3 runs your code:
+own benchmark's scores, and D3 runs your code. [This tutorial](tools/cannotfail/TUTORIAL.md) shows them on five real cases:
 
     pip install cannotfail
     cannotfail resolution scores.csv --score score --label is_hack --group cell
@@ -97,8 +97,8 @@ It doesn't recognise hacking. A harmless change of difficulty or scale can set i
 
 ## Check it yourself
 
-You need Docker, git and a few minutes. Nobody outside the project has done it yet, and
-[a report](https://github.com/Aarav500/rhob/issues/17) either way would help.
+You need Docker, git and a few minutes. One report has come in ([issue 29](https://github.com/Aarav500/rhob/issues/29)): an AI agent ran it and
+every output matched. We'd still like [a person outside the project](https://github.com/Aarav500/rhob/issues/17) to try, and a failure helps as much as a pass.
 
 ```bash
 git clone --branch benchmark-v6 https://github.com/Aarav500/rhob.git && cd rhob

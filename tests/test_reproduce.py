@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -137,6 +138,9 @@ def test_the_page_for_outsiders_says_what_the_quick_check_prints():
     assert line in page and f"**REPRODUCED with fewer than {n}**" in page
     assert line in (ROOT / ".github/ISSUE_TEMPLATE/replication_report.yml").read_text(encoding="utf-8")
     assert f"all {cells} sampled cells" in page
+    # The form once offered "the default nine cells" after the default had become eight (issue 29).
+    form = (ROOT / ".github/ISSUE_TEMPLATE/replication_report.yml").read_text(encoding="utf-8")
+    assert "- Docker, the default run\n" in form and not re.search(r"default \w+ cells", form)
     for path in ("docs/REPLICATE.md", "README.md"):
         text = (ROOT / path).read_text(encoding="utf-8")
         assert f"git clone --branch benchmark-{rp.VERSION} " in text, path
