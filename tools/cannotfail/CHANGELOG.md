@@ -110,8 +110,13 @@ repository, where it has lived in `tools/cannotfail` since 2026-10-31.
   its mock model, and on Python 3.10 against inspect_ai 0.3.179 and 0.3.280.
 - Recipes in the README for an lm-evaluation-harness `--log_samples` file, a leaderboard
   predictions JSON, a Parquet file and an Inspect log, each run on a file in `examples/`.
-  The lm-evaluation-harness and leaderboard files are synthetic. Per-sample accuracy is 0 or
+  The leaderboard file is synthetic. Per-sample accuracy is 0 or
   1, so on such a file without a class label D1 can flag only `fixed`.
+- `tests/test_real_harnesses.py` runs lm-evaluation-harness and Inspect offline, with fixed replies, and reads the
+  logs they've just written. CI does this weekly with the newest release of each. `examples/toy_arith.py` is the
+  lm-evaluation-harness run, and 0.4.13 writes `examples/samples_toy_arith.jsonl` byte for byte.
+- [A tutorial](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/TUTORIAL.md) on five real checks that couldn't
+  fail or hardly could, four of them RHOB's own, and `examples/github-actions.yml`, a workflow to copy that stops a build on the next one.
 - Two resolutions per cell. The primary one counts ties by exact equality, which is what
   `sklearn.metrics.roc_auc_score` ranks. The other uses the tie tolerance of RHOB's
   admission gate, `|a − b| ≤ max(1e-12, 1e-9 · max(|a|, |b|))`. When only the tolerance

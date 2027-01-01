@@ -37,7 +37,7 @@ body:
     attributes:
       label: How you ran it
       options:
-        - Docker, the default nine cells
+        - Docker, the default run
         - Docker, with --full
         - Outside Docker
     validations:
@@ -56,7 +56,7 @@ body:
     id: independent
     attributes:
       label: Have you worked on RHOB, or with its author?
-      description: Either answer is welcome. We only count the run as independent if it's no.
+      description: Either answer is welcome. We only count the run as independent if it's no, so a blank leaves that open.
       options:
         - "No"
         - "Yes"

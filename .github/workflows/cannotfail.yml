@@ -4,9 +4,10 @@ name: cannotfail
 # tests.yml so that nothing in the RHOB benchmark -- its MuJoCo nightly above all -- can
 # turn the tool's badge red, and nothing here can turn the benchmark's red.
 #
-# tests/test_cannotfail_parity.py is NOT run here. It imports rhob, to hold this copy of
-# the admission gate's arithmetic to the original, so it needs RHOB installed. It stays in
-# the pytest job of tests.yml, which runs it on every push and pull request.
+# tests/test_cannotfail_parity.py and tests/test_cannotfail_tutorial.py are NOT run here.
+# They import rhob, the first to hold this copy of the admission gate's arithmetic to the
+# original, the second to rerun the tutorial's two RHOB cases. They stay in the pytest job
+# of tests.yml, which runs them on every push and pull request.
 
 on:
   push:
@@ -81,6 +82,22 @@ jobs:
           python -c "import inspect_ai.analysis, pandas, pyarrow; print('inspect_ai', inspect_ai.__version__)"
           cd /tmp && python -m pytest "$GITHUB_WORKSPACE/tools/cannotfail/tests" -q
 
+  harnesses:
+    # lm-evaluation-harness and Inspect themselves, at today's releases. Each runs a small
+    # evaluation offline with fixed replies, and the tool reads the log it just wrote. The
+    # import below keeps the tests from quietly skipping.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          pip install "./tools/cannotfail[inspect]" lm_eval pytest
+          python -c "import inspect_ai, lm_eval; from importlib.metadata import version as v; print('inspect_ai', v('inspect_ai'), 'lm_eval', v('lm_eval'))"
+          cd /tmp && python -m pytest "$GITHUB_WORKSPACE/tools/cannotfail/tests/test_real_harnesses.py" -q
+
   package:
     # What PyPI would receive, met the way a stranger meets it. Build the sdist and wheel
     # as cannotfail-release.yml does, have twine check the metadata (twine does not render
@@ -127,10 +144,8 @@ jobs:
                       if junk(n) or not n.startswith(("cannotfail/", f"cannotfail-{version}.dist-info/"))]
           problems += [f"sdist: {n}" for n in in_sdist if junk(n)]
           problems += [f"sdist is missing {n}" for n in ("LICENSE", "README.md", "CHANGELOG.md",
-                       "pyproject.toml", "src/cannotfail/__init__.py", "examples/scores.csv",
-                       "examples/scores.parquet", "examples/predictions.json",
-                       "examples/samples_toy_arith.jsonl", "examples/hack_probe.eval",
-                       "examples/hack_probe.py")
+                       "TUTORIAL.md", "pyproject.toml", "src/cannotfail/__init__.py",
+                       *(f"examples/{p.name}" for p in Path("tools/cannotfail/examples").iterdir() if p.is_file()))
                        if n not in in_sdist]
           for p in problems:
               print(f"::error::{p}")
@@ -201,7 +216,11 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m pip install "${wheel}[power,parquet,inspect]" pytest
           cd tools/cannotfail/examples
           python "$RUNNER_TEMP/readme_examples.py" ../README.md "$RUNNER_TEMP/venv/bin/cannotfail" .
-          cd /tmp && "$RUNNER_TEMP/venv/bin/python" -m pytest "$GITHUB_WORKSPACE/tools/cannotfail/tests" -q
+          # layout_harness.py needs rhob; tests/test_cannotfail_tutorial.py runs it in tests.yml.
+          python "$RUNNER_TEMP/readme_examples.py" ../TUTORIAL.md "$RUNNER_TEMP/venv/bin/cannotfail" . --skip layout_harness
+          # The sdist's own copy of the tests, so a file they read and it lacks shows up here.
+          tar xzf "$RUNNER_TEMP"/dist/*.tar.gz -C /tmp
+          cd /tmp && "$RUNNER_TEMP/venv/bin/python" -m pytest /tmp/cannotfail-*/tests -q
 
   report:
     # The weekly run is the one nobody is watching: it exists to meet a new numpy, SciPy,
@@ -211,7 +230,7 @@ jobs:
     # again. Scheduled runs only, so a pull request or a manual run never touches it. Its
     # own job, so `issues: write` is the only permission it holds and it never shares a
     # runner with the code the tests installed.
-    needs: [test, package]
+    needs: [test, harnesses, package]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -224,12 +243,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TITLE: Weekly cannotfail check is failing
           TEST: ${{ needs.test.result }}
+          HARNESSES: ${{ needs.harnesses.result }}
           PACKAGE: ${{ needs.package.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number="$(gh issue list --state open --search "\"$TITLE\" in:title" \
             --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)"
-          if [ "$TEST" = "success" ] && [ "$PACKAGE" = "success" ]; then
+          if [ "$TEST" = "success" ] && [ "$HARNESSES" = "success" ] && [ "$PACKAGE" = "success" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --comment "Passing again: $RUN_URL"
             fi
@@ -239,6 +259,7 @@ jobs:
           The weekly run of tools/cannotfail against the newest releases did not pass: $RUN_URL
 
           - test (Python 3.10, 3.13, 3.14; numpy only, then each extra): $TEST
+          - harnesses (new logs from lm-evaluation-harness and Inspect): $HARNESSES
           - package (sdist and wheel, twine, the README's examples from the wheel): $PACKAGE
 
           Nothing in tools/cannotfail is pinned, because a stranger's install is not, so this is most likely a new release of a dependency, of the build backend or of pip. The job log shows which step failed.

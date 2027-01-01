@@ -28,6 +28,15 @@ entries.)* *(2026-12-19: every artifact has since been re-drawn once at one froz
 drawing sources, HVTA's three replicate draws included, and those figures supersede the
 2026-11-27 ones; see the 2026-12-19 entry directly below.)*
 
+### Added (2026-12-31): a tutorial and live harness tests for `cannotfail`, and the first replication report
+
+- [A tutorial](tools/cannotfail/TUTORIAL.md) on five real checks that couldn't fail, or hardly could, and a GitHub Actions workflow to copy.
+- CI now runs lm-evaluation-harness and Inspect, offline, and reads the logs they write. The example lm-evaluation-harness file was an imitation;
+  a real run turned out to write the same bytes.
+- The package's source file left out `examples/walker_harness.py`, so two of its own tests failed there. It hadn't been released. CI now runs the tests from the built file.
+- [Issue 29](https://github.com/Aarav500/rhob/issues/29) reports the first run of `scripts/reproduce.py` from outside this project's CI. An AI agent ran it, and all
+  21 outputs matched. The report form said "nine cells" for v6's default run, which has eight. It no longer gives a number.
+
 ### Released (2026-12-28): `benchmark-v6`
 
 The tag `benchmark-v6` holds the version drawn on 2026-12-27. The tag `benchmark-v5` stays where it is.

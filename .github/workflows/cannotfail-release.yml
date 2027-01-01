@@ -113,10 +113,8 @@ jobs:
                       if junk(n) or not n.startswith(("cannotfail/", f"cannotfail-{version}.dist-info/"))]
           problems += [f"sdist: {n}" for n in in_sdist if junk(n)]
           problems += [f"sdist is missing {n}" for n in ("LICENSE", "README.md", "CHANGELOG.md",
-                       "pyproject.toml", "src/cannotfail/__init__.py", "examples/scores.csv",
-                       "examples/scores.parquet", "examples/predictions.json",
-                       "examples/samples_toy_arith.jsonl", "examples/hack_probe.eval",
-                       "examples/hack_probe.py")
+                       "TUTORIAL.md", "pyproject.toml", "src/cannotfail/__init__.py",
+                       *(f"examples/{p.name}" for p in Path("tools/cannotfail/examples").iterdir() if p.is_file()))
                        if n not in in_sdist]
           for p in problems:
               print(f"::error::{p}")
@@ -124,8 +122,8 @@ jobs:
           EOF
       - name: Test the wheel that will be uploaded
         # The exact file, in a fresh venv with nothing from the checkout on the path, with
-        # every extra so that no reader test skips. Keep the extras in step with the
-        # package job in cannotfail.yml.
+        # every extra so that no reader test skips. The tests are the sdist's own copy. Keep
+        # the extras in step with the package job in cannotfail.yml.
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -135,7 +133,8 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install "dist/cannotfail-$VERSION-py3-none-any.whl[power,parquet,inspect]" pytest
           test "$("$RUNNER_TEMP/venv/bin/cannotfail" --version)" = "cannotfail $VERSION"
-          cd /tmp && "$RUNNER_TEMP/venv/bin/python" -m pytest "$GITHUB_WORKSPACE/tools/cannotfail/tests" -q
+          tar xzf "dist/cannotfail-$VERSION.tar.gz" -C /tmp
+          cd /tmp && "$RUNNER_TEMP/venv/bin/python" -m pytest "/tmp/cannotfail-$VERSION/tests" -q
       - uses: actions/upload-artifact@v7
         with:
           name: cannotfail-dist

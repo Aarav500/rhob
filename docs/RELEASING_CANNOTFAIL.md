@@ -12,7 +12,7 @@ short-lived OIDC token from GitHub. No API token is created or stored. The workf
 | Actions → cannotfail-release → Run workflow | build, then TestPyPI. A dry run: it never reaches PyPI. |
 
 The steps below need the owner's PyPI, TestPyPI and GitHub accounts. Nothing in this
-repository can do them. As of 2026-12-27, `cannotfail` is on neither index:
+repository can do them. As of 2026-12-31, `cannotfail` is on neither index:
 `https://pypi.org/pypi/cannotfail/json` and `https://test.pypi.org/pypi/cannotfail/json`
 both return 404. On 2026-11-15 so did `cannot-fail`, `cannot_fail`, `cannot.fail`, `cann0tfail` and
 `cannotfai1`, spellings PyPI treats as the same name or as too similar to it.
@@ -91,7 +91,7 @@ tag whose changelog entry has no date; it does not check which date. The merge c
 commit the dry run and the tag both build.
 
 As of 2026-12-27, `main` has no branch protection and no required checks. Do not make the
-`test (Python 3.10)`, `test (Python 3.13)`, `test (Python 3.14)` or `package` checks required. They
+`test (Python 3.10)`, `test (Python 3.13)`, `test (Python 3.14)`, `harnesses` or `package` checks required. They
 run only when `tools/cannotfail/**` or their own workflow file changes, and a required check that
 does not run blocks the merge. Wait for `cannotfail.yml` to pass on `main`.
 
@@ -189,7 +189,8 @@ in a new version, 0.1.1, as below, and yank 0.1.0 on PyPI if it should not be in
 1. In a pull request, with the change itself:
    - set the new version in both `tools/cannotfail/pyproject.toml` (`version`) and
      `tools/cannotfail/src/cannotfail/__init__.py` (`__version__`). The release workflow
-     refuses a build where they differ;
+     refuses a build where they differ. Put it in the two `==` lines of
+     `tools/cannotfail/examples/github-actions.yml` too; `tests/test_ci_example.py` checks them;
    - add an entry at the top of `tools/cannotfail/CHANGELOG.md`, dated, such as
      `## [0.1.1] - 2026-12-01`, with `### Fixed`, `### Changed` or `### Added` beneath
      it, and a link line at the bottom:
@@ -224,22 +225,25 @@ License classifier, and versions before 77 refuse the string form.
   `main` and pull requests that touch `tools/cannotfail/**` or the workflow, weekly on
   Mondays, and on demand. `test` runs the tool's tests on Python 3.10, 3.13 and 3.14, first
   with numpy only (asserting SciPy, pyarrow, pandas and inspect_ai are absent), then with
-  SciPy, then pyarrow, then the `inspect` extra. `package` builds the sdist and wheel, runs
+  SciPy, then pyarrow, then the `inspect` extra. `harnesses` runs lm-evaluation-harness and Inspect
+  offline at their newest releases and reads the logs they write. `package` builds the sdist and wheel, runs
   `twine check --strict`, checks their contents, and installs the wheel alone into a fresh
   Python 3.10 venv. From there it runs the README's examples against the output the README
   prints, first with numpy only (the `resolution` and `power difference` examples, minus
   the Parquet and Inspect recipes; `power equivalence` and `power seeds` need SciPy) and
-  then all of them with `[power,parquet,inspect]`, and then the tool's tests against that
-  installed wheel. Since 2026-11-27 each job has a timeout (30 minutes for `test` and
+  then all of them with `[power,parquet,inspect]`, then the tutorial's, and then the tool's tests
+  against that installed wheel. Since 2026-11-27 each job has a timeout (30 minutes for `test`, `harnesses` and
   `package`), a newer push to the same pull request cancels the run in flight
   (scheduled, manual and `main` runs are never cancelled), and a `report` job, on
   scheduled runs only, opens or comments on the issue "Weekly cannotfail check is
-  failing" when `test` or `package` does not pass and closes it when both pass again.
+  failing" when any of the three does not pass and closes it when all pass again.
 - [`cannotfail-release.yml`](../.github/workflows/cannotfail-release.yml), above. Since
   2026-11-27 its jobs time out: 20 minutes for `build`, 15 for each upload.
 - [`tests.yml`](../.github/workflows/tests.yml) keeps
-  [`tests/test_cannotfail_parity.py`](../tests/test_cannotfail_parity.py) in its pytest
-  job. It imports `rhob`, to hold the tool's copy of the admission gate to the original,
-  so it runs with RHOB installed and not in the tool's own CI. Its re-certification of
+  [`tests/test_cannotfail_parity.py`](../tests/test_cannotfail_parity.py) and
+  [`tests/test_cannotfail_tutorial.py`](../tests/test_cannotfail_tutorial.py) in its pytest
+  job. They import `rhob`, the first to hold the tool's copy of the admission gate to the original,
+  the second to rerun the tutorial's two RHOB cases, so they run with RHOB installed and not in the
+  tool's own CI. The parity test's re-certification of
   four of the ledger's six DEGENERATE families is marked slow and runs in the nightly
   `admission-slow` job instead; the other two run on every push.

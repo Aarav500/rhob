@@ -21,6 +21,10 @@ It implements the three diagnostics from *Checks That Cannot Fail* (Shah, 2026,
 There's also a check for a harness that leaks: [can a score depend on anything but its
 item?](#can-a-score-depend-on-anything-but-its-item)
 
+New to this? [Five checks that couldn't fail](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/TUTORIAL.md)
+is a ten-minute tutorial on real ones. To stop the next one in CI, copy
+[this GitHub Actions workflow](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/examples/github-actions.yml).
+
 ## Install
 
 ```bash
@@ -53,8 +57,9 @@ The badge above is the package's own CI. It runs the tests on Python 3.10, 3.13 
 first with NumPy alone, which it checks by asserting that SciPy, pyarrow, pandas and
 inspect_ai are absent, then adding SciPy, then pyarrow, then the `inspect` extra. It builds
 the sdist and wheel and, from the wheel alone, runs each example on this page that shows its
-output and compares the two. It also runs weekly, so a NumPy, SciPy, pyarrow, pandas or
-inspect_ai release that breaks a test or an example turns it red with no change here. Green says the tool's tests pass and its examples print what this page shows. It
+output and compares the two. Another job runs Inspect and lm-evaluation-harness and reads the
+logs they write. All of it runs weekly too, so a new release of any of these that breaks a test
+or an example turns the badge red with no change here. Green says the tool's tests pass and its examples print what this page shows. It
 says nothing about your checks.
 
 If you run it on your own benchmark, please tell the author, whatever it found, `ok`
@@ -183,12 +188,12 @@ by. An Inspect log's `samples_df` gives such a field as JSON text, and a group i
 The harness writes one JSONL file per task, `samples_<task>_<timestamp>.jsonl`, with a line
 per document and answer filter and each per-sample metric as a top-level field.
 [`examples/samples_toy_arith.jsonl`](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/examples/samples_toy_arith.jsonl)
-is a synthetic file in that shape, as lm-evaluation-harness 0.4.13 builds it: twelve made-up
-arithmetic questions on a `generate_until` task with two answer filters, `strict-match`,
-which wants `#### <answer>`, and `flexible-extract`, which takes the last number. The
-filtered answers and `exact_match` are computed as the harness's regex filter and
-exact-match metric compute them. The made-up responses never write `#### <answer>`, so
-`strict-match` extracts nothing:
+is what lm-evaluation-harness 0.4.13 writes for twelve made-up arithmetic questions, when the
+model is a script with a fixed reply to each
+([`examples/toy_arith.py`](https://github.com/Aarav500/rhob/blob/main/tools/cannotfail/examples/toy_arith.py)
+runs it offline). The task has two answer filters: `strict-match`, which wants
+`#### <answer>`, and `flexible-extract`, which takes the last number. The replies never
+write `#### <answer>`, so `strict-match` extracts nothing:
 
 ```
 $ cannotfail resolution samples_toy_arith.jsonl --score exact_match --group filter
